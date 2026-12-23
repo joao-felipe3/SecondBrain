@@ -113,6 +113,7 @@ describe('PhoneBar', () => {
       'Meu dia',
       'Projetos',
       'Crônicas',
+      'Evolução',
       'Taverna',
       'Herói',
       'Revisão',

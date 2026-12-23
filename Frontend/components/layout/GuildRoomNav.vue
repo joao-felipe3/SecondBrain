@@ -1,16 +1,18 @@
 <template>
   <!-- Barra global das salas, no computador: de qualquer sala (menos o saguão, que tem os portais) dá para ir a outra
        direto. No celular quem navega é a PhoneBar; aqui ficam só os atalhos de teclado, que valem nos dois -->
-  <nav v-if="current && !inHall && !isPhone" class="room-nav" aria-label="Salas da guilda">
+  <nav v-if="here && !inHall && !isPhone" class="room-nav" aria-label="Salas da guilda">
     <div class="room-links">
       <NuxtLink
         v-for="(room, index) in GUILD_ROOMS"
         :key="room.id"
         :to="room.path"
         class="room-link"
-        :class="{ 'is-current': room.id === current.id }"
-        :aria-current="room.id === current.id ? 'page' : undefined"
-        :aria-label="room.id === current.id ? `${room.label} (você está aqui)` : `Ir para ${room.label}`"
+        :class="{ 'is-current': room.id === current?.id }"
+        :aria-current="room.id === current?.id ? 'page' : undefined"
+        :aria-label="
+          room.id === current?.id ? `${room.label} (você está aqui)` : `Ir para ${room.label}`
+        "
         :title="`${room.label} (Alt+${index + 1})`"
         @click="onGo(room)"
       >
@@ -46,6 +48,7 @@ import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 import {
   GUILD_ROOMS,
+  guildPathOf,
   isDayShortcut,
   roomOf,
   roomOfShortcut,
@@ -72,6 +75,7 @@ const route = useRoute();
 const router = useRouter();
 const { playFootstepsStoneSound } = useGuildAudio();
 
+const here = computed(() => guildPathOf(route.path));
 const current = computed(() => roomOf(route.path));
 /** no saguão as salas já estão nos portais */
 const inHall = computed(() => current.value?.id === 'hall');
@@ -84,13 +88,13 @@ function onGo(room: GuildRoomLink) {
 // Alt+1..6 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
 function onKeydown(event: KeyboardEvent) {
   // H abre o dia, de qualquer sala
-  if (current.value && current.value.id !== 'day' && isDayShortcut(event)) {
+  if (here.value && here.value !== '/day' && isDayShortcut(event)) {
     event.preventDefault();
     void router.push('/day');
     return;
   }
   const room = roomOfShortcut(event);
-  if (!room || !current.value || room.id === current.value.id) return;
+  if (!room || !here.value || room.path === here.value) return;
   event.preventDefault();
   onGo(room);
   void router.push(room.path);

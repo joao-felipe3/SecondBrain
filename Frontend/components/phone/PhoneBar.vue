@@ -3,7 +3,7 @@
   botões que flutuavam por cima das salas. No computador quem navega é a GuildRoomNav.
 -->
 <template>
-  <div v-if="room" class="phone-nav">
+  <div v-if="here" class="phone-nav">
     <Transition name="more">
       <div v-if="moreOpen" class="more-scrim" @click.self="moreOpen = false">
         <div id="phone-more" class="more-sheet" role="dialog" aria-label="Mais">
@@ -15,8 +15,8 @@
               :to="item.to"
               :type="item.to ? undefined : 'button'"
               class="more-tile"
-              :class="{ 'is-current': item.to === room.path }"
-              :aria-current="item.to === room.path ? 'page' : undefined"
+              :class="{ 'is-current': item.to === here }"
+              :aria-current="item.to === here ? 'page' : undefined"
               @click="onMore(item)"
             >
               <span class="more-icon" aria-hidden="true">{{ item.icon }}</span>
@@ -38,8 +38,8 @@
         :key="link.to"
         :to="link.to"
         class="bar-item"
-        :class="{ 'is-current': link.to === room.path }"
-        :aria-current="link.to === room.path ? 'page' : undefined"
+        :class="{ 'is-current': link.to === here }"
+        :aria-current="link.to === here ? 'page' : undefined"
         @click="moreOpen = false"
       >
         <span class="bar-icon" aria-hidden="true">{{ link.icon }}</span>
@@ -60,8 +60,8 @@
       <NuxtLink
         to="/calendar"
         class="bar-item"
-        :class="{ 'is-current': room.path === '/calendar' }"
-        :aria-current="room.path === '/calendar' ? 'page' : undefined"
+        :class="{ 'is-current': here === '/calendar' }"
+        :aria-current="here === '/calendar' ? 'page' : undefined"
         @click="moreOpen = false"
       >
         <span class="bar-icon" aria-hidden="true">🗺️</span>
@@ -90,7 +90,7 @@ import { computed, onBeforeUnmount, onMounted, ref, resolveComponent, watch } fr
 import { useRoute } from 'vue-router';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
-import { roomOf } from '~/composables/ui/useRoomNav';
+import { guildPathOf } from '~/composables/ui/useRoomNav';
 import { openSearch } from '~/composables/ui/useSearchPalette';
 import { openSettings } from '~/composables/ui/useSettingsDialog';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
@@ -114,7 +114,7 @@ const LEFT = [
 ] as const;
 
 const route = useRoute();
-const room = computed(() => roomOf(route.path));
+const here = computed(() => guildPathOf(route.path));
 const { isMuted, toggleMute } = useGuildAudio();
 const { isIdle, isRunning, display } = usePomodoro();
 const focusPanel = useFocusPanel();
@@ -131,12 +131,13 @@ const moreItems = computed<MoreItem[]>(() => [
   { icon: '⏳', label: 'Meu dia', to: '/day' },
   { icon: '📚', label: 'Projetos', to: '/projects' },
   { icon: '📖', label: 'Crônicas', to: '/chronicles' },
+  { icon: '⚗️', label: 'Evolução', to: '/evolution' },
   { icon: '🍺', label: 'Taverna', to: '/shop' },
   { icon: '🛡️', label: 'Herói', run: () => player.openSheet(), badge: alerts.value },
   { icon: '📝', label: 'Revisão', run: openWeeklyReview },
   { icon: '⚙️', label: 'Ajustes', run: openSettings },
 ]);
-const inMore = computed(() => moreItems.value.some((item) => item.to && item.to === room.value?.path));
+const inMore = computed(() => moreItems.value.some((item) => item.to && item.to === here.value));
 
 const moreOpen = ref(false);
 watch(
