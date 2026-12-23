@@ -263,6 +263,7 @@
       v-model:first-touch="maker.firstTouch.value"
       :phase="maker.phase.value"
       :kit="maker.kitItems.value"
+      :next-step="maker.nextStep.value?.text"
       :warmup-remaining="maker.warmupRemaining.value"
       @next="maker.beginWarmup()"
       @launch="maker.launchMaker()"

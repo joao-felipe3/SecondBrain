@@ -57,7 +57,9 @@
   font-family: 'Irish Grover', cursive;
   font-size: 0.8rem;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.12s ease;
+  transition:
+    filter 0.15s ease,
+    transform 0.12s ease;
 }
 
 .skip-btn:hover:not(:disabled) {
@@ -71,29 +73,10 @@
   color: #fdf2d8;
 }
 
-.skip-btn--loading {
-  margin-top: 16px;
-  background: rgba(92, 58, 30, 0.14);
-  border: 1.5px solid rgba(92, 58, 30, 0.4);
-  color: #3a1c08;
-}
-
 .modal-content {
   padding: 18px 20px !important;
   max-height: 500px;
   overflow-y: auto;
-}
-
-.fallback-notice {
-  margin: 0 0 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px dashed rgba(92, 58, 30, 0.38);
-  background: rgba(92, 58, 30, 0.08);
-  color: #5c3a1e;
-  font-size: 0.8rem;
-  font-style: italic;
-  text-align: center;
 }
 
 .section {
@@ -216,7 +199,9 @@
   font-family: 'Irish Grover', cursive;
   font-size: 0.82rem;
   color: #3a1c08;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .impediment-pill.selected {
@@ -308,18 +293,26 @@
   accent-color: #6e3208;
 }
 
-/* Loading */
-.loading-section {
-  padding: 40px 24px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+/* Comentário da IA e esforço */
+.scribe-note {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  color: #4a2810;
 }
 
-.loading-text {
+.effort-question {
+  padding: 10px 20px;
+  border-top: 1.5px solid rgba(92, 58, 30, 0.25);
+}
+
+.effort-question h3 {
+  margin: 0 0 8px;
   font-size: 1rem;
-  color: #4a2810;
+  font-weight: 400;
+  color: #3a1c08;
+}
+
+.effort-question .scribe-note {
   margin: 0;
 }
 
@@ -347,7 +340,10 @@
   font-family: 'Irish Grover', cursive;
   font-size: 0.88rem;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+  transition:
+    filter 0.15s ease,
+    transform 0.12s ease,
+    opacity 0.15s ease;
 }
 
 .action-btn:hover:not(:disabled) {

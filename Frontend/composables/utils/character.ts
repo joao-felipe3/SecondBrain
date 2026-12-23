@@ -346,7 +346,7 @@ export function npcLines(snapshot: CharacterSnapshot | null): string[] {
   else if (mood === 'distracted')
     lines.push('Dia disperso? Escolha uma missão pequena e comece em 2 minutos. O resto vem.');
   else if (mood === 'neutral') lines.push('Um dia firme vale ouro. Um passo de cada vez, aventureiro.');
-  else lines.push('Como está o seu dia? Marque no balcão: produtivo, neutro ou distraído.');
+  else lines.push('Bem-vindo à guilda, aventureiro. O mural tem as missões de hoje.');
 
   if (woundOf(snapshot) !== 'none') {
     lines.push('Você está machucado... Concluir uma tarefa ou um foco devolve um pouco de vida.');

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { usePomodoro } from '~/composables/usePomodoro';
 import type { MakerDebrief } from '~/composables/utils/pomodoroMachine';
+import { useNextStep } from '~/features/pomodoro/composables/useNextStep';
 import {
   COOLDOWN_SECONDS,
   INTERRUPTION_COOLDOWN_MIN,
@@ -23,6 +24,7 @@ export function useMakerBlock() {
 
   const phase = ref<MakerPhase>('idle');
   const taskId = ref<string>('');
+  const nextStep = useNextStep(taskId);
   const durationMin = ref<MakerDurationMin>(90);
   const kitItems = ref<MakerKitItem[]>([]);
   const intention = ref('');
@@ -149,6 +151,7 @@ export function useMakerBlock() {
   return {
     phase,
     taskId,
+    nextStep,
     durationMin,
     kitItems,
     hasIncompleteKit,

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
+  CharacterEnergyReportedEvent,
   DomainEvents,
   OnDomainEvent,
   PomodoroSessionLoggedEvent,
@@ -32,6 +33,10 @@ export interface IfThenTriggerContext {
 }
 
 export const DEFAULT_QUOTA_PERCENT = 80;
+
+/** O limite de "energia baixa" vai de 1 a 5; planos antigos guardaram 40, que valeria para qualquer resposta. */
+const DEFAULT_MAX_RATING = 2;
+const maxRatingOf = (saved: number | undefined) => (saved && saved <= 5 ? saved : DEFAULT_MAX_RATING);
 
 function assertFits(trigger: IfThenTrigger, action: IfThenAction): void {
   if (!actionFitsTrigger(trigger.type, action.type)) {
@@ -166,6 +171,14 @@ export class IfThenRulesService {
     });
   }
 
+  /** A ficha fala em 0 a 100 e as regras em 1 a 5, a mesma conta do check-in rápido ao contrário. */
+  @OnDomainEvent(DomainEvents.CharacterEnergyReported)
+  async onEnergyReported(event: CharacterEnergyReportedEvent) {
+    await this.evaluateTrigger(event.userId, 'low-checkin', {
+      rating: Math.round(event.level / 25) + 1,
+    });
+  }
+
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged)
   async onPomodoroSessionLogged(event: PomodoroSessionLoggedEvent) {
     const { session, userId } = event;
@@ -243,8 +256,7 @@ export class IfThenRulesService {
         if ((ctx.postponeCount ?? 0) < min) continue;
       }
       if (triggerType === 'low-checkin') {
-        const maxR = rule.trigger.maxRating ?? 2;
-        if (typeof ctx.rating === 'number' && ctx.rating > maxR) continue;
+        if (typeof ctx.rating === 'number' && ctx.rating > maxRatingOf(rule.trigger.maxRating)) continue;
       }
       if (isDopamineTrigger(triggerType) && rule.trigger.category) {
         if (rule.trigger.category !== ctx.category) continue;

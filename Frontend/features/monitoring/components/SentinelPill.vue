@@ -114,7 +114,7 @@ async function onSubmit() {
 
 onMounted(() => {
   timer = setInterval(() => {
-    checkPromptDue();
+    void checkPromptDue();
   }, 60_000);
 });
 

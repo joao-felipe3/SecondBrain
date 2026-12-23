@@ -15,25 +15,14 @@
       <button type="button" class="close" aria-label="Agora não" @click="dismiss">✕</button>
     </header>
     <p class="task">{{ prompt.taskName }}</p>
-    <div class="scale">
-      <button
-        v-for="n in 10"
-        :key="n"
-        type="button"
-        class="step"
-        :aria-label="`Esforço ${n} de 10`"
-        @click="answer(n)"
-      >
-        {{ n }}
-      </button>
-    </div>
-    <p class="ends" aria-hidden="true"><span>quase nada</span><span>me esgotou</span></p>
+    <EffortScale @rate="answer" />
     <WhyLink id="effort-question" text="Por que perguntar?" />
   </aside>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
+import EffortScale from './EffortScale.vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
@@ -45,9 +34,15 @@ const HIDE_AFTER_MS = 30_000;
 /** A pergunta que esperou demais (modo foco, por exemplo) já perdeu o sentido. */
 const STALE_MS = 10 * 60_000;
 
-const { prompt, answer, dismiss } = useEffortPrompt();
-/** A tela do butim cobre tudo: a pergunta espera ela fechar. */
-const visible = computed(() => !!prompt.value && !isLootDropOpen.value && isOn('effort-question'));
+const { prompt, panelTaskId, answer, dismiss } = useEffortPrompt();
+/** A tela do butim cobre tudo: a pergunta espera ela fechar. Com o painel de feedback aberto, ela aparece nele. */
+const visible = computed(
+  () =>
+    !!prompt.value &&
+    prompt.value.taskId !== panelTaskId.value &&
+    !isLootDropOpen.value &&
+    isOn('effort-question'),
+);
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 function stop() {
@@ -120,47 +115,8 @@ onBeforeUnmount(stop);
   white-space: nowrap;
 }
 
-.scale {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 4px;
-}
-
-.step {
-  min-width: 0;
-  min-height: 2.4rem;
-  padding: 0;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #35190a;
-  background: rgba(255, 248, 228, 0.6);
-  border: 1px solid rgba(106, 69, 32, 0.55);
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.step:hover {
-  background: #f3d27a;
-}
-
-.step:focus-visible,
 .close:focus-visible {
   outline: 2px solid #6a4520;
   outline-offset: 1px;
-}
-
-.ends {
-  display: flex;
-  justify-content: space-between;
-  margin: 4px 0 0;
-  font-size: 0.75rem;
-  color: #5a3510;
-}
-
-@media (max-width: 480px) {
-  .scale {
-    grid-template-columns: repeat(5, 1fr);
-  }
 }
 </style>

@@ -58,8 +58,14 @@ describe('Monitoring Fatia 1 Frontend (useMonitoring, SentinelPill, Settings)', 
 
     const m = useMonitoring();
     const dayStart = new Date(2026, 11, 12, 10, 0, 0).getTime();
-    expect(m.checkPromptDue(dayStart)).toBe(false);
-    expect(m.checkPromptDue(dayStart + 16 * 60_000)).toBe(true);
+    expect(await m.checkPromptDue(dayStart)).toBe(false);
+    apiMocks.get.mockResolvedValue({ guardian: { connected: true, extension: true, paused: false } });
+    expect(await m.checkPromptDue(dayStart + 16 * 60_000)).toBe(false);
+    expect(m.promptDue.value).toBe(false);
+    // o Guardião foi pausado ou fechado: a pergunta volta no próximo intervalo
+    apiMocks.get.mockResolvedValue({ guardian: { connected: true, extension: true, paused: true } });
+    expect(await m.checkPromptDue(dayStart + 17 * 60_000)).toBe(false);
+    expect(await m.checkPromptDue(dayStart + 32 * 60_000)).toBe(true);
   });
 
   it('hides SentinelPill when monitoringEnabled is false and renders pause/submit when enabled', async () => {

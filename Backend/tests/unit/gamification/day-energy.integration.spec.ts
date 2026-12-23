@@ -65,6 +65,15 @@ describe('Energia do dia no banco de verdade (Fase 14, Fatia 2)', () => {
     expect(await dayOf(h.character.dayCheckIn(U, good, NOW, morning))).toMatchObject({ level: 30 });
   });
 
+  it('conta um check-in por manhã nas missões, mesmo quando a resposta é corrigida', async () => {
+    const count = () => h.ledger.count(U, { kind: 'check-in', dayKey: '2026-12-21' });
+    await h.character.setManualEnergy(U, 55, NOW);
+    expect(await count()).toBe(0);
+    await h.character.dayCheckIn(U, { sleep: 'ok', disposition: 'low' }, NOW);
+    await h.character.dayCheckIn(U, { sleep: 'ok', disposition: 'normal' }, NOW);
+    expect(await count()).toBe(1);
+  });
+
   it('check-in de um dia que passou guarda só o sono daquele dia, sem mexer na Energia de hoje', async () => {
     const input = { sleep: 'good', disposition: 'high' } as const;
     const view = await dayOf(h.character.dayCheckIn(U, input, NOW, at(20).toISOString()));

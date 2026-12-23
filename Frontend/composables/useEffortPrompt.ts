@@ -15,6 +15,8 @@ export interface EffortPrompt {
 }
 
 const prompt = ref<EffortPrompt | null>(null);
+/** A tarefa do painel de feedback aberto: a pergunta dela aparece ali, e não no cartão. */
+const panelTaskId = ref<string | null>(null);
 let lastOffer = 0;
 
 /** O servidor registra a conclusão num ouvinte, um instante depois: o app pergunta de novo até ele chegar. */
@@ -22,6 +24,7 @@ export const EFFORT_ASK_DELAYS_MS = [1500, 3000, 5000];
 
 export function resetEffortPrompt() {
   prompt.value = null;
+  panelTaskId.value = null;
   lastOffer += 1;
 }
 
@@ -60,6 +63,16 @@ export const useEffortPrompt = () => {
     prompt.value = null;
   };
 
+  const openPanel = (taskId: string) => {
+    panelTaskId.value = taskId;
+  };
+  /** Fechar o painel responde "agora não": nem a pergunta aberta nem a que ainda vinha viram um cartão depois. */
+  const closePanel = (taskId: string) => {
+    if (panelTaskId.value !== taskId) return;
+    if (prompt.value && prompt.value.taskId !== taskId) panelTaskId.value = null;
+    else resetEffortPrompt();
+  };
+
   const answer = async (rpe: number) => {
     const taskId = prompt.value?.taskId;
     if (!taskId) return;
@@ -74,5 +87,5 @@ export const useEffortPrompt = () => {
     }
   };
 
-  return { prompt, answer, dismiss };
+  return { prompt, panelTaskId, openPanel, closePanel, answer, dismiss };
 };
