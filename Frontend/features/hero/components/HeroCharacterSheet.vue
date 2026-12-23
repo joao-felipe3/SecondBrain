@@ -306,6 +306,7 @@ import { useWellbeingStore } from '~/stores/wellbeing';
 import { openWellbeingLog } from '~/composables/ui/useWellbeingDialog';
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { openSettings, useSettingsDialog } from '~/composables/ui/useSettingsDialog';
+import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { isTypingTarget } from '~/composables/ui/useSearchPalette';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 
@@ -336,6 +337,18 @@ function onTabKey(event: KeyboardEvent) {
   tab.value = TABS[to]!.id;
   document.getElementById(`hero-tab-${TABS[to]!.id}`)?.focus();
 }
+
+// no celular as abas ficam numa fita: a escolhida desliza para o meio
+watch(
+  tab,
+  (id) => {
+    if (!isPhoneLayout()) return;
+    document
+      .getElementById(`hero-tab-${id}`)
+      ?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  },
+  { flush: 'post' },
+);
 
 const MOOD_LABEL: Record<HeroMood, string> = {
   produtivo: 'Focado',
@@ -848,18 +861,97 @@ watch(
   transform: translateY(24px);
 }
 
-@media (max-width: 640px) {
-  .hero-sheet-overlay {
-    padding: 0.75rem;
-  }
-  .hero-sheet {
-    grid-template-columns: 1fr;
-    padding: 1.2rem;
-  }
-  .sheet-portrait {
-    width: min(220px, 70%);
-    justify-self: center;
-  }
+/* celular: a tela inteira; o retrato pequeno ao lado do nome e as abas numa fita que desliza, presa no alto */
+html.is-phone .hero-sheet-overlay {
+  padding: 0;
+  background: hsl(38, 65%, 88%);
+}
+
+html.is-phone .hero-sheet {
+  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-rows: repeat(3, max-content) minmax(max-content, 1fr);
+  gap: 12px 14px;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  box-sizing: border-box;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+
+html.is-phone .sheet-body {
+  display: contents;
+}
+
+html.is-phone .sheet-portrait {
+  border-width: 3px;
+}
+
+html.is-phone .sheet-body > header {
+  align-self: center;
+}
+
+html.is-phone .sheet-kicker {
+  display: none;
+}
+
+html.is-phone .sheet-title {
+  margin-right: 92px;
+  font-size: 1.5rem;
+}
+
+html.is-phone .sheet-level {
+  flex-wrap: wrap;
+}
+
+html.is-phone .sheet-mood {
+  font-size: 0.82rem;
+}
+
+html.is-phone .xp,
+html.is-phone .sheet-tabs,
+html.is-phone .sheet-panel {
+  grid-column: 1 / -1;
+}
+
+html.is-phone .settings-btn {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 64px;
+  width: 44px;
+  height: 44px;
+}
+
+html.is-phone .close-seal-btn {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+}
+
+html.is-phone .sheet-tabs {
+  position: sticky;
+  top: calc(-14px - env(safe-area-inset-top, 0px));
+  z-index: 3;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 0 -16px;
+  padding: calc(4px + env(safe-area-inset-top, 0px)) 8px 0;
+  overflow-x: auto;
+  background: hsl(38, 60%, 86%);
+  scrollbar-width: none;
+}
+
+html.is-phone .sheet-tab {
+  flex: none;
+  padding: 0 12px;
+  font-size: 0.94rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

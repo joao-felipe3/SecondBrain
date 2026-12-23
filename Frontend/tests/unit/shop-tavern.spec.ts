@@ -3,7 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
 import ShopRoom from '~/features/shop/components/ShopRoom.vue';
-import { SHOP_RECTS, isCompactShop } from '~/features/shop/composables/useShopScene';
+import { SHOP_RECTS } from '~/features/shop/composables/useShopScene';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { resetRewardsState } from '~/composables/useRewards';
 import { resetCharacterState } from '~/composables/useCharacter';
@@ -23,15 +24,14 @@ vi.mock('~/composables/audio/useGuildAudio', async (orig) => {
     }),
   };
 });
-const push = vi.hoisted(() => vi.fn());
-vi.mock('vue-router', async (orig) => ({
-  ...(await orig<typeof import('vue-router')>()),
-  useRouter: () => ({ push }),
-}));
 
-const setWindow = (w: number, h: number) => {
-  Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
-  Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+const setPhone = (phone: boolean) => {
+  resetPhoneLayout();
+  vi.stubGlobal('matchMedia', () => ({
+    matches: phone,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
 };
 
 beforeEach(() => {
@@ -39,12 +39,11 @@ beforeEach(() => {
   resetRewardsState();
   resetCharacterState();
   http.get.mockReset().mockResolvedValue([]);
-  push.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
-  setWindow(1024, 768);
+  vi.unstubAllGlobals();
 });
 
 describe('porta do fundo do saguão (Taverna)', () => {
@@ -151,12 +150,10 @@ describe('sala da Taverna (/shop)', () => {
     expect(SHOP_RECTS.list.x).toBeGreaterThan(SHOP_RECTS.board.x);
     expect(SHOP_RECTS.list.x + SHOP_RECTS.list.w).toBeLessThan(SHOP_RECTS.board.x + SHOP_RECTS.board.w);
     expect(SHOP_RECTS.list.y + SHOP_RECTS.list.h).toBeLessThan(SHOP_RECTS.board.y + SHOP_RECTS.board.h);
-    expect(isCompactShop(1920, 1080)).toBe(false);
-    expect(isCompactShop(800, 1200)).toBe(true);
   });
 
   it('na tela larga, mostra a cena com a loja no quadro e marca a sala', async () => {
-    setWindow(1920, 1080);
+    setPhone(false);
     const w = mount(ShopRoom, { global: { stubs } });
     await flushPromises();
     expect(useUiGuildStore().activeRoom).toBe('shop');
@@ -166,12 +163,34 @@ describe('sala da Taverna (/shop)', () => {
     expect((w.vm as unknown as { manageOpen: boolean }).manageOpen).toBe(true);
   });
 
-  it('no celular, vira um cartão com volta ao saguão', async () => {
-    setWindow(390, 844);
+  it('no celular, uma recompensa por cartão: resgata, ou diz por que não dá', async () => {
+    setPhone(true);
+    http.get.mockImplementation(async (path: string) =>
+      path.startsWith('/rewards')
+        ? [
+            { id: 'r1', name: 'Doce', price: 5, weeklyLimit: 2, boughtThisWeek: 1, active: true },
+            { id: 'r2', name: 'Cinema', price: 90, weeklyLimit: 0, boughtThisWeek: 0, active: true },
+          ]
+        : { coins: 10 },
+    );
+    http.post.mockResolvedValue({
+      reward: { id: 'r1', name: 'Doce', price: 5, weeklyLimit: 2, boughtThisWeek: 2, active: true },
+      coins: 5,
+    });
     const w = mount(ShopRoom, { global: { stubs } });
     await flushPromises();
-    expect(w.find('.mobile-card .shop').exists()).toBe(true);
-    await w.find('.mobile-back').trigger('click');
-    expect(push).toHaveBeenCalledWith('/');
+    expect(w.find('.stage').exists()).toBe(false);
+    expect(w.find('.phone-status').text()).toBe('10 moedas');
+    const rows = w.findAll('.shop-row');
+    expect(rows.map((r) => r.find('.ph-btn').text())).toEqual(['Resgatar', 'Faltam 80 moedas']);
+    expect(rows[0]!.text()).toContain('1 de 2 nesta semana');
+    expect(rows[1]!.find('.ph-btn').attributes('disabled')).toBeDefined();
+    await rows[0]!.find('.ph-btn').trigger('click');
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledWith(expect.stringContaining('/r1/redeem'));
+    expect(rows[0]!.find('.ph-btn').text()).toBe('Limite da semana atingido');
+
+    await w.findAll('.shop-link')[1]!.trigger('click');
+    expect((w.vm as unknown as { lootOpen: boolean }).lootOpen).toBe(true);
   });
 });

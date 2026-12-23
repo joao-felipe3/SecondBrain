@@ -10,7 +10,6 @@ import {
   CALENDAR_SAFE_BAND,
   PARCHMENT_SLICE,
   calendarFlameStyle,
-  isCompactCalendar,
   rectStyle,
   type SceneRect,
 } from '~/features/calendar/composables/useCalendarScene';
@@ -98,14 +97,6 @@ describe('geometria da Sala de Campanhas', () => {
     expect((left + width / 2) * CALENDAR_IMAGE.w).toBeCloseTo(torch.x, 0);
     // e a conta da biblioteca continua a mesma depois de virar função de qualquer arte
     expect(libraryFlameStyle(LIBRARY_FLAMES[0]!).width).toMatch(/%$/);
-  });
-
-  it('as telas estreitas e em pé usam o cartão de pergaminho', () => {
-    expect(isCompactCalendar(390, 844)).toBe(true);
-    expect(isCompactCalendar(800, 600)).toBe(true);
-    expect(isCompactCalendar(1100, 1400)).toBe(true);
-    expect(isCompactCalendar(1366, 768)).toBe(false);
-    expect(isCompactCalendar(1920, 940)).toBe(false);
   });
 
   it('tem no disco a arte do fundo e o pergaminho recortado', () => {

@@ -7,7 +7,7 @@ import {
   useCalendarFilters,
 } from '~/features/calendar/composables/useCalendarFilters';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
-import CalendarMobile from '~/features/calendar/components/CalendarMobile.vue';
+import PhoneCalendar from '~/features/calendar/components/PhoneCalendar.vue';
 import { resetExtraTaskFilters, useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
@@ -245,21 +245,24 @@ describe('CalendarFilters (painel)', () => {
     expect(useTaskFilterState().state.statusFilter).toBe('');
   });
 
-  it('no celular (inline) o botão entra no fluxo do cabeçalho, sem a posição presa ao quadro', () => {
+  it('no celular (inline) o botão entra na linha do título e tocar fora fecha o painel', async () => {
     useProjectStore().projects = PROJECTS as any;
     wrapper = mount(CalendarFilters, { props: { inline: true } });
     expect(wrapper.find('.cf-root').classes()).toContain('is-inline');
+    await wrapper.find('.cf-toggle').trigger('click');
+    await wrapper.find('.cf-scrim').trigger('click');
+    expect(wrapper.find('.cf-panel').exists()).toBe(false);
     wrapper.unmount();
     wrapper = mount(CalendarFilters);
     expect(wrapper.find('.cf-root').classes()).not.toContain('is-inline');
   });
 });
 
-describe('CalendarMobile', () => {
-  it('mostra os filtros do calendário no cabeçalho do celular', () => {
+describe('PhoneCalendar', () => {
+  it('mostra os filtros do calendário na linha do título', () => {
     const calendar = setup([task('a', '2026-12-16')]);
-    const w = mount(CalendarMobile, { props: { calendar } });
-    expect(w.find('.filters-row .cf-root.is-inline').exists()).toBe(true);
+    const w = mount(PhoneCalendar, { props: { calendar } });
+    expect(w.find('.phone-status .cf-root.is-inline').exists()).toBe(true);
     w.unmount();
   });
 });

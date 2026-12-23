@@ -1,7 +1,9 @@
 <template>
   <div class="calendar-viewport" :class="{ 'is-dragging': !!drag.dragging.value }">
-    <!-- Desktop e tablet deitado: a Sala de Campanhas pintada, com o calendário encaixado no quadro -->
-    <div v-if="layoutMode === 'scene'" class="stage" :style="safeBandVars">
+    <PhoneCalendar v-if="isPhone" :calendar="calendar" @open="openItem" />
+
+    <!-- No computador: a Sala de Campanhas pintada, com o calendário encaixado no quadro -->
+    <div v-else class="stage" :style="safeBandVars">
       <img
         class="bg"
         :src="CALENDAR_BG_URL"
@@ -89,15 +91,7 @@
       </aside>
     </div>
 
-    <!-- Celular e telas estreitas: cartão de pergaminho com o mês e a gaveta do dia -->
-    <CalendarMobile
-      v-else-if="layoutMode === 'mobile'"
-      :calendar="calendar"
-      @open="openItem"
-      @back="goBack"
-    />
-
-    <template v-if="layoutMode === 'scene'">
+    <template v-if="!isPhone">
       <!-- presos à janela, não à pintura: o palco passa das bordas da tela -->
       <CalendarFilters />
       <!-- em telas muito largas o palco não chega aos lados: a mesma arte, desfocada, completa a parede -->
@@ -129,10 +123,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useCalendar, type CalendarView } from '~/features/calendar/composables/useCalendar';
@@ -144,7 +139,6 @@ import {
   CALENDAR_RECTS,
   CALENDAR_SAFE_BAND,
   PARCHMENT_SLICE,
-  isCompactCalendar,
   rectStyle,
 } from '~/features/calendar/composables/useCalendarScene';
 import CalendarFlames from '~/features/calendar/components/CalendarFlames.vue';
@@ -152,7 +146,7 @@ import CalendarProps from '~/features/calendar/components/CalendarProps.vue';
 import CalendarBoard from '~/features/calendar/components/CalendarBoard.vue';
 import CalendarWeek from '~/features/calendar/components/CalendarWeek.vue';
 import CalendarAgenda from '~/features/calendar/components/CalendarAgenda.vue';
-import CalendarMobile from '~/features/calendar/components/CalendarMobile.vue';
+import PhoneCalendar from '~/features/calendar/components/PhoneCalendar.vue';
 import CalendarTaskCard from '~/features/calendar/components/CalendarTaskCard.vue';
 
 const VIEWS: Array<{ id: CalendarView; label: string }> = [
@@ -165,11 +159,7 @@ const uiGuild = useUiGuildStore();
 const { playPaperFlipSound, playWaxStampSound } = useGuildAudio();
 const calendar = useCalendar();
 
-/** Só decidido no cliente (null no servidor), para o HTML do servidor não divergir do da hidratação. */
-const layoutMode = ref<'scene' | 'mobile' | null>(null);
-function checkLayout() {
-  layoutMode.value = isCompactCalendar(window.innerWidth, window.innerHeight) ? 'mobile' : 'scene';
-}
+const { isPhone } = usePhoneLayout();
 
 // ---- arrastar missões ----
 async function move(taskId: string, day: DayKey) {
@@ -199,9 +189,6 @@ function changeView(view: CalendarView) {
   playPaperFlipSound();
   flip.value = 'page-next';
   calendar.setView(view);
-}
-function goBack() {
-  void router.push('/');
 }
 
 // ---- cartão da missão ----
@@ -244,11 +231,8 @@ function openInMural() {
 
 onMounted(() => {
   uiGuild.setActiveRoom('calendar');
-  checkLayout();
-  window.addEventListener('resize', checkLayout);
   void calendar.load();
 });
-onBeforeUnmount(() => window.removeEventListener('resize', checkLayout));
 
 const safeBandVars = {
   '--band-top': String(CALENDAR_SAFE_BAND.top),

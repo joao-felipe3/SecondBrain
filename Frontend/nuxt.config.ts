@@ -23,6 +23,7 @@ export default defineNuxtConfig({
     '~/assets/css/tailwind.css',
     '~/assets/main.css',
     '~/assets/css/phone.css',
+    '~/assets/css/phone-windows.css',
     '~/assets/styles/custom-input.css',
   ],
 

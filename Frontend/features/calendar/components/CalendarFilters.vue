@@ -11,6 +11,7 @@
       🔍 Filtros<span v-if="activeCount" class="cf-dot">{{ activeCount }}</span>
     </button>
 
+    <div v-if="inline && open" class="cf-scrim" @click="open = false" />
     <div v-if="open" class="cf-panel" role="dialog" aria-label="Filtros do calendário">
       <label class="cf-field">
         <span>Projeto</span>
@@ -55,7 +56,7 @@ import { computed, ref } from 'vue';
 import { useProjectStore } from '~/stores/project';
 import { useCalendarFilters } from '~/features/calendar/composables/useCalendarFilters';
 
-/** `inline`: dentro do cabeçalho do calendário do celular (a versão da sala é presa ao canto do quadro) */
+/** `inline`: na linha do título da agenda do celular (a versão da sala é presa ao canto do quadro) */
 defineProps<{ inline?: boolean }>();
 
 const STATUS_ITEMS = [
@@ -187,23 +188,56 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
   cursor: default;
 }
 
-/* no celular: o botão entra no fluxo do cabeçalho e o painel abre como uma folha por baixo dele */
+/* no celular: o botão fica na linha do título e o painel abre logo abaixo da faixa */
 .cf-root.is-inline {
   position: static;
-  align-items: flex-end;
 }
 
 .cf-root.is-inline .cf-toggle {
-  min-height: 42px;
-  font-size: 0.95rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #f1dcb4;
+  font: 500 0.88rem var(--font-guild-body);
+  text-shadow: 0 2px 5px #000;
 }
 
 .cf-root.is-inline .cf-panel {
-  position: fixed;
-  top: calc(120px + env(safe-area-inset-top, 0px));
+  position: absolute;
+  top: calc(100% + 6px);
   right: 12px;
   left: 12px;
   width: auto;
-  z-index: 60;
+  max-height: calc(100dvh - var(--head-h) - var(--phone-bar) - 14px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  text-align: left;
+  text-shadow: none;
+}
+
+.cf-scrim {
+  position: fixed;
+  inset: 0;
+}
+
+.cf-root.is-inline .cf-panel,
+.cf-root.is-inline .cf-field,
+.cf-root.is-inline .cf-input,
+.cf-root.is-inline .cf-clear {
+  font-family: var(--font-guild-body);
+}
+
+.cf-root.is-inline .cf-field {
+  font-size: 0.88rem;
+}
+
+.cf-root.is-inline .cf-clear {
+  min-height: 48px;
+  border-radius: 8px;
+  clip-path: none;
+  font-size: 0.94rem;
 }
 </style>

@@ -60,6 +60,7 @@ import ShopProps from '~/features/shop/components/ShopProps.vue';
 import ShopAmbient from '~/features/shop/components/ShopAmbient.vue';
 import ShopRoom from '~/features/shop/components/ShopRoom.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { resetRewardsState } from '~/composables/useRewards';
 import { resetCharacterState } from '~/composables/useCharacter';
 
@@ -643,14 +644,18 @@ describe('Biblioteca de loot na Taverna', () => {
     'v-dialog': { template: '<div><slot /></div>', props: ['modelValue'] },
     ScrollPanel: { template: '<section><slot /></section>', props: ['title', 'subtitle'] },
   };
-  const setWindow = (w: number, h: number) => {
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+  const setPhone = (phone: boolean) => {
+    resetPhoneLayout();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: phone,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
   };
-  afterEach(() => setWindow(1024, 768));
+  afterEach(() => vi.unstubAllGlobals());
 
   it('na cena, o baú abre a biblioteca', async () => {
-    setWindow(1920, 1080);
+    setPhone(false);
     const w = mount(ShopRoom, { global: { stubs } });
     await flushPromises();
     const library = w.findComponent(LootLibrary);
@@ -661,12 +666,12 @@ describe('Biblioteca de loot na Taverna', () => {
     w.unmount();
   });
 
-  it('no celular, o cartão tem o botão do baú', async () => {
-    setWindow(390, 844);
+  it('no celular, a tela tem o botão do baú', async () => {
+    setPhone(true);
     const w = mount(ShopRoom, { global: { stubs } });
     await flushPromises();
     expect(w.findComponent(ShopChests).exists()).toBe(false);
-    await w.find('.mobile-loot').trigger('click');
+    await w.findAll('.shop-link')[1]!.trigger('click');
     expect(w.findComponent(LootLibrary).props('modelValue')).toBe(true);
     w.unmount();
   });

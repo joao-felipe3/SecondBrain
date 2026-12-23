@@ -353,3 +353,76 @@ html.is-phone .agent-title > span:last-child {
   justify-content: space-between;
   width: 100%;
 }
+
+/* a conversa com o Mestre no celular: a folha já é o pergaminho da tela, sem a borda pintada; as respostas prontas
+   aparecem inteiras e do tamanho do dedo */
+html.is-phone .sheet--mentor {
+  min-height: 0;
+  border: 0;
+  filter: none;
+  font-weight: 400;
+  text-align: left;
+}
+
+html.is-phone .sheet--mentor h2 {
+  font: 400 1.35rem/1.2 var(--font-guild-title);
+}
+
+html.is-phone .sheet--mentor h2::after {
+  display: none;
+}
+
+html.is-phone .sheet--mentor .mentor-ledger div {
+  padding: 6px 0;
+}
+
+html.is-phone .sheet--mentor .ink-choices {
+  flex-wrap: wrap;
+}
+
+html.is-phone .sheet--mentor .ink-choice {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+html.is-phone .sheet--mentor .ink-choice span {
+  padding: 4px 10px;
+}
+
+html.is-phone .sheet--mentor .ink-option {
+  min-height: 44px;
+  padding: 8px 0 8px 1.2em;
+  font-size: 0.94rem;
+  white-space: normal;
+}
+
+html.is-phone .sheet--mentor .ink-option::before {
+  top: 8px;
+}
+
+html.is-phone .sheet--mentor .ink-link {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+
+html.is-phone .sheet--mentor > .ink-link {
+  display: block;
+}
+
+html.is-phone .sheet--mentor .ink-field textarea {
+  font-size: 1rem;
+}
+
+html.is-phone .sheet--mentor .mentor-question__head {
+  align-items: center;
+}
+
+html.is-phone .sheet--mentor .mentor-question__head span {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+html.is-phone .wax-seal {
+  min-height: 48px;
+}

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -12,6 +12,7 @@ import CalendarWeek from '~/features/calendar/components/CalendarWeek.vue';
 import CalendarAgenda from '~/features/calendar/components/CalendarAgenda.vue';
 import CalendarTaskCard from '~/features/calendar/components/CalendarTaskCard.vue';
 import CalendarRoom from '~/features/calendar/components/CalendarRoom.vue';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useWeeklyReviewDialog } from '~/composables/ui/useWeeklyReviewDialog';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
@@ -313,9 +314,15 @@ describe('CalendarTaskCard', () => {
 describe('CalendarRoom', () => {
   const stubs = { NuxtLink: { template: '<a><slot /></a>' } };
 
-  async function mountRoom(width = 1366, height = 768) {
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function mountRoom(phone = false) {
+    resetPhoneLayout();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: phone,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     useTaskStore().tasks = tasks() as never;
     useProjectStore().projects = projects() as never;
     const wrapper = mount(CalendarRoom, { global: { stubs } });
@@ -361,7 +368,7 @@ describe('CalendarRoom', () => {
     expect(review.isOpen.value).toBe(true);
 
     review.close();
-    const mobile = await mountRoom(390, 844);
+    const mobile = await mountRoom(true);
     await mobile
       .findAll('button')
       .find((b) => b.text() === 'Revisão da semana')!
@@ -412,18 +419,27 @@ describe('CalendarRoom', () => {
     expect(api.patch).toHaveBeenCalledWith('/tasks/t1', { deadline: dayToDeadline('2026-12-23') });
   });
 
-  it('em tela estreita usa o cartão de pergaminho e a gaveta do dia', async () => {
-    const wrapper = await mountRoom(390, 844);
+  it('no celular mostra o mês e, logo abaixo, as missões do dia escolhido', async () => {
+    const wrapper = await mountRoom(true);
 
     expect(wrapper.find('.stage').exists()).toBe(false);
-    expect(wrapper.find('.mobile').exists()).toBe(true);
-    expect(wrapper.findAll('.mobile .day')).toHaveLength(42);
+    expect(wrapper.find('.phone-title').text()).toBe('Dezembro');
+    // a última semana da grade é toda de janeiro: não aparece
+    expect(wrapper.findAll('.month .day')).toHaveLength(35);
+    expect(wrapper.find('.day-title').text()).toBe('Quarta, 16 · 4 missões');
+    expect(wrapper.findAll('.ph-card')).toHaveLength(4);
 
-    await wrapper.find(`.mobile .day[data-day="${TODAY}"]`).trigger('click');
-    expect(wrapper.find('.calendar-drawer-mobile').exists()).toBe(true);
-    expect(wrapper.findAll('.drawer-task-item')).toHaveLength(4);
+    await wrapper.findAll('.month-nav button')[2]!.trigger('click');
+    expect(wrapper.find('.phone-title').text()).toBe('Janeiro 2027');
+    expect(wrapper.find('.day-title').text()).toBe('Quarta, 16 de dezembro · 4 missões');
+    await wrapper.findAll('.month-nav button')[0]!.trigger('click');
 
-    await wrapper.find('button.drawer-task-item').trigger('click');
+    await wrapper.find('.month .day[data-day="2026-12-01"]').trigger('click');
+    expect(wrapper.find('.day-title').text()).toBe('Terça, 1');
+    expect(wrapper.text()).toContain('Nada marcado para este dia.');
+
+    await wrapper.find(`.month .day[data-day="${TODAY}"]`).trigger('click');
+    await wrapper.find('.ph-card').trigger('click');
     expect(wrapper.find('.card .title').text()).toBe('Ditado de tons');
   });
 });
