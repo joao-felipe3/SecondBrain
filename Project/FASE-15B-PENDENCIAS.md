@@ -38,13 +38,11 @@ tomadas.
 - **Já pronto:** carga, Energia do dia, adiamentos e esforço respondido.
 - **Falta:** médio a grande.
 
-### 6. O que perguntar no diagnóstico inicial, e quando? (27)
+### 6. O que perguntar no diagnóstico inicial, e quando? (27) — decidida em 23/12/2026
 
-- **Ficou de fora:** qualquer pergunta. A gaveta mostra só o que o app já observou e o que falta para saber o resto.
-- **Opções:** (a) um botão "Completar" ali mesmo, com 3 perguntas (objetivo, restrições, manhã ou noite); (b) na primeira
-  abertura do app; (c) não perguntar nada.
-- **Recomendação:** (a).
-- **Falta:** pouco a médio.
+Três perguntas opcionais, por um botão "Completar" no fim da aba "Padrões": objetivo, o que atrapalha a rotina e quando a
+pessoa acha que rende mais ([ADR-030](adr/030-self-reported-baseline.md)). As respostas não vão para a IA e ainda não mudam nada
+no plano.
 
 ### 7. Como é o plano de 4 a 8 semanas? (28)
 
