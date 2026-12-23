@@ -105,6 +105,8 @@
 import { computed, ref } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useApi } from '~/composables/api/useApi';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { notify } from '~/composables/ui/useNotice';
 
 interface Props {
   task?: any;
@@ -174,6 +176,8 @@ const progressColor = computed(() => {
   return 'error';
 });
 
+const { playQuillScratchSound } = useGuildAudio();
+
 // Methods
 const setChecklistItemCompleted = async (idx: number | string, completed: boolean) => {
   const id = taskId.value;
@@ -185,6 +189,16 @@ const setChecklistItemCompleted = async (idx: number | string, completed: boolea
 
   const item = props.task.checklist[index];
   if (item == null) return;
+  const before = typeof item === 'string' ? item : { ...item };
+  /** o passo aparece marcado na hora; se o servidor recusar, volta a ser como era */
+  const settle = (saved: unknown) => {
+    if (saved) {
+      if (completed) playQuillScratchSound();
+      return;
+    }
+    props.task.checklist[index] = before;
+    notify('Não foi possível marcar o passo. Tente de novo.', 'error');
+  };
   if (typeof item === 'string') {
     // Se for string, converter para object com completed
     props.task.checklist[index] = {
@@ -193,7 +207,7 @@ const setChecklistItemCompleted = async (idx: number | string, completed: boolea
       ...(completed ? { completedAt: new Date().toISOString() } : {}),
     };
     // Persist the whole checklist when legacy string items exist (backend expects objects)
-    await taskStore.updateMicroTaskChecklistFull(id, props.task.checklist);
+    settle(await taskStore.updateMicroTaskChecklistFull(id, props.task.checklist));
     return;
   } else {
     item.completed = completed;
@@ -205,7 +219,7 @@ const setChecklistItemCompleted = async (idx: number | string, completed: boolea
   }
 
   // API call - atualiza item específico do checklist
-  await taskStore.updateMicroTaskChecklistItem(id, index, completed);
+  settle(await taskStore.updateMicroTaskChecklistItem(id, index, completed));
 };
 
 const toggleChecklistItem = async (idx: number | string) => {
@@ -221,7 +235,9 @@ const persistChecklist = async () => {
   const id = taskId.value;
   // tarefa ainda não criada: o checklist vai junto quando ela for salva
   if (!id || !Array.isArray(props.task?.checklist)) return;
-  await taskStore.updateTask(id, { checklist: props.task.checklist });
+  if (!(await taskStore.updateTask(id, { checklist: props.task.checklist }))) {
+    notify('Não foi possível salvar o checklist. Os passos continuam na folha.', 'error');
+  }
 };
 
 const setChecklistItemText = (idx: number, text: string) => {

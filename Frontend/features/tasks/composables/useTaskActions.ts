@@ -19,8 +19,23 @@ export function useTaskActions(params: {
 }) {
   const { emit, zoomOutTask, createRef, create } = params;
   const taskStore = useTaskStore();
+  /** um pedido por vez: numa rede lenta, dois toques em "Criar" fariam duas tarefas */
+  let busy = false;
 
-  async function handleEdit(task: Task) {
+  async function once(action: () => Promise<boolean>): Promise<boolean> {
+    if (busy) return false;
+    busy = true;
+    try {
+      return await action();
+    } finally {
+      busy = false;
+    }
+  }
+
+  /** Devolve se gravou. Quando falha, avisa e deixa a folha aberta: fechar jogaria fora o que foi escrito. */
+  const handleEdit = (task: Task) => once(() => save(task));
+
+  async function save(task: Task): Promise<boolean> {
     // a API pode devolver só `id`: sem olhar para ele, editar uma tarefa existente virava criar uma nova
     const { _id: rawId, id: legacyId, seriesScope, ...data } = task as EditedTask;
     const _id = rawId ?? legacyId;
@@ -29,15 +44,18 @@ export function useTaskActions(params: {
     if (isCreate) {
       const type = (task as any)?.microTaskType;
       if (type === 'habit') {
-        // a folha fica aberta quando falha: fechar jogaria fora o que foi preenchido
-        if ((await taskStore.createHabit(data as any)) === null) {
+        if (!(await taskStore.createHabit(data as any))) {
           notify('Não foi possível criar o hábito. Confira a repetição e tente de novo.', 'error');
-          return;
+          return false;
         }
-      } else if (type) {
-        await taskStore.createMicroTask(data as any);
       } else {
-        await taskStore.createTask(data);
+        const created = type
+          ? await taskStore.createMicroTask(data as any)
+          : await taskStore.createTask(data);
+        if (!created) {
+          notify('Não foi possível criar o contrato. O que você escreveu continua aqui.', 'error');
+          return false;
+        }
       }
       emit('remove-last-task');
       createRef.value = false;
@@ -45,7 +63,7 @@ export function useTaskActions(params: {
       const result = await taskStore.updateHabitSeries(_id, data as Partial<Task>);
       if (!result.success) {
         notify('Não foi possível editar a série. Confira a repetição e tente de novo.', 'error');
-        return;
+        return false;
       }
     } else {
       const changes = { ...data, _id } as Task;
@@ -54,17 +72,24 @@ export function useTaskActions(params: {
         delete changes.recurringRule;
         delete changes.habitReminder;
       }
-      await taskStore.updateTask(_id as any, changes);
+      if (!(await taskStore.updateTask(_id as any, changes))) {
+        notify('Não foi possível salvar o contrato. O que você escreveu continua aqui.', 'error');
+        return false;
+      }
     }
-    zoomOutTask();
+    void zoomOutTask();
+    return true;
   }
 
-  /** `onConfirmed` roda depois do "Excluir" na pergunta (o som da folha rasgando). */
-  async function handleDelete(taskId?: string, onConfirmed?: () => void) {
+  /** `onDeleted` roda quando a tarefa saiu de verdade (o som da folha rasgando). */
+  const handleDelete = (taskId?: string, onDeleted?: () => void) =>
+    once(() => remove(taskId, onDeleted));
+
+  async function remove(taskId?: string, onDeleted?: () => void): Promise<boolean> {
     const id = taskId?.trim();
     if (!id || id === 'undefined' || id === 'null') {
       console.error('Não foi possível remover a tarefa: identificador ausente.');
-      return;
+      return false;
     }
 
     const task = taskStore.tasks?.find((t) => (t._id || t.id) === id);
@@ -72,16 +97,17 @@ export function useTaskActions(params: {
     const confirmed = stopsHabit
       ? await confirmTaskDeletion(id, task.name, HABIT_DELETE_NOTE)
       : await confirmTaskDeletion(id, task?.name);
-    if (!confirmed) return;
-    onConfirmed?.();
+    if (!confirmed) return false;
 
+    if (!(await taskStore.deleteTask(id))) {
+      notify('Não foi possível excluir a tarefa. Ela continua no mural.', 'error');
+      return false;
+    }
+    onDeleted?.();
     await zoomOutTask();
-    const deleted = await taskStore.deleteTask(id);
-    if (!deleted) return;
-
     emit('remove-last-task', id);
-
     createFallAnimation(id);
+    return true;
   }
 
   function handleCompleteFall(taskId: string) {

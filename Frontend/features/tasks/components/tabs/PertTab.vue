@@ -133,6 +133,7 @@ import { toApiError } from '~/composables/api/http';
 import { ref, computed, watch, toRefs } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { notify } from '~/composables/ui/useNotice';
 
 interface Props {
   task?: any;
@@ -255,11 +256,15 @@ const savePertEstimates = async () => {
   const id = taskId.value;
   if (validationError.value || !id) return;
 
-  await taskStore.updateTask(id, {
+  const saved = await taskStore.updateTask(id, {
     pertOptimisticMinutes: optimistic.value,
     pertMostLikelyMinutes: likely.value,
     pertPessimisticMinutes: pessimistic.value,
   });
+  if (!saved) {
+    notify('Não foi possível salvar a estimativa. Tente de novo.', 'error');
+    return;
+  }
 
   // Atualizar local
   if (task.value) {

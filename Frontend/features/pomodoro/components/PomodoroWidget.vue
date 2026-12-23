@@ -88,7 +88,7 @@
               type="checkbox"
               :checked="step.completed"
               :aria-label="step.text"
-              @change="toggleStep(step)"
+              @change="toggleStep(step, $event.target as HTMLInputElement)"
             />
             <span>{{ step.text }}</span>
           </label>
@@ -369,6 +369,8 @@ import DeepWorkScoreBadge from '~/features/pomodoro/components/DeepWorkScoreBadg
 import PanoramicBreakCard from '~/features/pomodoro/components/PanoramicBreakCard.vue';
 import ExecutionModeOverlay from '~/features/pomodoro/components/ExecutionModeOverlay.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { vibrate } from '~/composables/ui/useHaptics';
 import { useSettings } from '~/composables/useSettings';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { sessionMode } from '~/features/pomodoro/makerMode';
@@ -542,6 +544,8 @@ const allStepsDone = computed(
   () => canFinishEarly.value && steps.value.length > 0 && doneSteps.value === steps.value.length,
 );
 
+const { playQuillScratchSound, playWaxStampSound } = useGuildAudio();
+
 /** tarefa recém-concluída no foco, à espera do feedback de conclusão (o mesmo painel do mural) */
 const feedbackTask = ref<any>(null);
 
@@ -556,6 +560,8 @@ async function onFinishTask() {
     notify('Não foi possível concluir a missão. Tente de novo pelo mural.', 'error');
     return;
   }
+  playWaxStampSound();
+  vibrate('stamp');
   feedbackTask.value = { ...task, ...concluded, _id: id };
 }
 
@@ -569,7 +575,15 @@ function onEscape(event: KeyboardEvent) {
   if (!feedbackTask.value) handleFocusEscape(event);
 }
 
-async function toggleStep(step: { index: number; completed: boolean }) {
+async function toggleStep(step: { index: number; completed: boolean }, box: HTMLInputElement) {
+  /** aceito: a pena risca; recusado: avisa e desfaz a marca, que o navegador já desenhou */
+  const settle = (saved: unknown, done = true): boolean => {
+    if (!saved) {
+      box.checked = step.completed;
+      notify('Não foi possível marcar o passo. Tente de novo.', 'error');
+    } else if (done) playQuillScratchSound();
+    return Boolean(saved);
+  };
   const task = activeTask.value;
   const id = task?._id;
   if (!id || !Array.isArray(task.checklist)) return;
@@ -579,15 +593,15 @@ async function toggleStep(step: { index: number; completed: boolean }) {
       const asObject = typeof item === 'string' ? { item, completed: false } : { ...item };
       return index === step.index ? { ...asObject, completed: true } : asObject;
     });
-    await taskStore.updateMicroTaskChecklistFull(id, full);
+    if (!settle(await taskStore.updateMicroTaskChecklistFull(id, full))) return;
     void useCombatSocket()
       .triggerChecklistCriticalStrike(id, String(step.index))
       .catch(() => undefined);
     return;
   }
   const nextDone = !step.completed;
-  await taskStore.updateMicroTaskChecklistItem(id, step.index, nextDone);
-  if (nextDone) {
+  const saved = await taskStore.updateMicroTaskChecklistItem(id, step.index, nextDone);
+  if (settle(saved, nextDone) && nextDone) {
     void useCombatSocket()
       .triggerChecklistCriticalStrike(id, String(step.index))
       .catch(() => undefined);
@@ -662,7 +676,9 @@ async function onStartSprint() {
   const task = openTasks.value.find((t) => t._id === id);
   // o passo do sprint entra no checklist (se ainda não for um dos pendentes) antes de começar
   const checklist = checklistWithSprintStep(task?.checklist, sprintStep.value);
-  if (checklist) await taskStore.updateMicroTaskChecklistFull(id, checklist as any);
+  if (checklist && !(await taskStore.updateMicroTaskChecklistFull(id, checklist as any))) {
+    notify('O passo do sprint não entrou no checklist. O sprint começa assim mesmo.', 'error');
+  }
   warnIfNotDoing(selectedTaskId.value);
   if (startSprint(selectedTaskId.value)) {
     selectedTaskId.value = '';

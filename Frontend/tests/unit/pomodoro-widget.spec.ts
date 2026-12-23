@@ -422,6 +422,33 @@ describe('PomodoroWidget: modo foco', () => {
     expect(useNotices().notices.value.some((n) => n.type === 'error')).toBe(true);
   });
 
+  it('marcar um passo: se o servidor recusar avisa e não golpeia o inimigo; se aceitar, golpeia', async () => {
+    const store = useTaskStore();
+    const save = vi.fn().mockResolvedValue(null);
+    store.updateMicroTaskChecklistItem = save as any;
+    store.tasks = [
+      { _id: 'b', name: 'Andando', status: 'doing', checklist: [{ item: 'x', completed: false }] },
+    ] as any;
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    combat.triggerChecklistCriticalStrike.mockClear();
+    const step = () => wrapper!.find<HTMLInputElement>('li input[type="checkbox"]');
+
+    await step().setValue(true);
+    await flushPromises();
+    expect(step().element.checked).toBe(false); // a marca não fica na tela
+    expect(save).toHaveBeenCalledWith('b', 0, true);
+    expect(combat.triggerChecklistCriticalStrike).not.toHaveBeenCalled();
+    expect(useNotices().notices.value.some((n) => n.text.includes('marcar o passo'))).toBe(true);
+
+    save.mockResolvedValue({});
+    await step().setValue(true);
+    await flushPromises();
+    expect(combat.triggerChecklistCriticalStrike).toHaveBeenCalled();
+  });
+
   it('com todos os passos marcados, oferece "Concluir missão"', async () => {
     const store = useTaskStore();
     store.concludeTask = vi.fn().mockResolvedValue({}) as any;

@@ -742,18 +742,24 @@ describe('KanbanBoard: zoom, edição e navegação', () => {
     expect(setStatus).not.toHaveBeenCalled();
   });
 
-  it('salvar toca a pena e excluir toca a folha rasgando, repassando o trabalho às ações', async () => {
+  it('salvar toca a pena e excluir toca a folha rasgando, só quando o servidor aceitou', async () => {
     const w = mountBoard({ tasks: [], initialZoomedTask: { _id: 'x', name: 'aberta' } });
     await vi.waitFor(() => expect(w.find('.zoomed-task-paper').exists()).toBe(true));
     const paper = zoomedPaper(w);
 
+    actions.handleEdit.mockResolvedValueOnce(false);
     paper.vm.$emit('edit-task', { _id: 'x', name: 'novo nome' });
+    await flushPromises();
+    expect(audio.playQuillScratchSound).not.toHaveBeenCalled();
+    actions.handleEdit.mockResolvedValueOnce(true);
+    paper.vm.$emit('edit-task', { _id: 'x', name: 'novo nome' });
+    await flushPromises();
     expect(audio.playQuillScratchSound).toHaveBeenCalledTimes(1);
     expect(actions.handleEdit).toHaveBeenCalledWith({ _id: 'x', name: 'novo nome' });
 
     paper.vm.$emit('delete-task', 'x');
     expect(actions.handleDelete).toHaveBeenCalledWith('x', expect.any(Function));
-    // a folha só rasga depois do "Excluir" na pergunta
+    // a folha só rasga quando a tarefa saiu de verdade
     expect(audio.playPaperTearSound).not.toHaveBeenCalled();
     actions.handleDelete.mock.calls[0]![1]();
     expect(audio.playPaperTearSound).toHaveBeenCalledTimes(1);
