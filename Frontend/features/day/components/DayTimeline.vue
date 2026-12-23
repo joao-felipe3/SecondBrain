@@ -179,16 +179,21 @@
     <p v-if="substitute" class="anchor-sub">
       Sugestão: use “{{ substitute.name }}” ({{ clock(substitute.start) }}) no lugar das âncoras não
       registradas.
+      <WhyLink id="anchor-substitute" />
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { clock, type DayChip } from '~/composables/utils/dayAllocation';
 import { doneByEntry, doneMinutes, type DoneBlock } from '~/composables/utils/dayDone';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 import type { AnchorDayItem, DayBudgetView } from '~/features/day/composables/useDay';
+
+const { isOn } = useSuggestions();
 
 const props = withDefaults(
   defineProps<{
@@ -325,7 +330,9 @@ const STATUS_LABEL: Record<AnchorDayItem['status'], string> = {
 };
 
 /** A primeira substituta sugerida entre as âncoras sem registro. */
-const substitute = computed(() => props.anchors.find((a) => a.substitute)?.substitute ?? null);
+const substitute = computed(() =>
+  isOn('anchor-substitute') ? (props.anchors.find((a) => a.substitute)?.substitute ?? null) : null,
+);
 
 const anchorTitle = (anchor: AnchorDayItem) =>
   `${anchor.name}, ${clock(anchor.start)}: ${STATUS_LABEL[anchor.status]}${

@@ -1,6 +1,6 @@
 <template>
   <v-alert
-    v-if="deviation.isDeviated"
+    v-if="deviation.isDeviated && isOn('time-deviation')"
     type="warning"
     variant="tonal"
     :icon="false"
@@ -51,6 +51,10 @@
             <v-icon icon="mdi-pencil" start />
             Ajustar estimativa
           </v-btn>
+          <WhyLink
+            id="time-deviation"
+            :detail="`${deviation.actualMinutes} min gastos, ${deviation.expectedMinutes} min estimados.`"
+          />
         </div>
       </div>
     </div>
@@ -144,8 +148,12 @@
 
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { useApi } from '~/composables/api/useApi';
 import { useTaskStore } from '~/stores/task';
+
+const { isOn } = useSuggestions();
 
 interface Props {
   taskId?: string;

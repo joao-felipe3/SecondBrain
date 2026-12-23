@@ -34,15 +34,18 @@
       </button>
       <button type="button" class="btn" @click="snoozeIntervention(current._id, 60)">Adiar 1h</button>
     </div>
+    <WhyLink v-if="why && !focusMode" :id="why" />
   </aside>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
 import { currentCharacter } from '~/composables/useCharacter';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { breakPending, useBreakAnswer, useRecovery } from '~/composables/useRecovery';
 import { useMonitoring } from '~/composables/useMonitoring';
+import { interventionSuggestion } from '~/composables/utils/suggestions';
 import { criticalVitals } from '~/composables/utils/vitals';
 
 const props = defineProps<{ focusMode?: boolean }>();
@@ -68,6 +71,8 @@ const current = computed(() =>
         (i) => i.origin === 'vitals' && (i.triggerType !== 'ultradian-break' || breakPending.value),
       ) ?? null),
 );
+
+const why = computed(() => current.value && interventionSuggestion(current.value));
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 const stop = () => {

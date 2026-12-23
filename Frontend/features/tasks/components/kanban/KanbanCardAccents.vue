@@ -20,9 +20,12 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import { getCardAccents, type AccentColumn } from '~/features/tasks/composables/cardAccents';
 import { classifyTaskFlow } from '~/features/tasks/composables/useFlowHints';
+
+const { isOn } = useSuggestions();
 
 const props = defineProps<{
   task: any;
@@ -30,7 +33,9 @@ const props = defineProps<{
 }>();
 
 const accents = computed(() => getCardAccents(props.task, props.column));
-const flowHint = computed(() => (props.column === 'done' ? null : classifyTaskFlow(props.task)));
+const flowHint = computed(() =>
+  props.column === 'done' || !isOn('task-flow') ? null : classifyTaskFlow(props.task),
+);
 </script>
 
 <style scoped>

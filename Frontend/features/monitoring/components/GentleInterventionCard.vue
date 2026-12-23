@@ -52,14 +52,17 @@
         Dispensar
       </button>
     </div>
+    <WhyLink v-if="why" :id="why" />
   </aside>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { usePomodoro } from '~/composables/usePomodoro';
+import { interventionSuggestion } from '~/composables/utils/suggestions';
 import { getUserId } from '~/composables/utils/userId';
 
 const {
@@ -78,6 +81,7 @@ const { post } = useApiFetch();
 const confirmSwitch = ref(false);
 
 const current = computed(() => interventions.value[0] ?? null);
+const why = computed(() => current.value && interventionSuggestion(current.value));
 const primaryLabel = computed(() => {
   switch (current.value?.actionType) {
     case 'gentle-nudge':

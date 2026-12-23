@@ -28,13 +28,18 @@
       </button>
     </div>
     <p class="ends" aria-hidden="true"><span>quase nada</span><span>me esgotou</span></p>
+    <WhyLink id="effort-question" text="Por que perguntar?" />
   </aside>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { isLootDropOpen } from '~/features/loot/composables/useLootDrops';
+
+const { isOn } = useSuggestions();
 
 const HIDE_AFTER_MS = 30_000;
 /** A pergunta que esperou demais (modo foco, por exemplo) já perdeu o sentido. */
@@ -42,7 +47,7 @@ const STALE_MS = 10 * 60_000;
 
 const { prompt, answer, dismiss } = useEffortPrompt();
 /** A tela do butim cobre tudo: a pergunta espera ela fechar. */
-const visible = computed(() => !!prompt.value && !isLootDropOpen.value);
+const visible = computed(() => !!prompt.value && !isLootDropOpen.value && isOn('effort-question'));
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 function stop() {

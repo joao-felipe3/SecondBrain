@@ -1,6 +1,7 @@
 // Padrões e limites das configurações de produtividade (Fase 5). Usados pelo schema, pelo serviço e pelos testes.
 
 import { PROGRESS_SOURCES_OFF } from '../progress/rules/progress-sources';
+import type { MutableSuggestion } from './muted-suggestions';
 
 export interface NumericLimit {
   min: number;
@@ -222,6 +223,7 @@ export const SETTINGS_DEFAULTS = {
   microCelebrationEnabled: true,
   breakBlockedDomains: [...DEFAULT_BREAK_BLOCKED_DOMAINS] as string[],
   dismissedSuggestions: [] as DismissedSuggestionEntry[],
+  mutedSuggestions: [] as MutableSuggestion[],
   learnedPreferences: {
     tagMultipliers: {},
     peakHour: null,

@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { envString } from '../../config/env';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
+import { isMuted } from '../../settings/muted-suggestions';
 import { SettingsService } from '../../settings/settings.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
@@ -295,6 +296,8 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       });
     }
 
+    // a regra que a pessoa escreveu tem a sua própria chave; aqui é só a sugestão automática
+    if (isMuted(settings, 'distraction-streak')) return null;
     return this.createIntervention({
       userId,
       triggerType: 'distraction-streak',
