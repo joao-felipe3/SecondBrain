@@ -32,6 +32,7 @@
       <HeroCharacterSheet />
       <!-- as configurações (avisos, foco, planejamento, jogo) também são globais: abrem pela ficha -->
       <SettingsDialog global :user-id="userId" />
+      <WhySuggestedDialog />
     </ClientOnly>
   </div>
 </template>
@@ -48,6 +49,7 @@ import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vu
 import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
 import ReminderHost from '~/components/shared/ReminderHost.vue';
 import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
+import WhySuggestedDialog from '~/features/settings/components/WhySuggestedDialog.vue';
 import { getUserId } from '~/composables/utils/userId';
 import HeroCharacterSheet from '~/features/hero/components/HeroCharacterSheet.vue';
 import VitalAlertCard from '~/features/hero/components/VitalAlertCard.vue';

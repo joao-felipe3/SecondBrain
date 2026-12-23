@@ -237,7 +237,9 @@
     </p>
 
     <EffortHint
-      v-else-if="forecast && !effortPrompt && (layoutMode === 'phone' || !showNow)"
+      v-else-if="
+        forecast && isOn('effort-forecast') && !effortPrompt && (layoutMode === 'phone' || !showNow)
+      "
       :forecast="forecast"
       :busy="nudging"
       @nudge="onNudge"
@@ -304,6 +306,7 @@ import DayDial from '~/features/day/components/DayDial.vue';
 import { nowState } from '~/composables/utils/dayNow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import DayTray from '~/features/day/components/DayTray.vue';
+import { openWhy, useSuggestions } from '~/composables/useSuggestions';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import EffortHint from '~/features/day/components/EffortHint.vue';
 import type { NudgeDirection } from '~/features/day/composables/useDayEffort';
@@ -449,6 +452,7 @@ const act = (action: { run: () => void }) => {
 
 const toggleSelected = (id: string) => (selected.value = selected.value === id ? null : id);
 /** O custo previsto da missão selecionada, com "mais leve" e "mais pesada". */
+const { isOn } = useSuggestions();
 const forecast = computed(() => (selected.value ? day.forecastOf(selected.value) : null));
 /** A pergunta da missão concluída usa o mesmo lugar da tela. */
 const { prompt: effortPrompt } = useEffortPrompt();
@@ -623,6 +627,7 @@ onMounted(() => {
         if (res?.detected) {
           say(`🌅 ${res.milestoneLabel || 'Marco de Recomeço'} detectado!`, [
             { label: 'Abrir Ritual', run: () => (freshStartOpen.value = true) },
+            { label: 'Por que isto?', run: () => openWhy('fresh-start') },
           ]);
         }
       })

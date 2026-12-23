@@ -42,7 +42,11 @@
         <p v-if="moment" class="week-hint">{{ moment }}</p>
       </section>
 
-      <section v-if="report.suggestion" class="week-card" aria-label="Sugestão de regra">
+      <section
+        v-if="report.suggestion && isOn('guardian-rule')"
+        class="week-card"
+        aria-label="Sugestão de regra"
+      >
         <strong>Uma ideia, se quiser</strong>
         <p class="week-hint">{{ report.suggestion.reason }}</p>
         <label class="week-question">
@@ -57,6 +61,7 @@
         >
           {{ creating ? 'Criando…' : 'Criar esta regra' }}
         </button>
+        <WhyLink id="guardian-rule" />
       </section>
       <p v-if="note" class="week-note" role="status">{{ note }}</p>
     </template>
@@ -107,6 +112,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { toApiError } from '~/composables/api/http';
 import { DOPAMINE_CATEGORY_LABELS as LABELS, useMonitoring } from '~/composables/useMonitoring';
 import {
@@ -115,6 +122,8 @@ import {
   type RuleSuggestionView,
   type VisitMoment,
 } from '~/features/monitoring/composables/useGuardianReport';
+
+const { isOn } = useSuggestions();
 
 const FIRST_ITEMS = 8;
 

@@ -23,6 +23,7 @@
         <span class="cog-badge">Próximo Passo</span>
         <strong class="cog-name">{{ nextStep.name }}</strong>
         <span class="cog-reason">{{ nextStep.reason }}</span>
+        <WhyLink id="next-step" :detail="`${nextStep.name}: ${nextStep.reason}.`" />
         <div class="cog-actions">
           <button
             type="button"
@@ -76,6 +77,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
 import type { Task } from '~/models/Task';
 import type {
   CognitiveTaskItem,

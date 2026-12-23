@@ -13,7 +13,11 @@
         <span class="ph-card-meta">Próximo passo · {{ nextDetail }}</span>
       </span>
     </NuxtLink>
-    <p v-else class="ph-empty hall-empty">Nenhuma missão aberta. O mural espera o próximo contrato.</p>
+    <p v-else-if="isOn('next-step')" class="ph-empty hall-empty">
+      Nenhuma missão aberta. O mural espera o próximo contrato.
+    </p>
+
+    <WhyLink v-if="nextStep" id="next-step" :detail="`${nextStep.name}: ${nextStep.reason}.`" />
 
     <button type="button" class="ph-btn hall-focus" @click="onFocus">
       {{ isIdle ? `Começar foco de ${focusMinutes} min` : `Voltar ao foco · ${display}` }}
@@ -38,6 +42,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, toRef } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
 import { useNewChronicle } from '~/features/chronicles/composables/useNewChronicle';
@@ -56,6 +62,8 @@ import { priorityBucket } from '~/composables/utils/taskFilters';
 import { useProjectStore } from '~/stores/project';
 import { useTaskStore } from '~/stores/task';
 import { useUiGuildStore } from '~/stores/uiGuild';
+
+const { isOn } = useSuggestions();
 
 const TILES = [
   { to: '/day', icon: '⏳', label: 'Meu dia' },

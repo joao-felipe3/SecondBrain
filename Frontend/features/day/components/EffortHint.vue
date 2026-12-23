@@ -12,11 +12,13 @@
       <button type="button" class="act" :disabled="busy" @click="$emit('nudge', 'heavier')">
         Mais pesada
       </button>
+      <WhyLink id="effort-forecast" />
     </span>
   </div>
 </template>
 
 <script setup lang="ts">
+import WhyLink from '~/components/shared/WhyLink.vue';
 import { rpeText } from '~/composables/utils/effort';
 import type { NudgeDirection } from '~/features/day/composables/useDayEffort';
 

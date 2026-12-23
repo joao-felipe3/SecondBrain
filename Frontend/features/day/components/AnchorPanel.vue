@@ -49,7 +49,7 @@
         </ul>
 
         <button
-          v-if="anchor.substitute && anchor.stack.some((t) => !t.concluded)"
+          v-if="anchor.substitute && isOn('anchor-substitute') && anchor.stack.some((t) => !t.concluded)"
           type="button"
           class="btn"
           :disabled="panel.busy.value"
@@ -90,10 +90,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { clock, type DayChip, type DayWindow } from '~/composables/utils/dayAllocation';
 import { ANCHOR_STACK_MAX, firstQuestCandidates, isLockedAnchor } from '~/composables/utils/anchorStack';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
+
+const { isOn } = useSuggestions();
 
 const props = defineProps<{
   day: string;

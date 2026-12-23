@@ -1,15 +1,24 @@
 <template>
   <!-- só aparece quando uma técnica da pessoa combina com esta tarefa -->
-  <aside v-if="items.length" class="own" aria-label="Suas técnicas para esta tarefa">
+  <aside
+    v-if="items.length && isOn('techniques')"
+    class="own"
+    aria-label="Suas técnicas para esta tarefa"
+  >
     <strong>Das suas técnicas</strong>
     <p v-for="item in items" :key="item.id">{{ techniqueText(item) }}</p>
+    <WhyLink id="techniques" />
   </aside>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { useApi } from '~/composables/api/useApi';
 import { techniqueText, type TechniqueView } from '~/features/mirror/utils/techniques';
+
+const { isOn } = useSuggestions();
 
 const props = defineProps<{ taskId: string }>();
 const items = ref<TechniqueView[]>([]);
