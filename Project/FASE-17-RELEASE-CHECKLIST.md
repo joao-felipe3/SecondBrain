@@ -48,8 +48,10 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fatia 4: backup (6)
 
-- [ ] Backup diário automático, criptografado e fora do servidor do app, com prazo de guarda.
-- [ ] Restauração testada num banco vazio, conferindo a contagem de cada coleção.
+- [x] Backup criptografado com prazo de guarda: `npm run backup` (guia em [BACKUP.md](BACKUP.md)).
+- [ ] Rodar o backup todo dia sozinho, com a cópia fora do servidor do app. Falta escolher o lugar.
+- [x] Restauração testada num banco vazio, conferindo a contagem e o conteúdo de cada coleção. Feita em 22/12/2026 com os
+      dados reais: 60 coleções e 240 registros (`npm run backup:test`).
 
 ## Fatia 5: Guardião (36), depois da Fatia 4 da 15A
 

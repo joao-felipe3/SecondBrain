@@ -31,6 +31,9 @@
     "profile:autocannon": "autocannon -c 10 -d 10 http://localhost:3000/api",
     "load:baseline": "node scripts/load/baseline.js",
     "auth:password": "ts-node -r tsconfig-paths/register scripts/set-owner-password.ts",
+    "backup": "ts-node -r tsconfig-paths/register scripts/backup.ts create",
+    "backup:test": "ts-node -r tsconfig-paths/register scripts/backup.ts test",
+    "backup:restore": "ts-node -r tsconfig-paths/register scripts/backup.ts restore",
     "events:replay": "ts-node -r tsconfig-paths/register scripts/replay-event-failures.ts",
     "openapi:export": "ts-node -r tsconfig-paths/register scripts/export-openapi.ts"
   },
