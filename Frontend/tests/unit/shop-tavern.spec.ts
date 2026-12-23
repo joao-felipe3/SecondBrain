@@ -165,14 +165,14 @@ describe('sala da Taverna (/shop)', () => {
 
   it('no celular, uma recompensa por cartão: resgata, ou diz por que não dá', async () => {
     setPhone(true);
-    http.get.mockImplementation(async (path: string) =>
-      path.startsWith('/rewards')
-        ? [
-            { id: 'r1', name: 'Doce', price: 5, weeklyLimit: 2, boughtThisWeek: 1, active: true },
-            { id: 'r2', name: 'Cinema', price: 90, weeklyLimit: 0, boughtThisWeek: 0, active: true },
-          ]
-        : { coins: 10 },
-    );
+    const rewards = [
+      { id: 'r1', name: 'Doce', price: 5, weeklyLimit: 2, boughtThisWeek: 1, active: true },
+      { id: 'r2', name: 'Cinema', price: 90, weeklyLimit: 0, boughtThisWeek: 0, active: true },
+    ];
+    http.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/rewards')) return rewards;
+      return path.includes('loot') ? [] : { coins: 10 };
+    });
     http.post.mockResolvedValue({
       reward: { id: 'r1', name: 'Doce', price: 5, weeklyLimit: 2, boughtThisWeek: 2, active: true },
       coins: 5,
