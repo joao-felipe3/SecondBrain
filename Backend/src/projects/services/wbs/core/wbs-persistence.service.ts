@@ -114,7 +114,7 @@ export class WbsPersistenceService {
           parent.children!.push(node);
         } else {
           console.warn(
-            `Nó órfão encontrado: "${node.name}" (level ${node.level}) - parentId não existe: ${node.parentId}`,
+            `Nó órfão encontrado: ${node._id} (level ${node.level}) - parentId não existe: ${node.parentId}`,
           );
         }
       } else {
@@ -122,7 +122,7 @@ export class WbsPersistenceService {
           roots.push(node);
         } else {
           console.warn(
-            `Nó inválido: "${node.name}" (level ${node.level}) sem parentId - deveria ser level 1`,
+            `Nó inválido: ${node._id} (level ${node.level}) sem parentId - deveria ser level 1`,
           );
         }
       }
