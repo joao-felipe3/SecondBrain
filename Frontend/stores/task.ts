@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import { toApiError } from '~/composables/api/http';
+import { isUnreachable, toApiError } from '~/composables/api/http';
 import { useApi } from '~/composables/api/useApi';
+import { keepForLater } from '~/composables/offline/outbox';
 import { useTasksApi } from '~/composables/api/useTasksApi';
 import { usePlayerStore } from '~/stores/player';
 import type { Task } from '~/models/Task';
@@ -292,8 +293,16 @@ export const useTaskStore = defineStore('task', {
     },
 
     async incrementPomodoro(id: string) {
-      const { patch } = useApi(`/tasks/${id}/increment-pomodoro`);
-      const { data, error } = await patch();
+      const path = `/tasks/${id}/increment-pomodoro`;
+      const { data, error } = await useApi(path).patch();
+
+      if (error && isUnreachable(error)) {
+        // foco terminado sem internet: o pomodoro conta aqui e é somado no servidor quando a conexão voltar
+        keepForLater({ kind: 'pomodoro', method: 'PATCH', path, body: {} });
+        const task = this.tasks.find((t) => t._id === id);
+        if (task) task.pomodorosDid = (task.pomodorosDid ?? 0) + 1;
+        return null;
+      }
 
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);

@@ -176,11 +176,24 @@ describe('check-in de humor', () => {
     api.view.mockResolvedValue(view({ mood: 'produtivo', moodAt: '2026-12-01T10:00:00.000Z' }));
     const p = usePlayerStore();
     await p.load();
-    api.checkin.mockRejectedValue(new Error('500'));
+    api.checkin.mockRejectedValue({ status: 500 });
     await expect(p.checkin('distracao')).resolves.toBe(false);
     expect(p.mood).toBe('produtivo');
     expect(p.moodAt).toBe('2026-12-01T10:00:00.000Z');
     expect(notify).toHaveBeenCalledWith(expect.stringContaining('check-in'), 'error');
+  });
+
+  it('sem conexão, o humor vale na hora e fica guardado para enviar', async () => {
+    api.view.mockResolvedValue(view({ mood: 'produtivo', moodAt: '2026-12-01T10:00:00.000Z' }));
+    const p = usePlayerStore();
+    await p.load();
+    api.checkin.mockRejectedValue({ status: 0 });
+    await expect(p.checkin('distracao')).resolves.toBe(true);
+    expect(p.mood).toBe('distracao');
+    expect(p.checkedInToday).toBe(true);
+    const [kept] = JSON.parse(window.localStorage.getItem('secondbrain:offline:outbox')!);
+    expect(kept).toMatchObject({ path: '/player/default-user/checkin', body: { mood: 'distracao' } });
+    window.localStorage.removeItem('secondbrain:offline:outbox');
   });
 
   it('sem servidor o check-in vale só neste navegador', async () => {

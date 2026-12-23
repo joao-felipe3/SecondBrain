@@ -3,6 +3,9 @@
 // servidor contar os dias locais (streak, HP, triviais do dia).
 import { computed, ref } from 'vue';
 import { useApiFetch } from './useApiFetch';
+import { KEPT_NOTICE, rememberMood, rememberMorning } from './offline/answers';
+import { withMood, withMorning } from './offline/snapshot';
+import { sendOrKeep } from './offline/outbox';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
 import { newlyDoneMissions, newlyUnlocked, surpriseBonusLine } from './utils/character';
@@ -128,11 +131,21 @@ export const useCharacter = () => {
    * Check-in manual (item 2). Devolve `true` se marcou; no limite de um por hora, mostra a mensagem do servidor.
    */
   const checkIn = async (mood: Mood, userId: string = getUserId()) => {
+    const path = `/character/${encodeURIComponent(userId)}/check-in`;
+    const at = new Date().toISOString();
     try {
-      snapshot.value = await post<CharacterSnapshot>(
-        `/character/${encodeURIComponent(userId)}/check-in`,
-        { mood },
-      );
+      const result = await sendOrKeep(() => post<CharacterSnapshot>(path, { mood }), {
+        kind: 'mood',
+        method: 'POST',
+        path,
+        body: { mood, at },
+        at,
+      });
+      if (result.kept) {
+        await rememberMood(userId, mood, at);
+        if (snapshot.value) snapshot.value = withMood(snapshot.value, mood, at);
+        notify(KEPT_NOTICE, 'info');
+      } else snapshot.value = result.data;
       return true;
     } catch (error) {
       notify(serverMessage(error) ?? 'Não foi possível marcar o check-in agora.', 'info');
@@ -204,11 +217,21 @@ export const useCharacter = () => {
     disposition: Disposition,
     userId: string = getUserId(),
   ) => {
+    const path = `/character/${encodeURIComponent(userId)}/day-checkin`;
+    const at = new Date().toISOString();
     try {
-      snapshot.value = await post<CharacterSnapshot>(
-        `/character/${encodeURIComponent(userId)}/day-checkin`,
-        { sleep, disposition },
-      );
+      const result = await sendOrKeep(() => post<CharacterSnapshot>(path, { sleep, disposition }), {
+        kind: 'morning',
+        method: 'POST',
+        path,
+        body: { sleep, disposition, at },
+        at,
+      });
+      if (result.kept) {
+        await rememberMorning(userId, sleep, disposition);
+        if (snapshot.value) snapshot.value = withMorning(snapshot.value, sleep, disposition);
+        notify(KEPT_NOTICE, 'info');
+      } else snapshot.value = result.data;
       return true;
     } catch (error) {
       notify(serverMessage(error) ?? 'Não foi possível guardar o check-in agora.', 'info');

@@ -13,7 +13,9 @@
     >
       <span aria-hidden="true">🧠</span>
       <span>Descarga</span>
-      <span v-if="counts.inbox > 0" class="bd-badge">{{ counts.inbox }}</span>
+      <span v-if="counts.inbox + waiting.length > 0" class="bd-badge">
+        {{ counts.inbox + waiting.length }}
+      </span>
     </button>
 
     <section v-if="isOpen" class="bd-panel" role="dialog" aria-label="Caixa de Descarga">
@@ -44,7 +46,7 @@
           :class="{ active: filter === 'inbox' }"
           @click="switchFilter('inbox')"
         >
-          Entrada ({{ counts.inbox }})
+          Entrada ({{ counts.inbox + waiting.length }})
         </button>
         <button
           type="button"
@@ -57,11 +59,15 @@
       </div>
 
       <p v-if="loading" class="bd-empty">Carregando capturas…</p>
-      <p v-else-if="!items.length" class="bd-empty">
+      <p v-else-if="!items.length && !shownWaiting.length" class="bd-empty">
         {{ filter === 'inbox' ? 'Mente livre: nenhuma pendência solta.' : 'Parking Lot vazio.' }}
       </p>
 
       <ul v-else class="bd-list">
+        <li v-for="thought in shownWaiting" :key="thought.id" class="bd-item">
+          <p class="bd-text">{{ thought.text }}</p>
+          <small class="bd-waiting">Guardado neste aparelho, à espera da conexão</small>
+        </li>
         <li v-for="item in items" :key="item._id" class="bd-item">
           <p class="bd-text">{{ item.text }}</p>
           <div class="bd-actions">
@@ -101,6 +107,7 @@ const {
   loading,
   filter,
   items,
+  waiting,
   counts,
   refresh,
   capture,
@@ -111,6 +118,7 @@ const {
 const monitoring = useMonitoring();
 const monitoringEnabled = computed(() => monitoring.isEnabled.value);
 const draft = ref('');
+const shownWaiting = computed(() => (filter.value === 'inbox' ? waiting.value : []));
 
 async function submitCapture() {
   if (!draft.value.trim()) return;

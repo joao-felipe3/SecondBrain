@@ -1,4 +1,6 @@
 // Entrar e sair do app (ADR-025). O estado da tela de entrada fica em `api/session.ts`.
+import { forgetReads } from './offline/readCache';
+import { sendOutbox } from './offline/outbox';
 import { apiRequest } from './api/http';
 import { sessionLocked, unlockSession } from './api/session';
 
@@ -28,7 +30,9 @@ export function useSession() {
   }
 
   async function logout(): Promise<void> {
+    await sendOutbox();
     await apiRequest('/auth/logout', { method: 'POST' });
+    await forgetReads();
     // recarregar tira da memória os dados que estavam na tela
     window.location.reload();
   }

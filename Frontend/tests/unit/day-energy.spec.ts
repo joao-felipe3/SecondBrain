@@ -70,12 +70,25 @@ describe('Cartão da Energia do dia', () => {
 
   it('com o sono já respondido, falta só um toque; se falhar, dá para tentar de novo', async () => {
     const w = show({ ...fresh, sleep: 'bad' });
-    http.post.mockRejectedValueOnce(new Error('rede'));
+    http.post.mockRejectedValueOnce({ status: 500 });
     await press(w, 'Baixa');
     await flushPromises();
     expect(http.post).toHaveBeenCalledTimes(1);
     expect(w.text()).toContain('E a disposição?');
     expect(w.findAll('[aria-pressed="true"]').map((b) => b.text())).toEqual(['Mal']);
+  });
+
+  it('sem conexão, a resposta fica guardada e o cartão não inventa a Energia', async () => {
+    const w = show({ ...fresh, sleep: 'bad' });
+    http.post.mockRejectedValueOnce({ status: 0 });
+    await press(w, 'Baixa');
+    await flushPromises();
+    expect(w.text()).toContain('Respostas guardadas neste aparelho');
+    expect(w.text()).not.toContain('/100');
+    expect(w.findAll('button')).toHaveLength(0);
+    const [kept] = JSON.parse(window.localStorage.getItem('secondbrain:offline:outbox')!);
+    expect(kept.body).toMatchObject({ sleep: 'bad', disposition: 'low', at: expect.any(String) });
+    window.localStorage.removeItem('secondbrain:offline:outbox');
   });
 
   it('o Survival se dispensa e o Berserk se aceita', async () => {

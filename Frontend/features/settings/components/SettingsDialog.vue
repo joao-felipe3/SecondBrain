@@ -109,6 +109,7 @@
             >
               Permitir notificações do navegador
             </button>
+            <InstallAppSettings />
           </section>
 
           <section
@@ -509,6 +510,7 @@ import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
 import VitalsSettingsSection from '~/features/settings/components/VitalsSettingsSection.vue';
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
+import InstallAppSettings from '~/features/settings/components/InstallAppSettings.vue';
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
 import GuardianDevices from '~/features/session/components/GuardianDevices.vue';

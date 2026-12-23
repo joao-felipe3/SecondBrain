@@ -6,6 +6,7 @@ import { getActivePinia } from 'pinia';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { apiErrorMessage, toApiError } from '~/composables/api/http';
 import { notify } from '~/composables/ui/useNotice';
+import { useBrainDump } from '~/composables/useBrainDump';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
 import { usePlayerStore } from '~/stores/player';
@@ -80,12 +81,14 @@ const deepWorkToday = ref<{
 const nowMs = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | null = null;
 let loaded = false;
+let sendingQueue: Promise<void> | null = null;
 
 /** Volta ao estado de antes de carregar (usado nos testes). */
 export function resetPomodoroState() {
   if (timer !== null) clearInterval(timer);
   timer = null;
   loaded = false;
+  sendingQueue = null;
   state.value = initialState();
   queue.value = [];
   pendingMakerRecord.value = null;
@@ -113,6 +116,7 @@ export function usePomodoro() {
   const { effective } = useSettings();
   const combat = getActivePinia() ? useCombatSocket() : null;
   const taskStore = useTaskStore();
+  const brainDump = useBrainDump();
 
   const config = computed<PomodoroConfig>(() => ({
     ...DEFAULT_POMODORO_CONFIG,
@@ -135,7 +139,15 @@ export function usePomodoro() {
   );
 
   // ---- registro das sessões ----
-  async function flushQueue() {
+  /** Envia as sessões guardadas. Chamadas juntas dividem o mesmo envio: nenhuma sessão vai duas vezes. */
+  function flushQueue(): Promise<void> {
+    sendingQueue ??= sendQueue().finally(() => {
+      sendingQueue = null;
+    });
+    return sendingQueue;
+  }
+
+  async function sendQueue() {
     let sent = 0;
     try {
       while (queue.value.length) {
@@ -214,14 +226,7 @@ export function usePomodoro() {
     const clean = text.trim().slice(0, 140);
     if (!clean) return;
     inSessionIntrusions.value = [...inSessionIntrusions.value, clean].slice(-10);
-    const pending = readJson<Array<{ text: string; createdAt: string }>>(
-      'secondbrain:braindump:pending',
-      [],
-    );
-    writeJson('secondbrain:braindump:pending', [
-      ...pending.slice(-49),
-      { text: clean, createdAt: new Date().toISOString() },
-    ]);
+    void brainDump.capture(clean, 'focus-intrusion');
   }
 
   function clearSessionIntrusions() {
@@ -294,7 +299,8 @@ export function usePomodoro() {
       return;
     }
 
-    await logSession(record);
+    // o som do fim não espera a rede
+    const logged = logSession(record);
 
     const silenced = effective.value.silenceNotifications;
     // o som segue as configurações: some com "silenciar" e com "habilitar som" desligado
@@ -327,6 +333,7 @@ export function usePomodoro() {
         fallbackType: 'success',
       });
     }
+    await logged;
   }
 
   /** O Guardião quebrou o combate no servidor e o relógio seguiu: o combate volta sozinho, como no Bloco Maker. */

@@ -9,6 +9,7 @@
       <GuildRoomNav v-if="!isFocusMode" />
       <PhoneBar v-if="isPhone && !isFocusMode" />
       <NoticeHost />
+      <ConnectionPill />
       <ConfirmHost />
       <SearchPalette />
       <PomodoroWidget />
@@ -39,6 +40,7 @@
 import { computed, onMounted } from 'vue';
 import LoginGate from '~/features/session/components/LoginGate.vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
+import ConnectionPill from '~/components/shared/ConnectionPill.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';

@@ -11,6 +11,9 @@ import {
 import { usePlayerApi, type PlayerView, type XpGain } from '~/composables/api/usePlayerApi';
 import { notify } from '~/composables/ui/useNotice';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+import { KEPT_NOTICE, rememberMood } from '~/composables/offline/answers';
+import { sendOrKeep } from '~/composables/offline/outbox';
+import { getUserId } from '~/composables/utils/userId';
 
 /** Ganhos que a gamificação já anuncia do jeito dela (missão cumprida, conquista): o herói não repete. */
 const ANNOUNCED_ELSEWHERE = new Set(['mission', 'achievement']);
@@ -216,10 +219,21 @@ export const usePlayerStore = defineStore('player', {
       if (!HERO_MOODS.includes(mood)) return false;
       const previous = { mood: this.mood, moodAt: this.moodAt };
       this.mood = mood;
-      this.moodAt = new Date().toISOString();
+      const at = new Date().toISOString();
+      this.moodAt = at;
       if (!this.synced) return true;
       try {
-        this.applyView(await usePlayerApi().checkin(mood));
+        const result = await sendOrKeep(() => usePlayerApi().checkin(mood), {
+          kind: 'mood',
+          method: 'POST',
+          path: `/player/${encodeURIComponent(getUserId())}/checkin`,
+          body: { mood, at },
+          at,
+        });
+        if (result.kept) {
+          await rememberMood(getUserId(), mood, at);
+          notify(KEPT_NOTICE, 'info');
+        } else this.applyView(result.data);
         // a ficha do jogo (humor, missão do check-in, limite de uma hora) lê o snapshot
         scheduleCharacterRefresh(0);
         return true;
