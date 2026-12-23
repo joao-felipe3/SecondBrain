@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { idText } from '../../shared/events';
 import { GameLedgerService } from './game-ledger.service';
 import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
@@ -21,6 +23,7 @@ export class HpService {
   constructor(
     private readonly ledger: GameLedgerService,
     private readonly tasks: TaskRepository,
+    private readonly projects: ProjectRepository,
   ) {}
 
   /** Marca até ontem como acertado, sem perdas (início do jogo, pausa, penalidades desligadas, volta da pausa). */
@@ -110,9 +113,13 @@ export class HpService {
       },
     })) as unknown as Array<Record<string, unknown>>;
 
+    // o que a pessoa guardou, arquivou ou pausou, e o que ficou num projeto encerrado, não cobra prazo
+    const onBoard = rows.filter((task) => !isRecurringTemplate(task) && !task.shelf);
+    const archived = await this.archivedProjects(onBoard);
+
     const map = new Map<string, string[]>();
-    for (const task of rows) {
-      if (isRecurringTemplate(task) || task.shelf === 'paused') continue;
+    for (const task of onBoard) {
+      if (archived.has(idText(task.project))) continue;
       const due = deadlineDay(task.deadline, tz);
       if (!due) continue;
       const closedOn = task.isConcluded ? localDayKey(task.statusUpdatedAt as Date, tz) : null;
@@ -123,5 +130,13 @@ export class HpService {
       }
     }
     return map;
+  }
+
+  /** Os projetos arquivados entre os destas tarefas. */
+  private async archivedProjects(tasks: Array<Record<string, unknown>>): Promise<Set<string>> {
+    const ids = [...new Set(tasks.map((task) => idText(task.project)).filter(Boolean))];
+    if (!ids.length) return new Set();
+    const projects = await this.projects.find({ ids });
+    return new Set(projects.filter((p) => p.status === 'archived').map((p) => p.id));
   }
 }

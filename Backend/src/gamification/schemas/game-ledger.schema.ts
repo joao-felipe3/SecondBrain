@@ -5,6 +5,8 @@ import { trackChanges } from '../../shared/live/change-feed';
 /** O que gerou o lançamento. */
 export const LEDGER_KINDS = [
   'task-completed',
+  // manutenção concluída: sem ganho, só marca o dia como dia com ação
+  'upkeep-completed',
   'focus-session',
   'check-in',
   'hp-change',
