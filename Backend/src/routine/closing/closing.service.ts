@@ -79,6 +79,16 @@ export class ClosingService {
       .exec();
   }
 
+  /** Quando cada um destes dias foi encerrado; dia sem ritual não aparece. */
+  async closedAtOf(userId: string, days: string[]): Promise<Map<string, Date>> {
+    const found = await this.model
+      .find({ userId: String(userId), day: { $in: days.map(String) } })
+      .select({ day: 1, closedAt: 1 })
+      .lean()
+      .exec();
+    return new Map(found.map(({ day, closedAt }) => [day, closedAt]));
+  }
+
   private assertDay(day: string) {
     if (!isDayKey(day)) throw new BadRequestException('O dia precisa ser AAAA-MM-DD');
   }

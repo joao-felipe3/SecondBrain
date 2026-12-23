@@ -168,6 +168,25 @@ input {
   color: #b5a994;
   background: none;
 }
+.passes {
+  display: contents;
+}
+.passes button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+#reason,
+#problem {
+  grid-column: 1 / -1;
+}
+#reason {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #b5a994;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
 /* no bloqueio suave a janela ocupa a tela: o texto e os botões ficam juntos no centro */
 @media (min-height: 500px) {
   .intention {

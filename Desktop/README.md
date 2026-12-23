@@ -118,6 +118,21 @@ e, no que mudou, conta as palavras.
   - pausa, aqui ou no app, por 1 minuto ou mais.
 - O que precisa sobreviver a um fechamento fica em `contract.json`.
 
+## Trava das fontes (extensão da Fase 6)
+
+O combinado está na [ADR-027](../Project/adr/027-source-lock-opened-by-rewards.md), e a ordem do que ganha do quê, em `lock.rs`.
+
+- As fontes das recompensas ficam cobertas do acordar até o encerramento do dia, na hora em que aparecem, sem "deixar passar"
+  nem "5 minutos e volto". Fechar a tela ou não responder também é voltar: o app é minimizado, nunca fechado à força.
+- **Passe:** começa na Taverna, nesta tela ou na página da extensão, e precisa de rede. Correndo, abre só as fontes dele, e um
+  cartão avisa 5 minutos antes do fim. O que se faz no app chega em até 10 s com a tela da trava aberta, e em até 30 s sem ela.
+- **Foco e contrato** seguram o passe. A pausa do cronômetro, não.
+- **Emergência:** abre tudo até o fim do dia, pela bandeja, pela tela ou pela página da extensão, sem rede e mesmo depois de
+  reabrir (`lock.json`). Encerra junto o contrato que estiver valendo.
+- A lista fixa nunca é trancada. A whitelist da pessoa não vale contra uma fonte que ela mesma trancou.
+- **Pausar abre as fontes**, porque pausado ele não olha a janela. O menu avisa, e o app fica sabendo.
+- Nada disso conta como escolha no histórico: ao backend só vão os passes e as emergências.
+
 ## Cota do dia
 
 - O contador soma o que o backend já tem, a fila e a visita aberta. Aparece na janela, na dica da bandeja e na aba Guardião.

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     bridge::Browser,
+    lock::Offer,
     model::{FocusPhase, Rule, SyncData},
 };
 
@@ -39,14 +40,18 @@ pub struct Prompt {
     pub window: isize,
     pub browser: Option<Browser>,
     pub host: Option<String>,
+    pub exe: String,
+    /// Só na trava das fontes.
+    pub offer: Option<Offer>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct PromptView {
+    pub offer: Option<Offer>,
     pub message: String,
     pub category: String,
     pub place: String,
-    /// `focus` ou `break` no bloqueio suave, que cobre a tela.
+    /// `focus`, `break`, `contract` ou `lock` quando a tela cobre a fonte.
     pub phase: Option<String>,
 }
 

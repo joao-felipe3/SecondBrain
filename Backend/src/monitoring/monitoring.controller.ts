@@ -28,7 +28,8 @@ import {
 } from './services/guardian-config.service';
 import { fixedAllowlistItems, withFrozen } from './rules/focus-contract.util';
 import type { DopamineCategoryId } from './rules/dopamine-sources.util';
-import type { GuardianReport } from './rules/guardian-report.util';
+import type { GuardianWeek } from './rules/guardian-report.util';
+import { SourceUnlockService } from './services/source-unlock.service';
 import { FocusContractService } from './services/focus-contract.service';
 import { GuardianReportService, type GuardianHistoryItem } from './services/guardian-report.service';
 import { GuardianSignalsService } from './services/guardian-signals.service';
@@ -62,6 +63,7 @@ export class MonitoringController {
     private readonly contracts: FocusContractService,
     private readonly settings: SettingsService,
     private readonly work: GuardianProgressService,
+    private readonly unlock: SourceUnlockService,
   ) {}
 
   @Get(':userId/status')
@@ -156,6 +158,7 @@ export class MonitoringController {
       frozen,
       workLinks,
       documents,
+      lock,
     ] = await Promise.all([
       this.signals.getStatus(userId),
       this.guardian.get(userId),
@@ -168,6 +171,10 @@ export class MonitoringController {
       this.contracts.frozenLists(userId),
       this.work.workLinks(userId),
       this.work.documents(userId),
+      this.unlock.forGuardian(userId, {
+        extension: query.extension ? query.extension === 'on' : null,
+        paused: query.paused === 'on',
+      }),
     ]);
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
@@ -175,6 +182,7 @@ export class MonitoringController {
       categories: withFrozen(config.categories, frozen),
       focus,
       contract,
+      lock,
       fixedAllowlist: fixedAllowlistItems(),
       usage,
       breakDomains: settings.breakBlockedDomains ?? [],
@@ -208,7 +216,7 @@ export class MonitoringController {
   weeklyGuardianReport(
     @Param('userId') userId: string,
     @Query() query: GuardianSyncQueryDto,
-  ): Promise<GuardianReport> {
+  ): Promise<GuardianWeek> {
     return this.guardianReport.week(userId, query.tzOffsetMinutes ?? 0);
   }
 
@@ -227,7 +235,9 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Body() body: GuardianFocusDto,
   ): Promise<{ focus: GuardianFocusView | null }> {
-    return { focus: await this.focus.announce(userId, body) };
+    const focus = await this.focus.announce(userId, body);
+    if (focus?.phase === 'focus') await this.unlock.onFocus(userId);
+    return { focus };
   }
 
   @GuardianDevice()

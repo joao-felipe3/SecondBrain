@@ -9,13 +9,20 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tiny_http::{Header, Method, Request, Response, Server};
 
-use crate::{agent::Guardian, block::SiteBlock, clock::now_ms};
+use crate::{
+    agent::Guardian,
+    block::SiteBlock,
+    clock::now_ms,
+    lock::{PassAsk, Running},
+};
 
 /// O mesmo número está em `Extension/lib.js`.
 pub const PORT: u16 = 47_615;
 /// Fixo porque o `manifest.json` da extensão traz a chave pública.
 const EXTENSION_ORIGIN: &str = "chrome-extension://eaoiaioieilhpeicocpmbmjjcndgofpm";
 const MAX_BODY: u64 = 2_048;
+/// Começar um passe espera o servidor.
+const PASS: &str = "/pass";
 /// A extensão dá sinal a cada 30 s; três faltas e ela não está mais lá.
 const ALIVE_MS: u64 = 100_000;
 
@@ -72,9 +79,25 @@ pub struct Reply {
     /// Cobrir a aba com a tela da intenção.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub block: Option<SiteBlock>,
+    /// O passe que está correndo, para o ícone mostrar o tempo que falta.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pass: Option<Running>,
     /// A sessão pode ter começado agora: pergunte de novo em instantes.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub again: bool,
+}
+
+/// A página que cobre um site, perguntando por ele.
+#[derive(Debug, Deserialize)]
+struct SiteAsk {
+    browser: Browser,
+    host: String,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct EmergencyAsk {
+    #[serde(default)]
+    reason: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -138,7 +161,15 @@ fn answer(
         }
         (Method::Post, "/choose") => serde_json::from_slice(body)
             .map(|choice| json!({ "home": guardian.choose_site(choice, now_ms()) })),
-        (Method::Post, "/emergency") => Ok(json!({ "ended": guardian.emergency(None, now_ms()) })),
+        (Method::Post, "/look") => serde_json::from_slice(body)
+            .map(|ask: SiteAsk| json!({ "block": guardian.look_at_site(ask.browser, &ask.host, now_ms()) })),
+        (Method::Post, PASS) => serde_json::from_slice(body)
+            .map(|ask: PassAsk| json!({ "error": guardian.start_pass(&ask, now_ms()).err() })),
+        (Method::Post, "/emergency") => {
+            // sem motivo, ou com um que não se entende, ela vale do mesmo jeito
+            let ask: EmergencyAsk = serde_json::from_slice(body).unwrap_or_default();
+            Ok(json!({ "ended": guardian.emergency(ask.reason, now_ms()) }))
+        }
         _ => return (404, String::new()),
     };
     match reply {
@@ -168,7 +199,13 @@ fn handle(guardian: &Guardian, mut request: Request) {
 pub fn serve(guardian: Arc<Guardian>, port: u16) -> Result<(), String> {
     let server = Server::http((Ipv4Addr::LOCALHOST, port)).map_err(|e| e.to_string())?;
     for request in server.incoming_requests() {
-        handle(&guardian, request);
+        if request.url() == PASS {
+            // à parte: enquanto o servidor não responde, as abas continuam sendo atendidas
+            let guardian = guardian.clone();
+            std::thread::spawn(move || handle(&guardian, request));
+        } else {
+            handle(&guardian, request);
+        }
     }
     Ok(())
 }
@@ -221,6 +258,12 @@ mod tests {
         assert_eq!(ask(Some("https://x.com"), Method::Post, "/choose", choice).0, 403);
         assert_eq!(ask(ours, Method::Post, "/emergency", b""), (200, r#"{"ended":false}"#.into()));
         assert_eq!(ask(None, Method::Post, "/emergency", b"").0, 403);
+        let look = br#"{"browser":"chrome","host":"x.com"}"#;
+        assert_eq!(ask(ours, Method::Post, "/look", look), (200, r#"{"block":null}"#.into()));
+        // um id estranho nem chega a sair daqui
+        let (status, refused) = ask(ours, Method::Post, PASS, br#"{"passId":"../x"}"#);
+        assert!(status == 200 && refused.contains("não existe mais"), "{refused}");
+        assert_eq!(ask(None, Method::Post, PASS, br#"{"passId":"p1"}"#).0, 403);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -24,6 +24,10 @@ import { GameCycle, GameCycleSchema } from './schemas/game-cycle.schema';
 import { GameLoot, GameLootSchema } from './schemas/game-loot.schema';
 import { CyclesController, LootController } from './controllers/cycles-loot.controller';
 import { RewardsService } from './services/rewards.service';
+import { SourceLockService } from './services/source-lock.service';
+import { RewardPassesService } from './services/reward-passes.service';
+import { SourceLock, SourceLockSchema } from './schemas/source-lock.schema';
+import { RewardPass, RewardPassSchema } from './schemas/reward-pass.schema';
 import { GameReward, GameRewardSchema } from './schemas/game-reward.schema';
 import { RewardsController } from './controllers/rewards.controller';
 import { GameEventsListener } from './listeners/game-events.listener';
@@ -54,6 +58,8 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: DurabilitySignal.name, schema: DurabilitySignalSchema },
   { name: VitalEvent.name, schema: VitalEventSchema },
   { name: EffortLog.name, schema: EffortLogSchema },
+  { name: SourceLock.name, schema: SourceLockSchema },
+  { name: RewardPass.name, schema: RewardPassSchema },
 ]);
 
 @Module({
@@ -92,6 +98,8 @@ const gameMongooseFeature = MongooseModule.forFeature([
     EffortService,
     ContractRewardsService,
     RewardsService,
+    SourceLockService,
+    RewardPassesService,
     CyclesService,
     LootService,
     PlayerXpImportService,
@@ -109,6 +117,8 @@ const gameMongooseFeature = MongooseModule.forFeature([
     EffortService,
     ContractRewardsService,
     SkillTreeService,
+    SourceLockService,
+    RewardPassesService,
   ],
 })
 export class GamificationModule {}

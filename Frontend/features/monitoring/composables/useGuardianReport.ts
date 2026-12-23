@@ -27,6 +27,8 @@ export interface GuardianReportView {
   peak: { startHour: number; endHour: number; seconds: number; category: DopamineCategoryId } | null;
   moments: Record<VisitMoment, number>;
   suggestion: RuleSuggestionView | null;
+  /** Trava das fontes; ausente ou `null` em quem não a usou nestes dias. */
+  lock?: { passMinutes: number; freePasses: number; emergencies: number } | null;
 }
 
 export type GuardianHistoryView = Pick<

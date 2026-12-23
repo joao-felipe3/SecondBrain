@@ -85,7 +85,9 @@ describe('useRewards', () => {
     const api = useRewards();
     api.rewards.value = [reward()];
     expect(await api.redeemReward('r1', 'u')).toBe(true);
-    expect(http.post).toHaveBeenCalledWith('/rewards/u/r1/redeem');
+    expect(http.post).toHaveBeenCalledWith('/rewards/u/r1/redeem', {
+      requestId: expect.any(String),
+    });
     expect(api.rewards.value[0]!.boughtThisWeek).toBe(1);
     expect(useCharacter().snapshot.value!.coins).toBe(30);
     expect(notice.notify).toHaveBeenCalledWith('✦ Recompensa resgatada: Série. Aproveite! ✦', 'success');
@@ -135,7 +137,9 @@ describe('RewardShop (a loja do quadro da Taverna)', () => {
     http.post.mockResolvedValue({ reward: reward({ id: 'a', name: 'Doce', price: 10 }), coins: 35 });
     await buttons[0]!.trigger('click');
     await flushPromises();
-    expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/\/rewards\/.+\/a\/redeem$/));
+    expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/\/rewards\/.+\/a\/redeem$/), {
+      requestId: expect.any(String),
+    });
   });
 
   it('com a loja vazia, diz que o quadro está vazio e sugere o que cadastrar', async () => {
@@ -177,7 +181,7 @@ describe('RewardsManager (cadastro)', () => {
       price: 30,
       weeklyLimit: 2,
     });
-    expect(vm.draft).toEqual({ name: '', price: 20, weeklyLimit: 0 });
+    expect(vm.draft).toEqual({ name: '', price: 20, weeklyLimit: 0, sources: '', minutes: 30 });
     expect(w.text()).toContain('Na loja');
   });
 

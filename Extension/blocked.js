@@ -1,22 +1,63 @@
 import { goHome } from './home.js';
-import { choose, emergency, unpackBlock } from './lib.js';
+import { browserOf, choose, emergency, hostOf, look, startPass, unpackBlock } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 const button = (choice) => document.querySelector(`[data-choice="${choice}"]`);
+/** Com a página à vista, de quanto em quanto tempo ela pergunta se um passe do app já abriu a fonte. */
+const LOOK_EVERY = 10_000;
+
 const block = unpackBlock(location.hash);
+const inLock = block?.phase === 'lock';
+/** Um passe começou ou a emergência foi apertada em outro lugar. */
+let isOpen = false;
+let shownOffer = '';
 
 const COVERED = {
   focus: 'durante o foco. Sua missão agora:',
   break: 'na pausa. Que tal:',
   contract: 'pelo seu contrato de foco. O combinado:',
+  lock: 'até você encerrar o dia, ou até usar um passe. Agora:',
 };
 const OVER = {
   focus: 'A sessão de foco acabou.',
   break: 'A pausa acabou.',
   contract: 'O contrato de foco acabou.',
+  lock: 'A fonte está aberta agora.',
+};
+const HELD = {
+  focus: 'Os passes esperam a sessão de foco acabar.',
+  contract: 'Os passes esperam o contrato de foco acabar.',
 };
 
-const isOver = () => !block || Date.now() >= block.endsAt;
+const isOver = () => !block || isOpen || Date.now() >= block.endsAt;
+
+function passButton(text, pass) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.textContent = text;
+  element.addEventListener('click', () => void onPass(pass));
+  return element;
+}
+
+/** Na trava não há "deixar passar": as saídas são um passe, a Taverna e a emergência. */
+function renderLock() {
+  const { passes = [], freeRewardId = null, heldBy = null } = block.offer ?? {};
+  button('pass').hidden = button('snooze').hidden = !isOver();
+  $('tavern').hidden = $('reason').hidden = isOver();
+  $('passes').hidden = isOver() || Boolean(heldBy);
+  $('held').hidden = isOver() || !heldBy;
+  $('held').textContent = HELD[heldBy] ?? '';
+  $('emergency').textContent = 'Emergência: abrir as fontes até o fim do dia';
+  // refazer os botões à toa tiraria o foco de quem usa o teclado
+  const offered = JSON.stringify([passes, freeRewardId]);
+  if (offered === shownOffer) return;
+  shownOffer = offered;
+  const buttons = passes.map(({ id, name, minutes }) =>
+    passButton(`Usar passe: ${name}, ${minutes} min`, { passId: id }),
+  );
+  if (freeRewardId) buttons.push(passButton('Abrir 10 min grátis', { rewardId: freeRewardId }));
+  $('passes').replaceChildren(...buttons);
+}
 
 function render() {
   if (!block) {
@@ -24,12 +65,12 @@ function render() {
     document.querySelector('.choices').hidden = true;
     return;
   }
-  const inBreak = block.phase === 'break';
   const inContract = block.phase === 'contract';
-  $('emergency').hidden = !inContract || isOver();
-  if (inBreak) button('back').textContent = 'Voltar para a pausa';
+  $('emergency').hidden = !(inContract || inLock) || isOver();
+  if (inLock) renderLock();
+  if (block.phase === 'break') button('back').textContent = 'Voltar para a pausa';
+  document.body.classList.toggle('is-over', isOver());
   if (isOver()) {
-    document.body.classList.add('is-over');
     $('where').textContent = OVER[block.phase] ?? OVER.focus;
     $('message').textContent = `${block.place} está liberado`;
     button('pass').textContent = 'Abrir o site';
@@ -39,6 +80,20 @@ function render() {
   if (inContract) button('pass').textContent = 'Deixar passar por 15 min';
   $('where').textContent = `${block.place} está coberto ${COVERED[block.phase] ?? COVERED.focus}`;
   $('message').textContent = block.message;
+}
+
+function complain(problem) {
+  $('problem').hidden = !problem;
+  $('problem').textContent = problem ?? '';
+}
+
+async function onPass(pass) {
+  const buttons = [...$('passes').children];
+  buttons.forEach((element) => (element.disabled = true));
+  const problem = await startPass(pass);
+  if (!problem) return location.replace(block.url);
+  complain(problem);
+  buttons.forEach((element) => (element.disabled = false));
 }
 
 async function onChoice(choice) {
@@ -51,14 +106,37 @@ async function onChoice(choice) {
   location.replace(block.url);
 }
 
+/** Pergunta de novo: o passe pode ter sido resgatado no celular, e o foco pode ter acabado. */
+async function refresh() {
+  if (!inLock || document.hidden) return;
+  const now = await look(browserOf(navigator.userAgent), hostOf(block.url));
+  // sem resposta, fica como está: a emergência continua abrindo
+  if (now === undefined) return;
+  isOpen = now === null;
+  if (now) Object.assign(block, now);
+  render();
+}
+
 render();
 for (const element of document.querySelectorAll('[data-choice]')) {
   element.addEventListener('click', () => void onChoice(element.dataset.choice));
 }
+$('tavern').addEventListener('click', async () => {
+  const home = await choose(block, 'back');
+  if (home) await chrome.tabs.create({ url: new URL('/shop', home).href });
+  else complain('O Guardião não respondeu. Abra a Taverna no SecondBrain.');
+});
 $('emergency').addEventListener('click', async () => {
   // sem o Guardião aberto, nada está sendo coberto: o site abre do mesmo jeito
-  await emergency();
+  await emergency(document.querySelector('#reason input').value);
   location.replace(block.url);
 });
-document.addEventListener('visibilitychange', render);
-if (block) setTimeout(render, Math.max(0, block.endsAt - Date.now()) + 500);
+document.addEventListener('visibilitychange', () => {
+  render();
+  void refresh();
+});
+if (block) setTimeout(render, Math.min(2 ** 31 - 1, Math.max(0, block.endsAt - Date.now()) + 500));
+if (inLock) {
+  void refresh();
+  setInterval(() => void refresh(), LOOK_EVERY);
+}

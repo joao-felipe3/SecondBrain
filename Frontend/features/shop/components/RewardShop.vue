@@ -7,6 +7,8 @@
       <span class="shop-balance" :aria-label="`Saldo: ${coins} moedas`">{{ coins }} moedas</span>
     </header>
 
+    <PassShelf />
+
     <p v-if="loading && !activeRewards.length" class="shop-empty">Abrindo a loja…</p>
     <p v-else-if="!activeRewards.length" class="shop-empty">
       Nenhuma recompensa no quadro ainda. Que tal uma pausa longa, um doce, um episódio?
@@ -16,6 +18,7 @@
         <div class="shop-info">
           <strong>{{ reward.name }}</strong>
           <span v-if="reward.description">{{ reward.description }}</span>
+          <small v-if="reward.sources?.length">Abre por {{ reward.minutes }} min</small>
           <small v-if="reward.weeklyLimit > 0">
             {{ reward.boughtThisWeek }}/{{ reward.weeklyLimit }} nesta semana
           </small>
@@ -37,6 +40,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import PassShelf from '~/features/shop/components/PassShelf.vue';
 import { purchaseBlocker, useRewards } from '~/composables/useRewards';
 import { useCharacter } from '~/composables/useCharacter';
 

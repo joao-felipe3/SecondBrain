@@ -188,6 +188,16 @@ export class GuardianHistoryQueryDto {
 }
 
 export class GuardianSyncQueryDto {
+  /** A extensão do navegador está respondendo ao Guardião? Ausente nas versões antigas dele. */
+  @IsOptional()
+  @IsIn(['on', 'off'])
+  extension?: 'on' | 'off';
+
+  /** O Guardião está pausado no computador: continua sincronizando, mas não tranca nada. */
+  @IsOptional()
+  @IsIn(['on'])
+  paused?: 'on';
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()

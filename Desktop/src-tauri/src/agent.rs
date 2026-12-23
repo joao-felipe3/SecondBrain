@@ -9,16 +9,20 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    backend::{Backend, Delivery, Failure},
-    block::{pass_until, reminder, site_block, source_of, Allowed, SiteChoice},
+    backend::{Backend, Delivery, Failure, Presence},
+    block::{lock_phase, pass_until, reminder, site_block, source_of, Allowed, SiteBlock, SiteChoice},
     bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
     contract::{event, Pulse, Watcher},
     documents::{look, Memory, LOOK_MS},
     foreground::Foreground,
     intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
+    lock::{hold, minutes_left, Cover, Hold, Offer, PassAsk, Released, LOCK, WARN_MS},
     matcher::{classify, is_fixed, Front},
-    model::{ContractEvent, Decision, FocusPhase, Notice, Outgoing, Rule, SyncData, WorkSpan, CONTRACT},
+    model::{
+        ContractEvent, Decision, FocusPhase, LockRelease, Notice, Outgoing, Rule, SyncData, WorkSpan,
+        CONTRACT,
+    },
     quota::{crossed, tooltip},
     store::{Settings, Store},
     visits::{iso_utc, Part, Seen, Tracker},
@@ -33,12 +37,13 @@ const QUEUE: &str = "queue.json";
 const QUIET: &str = "quiet.json";
 const CONTRACT_FILE: &str = "contract.json";
 const DOCUMENTS: &str = "documents.json";
+const LOCK_FILE: &str = "lock.json";
 const SYNC_EVERY: Duration = Duration::from_secs(30);
-/// Com um contrato valendo, uma emergência apertada no app não pode demorar a chegar aqui.
-const SYNC_IN_CONTRACT: Duration = Duration::from_secs(10);
+/// Com um contrato valendo ou a tela da trava aberta, o que se faz no app não pode demorar a chegar aqui.
+const SYNC_SOON: Duration = Duration::from_secs(10);
 /// Quanto tempo o pedido de sair do site espera a extensão.
 const LEAVE_MS: u64 = 10_000;
-/// Até esta idade, a sincronização ainda diz se há uma sessão rodando.
+/// Até esta idade, a sincronização ainda diz se há uma sessão ou um passe correndo.
 const FRESH_SYNC_MS: u64 = 5_000;
 /// Sem o backend por muito tempo, os sinais mais velhos saem primeiro.
 const MAX_QUEUE: usize = 500;
@@ -74,6 +79,11 @@ struct State {
     leave: Option<Leave>,
     notice: Option<(Notice, u64)>,
     watcher: Watcher,
+    released: Released,
+    /// Muda a cada passe que começa aqui: uma sincronização pedida antes disso traria a trava velha.
+    lock_version: u64,
+    /// O passe que já ganhou o aviso de que está acabando, e até quando ele ia.
+    warned: Option<(String, u64)>,
 }
 
 /// Quanto tempo o cartão da cota fica no canto da tela.
@@ -125,6 +135,47 @@ impl State {
             .sum();
         let synced = self.sync.usage.get(category).copied().unwrap_or(0);
         (synced + queued) * 1000 + self.tracker.open_ms(category)
+    }
+
+    /// A última sincronização já pode ter ficado para trás.
+    fn is_stale(&self, now: u64) -> bool {
+        self.last_sync_ms.is_none_or(|at| now.saturating_sub(at) > FRESH_SYNC_MS)
+    }
+
+    fn presence(&self, now: u64) -> Presence {
+        Presence { extension: self.browser.map(|browser| self.tabs.is_alive(browser, now)) }
+    }
+
+    /// Um cartão avisa quando o passe está no fim: a fonte volta a se cobrir sozinha.
+    fn warn_pass(&mut self, now: u64) {
+        let Some(pass) = self.sync.lock.as_ref().and_then(|lock| lock.running(now)) else { return };
+        let left = pass.until - now;
+        let key = (pass.id, pass.until);
+        if left > WARN_MS || self.warned.as_ref() == Some(&key) {
+            return;
+        }
+        self.warned = Some(key);
+        let minutes = minutes_left(left);
+        let notice = Notice {
+            title: format!("{}: {minutes} min de passe", pass.name),
+            message: "Depois disso, a fonte volta a ficar coberta. A aba continua onde está.".into(),
+            category: String::new(),
+            used_minutes: 0,
+            quota_minutes: 0.0,
+        };
+        self.notice = Some((notice, now + NOTICE_MS));
+    }
+
+    /// Com a tela da trava aberta, um passe ou a emergência podem ter vindo do app: atualiza o que ela oferece, ou a
+    /// tira. Devolve a janela que ela cobria, se já não cobre.
+    fn refresh_offer(&mut self, now: u64) -> Option<isize> {
+        let prompt = self.prompt.as_mut().filter(|prompt| prompt.offer.is_some())?;
+        let front = Front { exe: &prompt.exe, title: "", host: prompt.host.as_deref() };
+        if let Hold::Covered(cover) = hold(&self.sync, &front, now) {
+            prompt.offer = Some(cover.offer);
+            return None;
+        }
+        self.prompt.take().map(|prompt| prompt.window)
     }
 
     fn usage(&self) -> Vec<Usage> {
@@ -229,6 +280,7 @@ impl Guardian {
             quiet: store.load(QUIET),
             watcher: Watcher::new(store.load(CONTRACT_FILE)),
             documents: store.load(DOCUMENTS),
+            released: store.load(LOCK_FILE),
             ..Default::default()
         };
         store.save(SETTINGS, &state.settings);
@@ -259,6 +311,8 @@ impl Guardian {
             let parts = state.tracker.close().into_iter().collect();
             return self.enqueue(state, parts);
         }
+        state.warn_pass(now);
+        state.refresh_offer(now);
         if let Some(prompt) = &state.prompt {
             // com a tela aberta, quem está na frente é o próprio Guardião
             if now.saturating_sub(prompt.opened_ms) >= TIMEOUT_MS {
@@ -289,9 +343,12 @@ impl Guardian {
         };
         self.enqueue_work(state, spans);
         let mut fixed = false;
+        let mut locked = Hold::Free;
+        let exe = front.as_ref().map(|f| f.exe.clone()).unwrap_or_default();
         let seen = front.and_then(|f| {
             let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref() };
             fixed = is_fixed(&state.sync, &front);
+            locked = hold(&state.sync, &front, now);
             classify(&state.sync, &front).map(|found| Seen { category: found.category, app: found.place })
         });
         let current = seen.clone();
@@ -307,6 +364,19 @@ impl Guardian {
             let part = state.tracker.split(now).into_iter().collect();
             self.enqueue(state, part);
         }
+        let covered = browser.is_some_and(|b| state.tabs.covers_tab(b, now));
+        match locked {
+            Hold::Free => {}
+            // foi pago com moedas: nem a pergunta da regra aparece
+            Hold::Opened => return,
+            Hold::Covered(cover) => {
+                if !covered {
+                    let ask = lock_ask(state, cover, category, now);
+                    state.prompt = Some(ask.into_prompt(now, window, browser, host, exe));
+                }
+                return;
+            }
+        }
         if let Some(current) = current {
             let visit = state.tracker.visit_id();
             if visit != state.refreshed_visit {
@@ -314,18 +384,8 @@ impl Guardian {
                 state.refreshed_visit = visit;
                 self.wake();
             }
-            let covered = browser.is_some_and(|b| state.tabs.covers_tab(b, now));
-            state.prompt = next_prompt(state, now, current, covered, fixed).map(|ask| Prompt {
-                rule: ask.rule,
-                phase: ask.phase,
-                message: ask.message,
-                category: ask.seen.category,
-                place: ask.seen.app,
-                opened_ms: now,
-                window,
-                browser,
-                host,
-            });
+            state.prompt = next_prompt(state, now, current, covered, fixed)
+                .map(|ask| ask.into_prompt(now, window, browser, host, exe));
         }
     }
 
@@ -335,6 +395,7 @@ impl Guardian {
             phase: prompt.phase.as_ref().map(|phase| phase.phase.clone()),
             category: prompt.category.clone(),
             place: prompt.place.clone(),
+            offer: prompt.offer.clone(),
         })
     }
 
@@ -345,12 +406,15 @@ impl Guardian {
 
     fn decide(&self, state: &mut State, choice: Choice, now: u64) -> Option<HandBack> {
         let prompt = state.prompt.take()?;
+        // na trava, fechar a tela ou não responder também é voltar: a fonte não abre
+        let is_lock = prompt.offer.is_some();
+        let choice = if is_lock { Choice::Back } else { choice };
         if let Some(rule) = &prompt.rule {
             state.quiet.after(rule, choice, now);
             self.store.save(QUIET, &state.quiet);
             state.recheck_ms = (choice == Choice::Snooze).then_some(now + SNOOZE_MS);
         }
-        if let Some(phase) = &prompt.phase {
+        if let Some(phase) = prompt.phase.as_ref().filter(|_| !is_lock) {
             let until = pass_until(&phase.phase, phase.ends_at, now);
             state.allowed.after(&prompt.place, choice, until, now);
         }
@@ -370,6 +434,10 @@ impl Guardian {
             state.tracker.resume(now);
         }
 
+        if is_lock {
+            // nada a contar: ao app só interessam os passes e as emergências
+            return Some(HandBack { window: prompt.window, minimize });
+        }
         self.store.log(&format!("{} {} {} escolha: {choice:?}", iso_utc(now), prompt.category, prompt.place));
         let rule_id = prompt.rule.map(|rule| rule.id);
         state.queue.push(Outgoing::Decision(Decision {
@@ -391,6 +459,9 @@ impl Guardian {
     /// A escolha na página que a extensão pôs no lugar do site. Devolve para onde ir, em "voltar para a tarefa".
     pub fn choose_site(&self, site: SiteChoice, now: u64) -> Option<String> {
         let mut state = lock(&self.state);
+        if site.phase == LOCK {
+            return (site.choice == Choice::Back).then(|| state.settings.app_url.clone());
+        }
         let until = pass_until(&site.phase, site.ends_at, now);
         state.allowed.after(&site.place, site.choice, until, now);
         let category = site.category.as_deref().unwrap_or("pausa");
@@ -439,19 +510,57 @@ impl Guardian {
             leave: leaving.then(|| state.settings.app_url.clone()),
             ..Default::default()
         };
+        if reply == "watching" {
+            answer.pass = state.sync.lock.as_ref().and_then(|lock| lock.running(now));
+        }
         if let Some(host) = host.filter(|_| reply == "watching") {
             answer.block = site_block(&state.sync, &state.allowed, browser.exe(), &host, now);
-            let stale = state.last_sync_ms.is_none_or(|at| now.saturating_sub(at) > FRESH_SYNC_MS);
-            if stale
-                // também com sessão conhecida: ela pode ter passado do foco para a pausa
-                && answer.block.is_none()
-                && source_of(&state.sync, browser.exe(), &host, true).is_some()
-            {
+            let front = Front { exe: browser.exe(), title: "", host: Some(&host) };
+            let known = source_of(&state.sync, browser.exe(), &host, true).is_some()
+                || state.sync.lock.as_ref().is_some_and(|lock| lock.has_source(&front));
+            // também com sessão conhecida: ela pode ter passado do foco para a pausa
+            if state.is_stale(now) && answer.block.is_none() && known {
                 answer.again = true;
                 self.wake();
             }
         }
         answer
+    }
+
+    /// A página que cobre o site pergunta se ainda precisa cobrir, e o que oferecer. Não conta como visita.
+    pub fn look_at_site(&self, browser: Browser, host: &str, now: u64) -> Option<SiteBlock> {
+        let state = lock(&self.state);
+        if state.settings.paused || !state.sync.active {
+            return None;
+        }
+        if state.is_stale(now) {
+            self.wake();
+        }
+        site_block(&state.sync, &state.allowed, browser.exe(), host, now)
+    }
+
+    /// Começa um passe pela tela daqui ou pela página da extensão. A rede fica fora da trava do estado.
+    pub fn start_pass(&self, ask: &PassAsk, now: u64) -> Result<(), String> {
+        let settings = lock(&self.state).settings.clone();
+        let mut fresh = self.backend.start_pass(&settings, ask)?;
+        let mut state = lock(&self.state);
+        if !same_connection(&state.settings, &settings) {
+            return Err("A conexão mudou. Tente de novo.".into());
+        }
+        state.released.apply(&mut fresh);
+        // a tarefa em andamento só vem na sincronização
+        fresh.task = state.sync.lock.take().and_then(|old| old.task);
+        state.sync.lock = Some(fresh);
+        state.lock_version += 1;
+        self.store.save(LAST_SYNC, &state.sync);
+        self.store.log(&format!("{} passe começou", iso_utc(now)));
+        Ok(())
+    }
+
+    /// O passe abriu a fonte: tira a tela da trava e diz qual janela volta para a frente.
+    pub fn release_prompt(&self, now: u64) -> Option<HandBack> {
+        let window = lock(&self.state).refresh_offer(now)?;
+        Some(HandBack { window, minimize: false })
     }
 
     pub fn set_bridge_error(&self, error: String) {
@@ -482,23 +591,52 @@ impl Guardian {
         }
     }
 
-    /// Encerra o contrato na hora, com ou sem rede. `false` se não havia nenhum valendo.
+    /// Encerra o contrato e abre as fontes trancadas na hora, com ou sem rede. `false` se nada disso valia.
     pub fn emergency(&self, reason: Option<String>, now: u64) -> bool {
         let mut state = lock(&self.state);
-        let Some(contract) = state.sync.contract_at(now).cloned() else { return false };
-        state.watcher.end(&contract);
-        self.store.save(CONTRACT_FILE, state.watcher.memory());
-        state.sync.contract = None;
-        self.store.save(LAST_SYNC, &state.sync);
-        state.prompt.take_if(|prompt| prompt.phase.as_ref().is_some_and(|phase| phase.phase == CONTRACT));
+        let contract = state.sync.contract_at(now).cloned();
+        let is_locked = state.sync.lock.as_ref().is_some_and(|lock| lock.window_at(now).is_some());
+        if contract.is_none() && !is_locked {
+            return false;
+        }
         // o backend aceita até 200 caracteres
         let reason = reason.map(|r| r.trim().chars().take(200).collect::<String>()).filter(|r| !r.is_empty());
-        self.record(&mut state, [event(&contract, "emergency", "", now, reason)]);
+        if let Some(contract) = contract {
+            state.watcher.end(&contract);
+            self.store.save(CONTRACT_FILE, state.watcher.memory());
+            state.sync.contract = None;
+            self.record(&mut state, [event(&contract, "emergency", "", now, reason.clone())]);
+        }
+        if is_locked {
+            let released = Released::now(now);
+            self.store.save(LOCK_FILE, &released);
+            if let Some(lock) = &mut state.sync.lock {
+                released.apply(lock);
+            }
+            state.released = released;
+            self.store.log(&format!("{} emergência: fontes abertas", iso_utc(now)));
+            state.queue.push(Outgoing::Release(LockRelease {
+                client_event_id: format!("trava-{now}"),
+                occurred_at: iso_utc(now),
+                reason,
+            }));
+            self.save_queue(&mut state);
+        }
+        self.store.save(LAST_SYNC, &state.sync);
+        state.prompt.take_if(|prompt| {
+            prompt.phase.as_ref().is_some_and(|phase| matches!(phase.phase.as_str(), CONTRACT | LOCK))
+        });
         true
     }
 
     pub fn in_contract(&self, now: u64) -> bool {
         lock(&self.state).sync.contract_at(now).is_some()
+    }
+
+    /// A trava das fontes vale agora. Pausado, nada é coberto, mas ela continua combinada.
+    pub fn is_locked(&self, now: u64) -> bool {
+        let state = lock(&self.state);
+        state.sync.active && state.sync.lock.as_ref().is_some_and(|lock| lock.window_at(now).is_some())
     }
 
     /// "Sair" no menu. Com um contrato valendo, é uma quebra, e o menu avisa antes.
@@ -568,8 +706,11 @@ impl Guardian {
 
     /// Busca a configuração e manda o que está na fila. A rede fica fora da trava.
     pub fn sync(&self) {
-        let settings = lock(&self.state).settings.clone();
-        let result = self.backend.sync(&settings);
+        let (settings, presence, lock_version) = {
+            let state = lock(&self.state);
+            (state.settings.clone(), state.presence(now_ms()), state.lock_version)
+        };
+        let result = self.backend.sync(&settings, presence);
         {
             let mut state = lock(&self.state);
             if !same_connection(&state.settings, &settings) {
@@ -579,6 +720,12 @@ impl Guardian {
                 Ok(mut data) => {
                     // a emergência já valeu aqui, mesmo que o backend ainda não saiba
                     data.contract.take_if(|contract| state.watcher.is_ended(&contract.id));
+                    if state.lock_version != lock_version {
+                        data.lock = state.sync.lock.clone();
+                    }
+                    if let Some(lock) = &mut data.lock {
+                        state.released.apply(lock);
+                    }
                     if data != state.sync {
                         self.store.save(LAST_SYNC, &data);
                         state.sync = data;
@@ -725,6 +872,9 @@ impl Guardian {
             state.looked_ms = None;
             state.prompt = None;
             state.sync = SyncData::default();
+            state.released = Released::default();
+            state.warned = None;
+            self.store.save(LOCK_FILE, &state.released);
             self.store.save(QUEUE, &state.queue);
             self.store.save(LAST_SYNC, &state.sync);
             self.store.save(DOCUMENTS, &state.documents);
@@ -798,7 +948,9 @@ impl Guardian {
 
     /// Espera a próxima sincronização, ou menos se algo novo aconteceu.
     pub fn wait(&self) {
-        let timeout = if self.in_contract(now_ms()) { SYNC_IN_CONTRACT } else { SYNC_EVERY };
+        let soon = self.in_contract(now_ms())
+            || lock(&self.state).prompt.as_ref().is_some_and(|prompt| prompt.offer.is_some());
+        let timeout = if soon { SYNC_SOON } else { SYNC_EVERY };
         let mut woken = lock(&self.wake.0);
         if !*woken {
             woken = self.wake.1.wait_timeout(woken, timeout).unwrap_or_else(PoisonError::into_inner).0;
@@ -812,6 +964,45 @@ struct Ask {
     phase: Option<FocusPhase>,
     message: String,
     seen: Seen,
+    offer: Option<Offer>,
+}
+
+impl Ask {
+    fn into_prompt(
+        self,
+        now: u64,
+        window: isize,
+        browser: Option<Browser>,
+        host: Option<String>,
+        exe: String,
+    ) -> Prompt {
+        Prompt {
+            rule: self.rule,
+            phase: self.phase,
+            message: self.message,
+            category: self.seen.category,
+            place: self.seen.app,
+            opened_ms: now,
+            window,
+            browser,
+            host,
+            exe,
+            offer: self.offer,
+        }
+    }
+}
+
+/// A trava não espera os 3 s de uma visita: a fonte já foi combinada como fechada.
+fn lock_ask(state: &State, cover: Cover, category: String, now: u64) -> Ask {
+    let phase = lock_phase(&state.sync, &cover, now);
+    let known = Some(category.as_str()).filter(|category| !category.is_empty());
+    Ask {
+        rule: None,
+        message: reminder(&state.sync, &phase, known),
+        phase: Some(phase),
+        seen: Seen { category, app: cover.place },
+        offer: Some(cover.offer),
+    }
 }
 
 /// Numa sessão do cronômetro ou num contrato, cobre a fonte até a pessoa liberar. Fora dela, uma pergunta por visita, assim que ela
@@ -836,6 +1027,7 @@ fn next_prompt(
             message: reminder(&state.sync, &phase, Some(&seen.category)),
             phase: Some(phase),
             seen,
+            offer: None,
         });
     }
     if !is_new && state.recheck_ms.is_none_or(|at| now < at) {
@@ -848,7 +1040,7 @@ fn next_prompt(
     state.checked_visit = Some(visit);
     state.recheck_ms = None;
     let rule = rule_for(&state.sync, &seen.category).filter(|rule| state.quiet.allows(rule, now))?;
-    Some(Ask { message: message(rule), rule: Some(rule.clone()), phase: None, seen })
+    Some(Ask { message: message(rule), rule: Some(rule.clone()), phase: None, seen, offer: None })
 }
 
 fn same_connection(a: &Settings, b: &Settings) -> bool {
@@ -862,10 +1054,11 @@ mod tests {
         block::tests::session,
         contract::tests::contract,
         intention::tests::rule,
-        model::{Category, Document, Pattern, Window, WorkLink},
+        lock::tests::{locked, pass},
+        model::{Category, Document, Pass, Pattern, Window, WorkLink},
     };
 
-    const WATCHING: Reply = Reply { state: "watching", leave: None, block: None, again: false };
+    const WATCHING: Reply = Reply { state: "watching", leave: None, block: None, pass: None, again: false };
 
     fn guardian(name: &str, active: bool) -> (Guardian, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("guardian-{name}-{}", std::process::id()));
@@ -1342,6 +1535,126 @@ mod tests {
         assert!(state.watcher.is_ended("c1") && state.sync.contract.is_none());
         drop(state);
         assert_eq!(events(&g), ["emergency"]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// O programa e o site trancados, com o relógio do teste dentro da janela.
+    fn in_lock(name: &str, passes: Vec<Pass>) -> (Guardian, std::path::PathBuf) {
+        let (g, dir) = guardian(name, true);
+        lock(&g.state).sync.lock = locked(passes).lock;
+        (g, dir)
+    }
+
+    fn reader() -> Option<Foreground> {
+        Some(Foreground { window: 7, exe: "Leitor.exe".into(), title: String::new(), idle_ms: 0 })
+    }
+
+    #[test]
+    fn a_trava_cobre_na_hora_e_nenhuma_resposta_abre() {
+        let (g, dir) = in_lock("trava", vec![]);
+        g.tick(1_000, reader);
+        let view = g.prompt().unwrap();
+        assert_eq!((view.phase.as_deref(), view.place.as_str()), (Some(LOCK), "leitor.exe"));
+        assert_eq!(view.message, "Capítulo 3");
+        assert_eq!(view.offer.unwrap().free_reward_id.as_deref(), Some("r1"));
+        for (s, choice) in [(2, Choice::Dismiss), (4, Choice::Pass), (6, Choice::Snooze), (8, Choice::Back)] {
+            assert!(g.choose(choice, s * 1_000).unwrap().minimize);
+            g.tick((s + 1) * 1_000, reader);
+            assert!(g.prompt().is_some(), "{choice:?} não pode abrir a fonte");
+        }
+        assert!(choices(&g).is_empty() && g.status().pending == 0, "a tela da trava não conta nada ao app");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn o_passe_abre_avisa_perto_do_fim_e_a_fonte_volta_a_se_cobrir() {
+        let end = 30 * 60_000;
+        let (g, dir) = in_lock("passe", vec![pass("p1", Some(end))]);
+        {
+            // com a fonte numa categoria e uma regra para ela, o passe pago ainda ganha da pergunta
+            let mut state = lock(&g.state);
+            state.sync.rules = vec![rule("r1", None, "show-intention")];
+            let app = Pattern { match_type: "app".into(), pattern: "leitor.exe".into() };
+            state.sync.categories[0].sources.push(app);
+        }
+        for now in (1_000..end).step_by(1_000) {
+            g.tick(now, reader);
+            assert!(g.prompt().is_none());
+            assert_eq!(g.notice(now).is_some(), (end - 300_000..end - 288_000).contains(&now), "{now}");
+        }
+        g.tick(end, reader);
+        assert!(g.prompt().is_some());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn um_passe_vindo_do_app_fecha_a_tela() {
+        let (g, dir) = in_lock("veio", vec![pass("p1", None)]);
+        g.tick(1_000, reader);
+        assert_eq!(g.release_prompt(1_500), None);
+        assert_eq!(g.prompt().unwrap().offer.unwrap().passes.len(), 1);
+        lock(&g.state).sync.lock = locked(vec![pass("p1", Some(600_000))]).lock;
+        g.tick(2_000, reader);
+        assert!(g.prompt().is_none());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn o_site_trancado_fica_coberto_e_a_pagina_pergunta_de_novo() {
+        let (g, dir) = in_lock("site-trancado", vec![]);
+        let report = || TabReport {
+            browser: Browser::Chrome,
+            host: Some("manga.com".into()),
+            focused: true,
+            can_block: true,
+        };
+        let reply = g.report_tab(report(), 1_000);
+        let block = reply.block.unwrap();
+        assert_eq!((block.phase.as_str(), reply.again), (LOCK, false));
+        // "deixar passar" forjado não abre
+        let forged = SiteChoice {
+            place: block.place.clone(),
+            category: None,
+            phase: block.phase.clone(),
+            ends_at: block.ends_at,
+            choice: Choice::Pass,
+        };
+        assert_eq!(g.choose_site(forged, 1_500), None);
+        assert!(g.look_at_site(Browser::Chrome, "manga.com", 2_000).is_some());
+        assert!(g.look_at_site(Browser::Chrome, "estudo.com", 2_000).is_none());
+
+        lock(&g.state).sync.lock = locked(vec![pass("p1", Some(600_000))]).lock;
+        assert!(g.look_at_site(Browser::Chrome, "manga.com", 3_000).is_none());
+        let reply = g.report_tab(report(), 3_000);
+        assert_eq!(reply.pass.map(|pass| pass.until), Some(600_000));
+        // o foco pode ter começado agora no app, e ele ganha do passe
+        assert!(reply.block.is_none() && reply.again);
+        g.set_paused(true, None);
+        assert!(g.report_tab(report(), 700_000).block.is_none(), "pausado, nada é coberto");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_emergencia_abre_as_fontes_sem_rede_e_depois_de_reabrir() {
+        let (g, dir) = in_lock("abre", vec![]);
+        lock(&g.state).sync.contract = Some(contract(0, 3_600_000));
+        g.tick(1_000, reader);
+        assert!(g.is_locked(1_000) && g.emergency(Some(" visita ".into()), 2_000));
+        assert!(!g.is_locked(2_000) && !g.in_contract(2_000) && g.prompt().is_none());
+        assert!(!g.emergency(None, 3_000));
+        g.tick(3_000, reader);
+        assert!(g.prompt().is_none());
+
+        // a fila volta do disco igual, e a trava que o backend ainda mandar para hoje não vale
+        let g = Guardian::new(Store::new(&dir).unwrap());
+        let state = lock(&g.state);
+        let Some(Outgoing::Release(release)) = state.queue.last().cloned() else { panic!() };
+        assert_eq!((release.reason.as_deref(), release.occurred_at), (Some("visita"), iso_utc(2_000)));
+        assert_eq!(state.queue.len(), 2);
+        let mut again = locked(vec![]).lock.unwrap();
+        state.released.apply(&mut again);
+        assert!(again.windows.is_empty());
+        drop(state);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

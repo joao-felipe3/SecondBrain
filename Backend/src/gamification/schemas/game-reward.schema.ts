@@ -1,5 +1,6 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import type { LockSource } from '../rules/source-lock.util';
 
 /** Limites do cadastro de recompensas (item 6). */
 export const REWARD_LIMITS = {
@@ -11,6 +12,19 @@ export const REWARD_LIMITS = {
   /** 0 = sem limite por semana. */
   weeklyLimitMax: 50,
 } as const;
+
+/** O que muda quando uma mudança que afrouxa a trava passar a valer (RF9). */
+export interface PendingRewardChange {
+  /** Primeiro dia local em que vale. */
+  fromDay: string;
+  /** Apagar também espera, senão apagar e criar de novo seria um atalho. */
+  remove?: boolean;
+  active?: boolean;
+  price?: number;
+  weeklyLimit?: number;
+  minutes?: number;
+  sources?: LockSource[];
+}
 
 /**
  * Recompensa real que o usuário define (ex.: "episódio da série", "café especial") e compra com moedas na loja. As
@@ -39,6 +53,21 @@ export class GameReward extends Document {
   /** Desativada some da loja, mas continua no cadastro. */
   @Prop({ default: true })
   active: boolean;
+
+  /** Sites e apps que ela abre (e que a trava fecha). Vazio: recompensa fora da tela, como um café. */
+  @Prop({ type: [{ matchType: String, pattern: String }], default: [], _id: false })
+  sources: LockSource[];
+
+  /** Duração do passe, em minutos; 0 sem fontes. */
+  @Prop({ default: 0 })
+  minutes: number;
+
+  /** Só pode ser resgatada a partir deste dia: nasceu com uma fonte que outra recompensa já trancava. */
+  @Prop({ type: String, default: null })
+  availableFrom: string | null;
+
+  @Prop({ type: Object, default: null })
+  pending: PendingRewardChange | null;
 
   createdAt?: Date;
   updatedAt?: Date;

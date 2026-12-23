@@ -5,6 +5,8 @@ import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
 import { useCharacter } from './useCharacter';
+import { useSourceLock } from './useSourceLock';
+import { shortDay, type LockSource } from './utils/lockSources';
 
 export interface Reward {
   id: string;
@@ -15,10 +17,18 @@ export interface Reward {
   weeklyLimit: number;
   active: boolean;
   boughtThisWeek: number;
+  /** Sites e apps que ela abre; vazio = recompensa fora da tela. */
+  sources?: LockSource[];
+  /** Duração do passe, em minutos. */
+  minutes?: number;
+  /** Dia em que passa a poder ser resgatada, se ainda não pode. */
+  availableFrom?: string | null;
+  /** Com a trava ligada, o que afrouxa só vale neste dia. */
+  pending?: (Partial<RewardInput> & { fromDay: string; remove?: boolean }) | null;
 }
 
 export type RewardInput = Pick<Reward, 'name' | 'price'> &
-  Partial<Pick<Reward, 'description' | 'weeklyLimit' | 'active'>>;
+  Partial<Pick<Reward, 'description' | 'weeklyLimit' | 'active' | 'sources' | 'minutes'>>;
 
 const rewards = ref<Reward[]>([]);
 const loading = ref(false);
@@ -31,6 +41,9 @@ export function resetRewardsState() {
   loaded.value = false;
 }
 
+/** `crypto.randomUUID` não existe no celular pela rede local, que é http. */
+const clickId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+
 const serverMessage = (error: unknown): string | null => {
   const data = (error as { data?: { message?: unknown } })?.data;
   const message = Array.isArray(data?.message) ? data?.message[0] : data?.message;
@@ -40,6 +53,7 @@ const serverMessage = (error: unknown): string | null => {
 /** Pode comprar? Devolve o motivo quando não pode (sem saldo, limite da semana, desativada). */
 export function purchaseBlocker(reward: Reward, coins: number): string | null {
   if (!reward.active) return 'Desativada';
+  if (reward.availableFrom) return `Só a partir de ${shortDay(reward.availableFrom)}`;
   if (reward.weeklyLimit > 0 && reward.boughtThisWeek >= reward.weeklyLimit) {
     return 'Limite da semana atingido';
   }
@@ -93,7 +107,14 @@ export const useRewards = () => {
 
   const deleteReward = async (id: string, userId: string = getUserId()) => {
     try {
-      await remove(`${base(userId)}/${encodeURIComponent(id)}`);
+      const result = await remove<{ deleted: boolean; fromDay?: string }>(
+        `${base(userId)}/${encodeURIComponent(id)}`,
+      );
+      if (result?.deleted === false) {
+        notify('Ela tranca uma fonte: só sai amanhã.', 'info');
+        await fetchRewards(userId);
+        return false;
+      }
       rewards.value = rewards.value.filter((r) => r.id !== id);
       return true;
     } catch (error) {
@@ -107,9 +128,16 @@ export const useRewards = () => {
     try {
       const result = await post<{ reward: Reward; coins: number }>(
         `${base(userId)}/${encodeURIComponent(id)}/redeem`,
+        // o mesmo pedido repetido pela rede não cobra duas vezes
+        { requestId: clickId() },
       );
       rewards.value = rewards.value.map((r) => (r.id === id ? result.reward : r));
-      notify(`✦ Recompensa resgatada: ${result.reward.name}. Aproveite! ✦`, 'success');
+      if (result.reward.sources?.length) {
+        notify(`✦ ${result.reward.name}: passe guardado. Comece quando quiser. ✦`, 'success');
+        void useSourceLock().load();
+      } else {
+        notify(`✦ Recompensa resgatada: ${result.reward.name}. Aproveite! ✦`, 'success');
+      }
       const { snapshot, refreshCharacter } = useCharacter();
       if (snapshot.value) snapshot.value = { ...snapshot.value, coins: result.coins };
       void refreshCharacter(userId).catch(() => undefined);

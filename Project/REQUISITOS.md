@@ -1,6 +1,6 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 22/12/2026
+> **Última atualização:** 23/12/2026
 > **Status do Projeto:** Fases 0 a 12 completas, com QA concluído (a Fase 12 fechou em 19/12/2026); Aventura e Fases 13 e 14 no código, faltando QA; Fases 15 a 20 planejadas
 
 ---
@@ -16,6 +16,7 @@
 | Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 114/114 ✅ | 114/114 ✅ | 🟢 100%     |
 | Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/19      | 19/19 ✅   | 🟢 100%     |
 | Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%     |
+| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 22/26      | 22/26      | 0/26       | 🟡 Falta QA |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%     |
 | Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%     |
@@ -635,7 +636,93 @@
 | 24  | Detectar padrão de exploração (ex.: excesso de tarefas triviais em sequência) e aplicar contramedidas: retornos decrescentes, aviso “isso está virando ruído” e sugestão de 1 Quest profunda (opt-in)             | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 | 25  | Multiplicador de recompensa por “Trabalho Profundo/Flow”: concluir uma Quest profunda (ou bloco de foco) deve render mais do que múltiplas micro-tarefas; regra e pesos configuráveis e transparentes             | Gamificação   |    ✅     |    ✅    |   ✅    | ✅  |
 
+> Itens 6 e 7: a ligação entre a recompensa resgatada e o que o Guardião libera está na extensão desta fase, [Recompensas que Abrem as Fontes](#-fase-6-extensão---recompensas-que-abrem-as-fontes).
+
 > Item 7: a loja fica na Taverna da Guilda (`/shop`), a sala nova atrás da porta do fundo do saguão, com atalho na Ficha do Aventureiro (P-01 resolvida em 05/12/2026). Item 21: a tela "Como o jogo funciona" (Configurações → Jogo) mostra o mapa dos 8 impulsos do Octalysis, filtrável por impulso, a barra de equilíbrio White Hat e Black Hat e as regras. Item 22: mapa de motivação, sorte desligada por padrão com faixas explicadas (intensidade), período de graça para as perdas (janela) e interruptores para desligar cada mecânica Black Hat.
+
+---
+
+## 🍺 Fase 6 (extensão) - Recompensas que Abrem as Fontes
+
+> **Objetivo:** Fazer das recompensas aquilo que o usuário gosta de fazer (ler mangá online, ver um canal do YouTube) e tirar delas o poder de roubar o foco do dia. As fontes escolhidas ficam trancadas no computador durante o dia, e resgatar a recompensa na Taverna abre a fonte por um tempo contado.
+>
+> **Decisões (23/12/2026):** a trava vale do início da rotina até o encerramento do dia; há um passe curto grátis por dia, para o dia ruim não virar castigo; a primeira etapa trata sites e apps inteiros, e o YouTube por canal fica para a segunda.
+>
+> **O que muda em relação a hoje:** o resgate só desconta as moedas, sem liberar nada, e a tela do Guardião sempre oferece "deixar passar". A trava é o primeiro bloqueio sem esse botão, e nasce aqui a parte do item 13 da Fase 13 que ela usa: site coberto sem bypass e app minimizado ou com pedido normal de fechamento.
+>
+> **Fora do escopo:** celular (item 18 da Fase 17), navegadores sem a extensão e janelas anônimas em que ela não foi permitida. Quem quiser burlar consegue: a trava cria uma pausa para pensar, não uma prisão.
+
+### Etapa 1: sites e apps inteiros
+
+#### Recompensa ligada a uma fonte
+
+| #   | Requisito                                                                                                                                                                                               | Tipo        | Estado                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------- |
+| RF1 | Ao criar ou editar uma recompensa, escolher entre "fora da tela" (café especial, passeio), que continua como hoje, e "abre uma fonte", com um ou mais sites ou apps e a duração em minutos              | Funcional   | 🟡 no código, falta QA |
+| RF2 | Só fica trancada a fonte que pertence a uma recompensa ativa: tudo o que se tranca tem um jeito de abrir. As outras fontes do Guardião seguem como hoje, com "deixar passar"                            | Funcional   | 🟡 no código, falta QA |
+| RF3 | O cadastro recusa o que está na lista fixa da Fase 13 (sistema, chamadas, trabalho essencial) e avisa, ao incluir `youtube.com`, que o site inteiro fecha, inclusive os canais de estudo, até a Etapa 2 | Funcional   | 🟡 no código, falta QA |
+| RF4 | O formulário sugere o preço pela duração (0,5 moeda por minuto: 30 min custam 15), e o usuário pode mudar                                                                                               | Gamificação | 🟡 no código, falta QA |
+
+#### Trava das fontes
+
+| #    | Requisito                                                                                                                                                                                                                                                                    | Tipo          | Estado                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------- |
+| RF5  | A trava vem **desligada**. Ligar mostra um resumo do que muda (fontes, horário, como sair) e pede confirmação. Vale por até 30 dias e depois pergunta se renova; sem resposta, desliga                                                                                       | Funcional     | 🟡 no código, falta QA |
+| RF6  | Começa na hora de acordar da rotina (Fase 9) e termina no ritual de encerramento do dia. O ritual só abre as fontes depois do último bloco de trabalho ou aula, para encerrar cedo não virar atalho. Sem ritual, abre na hora de encerramento das Configurações (padrão 22h) | Funcional     | 🟡 no código, falta QA |
+| RF7  | Com a fonte trancada, a tela do Guardião não tem "deixar passar" nem "5 minutos e volto". Mostra a tarefa do momento e três saídas: voltar para a tarefa, usar um passe já resgatado (ou ir à Taverna) e emergência                                                          | Funcional     | 🟡 no código, falta QA |
+| RF8  | Emergência em um clique: pede só o motivo e abre todas as fontes até o fim do dia, com ou sem rede. Fica registrada, sem custo em moedas, XP ou vitais                                                                                                                       | Não Funcional | 🟡 no código, falta QA |
+| RF9  | Endurecer vale na hora; afrouxar (tirar uma fonte, encurtar o horário, desligar a trava, baixar o preço ou aumentar o limite) vale a partir do dia seguinte                                                                                                                  | Funcional     | 🟡 no código, falta QA |
+| RF10 | A trava nunca se liga sozinha nem por sugestão da IA. Com Energia ou Sanidade críticas, o app oferece abrir mão dela naquele dia                                                                                                                                             | Não Funcional | 🟡 no código, falta QA |
+
+#### Passe: do resgate ao fim do tempo
+
+| #    | Requisito                                                                                                                                                                           | Tipo      | Estado                 |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------- |
+| RF11 | Resgatar guarda um passe (ex.: "Mangá, 30 min"). O tempo só corre depois de "Começar", na Taverna ou na tela do Guardião, e o passe não começado não vence                          | Funcional | 🟡 no código, falta QA |
+| RF12 | O passe abre só as fontes da recompensa. O tempo que falta aparece na extensão e no app, com aviso 5 minutos antes do fim                                                           | Funcional | 🟡 no código, falta QA |
+| RF13 | No fim, a fonte volta a se trancar. O site é coberto sem fechar a aba, para não perder a página; o app é minimizado ou recebe o pedido normal de fechamento, nunca morto à força    | Funcional | 🟡 no código, falta QA |
+| RF14 | Sessão de foco e contrato de foco ganham do passe: a fonte fica coberta e o tempo que falta fica guardado para continuar no mesmo dia. A pausa do cronômetro não interrompe o passe | Funcional | 🟡 no código, falta QA |
+| RF15 | Limite diário somando todos os passes pagos (padrão 60 min, ajustável), além do limite semanal que cada recompensa já tem. Ao resgatar, a Taverna mostra quanto ainda cabe hoje     | Funcional | 🟡 no código, falta QA |
+| RF16 | Um passe grátis de 10 min por dia, para uma fonte à escolha. Não acumula, não conta no limite pago e não pede justificativa                                                         | Funcional | 🟡 no código, falta QA |
+
+#### Garantias
+
+| #    | Requisito                                                                                                                                                                                                                 | Tipo          | Estado                 |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------- |
+| RF17 | Fontes, trava e passes vivem no Backend, e o cliente do computador só sincroniza. Sem rede, ele segue com a última informação, inclusive o passe em andamento. Moedas são debitadas uma vez só, mesmo com clique repetido | Não Funcional | 🟡 no código, falta QA |
+| RF18 | Se o Guardião ou a extensão não estiver ativo, a Taverna avisa que as fontes não estão sendo trancadas. O app continua funcionando igual sem eles                                                                         | Funcional     | 🟡 no código, falta QA |
+| RF19 | Privacidade igual à da Fase 13: ao Backend vão categoria, duração e horário, nunca a página aberta                                                                                                                        | Não Funcional | 🟡 no código, falta QA |
+| RF20 | Com a gamificação desligada ou pausada, a trava também para: sem moedas não haveria como abrir as fontes                                                                                                                  | Funcional     | 🟡 no código, falta QA |
+| RF21 | O relatório semanal do Guardião ganha três números, sem julgamento: minutos com passe, passes grátis usados e emergências. Nenhuma tela nova: tudo mora na Taverna, na aba do Guardião e na tela dele                     | Usabilidade   | 🟡 no código, falta QA |
+| RF22 | ADR nova complementando a ADR-019: a trava como acordo diário com validade, o que o passe abre e a ordem emergência → foco e contrato → passe → trava                                                                     | Não Funcional | ✅                     |
+
+### Etapa 2: YouTube por canal
+
+> Só depois de alguns dias de uso real da Etapa 1. É a parte mais trabalhosa: a extensão hoje enxerga apenas o domínio, e o YouTube muda de página sem recarregar.
+
+| #    | Requisito                                                                                                                                                         | Tipo          | Estado |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ |
+| RF23 | A extensão reconhece o canal do vídeo aberto. Pede permissão só para `youtube.com`, e o nome do canal não sai do computador, a não ser os que o usuário cadastrou | Funcional     | ⬜     |
+| RF24 | Três grupos: canais de recompensa (trancados até o resgate), canais de estudo (sempre livres) e o resto, que segue a trava                                        | Funcional     | ⬜     |
+| RF25 | Página inicial, Shorts e vídeos recomendados ficam cobertos enquanto a trava vale. Busca, vídeo aberto por link e a página de um canal de estudo funcionam        | Funcional     | ⬜     |
+| RF26 | Se o canal não puder ser identificado (o YouTube mudou a página), o vídeo abre e o Guardião avisa que a regra por canal parou de funcionar                        | Não Funcional | ⬜     |
+
+### Como saber que ficou pronto
+
+1. Com a trava ligada, abrir o site de mangá às 10h mostra a tela sem "deixar passar"; o mesmo site abre depois do encerramento.
+2. Resgatar 30 min desconta 15 moedas uma vez, abre só aquela fonte e a cobre de novo no fim, com a aba no mesmo capítulo.
+3. Começar um foco no meio do passe cobre a fonte, e o tempo que faltava continua disponível depois.
+4. Sem moedas, o passe grátis abre uma vez; na segunda, a tela explica que volta amanhã.
+5. A emergência abre tudo na hora, com a internet desligada.
+6. Desligar a trava ou tirar uma fonte no meio do dia só vale no dia seguinte.
+
+### Decidido na revisão (23/12/2026)
+
+| Ponto                                                       | Decisão                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dias sem trabalho nem aula na rotina (fim de semana, folga) | A trava fica desligada nesses dias, com uma opção para incluí-los                                                                                       |
+| Preço, limite diário e passe grátis (RF4, RF15, RF16)       | 0,5 moeda por minuto, 60 min e 10 min. Uma tarefa média rende umas 8 moedas e um foco de 25 min, 2 ou 3; 30 min custam cerca de uma tarefa e três focos |
+| Validade da trava (RF5)                                     | 30 dias, com pergunta de renovação                                                                                                                      |
 
 ---
 
@@ -1770,6 +1857,7 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 23/12/2026 | Fase 15B: semana leve sugerida pela carga e aceita com um toque ([ADR-028](adr/028-light-week-suggestion.md)). É só uma parte do item 22, que continua aberto.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 23/12/2026 | Fase 6 ganhou a extensão "Recompensas que Abrem as Fontes" (RF1 a RF26): a recompensa resgatada abre por tempo contado uma fonte que o Guardião mantém trancada durante o dia. Etapa 1 com sites e apps inteiros; YouTube por canal na Etapa 2                                                                                                                                                                                                                                                                                                                                                                                         |
 | 23/12/2026 | Fase 15B: aviso ao criar tarefa vaga (item 16) e tipo de trabalho herdado do projeto, base da periodização ([ADR-026](adr/026-work-types-from-projects.md)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 23/12/2026 | Fase 5, itens 4 e 5 (Quick Add) aposentados: a tela já tinha saído em 21/12/2026 e agora saiu o código. Renomear e apagar modelos (item 6) passou para o formulário da tarefa, a IA do Plano do dia ganhou o próprio interruptor nas configurações e "Virar Tarefa", na Caixa de Descarga, cria no Cotidiano                                                                                                                                                                                                                                                                                                                           |
 | 23/12/2026 | Fase 15B: diário de treino, conversa ao encerrar o dia, padrões com regra a confirmar, painel de carga, técnicas pessoais e o que o app já sabe (13 itens). O que depende de uma escolha está em [FASE-15B-PENDENCIAS.md](FASE-15B-PENDENCIAS.md).                                                                                                                                                                                                                                                                                                                                                                                     |

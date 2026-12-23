@@ -14,7 +14,13 @@
       <button type="button" class="primary" data-choice="back">Voltar para a tarefa</button>
       <button type="button" data-choice="snooze">5 minutos e volto</button>
       <button type="button" data-choice="pass">Deixar passar</button>
+      <div id="passes" class="passes" hidden></div>
+      <label id="reason" hidden>
+        Emergência? Se quiser, conte o motivo:
+        <input type="text" maxlength="200" />
+      </label>
       <button type="button" id="emergency" class="quiet" hidden>Emergência: encerrar o contrato</button>
+      <p id="problem" class="note" role="alert" hidden></p>
     </div>
     <script src="labels.js"></script>
     <script src="intention.js"></script>

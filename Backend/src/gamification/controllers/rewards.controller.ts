@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RewardsService } from '../services/rewards.service';
-import { CreateRewardDto, UpdateRewardDto } from '../dto/reward.dto';
+import { CreateRewardDto, RedeemRewardDto, UpdateRewardDto } from '../dto/reward.dto';
 
 @ApiTags('rewards')
 @Controller('rewards')
@@ -34,7 +34,7 @@ export class RewardsController {
 
   @Post(':userId/:id/redeem')
   @ApiOperation({ summary: 'Comprar uma recompensa com moedas (saldo e limite da semana)' })
-  redeem(@Param('userId') userId: string, @Param('id') id: string) {
-    return this.rewards.redeem(userId, id);
+  redeem(@Param('userId') userId: string, @Param('id') id: string, @Body() body?: RedeemRewardDto) {
+    return this.rewards.redeem(userId, id, new Date(), body?.requestId);
   }
 }

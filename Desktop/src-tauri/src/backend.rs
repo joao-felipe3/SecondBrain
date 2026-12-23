@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use serde_json::json;
 use ureq::{
     tls::{TlsConfig, TlsProvider},
     Agent, RequestBuilder,
@@ -9,7 +10,8 @@ use ureq::{
 
 use crate::{
     clock::tz_offset_minutes,
-    model::{Notice, Outgoing, SyncData},
+    lock::PassAsk,
+    model::{Notice, Outgoing, SourceLock, SyncData},
     store::{is_safe, Settings, INSECURE},
 };
 
@@ -35,6 +37,23 @@ pub enum Delivery {
 struct Answer {
     #[serde(default)]
     notices: Vec<Notice>,
+}
+
+#[derive(Default, serde::Deserialize)]
+struct Refusal {
+    message: Option<String>,
+}
+
+/// O id entra na URL: só letras e números.
+fn is_id(id: &str) -> bool {
+    !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// O que o app precisa saber deste computador para não dizer que algo está trancado quando não está.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Presence {
+    /// `None`: nenhum navegador foi visto ainda.
+    pub extension: Option<bool>,
 }
 
 pub struct Backend {
@@ -82,14 +101,45 @@ fn sign<B>(request: RequestBuilder<B>, settings: &Settings) -> RequestBuilder<B>
 }
 
 impl Backend {
-    pub fn sync(&self, settings: &Settings) -> Result<SyncData, Failure> {
+    pub fn sync(&self, settings: &Settings, presence: Presence) -> Result<SyncData, Failure> {
         check(settings)?;
-        let mut url = format!("{}/monitoring/{}/guardian/sync", settings.backend_url, settings.user_id);
+        let mut query = Vec::new();
         if let Some(offset) = tz_offset_minutes() {
-            url += &format!("?tzOffsetMinutes={offset}");
+            query.push(format!("tzOffsetMinutes={offset}"));
         }
+        if let Some(on) = presence.extension {
+            query.push(format!("extension={}", if on { "on" } else { "off" }));
+        }
+        if settings.paused {
+            query.push("paused=on".into());
+        }
+        let Settings { backend_url, user_id, .. } = settings;
+        let url = format!("{backend_url}/monitoring/{user_id}/guardian/sync?{}", query.join("&"));
         let mut response = sign(self.agent.get(url), settings).call().map_err(|e| failure(&e))?;
         response.body_mut().read_json().map_err(|_| Failure::Other("resposta inesperada do servidor".into()))
+    }
+
+    /// Começa um passe. Só com rede: é o servidor que confere o limite do dia. O erro já vem pronto para a tela.
+    pub fn start_pass(&self, settings: &Settings, ask: &PassAsk) -> Result<SourceLock, String> {
+        let offline = || "Sem conexão com o SecondBrain. O passe precisa dela para começar.".to_string();
+        check(settings).map_err(|_| INSECURE.to_string())?;
+        let base = format!("{}/monitoring/{}/guardian/lock", settings.backend_url, settings.user_id);
+        let (url, body) = match ask {
+            PassAsk::PassId(id) if is_id(id) => (format!("{base}/passes/{id}/start"), json!({})),
+            PassAsk::RewardId(id) if is_id(id) => (format!("{base}/free-pass"), json!({ "rewardId": id })),
+            _ => return Err("Este passe não existe mais.".into()),
+        };
+        // a recusa traz o motivo no corpo, e o padrão do cliente o jogaria fora
+        let request = self.agent.post(url).config().http_status_as_error(false).build();
+        let mut response = sign(request, settings).send_json(&body).map_err(|_| offline())?;
+        if response.status().is_success() {
+            return response.body_mut().read_json().map_err(|_| offline());
+        }
+        if response.status().as_u16() == 401 {
+            return Err("O Guardião precisa entrar de novo.".into());
+        }
+        let refusal: Refusal = response.body_mut().read_json().unwrap_or_default();
+        Err(refusal.message.unwrap_or_else(|| "Não deu certo agora. Tente de novo.".into()))
     }
 
     pub fn send(&self, settings: &Settings, item: &Outgoing) -> Delivery {
@@ -167,10 +217,39 @@ mod tests {
     fn le_a_sincronizacao() {
         let body = r#"{"active":true,"activeWindows":[{"startsAt":10,"endsAt":20}],"shareDetails":false,"categories":[{"id":"games","enabled":true,"sources":[{"matchType":"app","pattern":"steam.exe"}],"dailyQuotaMinutes":null}],"ignored":[{"matchType":"keyword","pattern":"aula"}],"rules":[{"id":"1","name":"r","trigger":{"type":"dopamine-source"},"action":{"type":"soft-block"},"cooldownMinutes":30}]}"#;
         let (settings, server) = serve("200 OK", body);
-        let data = Backend::default().sync(&settings).unwrap();
+        let data = Backend::default().sync(&settings, Presence::default()).unwrap();
         assert!(data.may_intervene(10) && !data.may_intervene(20));
         assert!(data.active && data.rules.len() == 1 && data.ignored.len() == 1);
         assert!(server.join().unwrap().starts_with("GET /monitoring/ana/guardian/sync?tzOffsetMinutes="));
+    }
+
+    #[test]
+    fn a_sincronizacao_conta_se_a_extensao_responde_e_se_ele_esta_pausado() {
+        let (mut settings, server) = serve("200 OK", r#"{"active":true}"#);
+        settings.paused = true;
+        Backend::default().sync(&settings, Presence { extension: Some(false) }).unwrap();
+        let request = server.join().unwrap();
+        assert!(request.contains("extension=off&paused=on"), "{request}");
+    }
+
+    #[test]
+    fn comecar_um_passe_traz_a_trava_nova_ou_o_motivo_da_recusa() {
+        let ask = PassAsk::RewardId("r1".into());
+        let (settings, server) =
+            serve("201 Created", r#"{"windows":[],"sources":[],"passes":[],"freeAvailable":true}"#);
+        assert!(Backend::default().start_pass(&settings, &ask).unwrap().free_available);
+        let request = server.join().unwrap();
+        assert!(request.starts_with("POST /monitoring/ana/guardian/lock/free-pass"), "{request}");
+
+        let ask = PassAsk::PassId("p1".into());
+        let (settings, server) =
+            serve("400 Bad Request", r#"{"statusCode":400,"message":"O limite de hoje é 60 min."}"#);
+        let refused = Backend::default().start_pass(&settings, &ask).unwrap_err();
+        assert_eq!(refused, "O limite de hoje é 60 min.");
+        assert!(server.join().unwrap().starts_with("POST /monitoring/ana/guardian/lock/passes/p1/start"));
+
+        let odd = PassAsk::PassId("../x".into());
+        assert!(Backend::default().start_pass(&settings, &odd).is_err());
     }
 
     #[test]
@@ -200,7 +279,8 @@ mod tests {
     fn manda_a_credencial_e_reconhece_quando_ela_nao_vale() {
         let (mut settings, server) = serve("401 Unauthorized", "{}");
         settings.token = Some("sbg_credencial".into());
-        assert_eq!(Backend::default().sync(&settings).unwrap_err(), Failure::NeedsLogin);
+        let refused = Backend::default().sync(&settings, Presence::default()).unwrap_err();
+        assert_eq!(refused, Failure::NeedsLogin);
         assert!(server.join().unwrap().to_lowercase().contains("authorization: bearer sbg_credencial"));
 
         let (mut settings, server) = serve("201 Created", "{}");
@@ -217,7 +297,7 @@ mod tests {
     fn sem_https_nada_sai_para_outro_computador() {
         let settings = Settings { backend_url: "http://192.0.2.1".into(), ..Default::default() };
         let refused = Failure::Other(INSECURE.into());
-        assert_eq!(Backend::default().sync(&settings).unwrap_err(), refused);
+        assert_eq!(Backend::default().sync(&settings, Presence::default()).unwrap_err(), refused);
         assert_eq!(Backend::default().send(&settings, &signal()), Delivery::Retry(refused));
     }
 

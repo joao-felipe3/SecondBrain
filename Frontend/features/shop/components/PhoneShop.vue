@@ -6,6 +6,8 @@
   <PhoneRoom title="Taverna" art="shop" planks>
     <template #status>{{ coins }} {{ coins === 1 ? 'moeda' : 'moedas' }}</template>
 
+    <PassShelf class="ph-card shop-passes" />
+
     <article v-for="reward in activeRewards" :key="reward.id" class="ph-card shop-row">
       <div class="ph-card-text">
         <h2 class="ph-card-title">{{ reward.name }}</h2>
@@ -42,6 +44,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PassShelf from '~/features/shop/components/PassShelf.vue';
 import { useCharacter } from '~/composables/useCharacter';
 import { purchaseBlocker, useRewards, type Reward } from '~/composables/useRewards';
 
@@ -55,7 +58,8 @@ const busyId = ref<string | null>(null);
 function details(reward: Reward) {
   const week =
     reward.weeklyLimit > 0 ? `${reward.boughtThisWeek} de ${reward.weeklyLimit} nesta semana` : '';
-  return [reward.description, week].filter(Boolean).join(' · ');
+  const opens = reward.sources?.length ? `Abre no computador por ${reward.minutes} min` : '';
+  return [reward.description, opens, week].filter(Boolean).join(' · ');
 }
 
 async function buy(id: string) {
@@ -77,6 +81,11 @@ onMounted(() => {
 <style scoped>
 .shop-row {
   flex-wrap: wrap;
+}
+
+.shop-passes {
+  display: grid;
+  align-items: stretch;
 }
 
 .shop-price {
