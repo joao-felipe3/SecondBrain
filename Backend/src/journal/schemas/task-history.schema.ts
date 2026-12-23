@@ -1,7 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
+import type { MomentFacts } from '../rules/moment-facts.util';
 
-export const TASK_HISTORY_TYPES = ['postponed', 'moved'] as const;
+export const TASK_HISTORY_TYPES = ['postponed', 'moved', 'completed'] as const;
 export type TaskHistoryType = (typeof TASK_HISTORY_TYPES)[number];
 
 /** O que aconteceu com uma tarefa e quando (Fase 15B, item 12). A tarefa em si só guarda o total de adiamentos. */
@@ -25,7 +26,12 @@ export class TaskHistory extends Document {
 
   @Prop({ type: String, default: null })
   to!: string | null;
+
+  /** Adiamento e conclusão: em que situação aconteceu. É o que os padrões comparam (itens 15 e 21). */
+  @Prop({ type: MongooseSchema.Types.Mixed, default: null })
+  facts!: MomentFacts | null;
 }
 
 export const TaskHistorySchema = SchemaFactory.createForClass(TaskHistory);
 TaskHistorySchema.index({ userId: 1, taskId: 1, at: 1 });
+TaskHistorySchema.index({ userId: 1, type: 1, at: -1 });

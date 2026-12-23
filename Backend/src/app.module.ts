@@ -28,6 +28,7 @@ import { HealthController } from './common/http/health.controller';
 import { DomainErrorFilter } from './common/filters/domain-error.filter';
 import { DomainEventsModule } from './shared/events/domain-events.module';
 import { JournalModule } from './journal/journal.module';
+import { MirrorModule } from './mirror/mirror.module';
 import { ProgressModule } from './progress/progress.module';
 import { AuthModule } from './shared/auth/auth.module';
 import { CacheModule } from './shared/cache/cache.module';
@@ -105,6 +106,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     ChroniclesModule,
     MonitoringModule,
     JournalModule,
+    MirrorModule,
     ProgressModule,
     AdventureModule,
     CognitiveModule,

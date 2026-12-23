@@ -10,17 +10,12 @@ investigação, nunca de cobrança (17), e nenhum bloco impede de encerrar o dia
 ## Decidido em 23/12/2026
 
 - **Nota da sessão:** de 1 a 5, opcional, só em sessões de 25 min ou mais.
+- **Conversa ao terminar:** aparece no "Encerrar o dia". Desvio é levar o dobro do planejado ou mais, metade ou menos, ou
+  3 adiamentos. Uma conversa por dia, até 3 perguntas com opções prontas, sem IA na primeira versão.
 
 ## A decidir antes de programar
 
 Perguntas para a pessoa dona do app. O texto entre parênteses é a sugestão, não uma decisão.
-
-**Antes da Fatia 2**
-
-- [ ] Onde a conversa aparece: logo ao concluir a tarefa ou junto no "Encerrar o dia"? (No "Encerrar o dia", para não interromper.)
-- [ ] O que conta como desvio? (Levar o dobro do planejado ou mais, metade ou menos, ou 3 adiamentos.)
-- [ ] Quantas conversas por dia e quantas perguntas em cada? (Uma por dia, até 3 perguntas com opções prontas.)
-- [ ] A IA participa? (Não na primeira versão: opções prontas, sem gasto de créditos.)
 
 **Antes da Fatia 3**
 
@@ -56,13 +51,13 @@ Vem primeiro porque as outras leem os mesmos dados.
 
 ## Fatia 2: conversa curta ao terminar
 
-- [ ] Detectar o desvio relevante e propor no máximo uma conversa (11).
-- [ ] Perguntas: o que funcionou, onde travou, o obstáculo real e uma correção (11).
-- [ ] Resposta em categorias: Definição Ruim, Tarefa Grande Demais, Falta de Material, Fadiga/Cansaço, Interrupções e
+- [x] Detectar o desvio relevante e propor no máximo uma conversa (11).
+- [x] Perguntas: o que funcionou, onde travou, o obstáculo real e uma correção (11).
+- [x] Resposta em categorias: Definição Ruim, Tarefa Grande Demais, Falta de Material, Fadiga/Cansaço, Interrupções e
       Ansiedade/Evitação (13, 14).
-- [ ] "O que enganou a estimativa?", com opções, para melhorar as previsões (20).
-- [ ] Bloco próprio no "Encerrar o dia", depois do preparo de amanhã. Pular não custa nada (11, 17).
-- [ ] Interruptor próprio nas Configurações.
+- [x] "O que enganou a estimativa?", com opções, para melhorar as previsões (20).
+- [x] Bloco próprio no "Encerrar o dia", depois do preparo de amanhã. Pular não custa nada (11, 17).
+- [x] Interruptor próprio nas Configurações.
 
 ## Fatia 3: padrões e regras
 
