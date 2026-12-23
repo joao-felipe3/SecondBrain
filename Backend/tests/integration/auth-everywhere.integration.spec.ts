@@ -31,6 +31,10 @@ const GUARDIAN = [
   'get /monitoring/:userId/guardian/sync',
   'post /monitoring/:userId/guardian/contract-events',
   'post /monitoring/:userId/guardian/interventions',
+  // a tela do Guardião abre uma fonte trancada sem passar pelo navegador
+  'post /monitoring/:userId/guardian/lock/emergency',
+  'post /monitoring/:userId/guardian/lock/free-pass',
+  'post /monitoring/:userId/guardian/lock/passes/:passId/start',
   'post /monitoring/:userId/signals',
   'post /progress/guardian/sessions',
   'post /progress/guardian/writing',

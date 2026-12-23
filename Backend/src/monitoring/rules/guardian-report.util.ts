@@ -59,6 +59,17 @@ export interface GuardianReport {
   suggestion: RuleSuggestion | null;
 }
 
+/** Os três números da trava das fontes (extensão da Fase 6, RF21), sem julgamento. */
+export interface LockWeek {
+  /** Minutos abertos de verdade, com passe pago ou grátis. */
+  passMinutes: number;
+  freePasses: number;
+  emergencies: number;
+}
+
+/** `null` em quem não usou a trava nestes dias. */
+export type GuardianWeek = GuardianReport & { lock: LockWeek | null };
+
 const isFocus = (kind: string) => kind === 'focus' || kind === 'maker' || kind === 'sprint';
 
 function momentOf(at: number, sessions: readonly ReportSession[]): VisitMoment {

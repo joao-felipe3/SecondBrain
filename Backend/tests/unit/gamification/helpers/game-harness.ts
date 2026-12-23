@@ -35,6 +35,11 @@ import { TemplatesService } from '@src/templates/templates.service';
 import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '@src/player/player.schema';
 import { PlayerXpImportService } from '@src/gamification/services/player-xp-import.service';
 import { RewardsService } from '@src/gamification/services/rewards.service';
+import { SourceLockService } from '@src/gamification/services/source-lock.service';
+import { RewardPassesService } from '@src/gamification/services/reward-passes.service';
+import { SourceLock, SourceLockSchema } from '@src/gamification/schemas/source-lock.schema';
+import { RewardPass, RewardPassSchema } from '@src/gamification/schemas/reward-pass.schema';
+import type { RoutineBlockData } from '@src/routine/routine.util';
 import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
 import { MongooseTaskRepository } from '@src/tasks/repositories/mongoose-task.repository';
@@ -49,6 +54,13 @@ export interface GameHarness {
   taskModel: Model<TaskDocument>;
   rewardModel: Model<GameReward>;
   rewards: RewardsService;
+  lock: SourceLockService;
+  passes: RewardPassesService;
+  lockModel: Model<SourceLock>;
+  passModel: Model<RewardPass>;
+  /** Rotina e encerramentos vistos pela trava, por teste. */
+  routineBlocks: RoutineBlockData[];
+  closings: Map<string, Date>;
   projectModel: Model<any>;
   sessionModel: Model<PomodoroSession>;
   templateModel: Model<TaskTemplate>;
@@ -187,7 +199,29 @@ export async function startGameHarness(): Promise<GameHarness> {
     effortModel,
     sessionModel,
   );
-  harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
+  harness.lockModel = conn.model<SourceLock>(SourceLock.name, SourceLockSchema);
+  harness.passModel = conn.model<RewardPass>(RewardPass.name, RewardPassSchema);
+  await harness.passModel.syncIndexes();
+  harness.routineBlocks = [];
+  harness.closings = new Map();
+  harness.lock = new SourceLockService(
+    harness.lockModel,
+    rewardModel,
+    harness.ledger,
+    harness.character,
+    harness.energy,
+    { list: async () => harness.routineBlocks } as any,
+    { closedAtOf: async () => harness.closings } as any,
+    settingsService as any,
+  );
+  harness.passes = new RewardPassesService(harness.passModel, rewardModel, harness.ledger, harness.lock);
+  harness.rewards = new RewardsService(
+    rewardModel,
+    harness.ledger,
+    harness.character,
+    harness.lock,
+    harness.passes,
+  );
   harness.cycles = new CyclesService(
     cycleModel,
     projectRepository,
@@ -229,7 +263,11 @@ export async function startGameHarness(): Promise<GameHarness> {
       durabilitySignalModel.deleteMany({}),
       vitalEventModel.deleteMany({}),
       effortModel.deleteMany({}),
+      harness.lockModel.deleteMany({}),
+      harness.passModel.deleteMany({}),
     ]);
+    harness.routineBlocks = [];
+    harness.closings = new Map();
     emitter.emit.mockReset();
     emitter.emitAsync.mockClear();
     harness.routineCost.mockReset().mockResolvedValue(0);

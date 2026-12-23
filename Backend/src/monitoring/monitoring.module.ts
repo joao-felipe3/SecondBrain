@@ -11,6 +11,8 @@ import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { MonitoringEventsListener } from './listeners/monitoring-events.listener';
 import { FocusContractController } from './focus-contract.controller';
+import { SourceLockController } from './source-lock.controller';
+import { SourceUnlockService } from './services/source-unlock.service';
 import { MonitoringController } from './monitoring.controller';
 import { ContextSignal, ContextSignalSchema } from './schemas/context-signal.schema';
 import { EmaCheckin, EmaCheckinSchema } from './schemas/ema-checkin.schema';
@@ -58,7 +60,7 @@ import { SignalClassifierService } from './services/signal-classifier.service';
       { name: EmaCheckin.name, schema: EmaCheckinSchema },
     ]),
   ],
-  controllers: [MonitoringController, FocusContractController],
+  controllers: [MonitoringController, FocusContractController, SourceLockController],
   providers: [
     MonitoringPrivacyService,
     SignalClassifierService,
@@ -69,6 +71,7 @@ import { SignalClassifierService } from './services/signal-classifier.service';
     GuardianSignalsService,
     GuardianReportService,
     FocusContractService,
+    SourceUnlockService,
     RuleDraftService,
     MonitoringSignalsService,
     MonitoringEventsListener,

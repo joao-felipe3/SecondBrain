@@ -25,6 +25,7 @@ import {
   type GuardianSoftBlock,
 } from '../schemas/guardian-config.schema';
 import type { GuardianFocusView } from './guardian-focus.service';
+import type { SourceLockSync } from './source-unlock.service';
 
 export interface GuardianConfigView {
   softBlock: GuardianSoftBlock;
@@ -40,6 +41,8 @@ export interface GuardianSyncView extends GuardianConfigView {
   focus: GuardianFocusView | null;
   /** O contrato de foco que vale agora ou o próximo. */
   contract: ContractSyncView | null;
+  /** A trava das fontes e os passes, ou `null` sem trava nestes dias. */
+  lock: SourceLockSync | null;
   /** O que um contrato nunca cobre nem bloqueia. */
   fixedAllowlist: Array<{ matchType: PrivacyMatchType; pattern: string }>;
   /** Segundos de hoje por categoria, para o contador da cota. */

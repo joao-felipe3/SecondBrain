@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { RewardPassesService } from '../../gamification/services/reward-passes.service';
+import { SourceLockService } from '../../gamification/services/source-lock.service';
 import { PomodoroService } from '../../pomodoro/pomodoro.service';
 import {
   buildGuardianReport,
   reportRange,
-  type GuardianReport,
+  type GuardianWeek,
+  type LockWeek,
   type ReportSignal,
 } from '../rules/guardian-report.util';
 import type { InterventionStatus } from '../rules/intervention-types';
@@ -34,11 +37,13 @@ export class GuardianReportService {
     @InjectModel(InterventionLog.name) private readonly logs: Model<InterventionLog>,
     private readonly rules: IfThenRulesService,
     private readonly pomodoro: PomodoroService,
+    private readonly passes: RewardPassesService,
+    private readonly lock: SourceLockService,
   ) {}
 
-  async week(userId: string, tzOffsetMinutes: number, now: Date = new Date()): Promise<GuardianReport> {
+  async week(userId: string, tzOffsetMinutes: number, now: Date = new Date()): Promise<GuardianWeek> {
     const { from, to, previousFrom } = reportRange(now, tzOffsetMinutes);
-    const [signals, rules, sessions] = await Promise.all([
+    const [signals, rules, sessions, lock] = await Promise.all([
       this.signals
         .find({
           userId: String(userId),
@@ -50,8 +55,9 @@ export class GuardianReportService {
         .exec(),
       this.rules.list(userId),
       this.pomodoro.list(userId, { from: `${from}T00:00:00.000Z` }),
+      this.lockWeek(userId, from, now),
     ]);
-    return buildGuardianReport({
+    const report = buildGuardianReport({
       signals: signals as unknown as ReportSignal[],
       sessions: sessions.map(({ kind, startedAt, endedAt }) => ({
         kind,
@@ -62,6 +68,18 @@ export class GuardianReportService {
       now,
       tzOffsetMinutes,
     });
+    return { ...report, lock };
+  }
+
+  private async lockWeek(userId: string, from: string, now: Date): Promise<LockWeek | null> {
+    const [passes, releases, isOn] = await Promise.all([
+      this.passes.totalsSince(userId, from, now),
+      this.lock.releasesSince(userId, from),
+      this.lock.isOn(userId, now),
+    ]);
+    const emergencies = releases.filter((release) => release.kind === 'emergency').length;
+    if (!isOn && !passes.minutes && !passes.free && !emergencies) return null;
+    return { passMinutes: passes.minutes, freePasses: passes.free, emergencies };
   }
 
   async history(userId: string, limit = 50): Promise<GuardianHistoryItem[]> {
