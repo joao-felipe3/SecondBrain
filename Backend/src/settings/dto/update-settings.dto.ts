@@ -132,6 +132,10 @@ export class UpdateSettingsDto {
   variableRewardsTier?: (typeof VARIABLE_REWARD_TIERS)[number];
 
   @IsOptional()
+  @IsBoolean()
+  lootDropsEnabled?: boolean;
+
+  @IsOptional()
   @IsInt()
   streakFreezesPerMonth?: number;
 

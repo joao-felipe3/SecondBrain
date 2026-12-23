@@ -132,6 +132,7 @@ describe('SettingsDialog: seção Jogo', () => {
     }).vm as any;
     expect(vm.localSettings).toMatchObject({
       variableRewardsTier: 'off',
+      lootDropsEnabled: true,
       deepFocusBonus: 50,
       rewardWeightEffort: 100,
       rewardWeightFocus: 100,

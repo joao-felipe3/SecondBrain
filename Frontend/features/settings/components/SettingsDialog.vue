@@ -373,6 +373,14 @@
               </select>
               <p class="cfg-note">{{ tierNote(localSettings.variableRewardsTier) }}</p>
             </div>
+            <v-checkbox
+              v-model="localSettings.lootDropsEnabled"
+              label="Butim das missões difíceis"
+              hint="Prêmio sorteado (item do herói ou XP) ao concluir tarefa difícil, de marco ou de prevenção. Desligado, fica só o XP e as moedas de sempre."
+              persistent-hint
+              :color="ACCENT"
+              :disabled="!localSettings.gamificationEnabled"
+            />
             <div class="cfg-field">
               <label class="cfg-label">
                 Bônus do foco profundo: <strong>{{ bonusText(localSettings.deepFocusBonus) }}</strong>
@@ -606,6 +614,7 @@ const localSettings = reactive({
   hpGraceHours: 48,
   hpLossPerDay: 5,
   variableRewardsTier: 'off',
+  lootDropsEnabled: true,
   deepFocusBonus: 50,
   rewardWeightEffort: 100,
   rewardWeightFocus: 100,

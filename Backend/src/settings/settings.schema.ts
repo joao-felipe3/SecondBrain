@@ -119,6 +119,10 @@ export class Settings extends Document {
   @Prop({ type: String, enum: VARIABLE_REWARD_TIERS, default: SETTINGS_DEFAULTS.variableRewardsTier })
   variableRewardsTier: VariableRewardTier;
 
+  /** Butim da missão: desligado, a tarefa rende só o XP e as moedas de sempre. */
+  @Prop({ default: SETTINGS_DEFAULTS.lootDropsEnabled })
+  lootDropsEnabled: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.streakFreezesPerMonth })
   streakFreezesPerMonth: number;
 

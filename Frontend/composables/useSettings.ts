@@ -52,6 +52,8 @@ export interface Settings {
   hpLossPerDay: number;
   /** Bônus surpresa: 'off' (padrão), 'light', 'medium' ou 'high'. */
   variableRewardsTier: VariableRewardTier;
+  /** Prêmio sorteado ao concluir missão difícil, de marco ou de prevenção. */
+  lootDropsEnabled: boolean;
   streakFreezesPerMonth: number;
   /** Pesos da recompensa em % (100 = padrão). */
   rewardWeightEffort: number;
@@ -157,6 +159,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hpGraceHours: 48,
   hpLossPerDay: 5,
   variableRewardsTier: 'off',
+  lootDropsEnabled: true,
   streakFreezesPerMonth: 2,
   rewardWeightEffort: 100,
   rewardWeightFocus: 100,

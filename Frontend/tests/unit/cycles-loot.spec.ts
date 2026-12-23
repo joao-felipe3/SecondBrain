@@ -14,6 +14,7 @@ import {
 } from '~/composables/useLoot';
 import { closedCycleOf, useCycles, type Cycle } from '~/composables/useCycles';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
+import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import LootOfferDialog from '~/features/loot/components/LootOfferDialog.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
@@ -54,6 +55,7 @@ beforeEach(() => {
   resetLootState();
   resetLootDrops();
   resetCharacterState();
+  resetSettingsState();
   for (const fn of [http.get, http.post, http.patch, http.remove, notice.notify, confirm.askConfirm]) {
     fn.mockReset();
   }
@@ -268,6 +270,16 @@ describe('LootLibrary: coleção de butins', () => {
     const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('Nenhum butim ainda');
+  });
+
+  it('com o butim desligado, diz onde ligar e continua mostrando o que já foi ganho', async () => {
+    useSettings().settings.value = { lootDropsEnabled: false } as any;
+    http.get.mockResolvedValue([DROP]);
+    const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('O butim está desligado');
+    expect(w.text()).not.toContain('Nenhum butim ainda');
+    expect(w.findAll('.lc-drop')).toHaveLength(1);
   });
 });
 

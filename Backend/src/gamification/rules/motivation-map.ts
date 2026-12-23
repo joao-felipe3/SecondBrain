@@ -2,7 +2,7 @@
 // (significado, progresso, criatividade: faz bem a longo prazo) ou Black Hat (escassez, imprevisibilidade, perda:
 // funciona, mas cansa), a intensidade e como desligar. É dado versionado; a tela "Como o jogo funciona" o mostra.
 
-export const MOTIVATION_MAP_VERSION = 2;
+export const MOTIVATION_MAP_VERSION = 3;
 
 /** Os 8 Core Drives do Octalysis, na ordem do modelo. */
 export const CORE_DRIVES = {
@@ -198,7 +198,7 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
     drives: [4, 7],
     hat: 'black',
     intensity: 'medium',
-    howToTurnOff: 'Não tem opção própria: só pausar ou desligar a gamificação.',
+    howToTurnOff: 'Desligar "Butim das missões difíceis" nas configurações do jogo.',
     wave: 'D',
   },
   {

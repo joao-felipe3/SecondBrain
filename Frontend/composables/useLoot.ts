@@ -5,6 +5,7 @@ import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
 import { currentCharacter, useCharacter } from './useCharacter';
+import { useSettings } from './useSettings';
 import type { LootDropView } from './utils/character';
 
 export interface Loot {
@@ -123,7 +124,8 @@ export function offerLootFor(task: Record<string, unknown> | null | undefined) {
   const offersModel = deservesLoot(task);
   if (!offersModel && task?.prevention !== true) return;
   const status = currentCharacter.value?.status;
-  if (status !== 'active') return;
+  // com o butim desligado não há prêmio a esperar, nem a tela dele, de onde se guarda o modelo
+  if (status !== 'active' || !useSettings().effective.value.lootDropsEnabled) return;
   if (offersModel) offer.value = draftFromTask(task as Record<string, unknown>);
   if (typeof window === 'undefined') return;
   for (const delay of LOOT_REFRESH_DELAYS_MS) {

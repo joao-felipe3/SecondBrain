@@ -29,7 +29,7 @@
           <template v-if="entry.progress">
             ({{ entry.progress.current }}/{{ entry.progress.target }})
           </template>
-          <em class="alt">Ou cair em um butim de missão difícil.</em>
+          <em v-if="settings.lootDropsEnabled" class="alt">Ou cair em um butim de missão difícil.</em>
         </p>
         <button
           v-else
@@ -53,6 +53,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { currentCharacter } from '~/composables/useCharacter';
+import { useSettings } from '~/composables/useSettings';
 import {
   RARITY_LABEL,
   SLOT_LABEL,
@@ -65,6 +66,7 @@ import { usePlayerStore } from '~/stores/player';
 const emit = defineEmits<{ 'open-loot': [] }>();
 
 const player = usePlayerStore();
+const { effective: settings } = useSettings();
 
 const entries = computed(() =>
   inventoryEntries({

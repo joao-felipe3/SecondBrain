@@ -294,6 +294,23 @@ describe('butim da missão difícil', () => {
     expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(0);
   });
 
+  it('should keep the task reward but skip the drop while the loot switch is off', async () => {
+    const task = { _id: new Types.ObjectId(), difficult: 5 };
+    const event = () => new TaskCompletedEvent(task, undefined, 0, NOW);
+    h.settings.lootDropsEnabled = false;
+    await h.listener.onTaskCompleted(event());
+    const paid = await h.ledgerModel.findOne({ kind: 'task-completed' }).lean();
+    expect(paid?.deltas.xp).toBeGreaterThan(0);
+    expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(0);
+
+    // ligar de novo não paga o que passou, só as próximas missões
+    h.settings.lootDropsEnabled = true;
+    await h.listener.onTaskCompleted(event());
+    expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(0);
+    await complete({ difficult: 5 });
+    expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(1);
+  });
+
   it('should pay the prize in XP or items, never in coins, and never repeat an owned item', async () => {
     for (let i = 0; i < 12; i += 1) await complete({ difficult: 5 });
     const snapshot = await h.character.snapshot(U, {}, NOW);

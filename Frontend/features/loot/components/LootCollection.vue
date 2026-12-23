@@ -36,11 +36,14 @@
 
     <h3 class="lc-title">Histórico de butins</h3>
     <p v-if="loading && !drops.length" class="lc-note">Abrindo o baú…</p>
+    <p v-else-if="!settings.lootDropsEnabled" class="lc-note">
+      O butim está desligado. Para voltar a ganhar, ligue em Configurações → Jogo.
+    </p>
     <p v-else-if="!drops.length" class="lc-note">
       Nenhum butim ainda. Conclua uma missão de dificuldade 3 ou mais, ou de marco, para ganhar o
       primeiro.
     </p>
-    <ul v-else class="lc-list">
+    <ul v-if="drops.length" class="lc-list">
       <li v-for="drop in drops" :key="drop.id" class="lc-drop" :class="`is-${drop.rarity}`">
         <span class="lc-icon" aria-hidden="true">{{ ICON[drop.kind] }}</span>
         <div class="lc-text">
@@ -58,6 +61,7 @@ import { computed, onMounted, ref } from 'vue';
 import { LOOT_RARITIES, useLoot } from '~/composables/useLoot';
 import type { LootDropView } from '~/composables/utils/character';
 import { currentCharacter } from '~/composables/useCharacter';
+import { useSettings } from '~/composables/useSettings';
 import { itemById } from '~/features/hero/composables/useHeroAvatar';
 import { RARITY_LABEL, inventoryEntries, ownedCount } from '~/features/hero/composables/heroInventory';
 import { usePlayerStore } from '~/stores/player';
@@ -66,6 +70,7 @@ const ICON = { item: '🛡️', coins: '🪙', xp: '✨' } as const;
 
 const { fetchDrops } = useLoot();
 const player = usePlayerStore();
+const { effective: settings } = useSettings();
 const drops = ref<LootDropView[]>([]);
 const loading = ref(false);
 

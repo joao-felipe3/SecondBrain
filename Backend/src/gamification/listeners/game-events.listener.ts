@@ -322,7 +322,9 @@ export class GameEventsListener {
       },
     });
     if (result !== null && !options.backfill) {
-      await this.grantLoot(userId, task, taskId, completedAt, dayKey);
+      if (settings.lootDropsEnabled !== false) {
+        await this.grantLoot(userId, task, taskId, completedAt, dayKey);
+      }
       await this.character
         .restoreSanity(userId, SANITY_TUNING.recoveryOnQuest, { source: 'app', cause: 'quest' })
         .catch(() => undefined);

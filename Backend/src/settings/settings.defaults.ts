@@ -80,6 +80,7 @@ export const GAME_BOOLEAN_KEYS = [
   'penaltiesEnabled',
   'gentleMode',
   'noiseWarnings',
+  'lootDropsEnabled',
   'durabilityEnabled',
   'pushNotificationsEnabled',
   'privateMode',
@@ -182,6 +183,8 @@ export const SETTINGS_DEFAULTS = {
   hpGraceHours: 48,
   hpLossPerDay: 5,
   variableRewardsTier: 'off' as VariableRewardTier,
+  /** Butim sorteado ao concluir missão difícil, de marco ou de prevenção (item 22: interruptor próprio). */
+  lootDropsEnabled: true,
   streakFreezesPerMonth: 2,
   rewardWeightEffort: 100,
   rewardWeightFocus: 100,

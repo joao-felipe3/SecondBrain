@@ -20,6 +20,7 @@ describe('game settings', () => {
       penaltiesEnabled: true,
       gentleMode: false,
       variableRewardsTier: 'off',
+      lootDropsEnabled: true,
     });
   });
 
@@ -69,7 +70,8 @@ describe('game settings', () => {
         penaltiesEnabled: false,
         gentleMode: true,
       });
-      expect(await setOf({ gamificationPaused: 'yes', gentleMode: 1 })).toEqual({});
+      expect(await setOf({ lootDropsEnabled: false })).toEqual({ lootDropsEnabled: false });
+      expect(await setOf({ gamificationPaused: 'yes', gentleMode: 1, lootDropsEnabled: 0 })).toEqual({});
       expect(await setOf({ noiseWarnings: true, deepFocusBonus: 500 })).toEqual({
         noiseWarnings: true,
         deepFocusBonus: 200,

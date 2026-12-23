@@ -10,6 +10,7 @@ export interface GameSettings {
   hpGraceHours?: number;
   hpLossPerDay?: number;
   variableRewardsTier?: string;
+  lootDropsEnabled?: boolean;
   streakFreezesPerMonth?: number;
   rewardWeightEffort?: number;
   rewardWeightFocus?: number;
