@@ -10,6 +10,11 @@ vi.mock('~/composables/useApiFetch', () => ({
   }),
 }));
 
+const settings = vi.hoisted(() => ({ microCelebrationEnabled: true }));
+vi.mock('~/composables/useSettings', () => ({
+  useSettings: () => ({ effective: { value: settings } }),
+}));
+
 const stubs = {
   'v-dialog': {
     props: ['modelValue'],
@@ -35,6 +40,7 @@ describe('CompletionFeedbackModal', () => {
 
   beforeEach(() => {
     fetchMock.mockReset();
+    settings.microCelebrationEnabled = true;
   });
 
   it('uses local deterministic fallback when API returns empty JSON object', async () => {
@@ -84,6 +90,29 @@ describe('CompletionFeedbackModal', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('Sugestão: revisar pontos principais amanhã.');
+  });
+
+  it('o selo de cera aparece na hora, antes do texto, e some se a opção estiver desligada', async () => {
+    fetchMock.mockResolvedValue({ feedback: '{}' });
+    const open = () =>
+      mount(CompletionFeedbackModal, {
+        props: { isOpen: true, task: sampleTask },
+        global: { stubs },
+      });
+
+    const wrapper = open();
+    const seal = wrapper.find('[data-testid="done-seal"]');
+    expect(seal.exists()).toBe(true);
+    await flushPromises();
+    // é o mesmo elemento: o selo não bate de novo quando o texto chega
+    expect(wrapper.find('[data-testid="done-seal"]').element).toBe(seal.element);
+    expect(wrapper.text()).not.toContain('🎉');
+
+    settings.microCelebrationEnabled = false;
+    const off = open();
+    await flushPromises();
+    expect(off.find('[data-testid="done-seal"]').exists()).toBe(false);
+    expect(off.text()).toContain('🎉');
   });
 
   it('shows skip button and emits close when clicked', async () => {

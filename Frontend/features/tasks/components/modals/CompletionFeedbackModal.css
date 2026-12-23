@@ -31,6 +31,53 @@
   flex-shrink: 0;
 }
 
+.seal-room {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+/* O selo de cera da missão cumprida, no mesmo verde da Agenda. Sem trava de prefers-reduced-motion: o Windows do
+   usuário pede menos movimento e mesmo assim ele quer estas animações (bate uma vez, em menos de um segundo). */
+.done-seal {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  left: 20px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 47% 53% 50% 50% / 52% 48% 54% 46%;
+  background: radial-gradient(circle at 35% 30%, #7bcf9f, #2e8b57 58%, #14502f);
+  box-shadow:
+    0 2px 4px rgba(20, 8, 0, 0.55),
+    inset 0 0 0 4px rgba(20, 80, 47, 0.38);
+  color: #d9f2e3;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 0 -1px 0 rgba(10, 48, 27, 0.8);
+  pointer-events: none;
+  animation: seal-down 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes seal-down {
+  0% {
+    transform: translateY(-14px) scale(2.4);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(0.86, 0.8);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.12, 1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+
 .header-text {
   flex: 1;
   min-width: 0;

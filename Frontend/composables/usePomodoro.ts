@@ -16,6 +16,8 @@ import {
   playFocusEndSound,
   playSprintEndSound,
 } from '~/composables/audio/focusSounds';
+import { playHourglassFlipSound } from '~/composables/audio/calendarSounds';
+import { vibrate } from '~/composables/ui/useHaptics';
 import { offerQualityFor } from '~/composables/useSessionQuality';
 import { getUserId } from '~/composables/utils/userId';
 import { useCombatSocket } from '~/composables/useCombatSocket';
@@ -286,6 +288,7 @@ export function usePomodoro() {
         pendingMakerRecord.value = enriched;
         const silenced = effective.value.silenceNotifications;
         if (effective.value.soundEnabled && !silenced) playFocusEndSound();
+        if (!early && !silenced) vibrate('bell');
         notifyUser({
           title: 'Bloco Maker concluído',
           body: 'Hora do esfriamento de 45 s.',
@@ -303,6 +306,8 @@ export function usePomodoro() {
     const logged = logSession(record);
 
     const silenced = effective.value.silenceNotifications;
+    // quem termina antes da hora está com o celular na mão, e concluir a missão já vibra
+    if (completed && !early && endingFocus && !silenced) vibrate('bell');
     // o som segue as configurações: some com "silenciar" e com "habilitar som" desligado
     if (completed && effective.value.soundEnabled && !silenced) {
       if (record.kind === 'focus') playFocusEndSound();
@@ -398,6 +403,7 @@ export function usePomodoro() {
     nowMs.value = now;
     makerResumeAtMs = 0;
     setState(start(state.value, now, kind, taskId, config.value, customPlannedSeconds));
+    if (isFocusKind(kind)) playHourglassFlipSound();
     if (combat && taskId && (kind === 'focus' || kind === 'maker' || kind === 'sprint')) {
       lastCombatTickMs = now;
       void combat.syncFocusEvent('combat:start', { taskId, focusKind: kind });

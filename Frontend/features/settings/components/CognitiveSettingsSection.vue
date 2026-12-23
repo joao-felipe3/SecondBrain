@@ -56,8 +56,8 @@
 
     <v-checkbox
       :model-value="microCelebrationEnabled"
-      label="Micro-celebração ao concluir tarefas"
-      hint="Feedback positivo breve (visual/sonoro) ao fechar missões"
+      label="Selo de cera ao concluir missões"
+      hint="O selo bate na folha quando a missão é cumprida. O som do carimbo segue o botão 🔊"
       persistent-hint
       color="#8b4513"
       @update:model-value="emit('update:microCelebrationEnabled', Boolean($event))"

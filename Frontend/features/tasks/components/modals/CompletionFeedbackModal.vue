@@ -7,6 +7,8 @@
     @update:model-value="handleDialogUpdate"
   >
     <v-card class="completion-feedback-modal" elevation="12">
+      <!-- fora dos dois estados: o selo bate uma vez só, enquanto o texto ainda carrega -->
+      <span v-if="sealed" class="done-seal" data-testid="done-seal" aria-hidden="true">✓</span>
       <!-- Loading State with Skip always visible -->
       <div v-if="loading.feedback" class="loading-section">
         <v-progress-circular indeterminate color="#6e3208" size="48" />
@@ -25,7 +27,8 @@
         <!-- Header -->
         <v-card-title class="modal-header">
           <div class="header-content">
-            <span class="task-emoji">🎉</span>
+            <span v-if="sealed" class="seal-room" />
+            <span v-else class="task-emoji">🎉</span>
             <div class="header-text">
               <h2>{{ feedback.celebration || 'Tarefa Concluída!' }}</h2>
               <p class="subtitle">{{ task?.name }}</p>
@@ -185,6 +188,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { useSettings } from '~/composables/useSettings';
 
 interface Props {
   isOpen: boolean;
@@ -205,6 +209,9 @@ interface SuggestedStep {
 
 const props = defineProps<Props>();
 const emit = defineEmits(['close', 'confirmed']);
+
+const { effective: settings } = useSettings();
+const sealed = computed(() => settings.value.microCelebrationEnabled);
 
 const feedback = ref<Feedback | null>(null);
 const suggestionText = ref('');

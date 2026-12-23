@@ -41,6 +41,10 @@ vi.mock('~/composables/audio/focusSounds', () => ({
   playSprintEndSound: sounds.sprint,
 }));
 
+const extras = vi.hoisted(() => ({ hourglass: vi.fn(), vibrate: vi.fn() }));
+vi.mock('~/composables/audio/calendarSounds', () => ({ playHourglassFlipSound: extras.hourglass }));
+vi.mock('~/composables/ui/useHaptics', () => ({ vibrate: extras.vibrate }));
+
 const T0 = new Date('2026-12-03T12:00:00.000Z').getTime();
 const notices = () => useNotices().notices.value.map((n) => n.text);
 const sessions = () => http.post.mock.calls.map(([, body]) => body);
@@ -243,6 +247,39 @@ describe('usePomodoro: foco', () => {
     p.startFocus('t1');
     await vi.advanceTimersByTimeAsync(750_000);
     expect(p.progress.value).toBeCloseTo(0.5, 2);
+  });
+});
+
+describe('usePomodoro: retorno ao começar e ao terminar', () => {
+  beforeEach(() => Object.values(extras).forEach((fn) => fn.mockReset()));
+
+  it('a ampulheta vira ao começar um foco, um sprint e um Bloco Maker, mas não numa pausa', async () => {
+    const p = usePomodoro();
+    p.startBreakNow('short-break');
+    expect(extras.hourglass).not.toHaveBeenCalled();
+    await p.skip();
+    p.startFocus('t1');
+    await p.skip();
+    p.startSprint('t1');
+    await p.skip();
+    p.startMaker('t1', 60);
+    expect(extras.hourglass).toHaveBeenCalledTimes(3);
+  });
+
+  it('o celular vibra quando o tempo do foco acaba, e não quando a pessoa para ou termina antes', async () => {
+    const p = usePomodoro();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(60_000);
+    await p.skip();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(60_000);
+    await p.finishEarly();
+    expect(extras.vibrate).not.toHaveBeenCalled();
+    if (!p.isIdle.value) await p.skip();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(CFG.focusSeconds * 1000 + 1000);
+    expect(extras.vibrate).toHaveBeenCalledTimes(1);
+    expect(extras.vibrate).toHaveBeenCalledWith('bell');
   });
 });
 
