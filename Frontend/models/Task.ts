@@ -37,6 +37,8 @@ export interface Task {
   evmSchedulePerformanceIndex?: number;
   evmAlert?: string;
   deadline: string | Date;
+  /** Quantas vezes o prazo foi empurrado para frente (contado no servidor). */
+  postponeCount?: number;
   priority?: number;
   difficult?: number;
   /** Quest (progresso, nível) ou Upkeep (manutenção). Tarefa antiga, sem o campo, é Quest. */

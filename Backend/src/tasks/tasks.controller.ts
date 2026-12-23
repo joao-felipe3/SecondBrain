@@ -489,6 +489,13 @@ export class TasksController {
     return this.completion.moveTaskStatus(id, body);
   }
 
+  @Get(':id/deviation')
+  @ApiOperation({ summary: 'Desvio entre o tempo gasto e o esperado (só leitura)' })
+  @ApiResponse({ status: 200, description: 'Desvio calculado.' })
+  async getDeviation(@Param('id') id: string) {
+    return this.completion.getDeviation(id);
+  }
+
   @Post(':id/check-deviation')
   @ApiOperation({ summary: 'Check time deviation and create alert if needed' })
   @ApiResponse({ status: 200, description: 'Deviation check completed.' })

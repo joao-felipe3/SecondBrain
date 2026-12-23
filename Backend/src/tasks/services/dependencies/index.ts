@@ -4,3 +4,4 @@ export * from './hierarchy.service';
 export * from './dependency-cycle.service';
 export * from './dependency-inference-orchestrator.service';
 export * from './critical-path-report.service';
+export * from './task-impact.service';

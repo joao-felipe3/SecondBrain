@@ -756,8 +756,11 @@ describe('KanbanBoard: zoom, edição e navegação', () => {
     expect(actions.handleEdit).toHaveBeenCalledWith({ _id: 'x', name: 'novo nome' });
 
     paper.vm.$emit('delete-task', 'x');
+    expect(actions.handleDelete).toHaveBeenCalledWith('x', expect.any(Function));
+    // a folha só rasga depois do "Excluir" na pergunta
+    expect(audio.playPaperTearSound).not.toHaveBeenCalled();
+    actions.handleDelete.mock.calls[0]![1]();
     expect(audio.playPaperTearSound).toHaveBeenCalledTimes(1);
-    expect(actions.handleDelete).toHaveBeenCalledWith('x');
 
     paper.vm.$emit('close');
     expect(zoom.zoomOutTask).toHaveBeenCalledTimes(1);

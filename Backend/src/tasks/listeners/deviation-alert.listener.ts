@@ -13,8 +13,8 @@ import { TasksCompletionService } from '../services/workflow/completion.service'
  * Alerta de desvio de tempo (EVM) a partir dos eventos (Fase 7, item 3). Antes `markAsConcluded` criava o alerta no
  * meio da conclusão, e uma falha aqui derrubava a resposta; agora roda depois e uma falha fica em `event_failures`.
  *
- * Ouve também o avanço por pomodoro: o desvio aparece quando acontece, não só no fim. O `AlertsService` não repete o
- * mesmo alerta da mesma tarefa dentro da janela dele, então pomodoros seguidos não enchem a lista. A rota
+ * Ouve também o avanço por pomodoro: o desvio aparece quando acontece, não só no fim. O `AlertsService`
+ * guarda um alerta de desvio por tarefa e só atualiza o texto, então pomodoros seguidos não enchem a lista. A rota
  * `POST /tasks/:id/check-deviation` continua e usa o mesmo serviço.
  */
 @Injectable()

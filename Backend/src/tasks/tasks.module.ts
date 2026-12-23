@@ -48,6 +48,9 @@ import { CognitiveTasksController } from './controllers/cognitive-tasks.controll
 import { EstimationBiasService, FlowAdvisorService, ZeigarnikService } from './services/cognitive';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { DeviationAlertListener } from './listeners/deviation-alert.listener';
+import { DependencyCleanupListener } from './listeners/dependency-cleanup.listener';
+import { TaskImpactController } from './controllers/task-impact.controller';
+import { TaskImpactService } from './services/dependencies/task-impact.service';
 import { RecurringHabitListener } from './listeners/recurring-habit.listener';
 
 const mongooseFeature = MongooseModule.forFeature([
@@ -72,6 +75,7 @@ const mongooseFeature = MongooseModule.forFeature([
     TasksController,
     QuickAddController,
     CPMController,
+    TaskImpactController,
     BufferController,
     HabitsController,
     AlertsController,
@@ -98,6 +102,7 @@ const mongooseFeature = MongooseModule.forFeature([
     DependencyInferenceOrchestrator,
     DependencyCycleService,
     CriticalPathReportService,
+    TaskImpactService,
     BufferService,
     FeedbackService,
     AlertsService,
@@ -108,6 +113,7 @@ const mongooseFeature = MongooseModule.forFeature([
     EstimationBiasService,
     // ouvintes de domínio das tarefas (Fase 7, item 3)
     DeviationAlertListener,
+    DependencyCleanupListener,
     RecurringHabitListener,
   ],
   exports: [

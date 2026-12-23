@@ -53,6 +53,30 @@ export class AlertsService {
     return this.createAlert(input);
   }
 
+  /**
+   * Um alerta por assunto em cada tarefa: o primeiro cria, os seguintes só atualizam o texto. Quem já leu não recebe o
+   * mesmo aviso de novo a cada pomodoro.
+   */
+  async upsertForTask(
+    input: CreateAlertInput & { taskId: string; kind: 'deviation' },
+  ): Promise<TaskAlertDocument> {
+    return this.alertModel
+      .findOneAndUpdate(
+        { task: new Types.ObjectId(input.taskId), kind: input.kind },
+        {
+          $set: { type: input.type, message: input.message, recommendation: input.recommendation },
+          $setOnInsert: {
+            ...(input.projectId ? { project: new Types.ObjectId(input.projectId.toString()) } : {}),
+            createdAt: new Date(),
+            isRead: false,
+          },
+        },
+        { upsert: true, returnDocument: 'after' },
+      )
+      .orFail()
+      .exec();
+  }
+
   async listAlerts(options?: {
     userId?: string;
     unreadOnly?: boolean;

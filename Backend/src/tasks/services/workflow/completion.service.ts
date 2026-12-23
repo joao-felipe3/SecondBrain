@@ -14,7 +14,7 @@ import {
   TaskStatusMovedEvent,
 } from '../../../shared/events';
 import { TasksMetricsService } from '../analysis/metrics.service';
-import { DeviationDetectionService, AlertsService } from '../monitoring';
+import { DeviationDetectionService, AlertsService, type DeviationResult } from '../monitoring';
 import { TasksRecurringService } from './recurring.service';
 import { TasksWriteService } from './write.service';
 import { resolveTargetOrder } from './utils/kanban.utils';
@@ -187,6 +187,12 @@ export class TasksCompletionService {
   // 4. Public API: Monitoring & Alerts
   // ===========================================================================
 
+  /** Só a leitura do desvio, para a ficha da tarefa; não cria alerta. */
+  async getDeviation(taskId: string): Promise<DeviationResult> {
+    this.validateTaskId(taskId);
+    return this.deviationDetectionService.checkTimeDeviation(taskId);
+  }
+
   async createDeviationAlertForTask(taskId: string): Promise<{
     alertCreated: boolean;
     alert?: TaskAlertDocument;
@@ -201,11 +207,12 @@ export class TasksCompletionService {
       return { alertCreated: false };
     }
 
-    const created = await this.alertsService.createAlert({
+    const created = await this.alertsService.upsertForTask({
       taskId: task.id,
+      kind: 'deviation',
       projectId: task.project,
       type: 'warning',
-      message: deviation.message || 'Time deviation detected',
+      message: deviation.message || 'O tempo gasto passou do esperado',
       recommendation: deviation.recommendation,
     });
 

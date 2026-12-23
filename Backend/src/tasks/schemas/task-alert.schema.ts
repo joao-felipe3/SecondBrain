@@ -5,6 +5,8 @@ export interface TaskAlertDocument extends Document {
   task?: Types.ObjectId;
   project?: Types.ObjectId;
   type: 'warning' | 'error' | 'info';
+  /** Assunto do alerta que só existe uma vez por tarefa (ex.: desvio de tempo). */
+  kind?: 'deviation';
   message: string;
   recommendation?: string;
   createdAt?: Date;
@@ -20,6 +22,7 @@ export const TaskAlertSchema = new Schema<TaskAlertDocument>({
     enum: ['warning', 'error', 'info'],
     default: 'warning',
   },
+  kind: { type: String, enum: ['deviation'] },
   message: { type: String, required: true },
   recommendation: { type: String },
   createdAt: { type: Date, default: Date.now },
@@ -28,3 +31,8 @@ export const TaskAlertSchema = new Schema<TaskAlertDocument>({
 
 TaskAlertSchema.index({ userId: 1, isRead: 1, createdAt: -1 });
 TaskAlertSchema.index({ task: 1, createdAt: -1 });
+// dois pomodoros gravados juntos não criam dois alertas do mesmo assunto
+TaskAlertSchema.index(
+  { task: 1, kind: 1 },
+  { unique: true, partialFilterExpression: { kind: { $exists: true } } },
+);

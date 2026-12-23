@@ -34,7 +34,7 @@ describe('DeviationDetectionService', () => {
     });
 
     it('deve retornar isDeviated: false se o desvio for inferior a 25%', async () => {
-      // 60 min feitos contra 60 esperados
+      // 50 min feitos contra 60 esperados
       tasks.seed({ id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 2 });
 
       const result = await service.checkTimeDeviation(validTaskId);
@@ -42,13 +42,28 @@ describe('DeviationDetectionService', () => {
     });
 
     it('deve retornar isDeviated: true com mensagem e recomendacao se o desvio for >= 25%', async () => {
-      // 120 min feitos contra 60 esperados (100% acima)
-      tasks.seed({ id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 4 });
+      // 100 min feitos contra 50 esperados (100% acima)
+      tasks.seed({ id: validTaskId, pertExpectedMinutes: 50, pomodorosDid: 4 });
 
       const result = await service.checkTimeDeviation(validTaskId);
       expect(result.isDeviated).toBe(true);
       expect(result.percentOver).toBe(100);
-      expect(result.message).toContain('exceeded estimate');
+      expect(result.message).toBe('O tempo gasto passou 100% do esperado');
+    });
+  });
+
+  it('uma tarefa de 24 min não desvia com um pomodoro de 25', async () => {
+    tasks.seed({ id: validTaskId, pertExpectedMinutes: 24, pomodorosDid: 1 });
+    expect((await service.checkTimeDeviation(validTaskId)).isDeviated).toBe(false);
+  });
+
+  it('sem PERT, compara com os pomodoros planejados', async () => {
+    tasks.seed({ id: validTaskId, pomodorosPlanned: 4, pomodorosDid: 5 });
+    expect(await service.checkTimeDeviation(validTaskId)).toMatchObject({
+      isDeviated: true,
+      percentOver: 25,
+      expectedMinutes: 100,
+      actualMinutes: 125,
     });
   });
 

@@ -3,13 +3,14 @@
     v-if="deviation.isDeviated"
     type="warning"
     variant="tonal"
+    :icon="false"
     class="deviation-alert"
     closable
     @close="dismissed = true"
   >
     <div class="deviation-content">
       <div class="deviation-header">
-        <v-icon icon="mdi-alert-outline" size="large" />
+        <v-icon icon="mdi-alert-outline" />
         <div class="deviation-title">
           <strong>Desvio de tempo detectado</strong>
           <span class="deviation-percent"
@@ -42,8 +43,8 @@
         <div class="deviation-actions">
           <v-btn
             variant="outlined"
-            color="primary"
             size="small"
+            class="deviation-adjust"
             @click="openAdjustDialog"
             :loading="adjusting"
           >
@@ -65,7 +66,7 @@
         <div class="adjust-form">
           <div class="info-box">
             <p>
-              Esta tarefa demorou <strong>{{ deviation.actualMinutes }} minutos</strong>, enquanto foi
+              Esta tarefa já tomou <strong>{{ deviation.actualMinutes }} minutos</strong>, enquanto foi
               estimada em <strong>{{ deviation.expectedMinutes }} minutos</strong>.
             </p>
             <p class="mt-2">
@@ -144,12 +145,14 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import { useApi } from '~/composables/api/useApi';
+import { useTaskStore } from '~/stores/task';
 
 interface Props {
   taskId?: string;
 }
 
 const props = defineProps<Props>();
+const taskStore = useTaskStore();
 
 interface DeviationData {
   isDeviated: boolean;
@@ -184,7 +187,7 @@ async function loadDeviation() {
   }
 
   try {
-    const { get } = useApi(`/tasks/${props.taskId}/check-deviation`);
+    const { get } = useApi(`/tasks/${props.taskId}/deviation`);
     const { data, error } = await get();
 
     if (!error && data) {
@@ -218,14 +221,14 @@ const submitAdjustment = async () => {
 
   adjusting.value = true;
   try {
-    const api = useApi(`/tasks/${props.taskId}/pert`);
-    const result = await api.patch({
-      pertOptimistic: newPert.optimistic,
-      pertMostLikely: newPert.likely,
-      pertPessimistic: newPert.pessimistic,
+    // pela store, como a aba Tempo & PERT: a rota `/pert` também recalcularia o prazo da tarefa
+    const saved = await taskStore.updateTask(props.taskId, {
+      pertOptimisticMinutes: newPert.optimistic,
+      pertMostLikelyMinutes: newPert.likely,
+      pertPessimisticMinutes: newPert.pessimistic,
     });
 
-    if (!result.error) {
+    if (saved) {
       showAdjustDialog.value = false;
       // Recarregar desvio
       await loadDeviation();
@@ -271,7 +274,7 @@ onMounted(loadDeviation);
 }
 
 .deviation-percent {
-  color: #ff6f00;
+  color: #fbbf24;
   font-weight: 600;
   font-size: 14px;
 }
@@ -280,7 +283,6 @@ onMounted(loadDeviation);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-left: 40px;
 }
 
 .time-comparison {
@@ -288,7 +290,7 @@ onMounted(loadDeviation);
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(253, 230, 138, 0.12);
   border-radius: 4px;
 }
 
@@ -300,12 +302,12 @@ onMounted(loadDeviation);
 }
 
 .time-item.actual {
-  color: #d32f2f;
+  color: #fca5a5;
 }
 
 .time-item .label {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.6);
+  opacity: 0.85;
 }
 
 .time-item .value {
@@ -316,16 +318,21 @@ onMounted(loadDeviation);
 .deviation-message {
   margin: 0;
   font-size: 14px;
-  color: rgba(0, 0, 0, 0.7);
 }
 
 .deviation-recommendation {
   margin: 0;
   padding: 8px 12px;
-  background: rgba(76, 175, 80, 0.1);
+  background: rgba(76, 175, 80, 0.18);
   border-radius: 4px;
   font-size: 14px;
   border-left: 3px solid #4caf50;
+}
+
+.deviation-adjust {
+  color: #fde68a;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .deviation-actions {

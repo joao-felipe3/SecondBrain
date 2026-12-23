@@ -1,3 +1,4 @@
+import { confirmTaskDeletion } from '~/composables/useTaskImpact';
 import { useTaskStore } from '~/stores/task';
 import type { Task } from '~/models/Task';
 import type { Ref } from 'vue';
@@ -34,12 +35,17 @@ export function useTaskActions(params: {
     zoomOutTask();
   }
 
-  async function handleDelete(taskId?: string) {
+  /** `onConfirmed` roda depois do "Excluir" na pergunta (o som da folha rasgando). */
+  async function handleDelete(taskId?: string, onConfirmed?: () => void) {
     const id = taskId?.trim();
     if (!id || id === 'undefined' || id === 'null') {
       console.error('Não foi possível remover a tarefa: identificador ausente.');
       return;
     }
+
+    const name = taskStore.tasks?.find((t) => (t._id || t.id) === id)?.name;
+    if (!(await confirmTaskDeletion(id, name))) return;
+    onConfirmed?.();
 
     await zoomOutTask();
     const deleted = await taskStore.deleteTask(id);
