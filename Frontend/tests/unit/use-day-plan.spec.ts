@@ -7,6 +7,7 @@ import { resetDayPlanState, useDayPlan } from '~/composables/useDayPlan';
 import { useRiskAlerts } from '~/composables/useRiskAlerts';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import { resetPomodoroState } from '~/composables/usePomodoro';
+import { currentLightWeek, withLightWeek } from '~/composables/useLightWeek';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { exitFocusMode } from '~/composables/ui/useFocusMode';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
@@ -166,6 +167,36 @@ describe('useDayPlan', () => {
     await flushPromises();
     expect(view.plan.value).toMatchObject({ source: 'server', capacityMinutes: 288 });
     resetCharacterState();
+  });
+
+  it('a semana leve chega com o plano, vale para os dias dela e, ao mudar, pede o plano de novo', async () => {
+    const week = { from: TODAY, to: '2099-01-01', factor: 0.7 };
+    api.get.mockResolvedValue({ data: serverPlan({ lightWeek: week }), error: null });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div', view.plan.value.source);
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.dayFactor.value).toBe(0.7);
+    await vi.advanceTimersByTimeAsync(2000);
+    const calls = api.get.mock.calls.length;
+    api.get.mockResolvedValue({ data: serverPlan({ lightWeek: null }), error: null });
+    currentLightWeek.value = null;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(view.dayFactor.value).toBe(1);
+    expect(api.get.mock.calls.length).toBe(calls + 1);
+
+    currentLightWeek.value = { from: '2026-03-31', to: '2026-04-06', factor: 0.7 };
+    const days = ['2026-03-30', '2026-03-31', '2026-04-06', '2026-04-07'];
+    expect(days.map((date) => withLightWeek(1, date))).toEqual([1, 0.7, 0.7, 1]);
+    expect(withLightWeek(0.6, '2026-04-01')).toBe(0.6);
+    expect(withLightWeek(1.2, '2026-04-01')).toBeCloseTo(0.84);
+    currentLightWeek.value = null;
   });
 
   it('com o plano do servidor, troca o local e normaliza `id` em `_id`', async () => {

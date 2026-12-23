@@ -5,6 +5,7 @@ import { useApi } from '~/composables/api/useApi';
 import { currentCharacter } from '~/composables/useCharacter';
 import { capacityFactorFor } from '~/composables/utils/dayEnergy';
 import { lightDayFor, type LightDayReason } from '~/composables/utils/effort';
+import { currentLightWeek, withLightWeek } from '~/composables/useLightWeek';
 import { useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
 import { useTaskStore } from '~/stores/task';
@@ -82,8 +83,10 @@ export function useDayPlan(date: Ref<string>) {
   const taskStore = useTaskStore();
   const { effective, ensureSettings } = useSettings();
   const capacity = computed(() => effective.value.dailyCapacityMinutes);
-  /** Survival encolhe e o Berserk aceito aumenta a capacidade, só no dia da leitura. */
-  const dayFactor = computed(() => capacityFactorFor(currentCharacter.value, date.value));
+  /** Survival encolhe e o Berserk aceito aumenta a capacidade, só no dia da leitura; a semana leve encolhe todos os dela. */
+  const dayFactor = computed(() =>
+    withLightWeek(capacityFactorFor(currentCharacter.value, date.value), date.value),
+  );
   const lightDay = computed(() => lightDayFor(currentCharacter.value, date.value));
   /** Tamanho da lista "Hoje": 7 no "Hoje curto"; desligado, todas. */
   const todayMax = computed(() => (effective.value.minimalToday ? MINIMAL_TODAY_MAX : TODAY_UNLIMITED));
@@ -146,6 +149,8 @@ export function useDayPlan(date: Ref<string>) {
       if (!error && data?.date) {
         server.value = fromServer(data);
         serverTodayMax = asked;
+        // chegando agora, muda o fator do dia, e o plano é pedido mais uma vez
+        if (data.lightWeek !== undefined) currentLightWeek.value = data.lightWeek;
         void syncAlerts(server.value);
       }
     } catch {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { addDays, diffDays, localDayKey } from '../../gamification/rules/game-days.util';
@@ -9,7 +9,16 @@ import { PomodoroSession } from '../../pomodoro/pomodoro-session.schema';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { resolveWorkType, type WorkType } from '../../shared/domain/work-type';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
+import type { LightWeekChoice } from '../dto/mirror.dto';
+import {
+  LIGHT_WEEK_TUNING,
+  inLightWeek,
+  lightWeekReason,
+  type LightWeekPeriod,
+  type LightWeekReason,
+} from '../rules/light-week.util';
 import { LOAD_TUNING, loadNumbers, sessionLoad, type LoadNumbers } from '../rules/load.util';
+import { LightWeekService } from './light-week.service';
 
 /** Bem além da carga de base: o que aconteceu antes disto quase não pesa mais. */
 const HISTORY_DAYS = LOAD_TUNING.chronicDays * 3;
@@ -27,7 +36,14 @@ export interface TypeMinutes {
   minutes: number;
 }
 
-export type LoadView = { byType: TypeMinutes[] } & (
+export interface LightWeekView {
+  /** A semana aceita, em curso. */
+  active: LightWeekPeriod | null;
+  /** A sugestão, quando a carga pede e a pessoa ainda não escolheu. */
+  offer: { reason: LightWeekReason; days: number; factor: number } | null;
+}
+
+export type LoadView = { byType: TypeMinutes[]; lightWeek: LightWeekView } & (
   | { status: 'learning'; days: number; worked: number; needDays: number; needWorked: number }
   | ({
       status: 'ready';
@@ -46,12 +62,31 @@ export class LoadService {
     private readonly character: CharacterService,
     private readonly tasks: TaskRepository,
     private readonly projects: ProjectRepository,
+    private readonly lightWeeks: LightWeekService,
   ) {}
+
+  /** Só se aceita ou recusa o que está sendo sugerido; repetir o toque não muda nada. */
+  async chooseLightWeek(
+    userId: string,
+    choice: LightWeekChoice,
+    now: Date = new Date(),
+  ): Promise<LightWeekView> {
+    const { lightWeek } = await this.view(userId, now);
+    const today = localDayKey(now, await this.character.tzOf(userId));
+    if (choice === 'end') await this.lightWeeks.end(userId);
+    else if (lightWeek.offer) {
+      await this.lightWeeks.choose(userId, today, choice === 'accept' ? 'accepted' : 'declined');
+    } else if (choice === 'accept' && !lightWeek.active) {
+      throw new ConflictException('A semana leve não está mais sendo sugerida.');
+    }
+    return { active: await this.activeWeek(userId, today), offer: null };
+  }
 
   /** A conta vai até ontem: o dia de hoje pela metade pareceria descanso. */
   async view(userId: string, now: Date = new Date()): Promise<LoadView> {
     const tz = await this.character.tzOf(userId);
-    const last = addDays(localDayKey(now, tz), -1);
+    const today = localDayKey(now, tz);
+    const last = addDays(today, -1);
     const oldest = addDays(last, 1 - HISTORY_DAYS);
     const { start, end } = dayBounds(oldest, last, tz);
     const rows = await this.sessions
@@ -90,11 +125,13 @@ export class LoadService {
     }
     const { start: weekStart } = dayBounds(addDays(last, -6), last, tz);
     const byType = await this.byType(unique.filter((row) => row.startedAt >= weekStart));
+    const lightWeek = await this.lightWeek(userId, today, load);
     const numbers = loadNumbers(load);
     if (!numbers) {
       return {
         status: 'learning',
         byType,
+        lightWeek,
         days: length,
         worked: load.filter((value) => value > 0).length,
         needDays: LOAD_TUNING.minHistoryDays,
@@ -104,10 +141,30 @@ export class LoadService {
     return {
       status: 'ready',
       byType,
+      lightWeek,
       ...numbers,
       weeks: weeksOf(load, minutes, last),
       rated: Math.round((ratedMinutes / allMinutes) * 100) / 100,
     };
+  }
+
+  private async lightWeek(
+    userId: string,
+    today: string,
+    daily: readonly number[],
+  ): Promise<LightWeekView> {
+    const answered = await this.lightWeeks.answered(userId, today);
+    const reason = answered ? null : lightWeekReason(daily);
+    const { days, factor } = LIGHT_WEEK_TUNING;
+    return {
+      active: await this.activeWeek(userId, today),
+      offer: reason && { reason, days, factor },
+    };
+  }
+
+  private async activeWeek(userId: string, today: string): Promise<LightWeekPeriod | null> {
+    const week = await this.lightWeeks.accepted(userId);
+    return inLightWeek(week, today) ? week : null;
   }
 
   /** Uma tarefa apagada, ou uma sessão sem tarefa, conta como "sem tipo". */

@@ -35,6 +35,7 @@
           Saldo negativo quer dizer mais cansaço do que o costume.
         </p>
       </div>
+      <LightWeekCard v-if="view.lightWeek" :week="view.lightWeek" @change="setLightWeek" />
       <div class="block">
         <h4>Semanas</h4>
         <ul>
@@ -74,7 +75,15 @@ import { onMounted, ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { workTypeTitle } from '~/composables/utils/workType';
 import { duration } from '~/features/journal/utils/journal';
-import { ZONE_TEXT, missingText, weekLabel, type LoadView } from '~/features/mirror/utils/load';
+import { currentLightWeek } from '~/composables/useLightWeek';
+import LightWeekCard from '~/features/mirror/components/LightWeekCard.vue';
+import {
+  ZONE_TEXT,
+  missingText,
+  weekLabel,
+  type LightWeekView,
+  type LoadView,
+} from '~/features/mirror/utils/load';
 
 const view = ref<LoadView | null>(null);
 const failed = ref(false);
@@ -84,6 +93,12 @@ async function load() {
   const { data, error } = await useApi('/mirror/load').get<LoadView>();
   failed.value = !!error || !data?.status;
   if (!failed.value) view.value = data;
+}
+
+/** O Plano do dia acompanha na hora. */
+function setLightWeek(lightWeek: LightWeekView) {
+  view.value = { ...view.value!, lightWeek };
+  currentLightWeek.value = lightWeek.active;
 }
 
 onMounted(load);

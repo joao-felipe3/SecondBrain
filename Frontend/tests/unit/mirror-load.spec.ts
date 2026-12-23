@@ -2,12 +2,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
-const http = vi.hoisted(() => ({ get: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
-  useApi: (path: string) => ({ get: () => http.get(path) }),
+  useApi: (path: string) => ({
+    get: () => http.get(path),
+    post: (body: unknown) => http.post(path, body),
+  }),
 }));
 
 import LoadPanel from '~/features/mirror/components/LoadPanel.vue';
+import { currentLightWeek } from '~/composables/useLightWeek';
 import { missingText, weekLabel } from '~/features/mirror/utils/load';
 
 const open = async (data: unknown, error: unknown = null) => {
@@ -23,6 +27,18 @@ const learning = {
   needDays: 28,
   needWorked: 10,
   byType: [],
+  lightWeek: { active: null, offer: null },
+};
+const ready = {
+  status: 'ready' as const,
+  chronic: 30,
+  acute: 50,
+  balance: -20,
+  zone: 'excess',
+  weeks: [{ from: '2026-03-24', to: '2026-03-30', load: 350, minutes: 430 }],
+  rated: 0.42,
+  byType: [],
+  lightWeek: { active: null, offer: null },
 };
 
 beforeEach(() => http.get.mockReset());
@@ -41,16 +57,7 @@ describe('carga', () => {
   });
 
   it('com histórico, mostra os três números, as semanas e que não é avaliação de saúde', async () => {
-    const wrapper = await open({
-      status: 'ready',
-      chronic: 30,
-      acute: 50,
-      balance: -20,
-      zone: 'excess',
-      weeks: [{ from: '2026-03-24', to: '2026-03-30', load: 350, minutes: 430 }],
-      rated: 0.42,
-      byType: [],
-    });
+    const wrapper = await open(ready);
     expect(wrapper.findAll('dd').map((dd) => dd.text())).toEqual(['50', '30', '-20']);
     expect(wrapper.text()).toContain('Considere uns dias mais leves');
     expect(wrapper.text()).toContain('7 h 10 min · 350 pontos');
@@ -66,6 +73,39 @@ describe('carga', () => {
     const mixed = await open({ ...learning, byType: [...typed, { type: null, minutes: 30 }] });
     expect(mixed.text()).toContain('Para diminuir o “Sem tipo”');
     expect((await open(learning)).find('.types').exists()).toBe(false);
+  });
+
+  it('sem sugestão nem semana leve, o cartão não existe', async () => {
+    expect((await open(ready)).find('.light-week').exists()).toBe(false);
+  });
+
+  it('sugere a semana leve, e aceitar avisa o Plano do dia; encerrar desfaz', async () => {
+    const active = { from: '2026-03-31', to: '2026-04-06', factor: 0.7 };
+    const offer = { reason: 'streak', days: 7, factor: 0.7 };
+    const wrapper = await open({ ...ready, lightWeek: { active: null, offer } });
+    const card = () => wrapper.find('.light-week');
+    expect(card().text()).toContain('três semanas ficaram acima do costume');
+    expect(card().text()).toContain('30% menos trabalho');
+
+    http.post.mockResolvedValue({ data: null, error: { status: 500 } });
+    await card().find('.btn').trigger('click');
+    await flushPromises();
+    expect(card().text()).toContain('Não foi possível guardar');
+    expect(currentLightWeek.value).toBeNull();
+
+    http.post.mockResolvedValue({ data: { active, offer: null }, error: null });
+    await card().find('.btn').trigger('click');
+    await flushPromises();
+    expect(http.post).toHaveBeenLastCalledWith('/mirror/light-week', { choice: 'accept' });
+    expect(card().text()).toContain('Semana leve até 06/04');
+    expect(currentLightWeek.value).toEqual(active);
+
+    http.post.mockResolvedValue({ data: { active: null, offer: null }, error: null });
+    await card().find('button').trigger('click');
+    await flushPromises();
+    expect(http.post).toHaveBeenLastCalledWith('/mirror/light-week', { choice: 'end' });
+    expect(card().exists()).toBe(false);
+    expect(currentLightWeek.value).toBeNull();
   });
 
   it('no erro, oferece tentar de novo', async () => {

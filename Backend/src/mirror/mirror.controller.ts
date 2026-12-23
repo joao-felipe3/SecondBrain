@@ -2,7 +2,13 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { ParseObjectIdPipe } from '@nestjs/mongoose';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../shared/user/current-user.decorator';
-import { ConversationQueryDto, DebriefAnswerDto, PatternKeyDto, TechniqueDto } from './dto/mirror.dto';
+import {
+  ConversationQueryDto,
+  DebriefAnswerDto,
+  LightWeekChoiceDto,
+  PatternKeyDto,
+  TechniqueDto,
+} from './dto/mirror.dto';
 import { DebriefService } from './services/debrief.service';
 import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
@@ -80,6 +86,12 @@ export class MirrorController {
   @ApiOperation({ summary: 'Carga de base, fadiga recente e saldo, ou quanto falta para saber' })
   loadView(@CurrentUser() userId: string) {
     return this.load.view(userId);
+  }
+
+  @Post('light-week')
+  @ApiOperation({ summary: 'Aceitar, recusar ou encerrar a semana leve' })
+  chooseLightWeek(@CurrentUser() userId: string, @Body() body: LightWeekChoiceDto) {
+    return this.load.chooseLightWeek(userId, body.choice);
   }
 
   @Get('patterns')
