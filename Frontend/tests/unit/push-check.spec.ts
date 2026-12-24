@@ -1,0 +1,280 @@
+// Fase 17, item 45: a tela diz por que os avisos não ativam, e "Enviar teste" confere a chegada neste aparelho.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
+import { resetPushNotificationsState, usePushNotifications } from '~/composables/usePushNotifications';
+import { useSettings } from '~/composables/useSettings';
+import { ApiError } from '~/composables/api/http';
+import { PUSH_PROBLEMS, type PushProblem } from '~/composables/utils/pushText';
+
+const api = vi.hoisted(() => ({ request: vi.fn() }));
+vi.mock('~/composables/api/http', async (original) => ({
+  ...(await original<typeof import('~/composables/api/http')>()),
+  apiRequest: api.request,
+}));
+
+const KEY = 'AQID'; // bytes 1, 2, 3
+const NEW_KEY_BYTES = [1, 2, 3];
+const server = { configured: true, test: { sent: true } as Record<string, unknown>, up: true };
+const calls = () => api.request.mock.calls.map(([path, o]) => `${o.method} ${path}`);
+
+/** O navegador: permissão, inscrição e mensagens do service worker. */
+const browser = {
+  permission: 'default' as NotificationPermission,
+  answer: 'granted' as NotificationPermission,
+  sub: null as any,
+  failWith: null as string | null,
+};
+const listeners = new Set<(event: any) => void>();
+const makeSub = (endpoint: string, key: number[]) => ({
+  endpoint,
+  options: { applicationServerKey: new Uint8Array(key).buffer },
+  toJSON: () => ({ endpoint, keys: { p256dh: 'p', auth: 'a' } }),
+  unsubscribe: vi.fn(async () => {
+    browser.sub = null;
+    return true;
+  }),
+});
+const registration = {
+  pushManager: {
+    getSubscription: async () => browser.sub,
+    subscribe: async () => {
+      if (browser.failWith) throw Object.assign(new Error('x'), { name: browser.failWith });
+      browser.sub ??= makeSub('https://push.test/novo', NEW_KEY_BYTES);
+      return browser.sub;
+    },
+  },
+};
+const shown = () => listeners.forEach((listen) => listen({ data: { type: 'push-test-shown' } }));
+
+let wrapper: VueWrapper | null = null;
+const VCheckbox = {
+  props: ['modelValue', 'label'],
+  emits: ['update:modelValue'],
+  template: `<label><input type="checkbox" :checked="modelValue" @change="$emit('update:modelValue', $event.target.checked)" />{{ label }}</label>`,
+};
+async function open(enabled: boolean) {
+  wrapper = mount(RpgPushSettingsSection, {
+    props: {
+      gamificationEnabled: true,
+      gentleMode: false,
+      accent: '#d4a537',
+      pushNotificationsEnabled: enabled,
+      'onUpdate:pushNotificationsEnabled': (value: boolean) =>
+        wrapper!.setProps({ pushNotificationsEnabled: value }),
+    } as any,
+    global: { stubs: { 'v-checkbox': VCheckbox } },
+  });
+  await flushPromises();
+  return wrapper;
+}
+const option = () => wrapper!.findAll('input[type=checkbox]')[1]!;
+const toggle = async (on: boolean) => {
+  await option().setValue(on);
+  await flushPromises();
+};
+const isOn = () => (option().element as HTMLInputElement).checked;
+const text = () => (wrapper!.find('.push-text').exists() ? wrapper!.find('.push-text').text() : '');
+const button = () => wrapper!.find('.push-btn');
+
+beforeEach(() => {
+  Object.assign(server, { configured: true, test: { sent: true }, up: true });
+  Object.assign(browser, { permission: 'default', answer: 'granted', sub: null, failWith: null });
+  listeners.clear();
+  api.request.mockReset();
+  api.request.mockImplementation(async (path: string) => {
+    if (!server.up) throw new ApiError('caiu', 0, null);
+    if (path.endsWith('/vapid-key'))
+      return { publicKey: server.configured ? KEY : null, configured: server.configured };
+    return path.endsWith('/test') ? server.test : { ok: true };
+  });
+  vi.stubGlobal('Notification', {
+    get permission() {
+      return browser.permission;
+    },
+    requestPermission: async () => (browser.permission = browser.answer),
+  });
+  vi.stubGlobal('navigator', {
+    userAgent: 'teste',
+    serviceWorker: {
+      register: async () => registration,
+      getRegistration: async () => registration,
+      ready: Promise.resolve(registration),
+      addEventListener: (_: string, listen: any) => listeners.add(listen),
+      removeEventListener: (_: string, listen: any) => listeners.delete(listen),
+    },
+  });
+  usePushNotifications().supported.value = true;
+  resetPushNotificationsState();
+});
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = null;
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('ativar', () => {
+  it('desligado não mostra nada; ligar inscreve o aparelho e oferece o teste', async () => {
+    await open(false);
+    expect(text()).toBe('');
+    await toggle(true);
+    expect(isOn()).toBe(true);
+    expect(text()).toBe('Este aparelho recebe os avisos.');
+    expect(button().text()).toBe('Enviar teste');
+    expect(calls()).toContain('POST /notifications/push/subscribe/default-user');
+  });
+
+  it.each<[PushProblem, () => unknown]>([
+    ['denied', () => (browser.answer = 'denied')],
+    ['dismissed', () => (browser.answer = 'default')],
+    ['vapid-not-configured', () => (server.configured = false)],
+    ['server', () => (server.up = false)],
+    ['push-service', () => (browser.failWith = 'AbortError')],
+    ['sw-failed', () => (browser.failWith = 'InvalidStateError')],
+  ])('mostra o motivo "%s" e não deixa a opção marcada', async (reason, prepare) => {
+    prepare();
+    await open(false);
+    await toggle(true);
+    expect(text()).toBe(PUSH_PROBLEMS[reason]);
+    expect(isOn()).toBe(false);
+  });
+
+  it('desiste quando o serviço de avisos não responde nunca', async () => {
+    vi.useFakeTimers();
+    const { subscribe } = registration.pushManager;
+    registration.pushManager.subscribe = () => new Promise(() => undefined);
+    const result = usePushNotifications().enablePushNotifications();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await result).toMatchObject({ ok: false, reason: 'push-service' });
+    registration.pushManager.subscribe = subscribe;
+  });
+
+  it('lembra de salvar enquanto a opção não está salva', async () => {
+    const { settings } = useSettings();
+    settings.value = { pushNotificationsEnabled: false } as any;
+    await open(false);
+    await toggle(true);
+    expect(text()).toContain('Toque em Salvar');
+    settings.value = { pushNotificationsEnabled: true } as any;
+    await flushPromises();
+    expect(text()).toBe('Este aparelho recebe os avisos.');
+    settings.value = null;
+  });
+
+  it('já ligado na conta, este aparelho ainda pode ser ativado', async () => {
+    await open(true);
+    expect(text()).toContain('ainda não recebe');
+    expect(button().text()).toBe('Ativar neste aparelho');
+    browser.answer = 'denied';
+    await button().trigger('click');
+    await flushPromises();
+    expect(text()).toBe(PUSH_PROBLEMS.denied);
+    expect(isOn()).toBe(true); // os outros aparelhos continuam recebendo
+    expect(button().text()).toBe('Tentar de novo');
+  });
+
+  it('explica o endereço sem https e o iPhone sem o app instalado', async () => {
+    const push = usePushNotifications();
+    push.supported.value = false;
+    vi.stubGlobal('isSecureContext', false);
+    expect(await push.enablePushNotifications()).toMatchObject({ ok: false, reason: 'insecure' });
+    vi.stubGlobal('isSecureContext', true);
+    vi.stubGlobal('navigator', { userAgent: 'iPhone' });
+    expect(await push.enablePushNotifications()).toMatchObject({ reason: 'ios-not-installed' });
+  });
+
+  it('com chaves novas no servidor, troca a inscrição antiga', async () => {
+    const old = makeSub('https://push.test/velho', [9]);
+    browser.sub = old;
+    expect(await usePushNotifications().enablePushNotifications()).toEqual({ ok: true });
+    expect(old.unsubscribe).toHaveBeenCalled();
+    expect(browser.sub.endpoint).toBe('https://push.test/novo');
+    expect(calls()).toContain('DELETE /notifications/push/subscribe');
+  });
+});
+
+describe('enviar teste', () => {
+  const startTest = async () => {
+    browser.permission = 'granted';
+    browser.sub = makeSub('https://push.test/1', NEW_KEY_BYTES);
+    await open(true);
+    await button().trigger('click');
+    await flushPromises();
+  };
+
+  it('vai só para este aparelho e confirma quando chega', async () => {
+    server.test = { sent: true, held: 'quiet-hours' };
+    await startTest();
+    expect(api.request).toHaveBeenLastCalledWith('/notifications/push/test', {
+      method: 'POST',
+      body: { endpoint: 'https://push.test/1' },
+    });
+    expect(text()).toContain('Esperando');
+    shown();
+    await flushPromises();
+    expect(text()).toContain('O teste chegou');
+    expect(text()).toContain('horário de silêncio');
+    expect(listeners.size).toBe(0);
+  });
+
+  it('diz quando o envio saiu e nada chegou', async () => {
+    vi.useFakeTimers();
+    await startTest();
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(text()).toContain('não chegou ainda');
+  });
+
+  it('inscrição que não vale mais: explica e oferece ativar de novo', async () => {
+    server.test = { sent: false, reason: 'expired' };
+    await startTest();
+    expect(text()).toBe(PUSH_PROBLEMS.expired);
+    expect(button().text()).toBe('Tentar de novo');
+  });
+});
+
+describe('service worker', () => {
+  function load() {
+    const on: Record<string, (event: any) => void> = {};
+    const page = { postMessage: vi.fn(), focus: vi.fn(), navigate: vi.fn() };
+    const self = {
+      addEventListener: (type: string, listen: any) => (on[type] = listen),
+      registration: { showNotification: vi.fn(async () => undefined) },
+      clients: { matchAll: async () => [page], openWindow: vi.fn() },
+    };
+    const code = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
+    new Function('self', 'caches', code)(self, {});
+    const push = async (payload: object) => {
+      let work: Promise<unknown> | undefined;
+      on.push!({ data: { json: () => payload }, waitUntil: (p: Promise<unknown>) => (work = p) });
+      await work;
+    };
+    return { on, page, self, push };
+  }
+
+  it('conta às telas abertas que mostrou o teste, e só o teste', async () => {
+    const { page, push, self } = load();
+    await push({ title: 'Prazo', tag: 'threat' });
+    expect(page.postMessage).not.toHaveBeenCalled();
+    await push({ title: 'Teste', tag: 'push-test' });
+    expect(self.registration.showNotification).toHaveBeenCalledTimes(2);
+    expect(page.postMessage).toHaveBeenCalledWith({ type: 'push-test-shown' });
+  });
+
+  it('tocar no teste não tira a pessoa da tela', async () => {
+    const { on, page } = load();
+    const click = (tag: string) =>
+      on.notificationclick!({
+        notification: { tag, data: {}, close: () => undefined },
+        waitUntil: () => undefined,
+      });
+    click('push-test');
+    await flushPromises();
+    expect(page.navigate).not.toHaveBeenCalled();
+    click('threat');
+    await flushPromises();
+    expect(page.navigate).toHaveBeenCalledWith('/');
+  });
+});

@@ -109,6 +109,12 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+/** "Enviar teste", nas configurações, espera esta resposta. */
+async function tellTestShown() {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const page of pages) page.postMessage({ type: 'push-test-shown' });
+}
+
 self.addEventListener('push', (event) => {
   if (!event.data) return;
   let payload = {
@@ -123,18 +129,22 @@ self.addEventListener('push', (event) => {
     payload.body = event.data.text();
   }
 
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      tag: payload.tag || 'secondbrain',
-      icon: '/icons/icon-192.png',
-      data: payload.data || {},
-    }),
-  );
+  const isTest = payload.tag === 'push-test';
+  const shown = self.registration.showNotification(payload.title, {
+    body: payload.body,
+    tag: payload.tag || 'secondbrain',
+    icon: '/icons/icon-192.png',
+    data: payload.data || {},
+    // o segundo teste também precisa aparecer, e não só trocar o texto do primeiro
+    renotify: isTest,
+  });
+  event.waitUntil(isTest ? shown.then(tellTestShown) : shown);
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  // o teste só fecha: sair da página perderia o que não foi salvo nas configurações
+  if (event.notification.tag === 'push-test') return;
   const targetUrl = (event.notification.data && event.notification.data.url) || '/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
