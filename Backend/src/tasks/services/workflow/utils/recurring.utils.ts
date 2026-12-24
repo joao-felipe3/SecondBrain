@@ -69,6 +69,7 @@ export function occurrenceSourceFields(task: TaskRecord): Record<string, unknown
     'seriesStatus',
     'shelf',
     'shelvedDay',
+    'waiting',
     'anchorBlockId',
     'anchorDay',
     'postponeCount',

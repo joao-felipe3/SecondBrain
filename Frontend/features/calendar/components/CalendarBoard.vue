@@ -74,6 +74,7 @@
 import {
   WEEKDAYS,
   longDayLabel,
+  opensCard,
   type CalendarCell,
   type CalendarItem,
 } from '~/features/calendar/composables/calendarDays';
@@ -89,19 +90,20 @@ const emit = defineEmits<{
   (e: 'open', item: CalendarItem): void;
 }>();
 
-/** Marcas de tarefa que cabem num quadrado; as outras viram "+N" */
+/** Marcas de tarefa e compromisso que cabem num quadrado; as outras viram "+N" */
 const MAX_PIPS = 3;
 
 function marks(key: string) {
   const items = props.calendar.itemsOf(key);
   return {
-    tasks: items.filter((i) => i.kind === 'task' || i.kind === 'habit'),
+    tasks: items.filter(opensCard),
     deadlines: items.filter((i) => i.kind === 'deadline').slice(0, 2),
     waves: items.filter((i) => i.kind === 'wave-start' || i.kind === 'wave-end').slice(0, 2),
   };
 }
 
 function pipClass(item: CalendarItem) {
+  if (item.kind === 'commitment') return 'is-commitment';
   if (item.done) return 'is-done';
   if (item.kind === 'habit') return 'is-habit';
   return `is-${item.priority ?? 'low'}`;
@@ -124,7 +126,7 @@ function onOpen(item: CalendarItem) {
 }
 
 function startDrag(event: PointerEvent, item: CalendarItem) {
-  if (item.done) return;
+  if (item.done || item.kind === 'commitment') return;
   props.drag.begin(event, item.id, item.title);
 }
 </script>
@@ -346,6 +348,13 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   --wax-dark: #7a410a;
   border-radius: 0.12cqw;
   transform: rotate(45deg) scale(0.82);
+}
+
+.pip.is-commitment {
+  --wax: #5b3a86;
+  --wax-light: #a98ad0;
+  --wax-dark: #2f1a4c;
+  border-radius: 0.12cqw;
 }
 
 .pip:focus-visible {

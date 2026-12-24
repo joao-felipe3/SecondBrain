@@ -42,7 +42,7 @@
       </dl>
 
       <label class="deadline">
-        <span>Prazo</span>
+        <span>{{ isWaiting(item.task) ? 'Cobrar em' : 'Prazo' }}</span>
         <input
           type="date"
           :value="item.day"
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { isWaiting, waitingText } from '~/composables/utils/waiting';
 import type { CalendarItem } from '~/features/calendar/composables/calendarDays';
 
 const props = defineProps<{ item: CalendarItem }>();
@@ -85,7 +86,11 @@ const cardEl = ref<HTMLElement | null>(null);
 onMounted(() => cardEl.value?.focus());
 
 const statusLabel = computed(() =>
-  props.item.done ? STATUS_LABEL.done : (STATUS_LABEL[props.item.task?.status] ?? STATUS_LABEL.todo),
+  isWaiting(props.item.task)
+    ? waitingText(props.item.task)
+    : props.item.done
+      ? STATUS_LABEL.done
+      : (STATUS_LABEL[props.item.task?.status] ?? STATUS_LABEL.todo),
 );
 
 const pomodoros = computed(() => {

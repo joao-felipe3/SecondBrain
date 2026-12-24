@@ -42,7 +42,12 @@
 </template>
 
 <script setup lang="ts">
-import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/features/calendar/composables/calendarDays';
+import {
+  WEEKDAYS,
+  longDayLabel,
+  opensCard,
+  type CalendarItem,
+} from '~/features/calendar/composables/calendarDays';
 import type { CalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
 import type { useCalendar } from '~/features/calendar/composables/useCalendar';
 
@@ -56,7 +61,7 @@ const emit = defineEmits<{
 
 const isTask = (item: CalendarItem) => item.kind === 'task' || item.kind === 'habit';
 /** prazos de projeto e ondas só informam: não abrem cartão nem arrastam */
-const isPlain = (item: CalendarItem) => !isTask(item);
+const isPlain = (item: CalendarItem) => !opensCard(item);
 
 function chipClass(item: CalendarItem) {
   return [
@@ -245,6 +250,15 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
 
 .chip.is-habit {
   --wax: #d9801a;
+}
+
+/* compromisso: marca quadrada, roxa */
+.chip.kind-commitment {
+  --wax: #5b3a86;
+}
+
+.chip.kind-commitment .chip-icon {
+  border-radius: 0.1cqw;
 }
 
 /* prazo de projeto e ondas: faixa na cor do projeto, sem selo */

@@ -30,6 +30,7 @@
           </li>
         </ul>
         <p v-else class="empty">Nada marcado para este dia.</p>
+        <button type="button" class="add" @click="emit('add')">+ Compromisso</button>
       </template>
 
       <AgendaPlan v-else-if="calendar.agendaTab.value === 'plan'" :day="calendar.selected.value" />
@@ -65,7 +66,7 @@ import AgendaPlan from '~/features/calendar/components/AgendaPlan.vue';
 type Calendar = ReturnType<typeof useCalendar>;
 
 const props = defineProps<{ calendar: Calendar; drag: CalendarDrag }>();
-const emit = defineEmits<{ (e: 'open', item: CalendarItem): void }>();
+const emit = defineEmits<{ (e: 'open', item: CalendarItem): void; (e: 'add'): void }>();
 
 const TABS = [
   { id: 'day', label: 'Dia' },
@@ -105,7 +106,8 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
 }
 
 /* abas carimbadas no couro */
-.tab {
+.tab,
+.add {
   padding: 0.35cqw 0;
   border: 1px solid rgba(243, 220, 170, 0.35);
   border-radius: 0.25cqw;
@@ -119,8 +121,14 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   transition: background 0.15s ease;
 }
 
-.tab:hover {
+.tab:hover,
+.add:hover {
   background: rgba(40, 18, 6, 0.65);
+}
+
+.add {
+  width: 100%;
+  margin: 0.5cqw 0;
 }
 
 .tab.is-active {
@@ -129,7 +137,8 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   box-shadow: inset 0 0 0 1px rgba(80, 40, 10, 0.4);
 }
 
-.tab:focus-visible {
+.tab:focus-visible,
+.add:focus-visible {
   outline: 2px solid #f3dcaa;
   outline-offset: 2px;
 }

@@ -36,7 +36,7 @@ import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedall
 import HeroVitalsHud from '~/features/hero/components/HeroVitalsHud.vue';
 import { currentCharacter } from '~/composables/useCharacter';
 import { useTaskStore } from '~/stores/task';
-import { isPutAway } from '~/composables/utils/taskShelf';
+import { isOutOfPlay } from '~/composables/utils/waiting';
 
 const character = currentCharacter;
 const taskStore = useTaskStore();
@@ -48,7 +48,7 @@ const furiousCount = computed(() => {
   return (
     taskStore.tasks as Array<{ deadline?: string; status?: string; kind?: string; shelf?: string }>
   ).filter((t) => {
-    if (!t.deadline || t.status === 'done' || t.kind === 'upkeep' || isPutAway(t)) return false;
+    if (!t.deadline || t.status === 'done' || t.kind === 'upkeep' || isOutOfPlay(t)) return false;
     const hours = (new Date(t.deadline).getTime() - now) / 3_600_000;
     return hours < 24;
   }).length;

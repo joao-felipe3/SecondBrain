@@ -9,6 +9,9 @@ import { AnchorController } from './anchor.controller';
 import { DayClosing, DayClosingSchema } from './closing/day-closing.schema';
 import { ClosingService } from './closing/closing.service';
 import { ClosingController } from './closing/closing.controller';
+import { Commitment, CommitmentSchema } from './commitments/commitment.schema';
+import { CommitmentsController } from './commitments/commitments.controller';
+import { CommitmentsService } from './commitments/commitments.service';
 import { DayLayout, DayLayoutSchema } from './day-layout/day-layout.schema';
 import { DayLayoutService } from './day-layout/day-layout.service';
 import { DayLayoutController } from './day-layout/day-layout.controller';
@@ -21,12 +24,19 @@ const routineFeature = MongooseModule.forFeature([
   { name: AnchorCompletion.name, schema: AnchorCompletionSchema },
   { name: DayClosing.name, schema: DayClosingSchema },
   { name: DayLayout.name, schema: DayLayoutSchema },
+  { name: Commitment.name, schema: CommitmentSchema },
 ]);
 
 @Module({
   imports: [routineFeature, TaskStoreModule, AiTasksModule],
-  controllers: [RoutineController, AnchorController, ClosingController, DayLayoutController],
-  providers: [RoutineService, AnchorService, ClosingService, DayLayoutService],
+  controllers: [
+    RoutineController,
+    AnchorController,
+    ClosingController,
+    DayLayoutController,
+    CommitmentsController,
+  ],
+  providers: [RoutineService, AnchorService, ClosingService, DayLayoutService, CommitmentsService],
   exports: [RoutineService, AnchorService, ClosingService, DayLayoutService, routineFeature],
 })
 export class RoutineModule {}

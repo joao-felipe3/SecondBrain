@@ -1,6 +1,6 @@
 <template>
   <div class="calendar-viewport" :class="{ 'is-dragging': !!drag.dragging.value }">
-    <PhoneCalendar v-if="isPhone" :calendar="calendar" @open="openItem" />
+    <PhoneCalendar v-if="isPhone" :calendar="calendar" @open="openItem" @add="openCommitment(null)" />
 
     <!-- No computador: a Sala de Campanhas pintada, com o calendário encaixado no quadro -->
     <div v-else class="stage" :style="safeBandVars">
@@ -87,7 +87,7 @@
 
       <!-- rolo da direita: agenda do dia e dos próximos dias -->
       <aside class="agenda-area" :style="rectStyle(CALENDAR_RECTS.agenda)" aria-label="Agenda">
-        <CalendarAgenda :calendar="calendar" :drag="drag" @open="openItem" />
+        <CalendarAgenda :calendar="calendar" :drag="drag" @open="openItem" @add="openCommitment(null)" />
       </aside>
     </div>
 
@@ -119,6 +119,15 @@
       @reschedule="(day) => move(cardItem!.id, day)"
       @open-mural="openInMural"
     />
+    <CommitmentCard
+      v-if="editing"
+      :commitment="editing.commitment"
+      :day="calendar.selected.value"
+      :save="calendar.saveCommitment"
+      :erase="calendar.removeCommitment"
+      @close="closeCommitment"
+      @saved="onCommitmentSaved"
+    />
   </div>
 </template>
 
@@ -132,7 +141,7 @@ import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useCalendar, type CalendarView } from '~/features/calendar/composables/useCalendar';
 import { useCalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
-import type { CalendarItem, DayKey } from '~/features/calendar/composables/calendarDays';
+import type { CalendarItem, Commitment, DayKey } from '~/features/calendar/composables/calendarDays';
 import {
   CALENDAR_BG_URL,
   CALENDAR_PARCHMENT_URL,
@@ -147,6 +156,7 @@ import CalendarBoard from '~/features/calendar/components/CalendarBoard.vue';
 import CalendarWeek from '~/features/calendar/components/CalendarWeek.vue';
 import CalendarAgenda from '~/features/calendar/components/CalendarAgenda.vue';
 import PhoneCalendar from '~/features/calendar/components/PhoneCalendar.vue';
+import CommitmentCard from '~/features/calendar/components/CommitmentCard.vue';
 import CalendarTaskCard from '~/features/calendar/components/CalendarTaskCard.vue';
 
 const VIEWS: Array<{ id: CalendarView; label: string }> = [
@@ -205,6 +215,7 @@ const cardItem = computed<CalendarItem | null>(
 
 function openItem(item: CalendarItem) {
   calendar.select(item.day);
+  if (item.commitment) return openCommitment(item.commitment);
   if (item.kind !== 'task' && item.kind !== 'habit') return;
   returnFocus = document.activeElement as HTMLElement | null;
   cardId.value = item.id;
@@ -222,6 +233,25 @@ async function conclude() {
     playWaxStampSound();
     closeCard();
   }
+}
+
+// ---- cartão do compromisso ----
+const editing = ref<{ commitment: Commitment | null } | null>(null);
+
+function openCommitment(commitment: Commitment | null) {
+  returnFocus = document.activeElement as HTMLElement | null;
+  editing.value = { commitment };
+}
+
+function closeCommitment() {
+  editing.value = null;
+  returnFocus?.focus?.();
+  returnFocus = null;
+}
+
+function onCommitmentSaved(day: DayKey) {
+  closeCommitment();
+  calendar.select(day);
 }
 
 function openInMural() {

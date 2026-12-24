@@ -1,3 +1,4 @@
+import type { TaskWaiting } from '~/composables/utils/waiting';
 import type { WorkType } from '~/composables/utils/workType';
 
 export interface ChecklistItem {
@@ -90,7 +91,9 @@ export interface Task {
   recurringState?: 'pending' | 'completed' | 'skipped';
   habitReminder?: HabitReminder | null;
   /** Fora do jogo: guardada ou arquivada no "Encerrar o dia", ou de um hábito pausado. */
-  shelf?: 'parked' | 'archived' | 'paused';
+  shelf?: 'parked' | 'archived' | 'paused' | 'waiting';
+  /** De quem ou do quê depende (só com `shelf: 'waiting'`). */
+  waiting?: TaskWaiting;
   cognitiveMode?: string;
   contextTag?: string;
   themeTag?: string[];

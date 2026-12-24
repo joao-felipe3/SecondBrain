@@ -4,7 +4,7 @@
     <div class="alerts-container">
       <TaskRpgBadge :task-id="props.task?._id" :kind="props.task?.kind" />
       <TaskThreatBadge
-        :due-date="props.task?.deadline || props.task?.dueDate"
+        :due-date="isWaiting(props.task) ? undefined : props.task?.deadline || props.task?.dueDate"
         :status="props.task?.status"
         :kind="props.task?.kind"
       />
@@ -83,6 +83,7 @@ import HabitStatsTab from '~/features/tasks/components/tabs/HabitStatsTab.vue';
 import ValidationErrorBanner from '~/features/tasks/components/ui/ValidationErrorBanner.vue';
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
+import { isWaiting } from '~/composables/utils/waiting';
 import { taskKeyOf } from '~/features/mirror/utils/startHelp';
 import DeviationWarningAlert from '~/features/tasks/components/ui/DeviationWarningAlert.vue';
 

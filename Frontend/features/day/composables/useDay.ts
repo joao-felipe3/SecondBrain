@@ -40,6 +40,8 @@ export interface DayBudgetView {
     name: string;
     kind: string;
     isAnchor: boolean;
+    /** Compromisso de data única, marcado no Calendário. */
+    isCommitment?: true;
     start: number;
     end: number;
   }>;
@@ -155,6 +157,13 @@ export function useDay(initialDate: string = todayKey()) {
   );
   // o dia foi mexido em outro aparelho (ou aba)
   onScopeDispose(onLiveView('day-layout', () => void refreshLayout()));
+  // um compromisso muda as janelas, e o servidor acerta a distribuição junto
+  onScopeDispose(
+    onLiveView('commitments', () => {
+      void load();
+      void refreshLayout();
+    }),
+  );
 
   /** Mostra o que está no navegador e troca pelo do servidor quando ele responde. */
   function openLayout() {

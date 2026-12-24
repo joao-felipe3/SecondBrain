@@ -16,6 +16,7 @@ export type LiveView =
   | 'alerts'
   | 'progress'
   | 'day-layout'
+  | 'commitments'
   | 'wellbeing';
 
 export interface ViewUpdatedMessage {

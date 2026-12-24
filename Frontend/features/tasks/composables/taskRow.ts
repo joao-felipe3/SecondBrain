@@ -1,8 +1,15 @@
 // O que uma missão mostra em uma linha, no celular: prazo em palavras, minutos e projeto (mural, agenda e saguão).
 import { dayKey, dayToDate } from '~/composables/utils/dayKeys';
 import { daysUntilDue, isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+import { followUpText, isWaiting, waitingText } from '~/composables/utils/waiting';
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+/** O prazo; em espera, de quem ela depende e quando cobrar. */
+export function stateText(task: any, now = new Date()): string {
+  if (!isWaiting(task)) return dueText(task, now);
+  return [waitingText(task), followUpText(task, dayKey(now)).toLowerCase()].filter(Boolean).join(' · ');
+}
 
 /** "Hoje", "Amanhã", "Sexta" (até 6 dias), "14/01"; atrasada diz desde quando. */
 export function dueText(task: any, now = new Date()): string {

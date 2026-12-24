@@ -67,12 +67,20 @@
           </span>
         </span>
       </button>
+      <button v-else-if="item.commitment" type="button" class="ph-card" @click="emit('open', item)">
+        <span class="ph-seal is-commitment" aria-hidden="true">◷</span>
+        <span class="ph-card-text">
+          <span class="ph-card-title">{{ item.commitment.name }}</span>
+          <span class="ph-card-meta">Compromisso · {{ commitmentHours(item.commitment) }}</span>
+        </span>
+      </button>
       <p v-else class="day-mark" :style="{ borderLeftColor: item.color || '#ffd98a' }">
         {{ item.title }}
       </p>
     </template>
     <p v-if="!calendar.selectedItems.value.length" class="ph-empty">Nada marcado para este dia.</p>
 
+    <button type="button" class="ph-btn is-wood add" @click="emit('add')">+ Compromisso</button>
     <button type="button" class="ph-btn is-wood review" @click="openWeeklyReview">
       Revisão da semana
     </button>
@@ -87,6 +95,7 @@ import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue'
 import {
   MONTHS,
   WEEKDAYS,
+  commitmentHours,
   dayToDate,
   longDayLabel,
   shiftMonth,
@@ -94,10 +103,11 @@ import {
   type DayKey,
 } from '~/features/calendar/composables/calendarDays';
 import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import { isWaiting } from '~/composables/utils/waiting';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 
 const props = defineProps<{ calendar: ReturnType<typeof useCalendar> }>();
-const emit = defineEmits<{ open: [item: CalendarItem] }>();
+const emit = defineEmits<{ open: [item: CalendarItem]; add: [] }>();
 
 const STATUS: Record<string, string> = { doing: 'Em combate', review: 'Em revisão', done: 'Cumprida' };
 
@@ -138,20 +148,27 @@ const dayTitle = computed(() => {
     (elsewhere ? ` de ${month.toLowerCase()}` : '');
   return [day, missionsOf(props.calendar.selectedItems.value)].filter(Boolean).join(' · ');
 });
-const dayLabel = (key: DayKey) =>
-  [longDayLabel(key), missionsOf(props.calendar.itemsOf(key))].filter(Boolean).join(', ');
+const commitmentsOf = (items: CalendarItem[]) => {
+  const count = items.filter((item) => item.commitment).length;
+  return count === 0 ? '' : count === 1 ? '1 compromisso' : `${count} compromissos`;
+};
+const dayLabel = (key: DayKey) => {
+  const items = props.calendar.itemsOf(key);
+  return [longDayLabel(key), commitmentsOf(items), missionsOf(items)].filter(Boolean).join(', ');
+};
 
-/** até 4 marcas por dia: missões, hábitos e prazos de projeto */
+/** até 4 marcas por dia: compromissos, missões, hábitos e prazos de projeto */
 const dots = (key: DayKey) =>
   props.calendar
     .itemsOf(key)
-    .filter((item) => isMission(item) || item.kind === 'deadline')
+    .filter((item) => isMission(item) || item.commitment || item.kind === 'deadline')
     .slice(0, 4);
 const hasWave = (key: DayKey) =>
   props.calendar.itemsOf(key).some((item) => item.kind.startsWith('wave'));
 
 function dotClass(item: CalendarItem) {
   if (item.kind === 'deadline') return 'is-deadline';
+  if (item.commitment) return 'is-commitment';
   if (item.done) return 'is-done';
   return item.kind === 'habit' ? 'is-habit' : `is-${item.priority ?? 'low'}`;
 }
@@ -160,11 +177,16 @@ function sealClass(item: CalendarItem) {
   return item.priority === 'high' ? 'is-red' : '';
 }
 
-const isLate = (item: CalendarItem) => !item.done && item.day < props.calendar.todayKey.value;
+const isLate = (item: CalendarItem) =>
+  !item.done && !isWaiting(item.task) && item.day < props.calendar.todayKey.value;
 function details(item: CalendarItem) {
   const status = item.done ? 'done' : String(item.task?.status);
   return [
-    item.kind === 'habit' && !item.done ? 'Hábito' : (STATUS[status] ?? 'A cumprir'),
+    isWaiting(item.task)
+      ? 'Em espera'
+      : item.kind === 'habit' && !item.done
+        ? 'Hábito'
+        : (STATUS[status] ?? 'A cumprir'),
     minutesText(item.task?.pertExpectedMinutes),
     item.projectName,
   ]
@@ -277,6 +299,17 @@ function details(item: CalendarItem) {
   transform: rotate(45deg) scale(0.85);
 }
 
+/* claro o bastante para o papel e para o dia escolhido */
+.dots .is-commitment {
+  border-radius: 1px;
+  background: #6a3fa0;
+}
+
+.ph-seal.is-commitment {
+  background: #5b3a86;
+  color: #f4eaff;
+}
+
 .dots .is-deadline {
   border-radius: 0;
   background: #6b1a10;
@@ -322,6 +355,7 @@ function details(item: CalendarItem) {
   font-size: 0.88rem;
 }
 
+.add,
 .review {
   margin-top: 12px;
 }

@@ -26,6 +26,25 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
     concluída. 29 de fevereiro cai em 28 nos anos comuns.
   - Para parar de repetir, escolha "Não repete" antes de concluir, ou apague a próxima.
   - A próxima aparece no mural na hora, com a data dela, mesmo que falte um ano. Esconder até perto do dia é uma decisão em aberto.
+- **3, compromisso com hora.** "+ Compromisso", na agenda da Sala de Campanhas e na Agenda do celular, pede o nome, o dia e das que
+  horas às que horas. Aparece no calendário (marca roxa quadrada) e no Gabinete do Dia.
+  - Sai do tempo livre do dia, do plano do dia, da semana e do plano da noite. Quem não cadastrou rotina também tem o desconto, na
+    capacidade das configurações.
+  - Pode passar da meia-noite: ocupa os dois dias e aparece no calendário no dia em que começa.
+  - Uma missão que já tinha horário continua no mesmo pedaço do dia quando um compromisso parte a janela em duas.
+  - Apagar tem "Desfazer". Não avisa na hora: o lembrete com hora é a Fatia 1.
+- **24, "Aguardando".** Na ficha da tarefa (folha Contexto; no celular, logo na abertura), "Depende de alguém ou de algo?" pede
+  quem ou o quê e, se quiser, o dia de cobrar.
+  - Enquanto espera: não vence, não tira HP, não entra no plano nem no "O que fazer", e não ocupa lugar no limite de "Em andamento".
+  - Continua no mural, com quem falta, o dia de cobrar e o botão "Chegou". O filtro de status ganhou "Aguardando".
+  - No calendário, aparece no dia de cobrar, e não no do prazo. Nesse dia sai um aviso, junto com os de prazo, com o app aberto.
+  - "Chegou" devolve a tarefa. O prazo que passou durante a espera vira hoje e não conta como adiamento.
+  - Hábito não espera. A lista na Revisão da semana é da Fatia 6.
+- **7, exportar tudo.** Em Configurações, "Vigília e privacidade", o botão baixa um JSON com tarefas, hábitos, projetos, Descarga,
+  diário, rotina, compromissos, registros e configurações.
+  - Ficam de fora senhas, chaves, sessões, filas internas, a cópia que a memória usa na busca e o áudio do Bardo.
+  - Toda coleção do banco está em uma lista, "sai" ou "fica de fora" (`data-export.catalog.ts`). Uma coleção nova sem lista derruba o
+    teste.
 
 ## QA
 
@@ -44,11 +63,19 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Contrato de todo ano: concluir e conferir a data do ano que vem
 - [ ] Trocar para "Não repete" e concluir: nada volta
 - [ ] As mesmas opções no celular
+- [ ] Marcar um compromisso para amanhã: ele aparece no calendário e no Gabinete do Dia, e o tempo livre diminui
+- [ ] Mudar o horário, apagar e desfazer
+- [ ] O plano da noite não usa o horário do compromisso
+- [ ] Pôr uma tarefa atrasada em espera: some do plano e deixa de aparecer como atrasada
+- [ ] Tocar em "Chegou": a tarefa volta com o prazo de hoje
+- [ ] Filtrar o mural por "Aguardando"
+- [ ] Exportar tudo e abrir o arquivo: as tarefas, os projetos e as notas estão lá
+- [ ] Compromisso e espera no celular
 
 ## O que falta
 
-Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum) já está feito, e
-por isso não aparece nas fatias.
+Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum) e a
+Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
 ([ADR-025](adr/025-single-owner-session.md)).
@@ -66,17 +93,16 @@ por isso não aparece nas fatias.
 
 ### O que já existe e será reaproveitado
 
-| O que                          | Onde está                                                            | Para que serve aqui                                                                   |
-| ------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Fila com hora marcada          | `shared/jobs`, confere a cada 30 s                                   | Entregar o lembrete na hora e não perder nenhum se o servidor cair (1, 9)             |
-| Push, silêncio e modo privado  | `notifications-push` e `Frontend/public/sw.js`                       | Faltam os botões no aviso (1)                                                         |
-| Lixeira de 30 dias             | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                                                 |
-| Blocos da rotina e tempo livre | `routine_blocks`                                                     | São semanais. Compromisso de data única é outro cadastro, somado no mesmo cálculo (3) |
-| Jogo e série em pausa          | `gamificationPaused` e `seriesStatus: 'paused'`                      | O modo ausência liga e desliga por período (22)                                       |
-| Recomeço                       | `fresh-start` e `FreshStartModal.vue`                                | O tipo `comeback` existe e nada o dispara (23)                                        |
-| Fila sem internet              | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                                                       |
-| Memória                        | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19)                         |
-| Chave por aparelho             | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                                                  |
+| O que                         | Onde está                                                            | Para que serve aqui                                                       |
+| ----------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Fila com hora marcada         | `shared/jobs`, confere a cada 30 s                                   | Entregar o lembrete na hora e não perder nenhum se o servidor cair (1, 9) |
+| Push, silêncio e modo privado | `notifications-push` e `Frontend/public/sw.js`                       | Faltam os botões no aviso (1)                                             |
+| Lixeira de 30 dias            | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                                     |
+| Jogo e série em pausa         | `gamificationPaused` e `seriesStatus: 'paused'`                      | O modo ausência liga e desliga por período (22)                           |
+| Recomeço                      | `fresh-start` e `FreshStartModal.vue`                                | O tipo `comeback` existe e nada o dispara (23)                            |
+| Fila sem internet             | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                                           |
+| Memória                       | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19)             |
+| Chave por aparelho            | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                                      |
 
 ### Fatia 1: lembrete com hora
 
@@ -108,12 +134,6 @@ por isso não aparece nas fatias.
 - [ ] As notas que nasceram na Descarga passam para o lugar novo e saem das Crônicas sem se perder (18).
 
 **Parada:** usar por uma semana antes de apagar o outro app.
-
-### Fatia 4: compromissos, espera e exportação
-
-- [ ] Compromisso com data e hora, no calendário e fora do tempo livre do dia e do plano da noite (3).
-- [ ] Tarefa "Aguardando", com quem ou o quê e a data de cobrar. Não vence, não pune e não entra no plano (24).
-- [ ] "Exportar tudo" num arquivo aberto, por um botão. Sem senhas, chaves ou sessões (7).
 
 ### Fatia 5: notas ligadas ao resto
 

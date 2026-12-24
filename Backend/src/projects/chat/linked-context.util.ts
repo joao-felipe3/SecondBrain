@@ -70,6 +70,7 @@ const isOpen = (task: TaskRecord) => !task.isConcluded;
 
 function stateOf(task: TaskRecord): string {
   if (task.isConcluded) return 'concluída';
+  if (task.waiting) return `aguardando ${plain(clip(task.waiting.for, LINK_TUNING.nameChars))}`;
   if (task.shelf) return 'guardada para depois';
   return STATUS_TEXT[task.status] ?? 'a fazer';
 }

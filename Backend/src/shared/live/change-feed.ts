@@ -15,6 +15,7 @@ export type ChangeSource =
   | 'alert'
   | 'progress'
   | 'day-layout'
+  | 'commitment'
   | 'wellbeing';
 
 export interface DataChange {

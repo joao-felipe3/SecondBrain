@@ -13,6 +13,9 @@
       <span v-if="task?.prevention" class="badge-pill badge-prevention"> 🛡️ Prevenção </span>
     </div>
 
+    <!-- no celular, esta caixa fica logo na abertura do contrato -->
+    <TaskWaitingBox v-if="task && !isPhone" :task="task" />
+
     <section class="context-grid" aria-label="Resumo de contexto">
       <article class="info-card">
         <div class="card-eyebrow">🧭 Origem</div>
@@ -95,6 +98,9 @@ import LineageTab from '~/features/tasks/components/tabs/LineageTab.vue';
 import ValueContributionIndicator from '~/features/tasks/components/ui/ValueContributionIndicator.vue';
 import { valueContribution } from '~/composables/utils/taskValue';
 import { repeatLabel } from '~/composables/utils/repeat';
+import { isWaiting } from '~/composables/utils/waiting';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
+import TaskWaitingBox from '~/features/tasks/components/panels/TaskWaitingBox.vue';
 import type { Task } from '~/models/Task';
 import { useTaskStore } from '~/stores/task';
 
@@ -132,6 +138,8 @@ interface ContextTask {
   deadline?: string | Date | null;
   repeat?: Task['repeat'];
   late?: boolean;
+  shelf?: Task['shelf'];
+  waiting?: Task['waiting'];
   postponeCount?: number;
   successCriteria?: string;
   definitionOfDone?: string;
@@ -162,6 +170,8 @@ const emit = defineEmits<{
   ): void;
 }>();
 
+const { isPhone } = usePhoneLayout();
+const waiting = computed(() => isWaiting(props.task));
 const taskId = computed(() => String(props.task?._id ?? props.task?.id ?? ''));
 const isUpkeep = computed(() => props.task?.kind === 'upkeep');
 
@@ -234,11 +244,13 @@ const deadlineDaysDiff = computed<number | null>(() => {
 
 const isDeadlineUrgent = computed(() => {
   const diff = deadlineDaysDiff.value;
+  if (waiting.value) return false;
   return Boolean(props.task?.late) || (diff !== null && diff <= 0);
 });
 
 const deadlineStatusLabel = computed(() => {
   const diff = deadlineDaysDiff.value;
+  if (waiting.value) return 'Em espera';
   if (props.task?.late || (diff !== null && diff < 0)) return 'Atrasada';
   if (diff === 0) return 'Prazo hoje';
   if (diff === 1) return 'Vence amanhã';

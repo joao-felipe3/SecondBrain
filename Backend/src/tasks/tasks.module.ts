@@ -52,6 +52,8 @@ import { DeviationAlertListener } from './listeners/deviation-alert.listener';
 import { DependencyCleanupListener } from './listeners/dependency-cleanup.listener';
 import { TaskImpactController } from './controllers/task-impact.controller';
 import { TaskArchiveController } from './controllers/task-archive.controller';
+import { TaskWaitingController } from './controllers/task-waiting.controller';
+import { TaskWaitingService } from './services/workflow/task-waiting.service';
 import { TaskArchiveService } from './services/workflow/task-archive.service';
 import { TaskImpactService } from './services/dependencies/task-impact.service';
 import { RecurringHabitListener } from './listeners/recurring-habit.listener';
@@ -83,6 +85,7 @@ const mongooseFeature = MongooseModule.forFeature([
     CPMController,
     TaskImpactController,
     TaskArchiveController,
+    TaskWaitingController,
     BufferController,
     HabitsController,
     AlertsController,
@@ -111,6 +114,7 @@ const mongooseFeature = MongooseModule.forFeature([
     CriticalPathReportService,
     TaskImpactService,
     TaskArchiveService,
+    TaskWaitingService,
     BufferService,
     FeedbackService,
     AlertsService,

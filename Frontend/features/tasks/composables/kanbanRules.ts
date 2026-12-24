@@ -1,6 +1,7 @@
 // Regras do quadro de missões, sem tela: em que coluna cada tarefa cai, quando uma cumprida some,
 // se uma troca de coluna é permitida e o "tremor" fixo da pilha de cartões. Usado por `KanbanBoard.vue`.
 import { isPutAway } from '~/composables/utils/taskShelf';
+import { isWaiting } from '~/composables/utils/waiting';
 import type { Task } from '~/models/Task';
 
 export type KanbanColumnStatus = 'todo' | 'doing' | 'done';
@@ -94,10 +95,15 @@ export function getCardJitterStyle(idx: number) {
 export const isHabitTask = (task: any): boolean =>
   task?.microTaskType === 'habit' || Boolean(task?.parentRecurringId) || Boolean(task?.recurringRule);
 
-/** Quantas tarefas (que não são hábitos) estão em "Em Andamento", sem contar `ignore`. */
+/** Quantas tarefas estão mesmo em andamento, sem contar `ignore`, os hábitos e as que esperam por alguém. */
 export function countDoing(tasks: any[], ignore?: any): number {
   return tasks.filter(
-    (t) => t !== ignore && !isHabitTask(t) && !t?.isConcluded && getEffectiveStatus(t) === 'doing',
+    (t) =>
+      t !== ignore &&
+      !isHabitTask(t) &&
+      !t?.isConcluded &&
+      !isWaiting(t) &&
+      getEffectiveStatus(t) === 'doing',
   ).length;
 }
 
@@ -112,7 +118,7 @@ export function getWipWarning(
   limit: number,
 ): string | null {
   if (!(limit > 0) || toStatus !== 'doing') return null;
-  if (isHabitTask(task) || getEffectiveStatus(task) === 'doing') return null;
+  if (isHabitTask(task) || isWaiting(task) || getEffectiveStatus(task) === 'doing') return null;
   const doing = countDoing(tasks, task);
   if (doing < limit) return null;
   return `Você já tem ${doing} ${doing === 1 ? 'missão' : 'missões'} em andamento (o limite é ${limit}). Terminar o que está aberto costuma render mais que abrir outra.`;
