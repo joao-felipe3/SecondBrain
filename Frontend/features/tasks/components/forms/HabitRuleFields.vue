@@ -82,16 +82,23 @@
         </li>
       </ul>
 
-      <label class="rule-line">
+      <div class="rule-line">
         <span class="rule-label">Lembrete</span>
         <select v-model="reminder" class="rule-input" aria-label="Lembrete do hábito">
           <option value="default">Como nas configurações</option>
           <option value="off">Não lembrar</option>
-          <option v-for="hour in 24" :key="hour" :value="String(hour - 1)">
-            No dia, a partir das {{ hour - 1 }}h
-          </option>
+          <option value="on">No dia, às</option>
         </select>
-      </label>
+        <input
+          v-if="reminder === 'on'"
+          class="rule-input"
+          type="time"
+          aria-label="Hora do lembrete do hábito"
+          :value="reminderTime"
+          @change="setReminderTime(($event.target as HTMLInputElement).value)"
+        />
+      </div>
+      <p v-if="reminder === 'on'" class="rule-hint">Toca mesmo no seu horário de silêncio.</p>
     </template>
   </section>
 </template>
@@ -175,15 +182,24 @@ const reminder = computed({
   get: () => {
     const own = props.task.habitReminder;
     if (!own) return 'default';
-    return own.enabled ? String(own.hour ?? 9) : 'off';
+    return own.enabled ? 'on' : 'off';
   },
   set: (value: string) => {
     // `null` apaga o lembrete próprio no servidor
     if (value === 'default') props.task.habitReminder = null;
     else if (value === 'off') props.task.habitReminder = { enabled: false };
-    else props.task.habitReminder = { enabled: true, hour: Number(value) };
+    else props.task.habitReminder = { enabled: true, hour: 9 };
   },
 });
+const reminderTime = computed(() => {
+  const { hour = 9, minute = 0 } = props.task.habitReminder ?? {};
+  return [hour, minute].map((part) => String(part).padStart(2, '0')).join(':');
+});
+function setReminderTime(value: string) {
+  const [hour, minute] = value.split(':').map(Number);
+  // campo apagado: fica a hora que já valia
+  if (value) props.task.habitReminder = { enabled: true, hour, minute };
+}
 </script>
 
 <style scoped>

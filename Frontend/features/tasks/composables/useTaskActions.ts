@@ -45,6 +45,8 @@ export function useTaskActions(params: {
     if (isCreate) {
       const type = (task as any)?.microTaskType;
       if (type === 'habit') {
+        // a hora do hábito está na regra dele
+        delete data.remindAt;
         if (!(await taskStore.createHabit(data as any))) {
           notify('Não foi possível criar o hábito. Confira a repetição e tente de novo.', 'error');
           return false;

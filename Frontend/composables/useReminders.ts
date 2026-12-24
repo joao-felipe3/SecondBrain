@@ -5,7 +5,20 @@ import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useSettings } from '~/composables/useSettings';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useTaskStore } from '~/stores/task';
-import { createDailyLog, localDayKey, notifyUser } from '~/composables/ui/browserNotify';
+import {
+  createDailyLog,
+  localDayKey,
+  notifyUser,
+  showBrowserNotification,
+} from '~/composables/ui/browserNotify';
+import { dismissNotice, notify } from '~/composables/ui/useNotice';
+import { usePushNotifications } from '~/composables/usePushNotifications';
+import {
+  reminderRang,
+  reminderTitle,
+  remindersToShow,
+  whenText,
+} from '~/composables/utils/taskReminder';
 import { deadlineCount, dueReminders, followUpReminders, idleDue } from '~/composables/utils/reminders';
 import { isSuggestionOn } from '~/composables/utils/suggestions';
 import { isWaiting } from '~/composables/utils/waiting';
@@ -20,18 +33,50 @@ import { getEffectiveStatus, isHabitTask } from '~/features/tasks/composables/ka
 
 export const DEADLINE_LOG_KEY = 'secondbrain:deadline-reminders';
 export const REVIEW_LOG_KEY = 'secondbrain:weekly-review-reminder';
+export const TIMED_LOG_KEY = 'secondbrain:timed-reminders';
 const CHECK_EVERY_MS = 60_000;
+const CHECK_TIMED_EVERY_MS = 10_000;
+/** Quem marcou a hora pode estar longe da tela. */
+const REMINDER_ON_SCREEN_MS = 60 * 60_000;
 const ACTIVITY_THROTTLE_MS = 5_000;
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 
 let lastActivity = Date.now();
 let nudged = false;
 let timer: ReturnType<typeof setInterval> | null = null;
+let timedTimer: ReturnType<typeof setInterval> | null = null;
+
+function stopTimers() {
+  if (timer !== null) clearInterval(timer);
+  if (timedTimer !== null) clearInterval(timedTimer);
+  timer = null;
+  timedTimer = null;
+}
+
+/** Os pergaminhos de lembrete à espera de resposta: tarefa e hora, e o aviso na tela. */
+const onScreen = new Map<string, number>();
+
+/** Os lembretes com hora já mostrados neste aparelho: recarregar a página não os repete. */
+function shownReminders(): string[] {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(TIMED_LOG_KEY) ?? '[]');
+    return Array.isArray(saved) ? saved.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberShown(keys: string[]) {
+  try {
+    window.localStorage.setItem(TIMED_LOG_KEY, JSON.stringify(keys.slice(-200)));
+  } catch {
+    // sem `localStorage`: só deixa de lembrar entre recargas
+  }
+}
 
 /** Volta ao estado de antes de começar (usado nos testes). */
 export function resetRemindersState(now: number = Date.now()) {
-  if (timer !== null) clearInterval(timer);
-  timer = null;
+  stopTimers();
+  onScreen.clear();
   lastActivity = now;
   nudged = false;
 }
@@ -40,6 +85,7 @@ export function useReminders() {
   const { effective, settings } = useSettings();
   const taskStore = useTaskStore();
   const pomodoro = usePomodoro();
+  const push = usePushNotifications();
 
   /** Modo privado: sem o nome das missões. Se as configurações não chegaram, o nome também fica de fora. */
   const hidesNames = () => settings.value?.privateMode ?? settings.value === null;
@@ -47,7 +93,7 @@ export function useReminders() {
   /** Avisa os prazos do dia que ainda não foram avisados. Devolve quantos avisos saíram. */
   function checkDeadlines(now: Date = new Date()): number {
     const s = effective.value;
-    if (s.silenceNotifications) return 0;
+    if (s.silenceNotifications || !s.notifyDeadline) return 0;
     const log = createDailyLog(DEADLINE_LOG_KEY, () => now);
     const due = dueReminders(
       taskStore.tasks as any[],
@@ -55,7 +101,6 @@ export function useReminders() {
       now.getHours(),
       s.deadlineReminderHour,
       s.deadlineReminderLeadDays,
-      s.notifyDeadline,
     ).map((reminder) => ({ ...reminder, key: `${reminder.task._id}:${reminder.deadlineDay}` }));
     const fresh = due.filter(({ key }) => !log.has(key));
     if (fresh.length && hidesNames()) {
@@ -80,6 +125,57 @@ export function useReminders() {
       sent += 1;
     }
     return sent;
+  }
+
+  /** Os lembretes com hora marcada, com os dois botões. O aparelho que recebe Web Push só mostra o que não chegou por lá. */
+  function checkTimed(now: Date = new Date()): number {
+    const s = effective.value;
+    const keyOf = (task: any) => `${task._id}:${new Date(task.reminder.at).getTime()}`;
+    const ringing = (taskStore.tasks as any[]).filter((task) => reminderRang(task, now)).map(keyOf);
+    for (const [key, notice] of onScreen) {
+      // respondido na ficha ou em outro aparelho: o pergaminho sai da frente
+      if (ringing.includes(key)) continue;
+      dismissNotice(notice);
+      onScreen.delete(key);
+    }
+    if (s.silenceNotifications) return 0;
+    const seen = shownReminders();
+    const pushHere = push.subscribed.value && s.pushNotificationsEnabled;
+    const fresh = remindersToShow(taskStore.tasks as any[], now, pushHere).filter(
+      (task) => !seen.includes(keyOf(task)),
+    );
+    for (const task of fresh) onScreen.set(keyOf(task), showReminder(task, now));
+    if (fresh.length) rememberShown([...seen, ...fresh.map(keyOf)]);
+    return fresh.length;
+  }
+
+  function showReminder(task: any, now: Date): number {
+    const id = String(task._id);
+    const title = reminderTitle(task.reminder.at, now);
+    const body = hidesNames() ? 'Você marcou um lembrete.' : task.name || 'Uma missão';
+    // com o app em outra aba, o aviso da tela não seria visto
+    if (document.hidden) showBrowserNotification({ title, body, tag: `reminder-${id}` });
+    const notice: number = notify(`${title}\n${body}`, 'info', {
+      ms: REMINDER_ON_SCREEN_MS,
+      action: {
+        label: 'Concluir',
+        run: () => {
+          dismissNotice(notice);
+          void taskStore.concludeTask(id);
+        },
+      },
+      secondAction: {
+        label: 'Adiar 1 h',
+        run: () => {
+          dismissNotice(notice);
+          taskStore.snoozeReminder(id).then(
+            (saved) => notify(`Lembro de novo ${whenText(saved.reminder!.at)}.`, 'success'),
+            () => notify('Não foi possível adiar o lembrete. Abra a tarefa e tente de novo.', 'error'),
+          );
+        },
+      },
+    });
+    return notice;
   }
 
   /** No dia de cobrar, lembra uma vez de quem ou do que a missão espera. */
@@ -188,18 +284,24 @@ export function useReminders() {
     lastActivity = Date.now();
     for (const name of ACTIVITY_EVENTS) window.addEventListener(name, onActivity, { passive: true });
     timer = setInterval(tick, CHECK_EVERY_MS);
+    timedTimer = setInterval(checkTimed, CHECK_TIMED_EVERY_MS);
     tick();
+    // antes de saber se o aparelho recebe Web Push, o mesmo aviso poderia sair duas vezes
+    void push
+      .checkThisDevice()
+      .catch(() => undefined)
+      .then(() => timedTimer !== null && checkTimed());
   }
 
   function stop() {
-    if (timer !== null) clearInterval(timer);
-    timer = null;
+    stopTimers();
     if (typeof window === 'undefined') return;
     for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, onActivity);
   }
 
   return {
     checkDeadlines,
+    checkTimed,
     checkFollowUps,
     checkIdle,
     checkWeeklyReview,

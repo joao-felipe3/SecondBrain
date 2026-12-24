@@ -274,6 +274,13 @@ export const useTaskStore = defineStore('task', {
       return data;
     },
 
+    /** Lembrar de novo daqui a uma hora. Lança o erro do servidor. */
+    async snoozeReminder(id: string): Promise<Task> {
+      const data = await apiRequest<Task>(`/reminders/${id}/snooze`, { method: 'POST' });
+      this.replaceTask(id, data);
+      return data;
+    },
+
     async deleteTask(id?: string) {
       const taskId = id?.trim();
       if (!taskId || taskId === 'undefined' || taskId === 'null') {

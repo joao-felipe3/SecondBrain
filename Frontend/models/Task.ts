@@ -1,3 +1,4 @@
+import type { TaskReminder } from '~/composables/utils/taskReminder';
 import type { TaskWaiting } from '~/composables/utils/waiting';
 import type { WorkType } from '~/composables/utils/workType';
 
@@ -20,6 +21,7 @@ export interface RecurringRule {
 export interface HabitReminder {
   enabled: boolean;
   hour?: number;
+  minute?: number;
 }
 
 /** Repetição comum, sem sequência nem lembrete (o hábito tem a `recurringRule`). */
@@ -84,6 +86,9 @@ export interface Task {
   prize: number;
   recurrency: string;
   notification: Date;
+  reminder?: TaskReminder | null;
+  /** Só ao gravar: a nova data e hora do lembrete, ou `null` para tirar. */
+  remindAt?: string | null;
   microTaskType?: string;
   parentRecurringId?: string;
   isRecurringInstance?: boolean;

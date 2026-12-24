@@ -115,6 +115,31 @@ async function tellTestShown() {
   for (const page of pages) page.postMessage({ type: 'push-test-shown' });
 }
 
+const REMINDER_ACTIONS = [
+  { action: 'done', title: 'Concluir' },
+  { action: 'snooze', title: 'Adiar 1 h' },
+];
+
+/** "Concluir" ou "Adiar" no próprio aviso. A chave dele vale uma vez e dispensa a sessão. */
+async function answerReminder(action, { reminderKey, url }) {
+  const response = await fetch('/api/reminders/actions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ key: reminderKey, action }),
+  }).catch(() => null);
+  if (response && response.ok) return;
+  const used = response && response.status === 410;
+  await self.registration.showNotification(
+    used ? 'Este aviso já foi respondido' : 'Não deu para responder daqui',
+    {
+      body: 'Toque para abrir a tarefa.',
+      tag: 'reminder-problem',
+      icon: '/icons/icon-192.png',
+      data: { url },
+    },
+  );
+}
+
 self.addEventListener('push', (event) => {
   if (!event.data) return;
   let payload = {
@@ -130,13 +155,18 @@ self.addEventListener('push', (event) => {
   }
 
   const isTest = payload.tag === 'push-test';
+  // lembrete com hora marcada: os dois botões, e fica na tela até a pessoa responder
+  const isReminder = Boolean(payload.data && payload.data.reminderKey);
   const shown = self.registration.showNotification(payload.title, {
     body: payload.body,
     tag: payload.tag || 'secondbrain',
     icon: '/icons/icon-192.png',
     data: payload.data || {},
     // o segundo teste também precisa aparecer, e não só trocar o texto do primeiro
-    renotify: isTest,
+    renotify: isTest || isReminder,
+    ...(isReminder
+      ? { actions: REMINDER_ACTIONS, requireInteraction: true, timestamp: payload.data.at }
+      : {}),
   });
   event.waitUntil(isTest ? shown.then(tellTestShown) : shown);
 });
@@ -145,6 +175,10 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   // o teste só fecha: sair da página perderia o que não foi salvo nas configurações
   if (event.notification.tag === 'push-test') return;
+  if (event.action && event.notification.data?.reminderKey) {
+    event.waitUntil(answerReminder(event.action, event.notification.data));
+    return;
+  }
   const targetUrl = (event.notification.data && event.notification.data.url) || '/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
