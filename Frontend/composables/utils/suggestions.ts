@@ -97,6 +97,11 @@ const TELAS = {
     name: 'Ajuda para começar',
     why: () => 'Você adiou esta tarefa 2 vezes ou mais. O botão “Difícil começar?” fica na folha dela.',
   },
+  'start-help-learning': {
+    name: 'Destacar o que ajuda você a começar',
+    why: () =>
+      'Usa as suas respostas de “Ajudou a começar?” e a situação do momento. Às vezes destaca um jeito menos usado, para conhecer. O placar fica na aba Padrões do Espelho.',
+  },
   'effort-forecast': {
     name: 'Quanto a missão deve gastar',
     why: () =>
