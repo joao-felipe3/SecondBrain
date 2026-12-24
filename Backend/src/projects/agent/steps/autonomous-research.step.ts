@@ -10,7 +10,7 @@ export const MAX_GUIDE_SOURCES_PER_RUN = 50;
 export const MAX_CONCURRENT_WEB_SOURCE_FETCHES = 3;
 
 export interface AutonomousResearchSource {
-  /** Título e URL são copiados diretamente dos resultados de grounding. */
+  /** Copiados da busca, nunca do texto da IA; a URL é a da página, e não a do redirecionamento, que expira. */
   title: string;
   url: string;
   text?: string;
@@ -27,6 +27,9 @@ export interface AutonomousResearchOutput {
   /** Por que a pesquisa parou antes do fim */
   warning?: string;
 }
+
+/** `mentions`: quantas vezes a pesquisa citou a página. */
+type ReadSource = AutonomousResearchSource & { finalUrl?: string; mentions?: number };
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -77,15 +80,15 @@ export class AutonomousResearchStep implements AgentStep {
         }
       })
       .slice(0, MAX_GUIDE_SOURCES_PER_RUN);
-    const read: Array<AutonomousResearchSource & { finalUrl?: string }> = [];
+    const read: ReadSource[] = [];
     // Limita a pressão de rede mantendo a ordem retornada pela busca.
     for (let start = 0; start < candidates.length; start += MAX_CONCURRENT_WEB_SOURCE_FETCHES) {
       const batch = await Promise.all(
         candidates
           .slice(start, start + MAX_CONCURRENT_WEB_SOURCE_FETCHES)
-          .map(async ({ title, url }) => {
+          .map(async ({ title, url, mentions }) => {
             const cached = cachedPages.get(url);
-            if (cached) return cached;
+            if (cached) return { ...cached, mentions };
             try {
               const page = await fetchWebPageText(url);
               const found = {
@@ -95,10 +98,17 @@ export class AutonomousResearchStep implements AgentStep {
                 ...(page.finalUrl ? { finalUrl: page.finalUrl } : {}),
               };
               newPages.push(found);
-              return found;
+              return { ...found, mentions };
             } catch (error) {
               this.logger.warn(`Falha ao indexar ${new URL(url).hostname}: ${messageOf(error)}`);
-              return { title, url, error: messageOf(error) } satisfies AutonomousResearchSource;
+              const { finalUrl } = error as { finalUrl?: string };
+              return {
+                title,
+                url,
+                error: messageOf(error),
+                ...(finalUrl ? { finalUrl } : {}),
+                mentions,
+              };
             }
           }),
       );
@@ -121,22 +131,20 @@ export class AutonomousResearchStep implements AgentStep {
   }
 
   /** Junta a mesma página achada por buscas diferentes e põe as principais na frente. */
-  private orderSources(
-    read: Array<AutonomousResearchSource & { finalUrl?: string }>,
-    objective: string,
-  ): AutonomousResearchSource[] {
-    const pages = new Map<string, (typeof read)[number] & { mentions: number }>();
+  private orderSources(read: ReadSource[], objective: string): AutonomousResearchSource[] {
+    const pages = new Map<string, ReadSource & { mentions: number }>();
     for (const source of read) {
       const key = source.finalUrl ?? source.url;
       const known = pages.get(key);
-      if (known) known.mentions++;
-      else pages.set(key, { ...source, mentions: 1 });
+      const mentions = source.mentions ?? 1;
+      if (known) known.mentions += mentions;
+      else pages.set(key, { ...source, mentions });
     }
     const all = [...pages.values()];
     const best = recommendSources(all, objective);
-    const plain = ({ title, url, text, error }: AutonomousResearchSource) => ({
+    const plain = ({ title, url, finalUrl, text, error }: ReadSource) => ({
       title,
-      url,
+      url: finalUrl ?? url,
       ...(text ? { text } : {}),
       ...(error ? { error } : {}),
     });

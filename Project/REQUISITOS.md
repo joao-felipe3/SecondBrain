@@ -812,6 +812,8 @@
 >   mapa de temas; o agente que falha pode tentar de novo ou descartar; a aprovação avisa quando troca a WBS que já
 >   existe; e sem crédito a pesquisa para na primeira recusa. No item 4, as 3 a 5 fontes principais vêm primeiro. No item
 >   7, os requisitos legais viram uma tarefa única com o checklist, e não checklists espalhados pelas tarefas do plano.
+>   Conferida com uma pesquisa real no mesmo dia: 7 minutos no Google, cerca de US$ 2 pela conta do app, 83 páginas
+>   citadas (ficam as 50 mais citadas, com o endereço real da página).
 > - **Base:** materiais do usuário em PDF, TXT e MD (fatia 1), revisão do plano com resultados informados, até 3 por
 >   projeto por dia (fatia 2), e pesquisa na web com fontes reais, 1 busca por projeto por dia por tipo e cache de 30
 >   dias (fatias 3 a 5).

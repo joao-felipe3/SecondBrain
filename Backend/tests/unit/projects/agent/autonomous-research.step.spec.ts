@@ -152,9 +152,40 @@ describe('AutonomousResearchStep', () => {
     };
     const step = new AutonomousResearchStep(research as never);
     const result = await step.run(context);
-    expect(result.sources.map((s) => s.url)).toEqual(['https://busca/2', 'https://busca/1']);
+    // o endereço da página, e não o do redirecionamento da busca, que expira
+    expect(result.sources.map((s) => s.url)).toEqual(['https://guia.com/torno', 'https://outro.com/x']);
     expect(result.sources[0]).not.toHaveProperty('finalUrl');
     expect(step.verify(result)).toEqual(['3 de 15 buscas feitas.']);
+  });
+
+  it('as mais citadas abrem a lista, página quase vazia fica atrás, e a ilegível mantém o link real', async () => {
+    const long = 'Guia de cerâmica no torno. '.repeat(50);
+    const failure = Object.assign(new Error('HTTP 403'), { finalUrl: 'https://fechado.com/a' });
+    jest.mocked(fetchWebPageText).mockImplementation(async (url) => {
+      if (url.endsWith('/fechado')) throw failure;
+      const text = url.endsWith('/vazio') ? 'Aceite os cookies para ver o torno.' : long;
+      return { finalUrl: `https://${url.split('/').pop()}.com/`, text };
+    });
+    const source = (name: string, mentions: number) => ({
+      title: name,
+      url: `https://busca/${name}`,
+      mentions,
+    });
+    const research = {
+      research: jest.fn().mockResolvedValue({
+        method: 'Resumo',
+        cached: false,
+        sources: [source('fechado', 9), source('vazio', 8), source('pouco', 1), source('muito', 4)],
+      }),
+      cacheWebContent: jest.fn(),
+    };
+    const result = await new AutonomousResearchStep(research as never).run(context);
+    expect(result.sources.map((s) => s.title)).toEqual(['muito', 'pouco', 'vazio', 'fechado']);
+    expect(result.sources[3]).toEqual({
+      title: 'fechado',
+      url: 'https://fechado.com/a',
+      error: 'HTTP 403',
+    });
   });
 
   it('habilita e encaminha deep: true quando useDeepResearch estiver marcado', async () => {

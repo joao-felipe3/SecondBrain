@@ -89,6 +89,22 @@ describe('web-source-fetch.util', () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
+  it('the error carries the last reachable page, never the private address', async () => {
+    const run = (location: string) =>
+      fetchWebPageText('https://busca.example/token', {
+        lookup: async (host) => (host === '127.0.0.1' ? [{ address: host, family: 4 }] : PUBLIC),
+        request: async (url) =>
+          url.hostname === 'busca.example'
+            ? { status: 302, location, contentType: '', body: Buffer.alloc(0) }
+            : { status: 403, contentType: '', body: Buffer.alloc(0) },
+      }).catch((error: unknown) => error);
+    expect(await run('https://site.example/guia')).toMatchObject({
+      message: 'A fonte respondeu com HTTP 403.',
+      finalUrl: 'https://site.example/guia',
+    });
+    expect(await run('http://127.0.0.1/x')).not.toHaveProperty('finalUrl');
+  });
+
   it('rejects mixed public and private DNS answers before connecting', async () => {
     const request = jest.fn();
     await expect(

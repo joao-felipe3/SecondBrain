@@ -23,7 +23,8 @@ export interface DeepResearchTask {
 
 export interface DeepResearchResult {
   text: string;
-  sources: { title: string; url: string }[];
+  /** `mentions`: quantas vezes o relatório cita a página */
+  sources: { title: string; url: string; mentions: number }[];
   model: string;
 }
 
@@ -65,30 +66,63 @@ interface InteractionsClient {
 const usd = (value: number) => `US$ ${value.toFixed(2).replace('.', ',')}`;
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Texto do relatório e as páginas citadas nele (as citações vêm da busca, não do texto do modelo). */
+/** A lista que o Google põe no fim do relatório: "1. [site.com](endereço de redirecionamento)". */
+const SOURCE_LIST = /\n[#*\s]*(?:Sources|Fontes|Referências)\s*:?[*\s]*\n(?=\s*1\.\s+\[)/i;
+const LIST_ITEM = /^\s*(\d+)\.\s+\[([^\]]+)\]\((\S+)\)/gm;
+const CITE_MARK = /\s*\[cite:\s*([\d,\s]+)\]/gi;
+const MAX_NAMES_PER_CITE = 3;
+
+/**
+ * O relatório inteiro e as páginas citadas nele, das mais citadas para as menos. O texto vem em pedaços, com imagens
+ * no meio, e o `output_text` do SDK só traz o último. A lista de links do fim sai do texto (são milhares de letras de
+ * redirecionamento) e cada marca "[cite: 5]" vira o nome do site.
+ */
 export function readReport(interaction: Interaction): Pick<DeepResearchResult, 'text' | 'sources'> {
-  const sources = new Map<string, { title: string; url: string }>();
-  const texts: string[] = [];
+  const cited = new Map<string, { title: string; mentions: number }>();
+  const outputs: string[] = [];
   for (const step of interaction.steps ?? []) {
     if (step.type !== 'model_output' || !Array.isArray(step.content)) continue;
+    let output = '';
     for (const part of step.content as Array<{
       type?: string;
       text?: string;
       annotations?: Array<{ type?: string; url?: string; title?: string }>;
     }>) {
       if (part.type !== 'text') continue;
-      texts.push(part.text ?? '');
+      output += part.text ?? '';
       for (const note of part.annotations ?? []) {
-        if (note.type !== 'url_citation' || !note.url || sources.has(note.url)) continue;
-        if (sources.size < MAX_SOURCES)
-          sources.set(note.url, { title: note.title || note.url, url: note.url });
+        if (note.type !== 'url_citation' || !note.url) continue;
+        const known = cited.get(note.url);
+        if (known) known.mentions++;
+        else cited.set(note.url, { title: note.title ?? '', mentions: 1 });
       }
     }
+    outputs.push(output);
   }
-  return {
-    text: (interaction.output_text || texts.join('\n')).trim(),
-    sources: [...sources.values()],
-  };
+  const full = outputs.join('\n\n').trim() || (interaction.output_text ?? '');
+
+  const listAt = full.search(SOURCE_LIST);
+  const siteByNumber = new Map<number, string>();
+  const siteByUrl = new Map<string, string>();
+  if (listAt >= 0) {
+    for (const [, number, site, url] of full.slice(listAt).matchAll(LIST_ITEM)) {
+      siteByNumber.set(Number(number), site);
+      siteByUrl.set(url, site);
+    }
+  }
+  const text = (listAt >= 0 ? full.slice(0, listAt) : full)
+    .replace(CITE_MARK, (_, numbers: string) => {
+      const sites = new Set(numbers.split(',').map((n) => siteByNumber.get(Number(n))));
+      const names = [...sites].filter(Boolean).slice(0, MAX_NAMES_PER_CITE);
+      return names.length ? ` (${names.join(', ')})` : '';
+    })
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const sources = [...cited]
+    .map(([url, { title, mentions }]) => ({ title: title || siteByUrl.get(url) || url, url, mentions }))
+    .sort((a, b) => b.mentions - a.mentions)
+    .slice(0, MAX_SOURCES);
+  return { text, sources };
 }
 
 /**

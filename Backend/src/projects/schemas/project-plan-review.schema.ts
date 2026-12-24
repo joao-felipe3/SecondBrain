@@ -66,7 +66,7 @@ export class ProjectPlanReview {
   deepTask?: { id: string; model: string; startedAt: Date };
 
   @Prop({ type: [Object], default: [] })
-  sources!: { title: string; url: string }[];
+  sources!: { title: string; url: string; mentions?: number }[];
 
   /** Conteúdo textual extraído das fontes registradas; cache interno, ainda não indexado no projeto. */
   @Prop({ type: [Object], default: undefined })

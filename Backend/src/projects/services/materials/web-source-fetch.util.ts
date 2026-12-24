@@ -209,18 +209,35 @@ const DEFAULT_DEPENDENCIES: WebSourceFetchDependencies = {
   request: defaultRequest,
 };
 
-/** Baixa apenas conteúdo textual, valida cada DNS e redirecionamento, e fixa o IP validado na conexão. */
+/**
+ * Baixa apenas conteúdo textual, valida cada DNS e redirecionamento, e fixa o IP validado na conexão. O erro leva
+ * `finalUrl`, a última página alcançada: o link serve ao leitor mesmo quando o servidor não consegue lê-lo.
+ */
 export async function fetchWebPageText(
   input: string,
   dependencies: WebSourceFetchDependencies = DEFAULT_DEPENDENCIES,
 ): Promise<{ finalUrl: string; text: string }> {
-  let url = validateWebSourceUrl(input);
+  const reached: { finalUrl?: string } = {};
+  try {
+    return await followAndRead(validateWebSourceUrl(input), dependencies, reached);
+  } catch (error) {
+    throw error instanceof Error ? Object.assign(error, reached) : error;
+  }
+}
+
+async function followAndRead(
+  start: URL,
+  dependencies: WebSourceFetchDependencies,
+  reached: { finalUrl?: string },
+): Promise<{ finalUrl: string; text: string }> {
+  let url = start;
   for (let redirects = 0; ; redirects++) {
     const hostname = url.hostname.replace(/^\[|\]$/g, '');
     const addresses = await dependencies.lookup(hostname);
     if (!addresses.length || addresses.some(({ address }) => !isPublicWebAddress(address))) {
       throw new WebSourceFetchError('A fonte aponta para um endereço de rede privado ou reservado.');
     }
+    if (redirects > 0) reached.finalUrl = url.toString();
     const response = await dependencies.request(url, addresses[0]);
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       if (!response.location || redirects >= MAX_REDIRECTS) {

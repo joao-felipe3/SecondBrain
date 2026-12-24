@@ -78,7 +78,8 @@ export interface WebPage {
 
 export interface MethodResearch {
   method: string;
-  sources: { title: string; url: string }[];
+  /** `mentions`: quantas vezes a pesquisa profunda citou a página */
+  sources: { title: string; url: string; mentions?: number }[];
   webContent?: WebPage[];
   /** Focos já pesquisados, usado para continuar uma pesquisa incompleta sem repetir consultas. */
   completedResearchFocuses?: string[];
@@ -143,7 +144,7 @@ export class MethodResearchService {
         .sort({ createdAt: 1, _id: 1 })
         .lean();
       if (docs.length === 0) return null;
-      const sources = new Map<string, { title: string; url: string }>();
+      const sources = new Map<string, MethodResearch['sources'][number]>();
       const pages = new Map<string, WebPage>();
       // o dossiê da pesquisa profunda vem antes das buscas curtas
       const isDeep = (doc: { researchFocus?: string }) => doc.researchFocus === DEEP_RESEARCH_FOCUS;

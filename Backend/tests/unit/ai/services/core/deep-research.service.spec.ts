@@ -119,7 +119,7 @@ describe('DeepResearchService', () => {
     const { service, spend } = setup({ get });
     expect(await service.wait(task(), 0)).toEqual({
       text: '### Currículo',
-      sources: [{ title: 'A', url: 'https://a.com' }],
+      sources: [{ title: 'A', url: 'https://a.com', mentions: 2 }],
       model: 'deep-research-preview-04-2026',
     });
     // 0,1M x 4 + 0,01M x 20 + 10 x 0,014 = 0,74, contra os 3 anotados no começo
@@ -189,7 +189,60 @@ describe('DeepResearchService', () => {
     }
   });
 
-  it('prefere o texto final pronto do SDK', () => {
-    expect(readReport({ ...report, output_text: 'Pronto' }).text).toBe('Pronto');
+  it('sem etapas de texto, usa o texto pronto do SDK', () => {
+    expect(readReport({ id: 'i1', status: 'completed', output_text: 'Pronto' }).text).toBe('Pronto');
+  });
+
+  // formato visto numa pesquisa de verdade em 24/12/2026
+  it('junta os pedaços em volta da imagem, tira a lista de links e põe o nome do site nas citações', () => {
+    const cite = (url: string) => ({ type: 'url_citation', url, title: '' });
+    const last = [
+      '\n\n### 4. Referências\n\nJustinGuitar [cite: 2, 3, 2]. Sem par [cite: 9].',
+      '**Sources:**\n1. [a.com](https://busca/1)\n2. [b.com](https://busca/2==)\n3. [c.com](https://busca/3)',
+    ].join('\n\n');
+    const found = readReport({
+      id: 'i1',
+      status: 'completed',
+      output_text: last,
+      steps: [
+        {
+          type: 'model_output',
+          content: [
+            {
+              type: 'text',
+              text: '# Dossiê\n\nComece pelos acordes [cite: 1].\n\n',
+              annotations: [
+                cite('https://busca/1'),
+                cite('https://busca/2=='),
+                cite('https://busca/3'),
+                cite('https://busca/2=='),
+              ],
+            },
+            { type: 'image', data: 'iVBOR', mime_type: 'image/png' },
+            { type: 'text', text: last },
+          ],
+        },
+      ],
+    });
+    expect(found.text).toBe(
+      '# Dossiê\n\nComece pelos acordes (a.com).\n\n### 4. Referências\n\nJustinGuitar (b.com, c.com). Sem par.',
+    );
+    expect(found.sources).toEqual([
+      { title: 'b.com', url: 'https://busca/2==', mentions: 2 },
+      { title: 'a.com', url: 'https://busca/1', mentions: 1 },
+      { title: 'c.com', url: 'https://busca/3', mentions: 1 },
+    ]);
+  });
+
+  it('o corte de 50 fontes tira as menos citadas, e não as últimas', () => {
+    const cite = (n: number) => ({ type: 'url_citation', url: `https://busca/${n}` });
+    const annotations = [...Array.from({ length: 60 }, (_, n) => cite(n)), cite(59)];
+    const { sources } = readReport({
+      id: 'i1',
+      status: 'completed',
+      steps: [{ type: 'model_output', content: [{ type: 'text', text: 'x', annotations }] }],
+    });
+    expect(sources).toHaveLength(50);
+    expect(sources[0].url).toBe('https://busca/59');
   });
 });
