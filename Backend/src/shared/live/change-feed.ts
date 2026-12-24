@@ -13,7 +13,9 @@ export type ChangeSource =
   | 'combat'
   | 'monitoring'
   | 'alert'
-  | 'progress';
+  | 'progress'
+  | 'day-layout'
+  | 'wellbeing';
 
 export interface DataChange {
   source: ChangeSource;

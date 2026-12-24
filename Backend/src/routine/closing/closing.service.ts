@@ -6,6 +6,7 @@ import type { TaskRecord } from '../../tasks/domain/task.types';
 import { DayClosedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import { userIdOr } from '../../shared/user/default-user';
 import { AnchorService } from '../anchor.service';
+import { DayLayoutService } from '../day-layout/day-layout.service';
 import { SplitStepsAiService } from '../../ai/services/tasks/split-steps-ai.service';
 import { canStackMore, dayStartMs } from '../anchor.util';
 import { addDays, isDayKey } from '../routine.util';
@@ -70,6 +71,7 @@ export class ClosingService {
     private readonly anchors: AnchorService,
     private readonly events: DomainEventBus,
     private readonly stepsAi: SplitStepsAiService,
+    private readonly layouts: DayLayoutService,
   ) {}
 
   private async closingOf(userId: string, day: string): Promise<DayClosing | null> {
@@ -113,13 +115,15 @@ export class ClosingService {
   ): Promise<ClosingView> {
     const owner = userIdOr(userId);
     this.assertDay(day);
-    const [closing, open, tomorrow, parkedCount] = await Promise.all([
+    const [closing, open, tomorrow, parkedCount, layout] = await Promise.all([
       this.closingOf(owner, day),
       this.tasks.find({ concluded: false, done: false, shelved: false }),
       this.tomorrowOf(owner, day, tz),
       this.tasks.count({ shelf: 'parked' }),
+      this.layouts.get(owner, day),
     ]);
-    const extra = new Set(extraIds);
+    // o plano salvo vale para todo aparelho; a lista do cliente só cobre o dia que ainda não subiu
+    const extra = new Set(layout.savedAt ? layout.placements.map((p) => p.taskId) : extraIds);
     const pendingRows = open.filter((t) => isPendingOfDay(t, day, tz) || extra.has(t.id));
     const pendingIds = new Set(pendingRows.map((t) => t.id));
     const suggestions = open
