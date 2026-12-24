@@ -73,6 +73,9 @@ describe('Dia e bem-estar no servidor', () => {
 
     it('recusa dia ou janela inválidos', async () => {
       await http.get('/day-layout?date=hoje').expect(400);
+      // um objeto no lugar do dia não pode virar filtro da consulta
+      await http.get('/day-layout?date[$ne]=x').expect(400);
+      await save({ day: { $ne: 'x' }, placements: [] }).expect(400);
       await save({ placements: [{ taskId: 'a', window: -1 }] }).expect(400);
       await save({}).expect(400);
     });

@@ -17,7 +17,10 @@ export class DayLayoutService {
   constructor(@InjectModel(DayLayout.name) private readonly model: Model<DayLayout>) {}
 
   async get(userId: string, day: string): Promise<DayLayoutView> {
-    const row = await this.model.findOne({ userId, day }).lean().exec();
+    const row = await this.model
+      .findOne({ userId: String(userId), day: String(day) })
+      .lean()
+      .exec();
     return {
       day,
       placements: (row?.placements ?? []).map(({ taskId, window }) => ({ taskId, window })),
@@ -29,7 +32,11 @@ export class DayLayoutService {
   async save(userId: string, dto: SaveDayLayoutDto): Promise<{ day: string }> {
     const { day, placements, resumeAt = null } = dto;
     await this.model
-      .updateOne({ userId, day }, { $set: { placements, resumeAt } }, { upsert: true })
+      .updateOne(
+        { userId: String(userId), day: String(day) },
+        { $set: { placements, resumeAt } },
+        { upsert: true },
+      )
       .exec();
     return { day };
   }
