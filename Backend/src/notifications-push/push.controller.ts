@@ -1,7 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
-import { PushService } from './push.service';
+import { CurrentUser } from '../shared/user/current-user.decorator';
+import { PushTestDto } from './push.dto';
+import { PushService, type PushTestResult } from './push.service';
 
 @ApiTags('notifications-push')
 @Controller('notifications/push')
@@ -34,6 +36,13 @@ export class PushController {
     @Body() body: { endpoint: string; keys: { p256dh: string; auth: string } },
   ): Promise<{ ok: true }> {
     return this.push.subscribe(userId, body);
+  }
+
+  @Post('test')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Enviar um aviso de teste ao aparelho que pediu e dizer por que não deu' })
+  test(@CurrentUser() userId: string, @Body() body: PushTestDto): Promise<PushTestResult> {
+    return this.push.sendTest(userId, body.endpoint);
   }
 
   @Delete('subscribe')
