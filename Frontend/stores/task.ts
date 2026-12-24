@@ -14,6 +14,7 @@ import { offerLootFor } from '~/composables/useLoot';
 import { notify } from '~/composables/ui/useNotice';
 import {
   cleanPayload,
+  keepUndated,
   dedupeById,
   isRecurringTemplate,
   isRequestAborted,
@@ -116,6 +117,7 @@ export const useTaskStore = defineStore('task', {
             ? 1
             : newTask.pomodorosPlanned,
       });
+      keepUndated(newTask, payload);
 
       const { data, error } = await post(payload);
 
@@ -137,6 +139,7 @@ export const useTaskStore = defineStore('task', {
             ? 1
             : newTask.pomodorosPlanned,
       });
+      keepUndated(newTask, payload);
       const { data, error } = await post(payload);
 
       if (!error && data) {
@@ -288,6 +291,7 @@ export const useTaskStore = defineStore('task', {
         offerLootFor(data as unknown as Record<string, unknown>);
         void offerEffortFor(data as unknown as Record<string, unknown>);
         this.followHabit(data);
+        if (data.repeat) void this.showNextRepeat(data);
         return { data, error: null };
       }
       console.error('Erro ao concluir tarefa:', error);
@@ -463,6 +467,15 @@ export const useTaskStore = defineStore('task', {
     /** Concluir ou mudar a ocorrência de um hábito, de qualquer tela, mexe na série inteira. */
     followHabit(task: Partial<Task>) {
       if (task.parentRecurringId) void this.refreshHabits();
+    },
+
+    /** A próxima de uma repetição comum já existe no servidor: traz para o mural e diz quando ela volta. */
+    async showNextRepeat(done: Partial<Task>) {
+      if (loadTasksPromise) await loadTasksPromise;
+      await this.loadTasks(true);
+      const next = this.tasks.find((t) => t.repeat?.previousId === taskKey(done));
+      if (!next?.deadline) return;
+      notify(`“${next.name}” volta em ${new Date(next.deadline).toLocaleDateString('pt-BR')}.`, 'info');
     },
 
     /** Edita toda a série: as ocorrências abertas e as próximas. O histórico não muda. */

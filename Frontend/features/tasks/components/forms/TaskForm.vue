@@ -83,7 +83,7 @@
           v-model="localDeadline"
           :formatted="formattedDeadline"
           :minDate="getYesterday()"
-          :required="true"
+          :required="isHabitLocal"
       /></v-col>
       <v-col cols="6">
         <CommonSelect v-model="task.project" label="Projeto" :items="projectNames" :required="true" />
@@ -91,7 +91,7 @@
     </v-row>
 
     <v-row dense class="mt-n3 mb-n4">
-      <v-col :cols="isHabitLocal ? 6 : 12">
+      <v-col cols="6">
         <CommonSelect v-model="workType" label="Tipo de trabalho" :items="workTypeOptions" />
       </v-col>
       <v-col v-if="isHabitLocal" cols="6">
@@ -102,12 +102,17 @@
           :disabled="isSeries && task.seriesScope !== 'series'"
         />
       </v-col>
+      <v-col v-else cols="6">
+        <CommonSelect v-model="repeatMode" label="Repetição" :items="REPEAT_OPTIONS" />
+      </v-col>
     </v-row>
 
     <template v-if="isHabitLocal">
       <HabitSeriesControls v-if="isSeries" :task="task" @changed="emit('close')" />
       <HabitRuleFields :task="task" :is-series="isSeries" />
     </template>
+
+    <RepeatDays v-else-if="repeatMode === 'after-done'" v-model="repeatDays" class="mb-2" />
 
     <CommonEffortSelect class="mt-n1" v-model="task.pomodorosPlanned" />
 
@@ -127,11 +132,13 @@ import CommonSelect from '~/components/shared/fields/Select.vue';
 import CommonEffortSelect from '~/components/shared/fields/EffortSelect.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
+import RepeatDays from '~/features/tasks/components/forms/RepeatDays.vue';
 import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
 import VagueTaskNotice from '~/features/mirror/components/VagueTaskNotice.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
 import { useTaskForm } from '~/features/tasks/composables/useTaskForm';
 import { HABIT_FREQUENCIES } from '~/composables/utils/habitRule';
+import { REPEAT_OPTIONS } from '~/composables/utils/repeat';
 
 const props = defineProps({
   task: {
@@ -169,6 +176,8 @@ const {
   isSeries,
   isHabitLocal,
   toggleHabit,
+  repeatMode,
+  repeatDays,
   pillarOptions,
   taskKind,
   taskPillar,
