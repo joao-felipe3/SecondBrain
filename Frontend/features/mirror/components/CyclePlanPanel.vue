@@ -1,5 +1,6 @@
 <template>
   <section class="plan" aria-label="Plano">
+    <WeekFitCard v-if="!editing" />
     <p v-if="!read && !failed" class="hint">Abrindo o plano…</p>
     <p v-else-if="!read" class="hint" role="status">
       Não foi possível ler agora.
@@ -41,7 +42,11 @@
           <span>{{ progressText(side) }}</span>
         </div>
         <p v-if="plan.main.weekGoal < plan.main.goal" class="hint">
-          A meta está menor por causa da semana leve.
+          {{
+            plan.main.eased
+              ? 'A meta está menor só nesta semana, por um ajuste que você aceitou.'
+              : 'A meta está menor por causa da semana leve.'
+          }}
         </p>
         <p v-if="plan.habit">
           {{ plan.habit.name ?? 'Hábito apagado' }}: {{ plan.habit.done }}
@@ -99,6 +104,7 @@ import { workTypeTitle } from '~/composables/utils/workType';
 import { duration } from '~/features/journal/utils/journal';
 import CyclePlanForm from '~/features/mirror/components/CyclePlanForm.vue';
 import CyclePlanNumbers from '~/features/mirror/components/CyclePlanNumbers.vue';
+import WeekFitCard from '~/features/mirror/components/WeekFitCard.vue';
 import {
   averageText,
   progressPercent,

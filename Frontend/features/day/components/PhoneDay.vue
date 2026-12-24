@@ -31,6 +31,7 @@
     </details>
 
     <CyclePlanLine class="ph-paper plan-line" @open="$emit('open-plan')" />
+    <WeekFitLine class="ph-paper plan-line" @open="$emit('open-plan')" />
 
     <section class="tray" aria-label="Missões para distribuir">
       <h2 class="heading">
@@ -181,6 +182,7 @@ import { clock } from '~/composables/utils/dayAllocation';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
+import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import type { useDay } from '~/features/day/composables/useDay';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 

@@ -27,6 +27,7 @@ import {
   type WorkRow,
 } from '../rules/cycle-plan.util';
 import { CyclePlan } from '../schemas/cycle-plan.schema';
+import type { LightWeekPeriod } from '../rules/light-week.util';
 import { LightWeekService } from './light-week.service';
 
 /** Projetos fechados não recebem mais foco. */
@@ -41,6 +42,8 @@ export interface PlanSide {
   goal: number;
   /** A desta semana, menor quando há semana leve. */
   weekGoal: number;
+  /** A pessoa aceitou uma meta menor só para esta semana. */
+  eased: boolean;
   /** Minutos feitos nesta semana. */
   minutes: number;
 }
@@ -124,14 +127,15 @@ export class CyclePlanService {
       statusUpdatedAt ? { day: localDayKey(statusUpdatedAt, tz) } : [],
     );
     const thisWeek = rows.filter(inWeek(week));
-    const side = (projectId: string, goal: number): PlanSide => {
+    const side = (role: PlanRole, projectId: string, goal: number): PlanSide => {
       const project = projects.find(({ id }) => id === projectId);
       return {
         projectId,
         name: project?.name ?? null,
         workType: project?.workType ?? null,
         goal,
-        weekGoal: weekGoal(goal, week.from, light),
+        weekGoal: goalOf(plan, role, goal, week.from, light),
+        eased: easedGoal(plan, role, week.from) !== null,
         minutes: minutesIn(thisWeek, projectId),
       };
     };
@@ -143,8 +147,10 @@ export class CyclePlanService {
         weeks: plan.weeks,
         week: index + 1,
         over: today > to,
-        main: side(plan.mainId, plan.mainGoal),
-        support: plan.supportId ? side(plan.supportId, plan.supportGoal ?? CYCLE_TUNING.minGoal) : null,
+        main: side('main', plan.mainId, plan.mainGoal),
+        support: plan.supportId
+          ? side('support', plan.supportId, plan.supportGoal ?? CYCLE_TUNING.minGoal)
+          : null,
         habit,
         others: Math.max(0, cycleNumbers(thisWeek, 0).minutes - current.minutes),
         current: { ...week, ...current },
@@ -223,6 +229,8 @@ export class CyclePlanService {
           supportId: support?.id ?? null,
           supportGoal: support ? input.supportGoal : null,
           habitId: habit?.id ?? null,
+          // quem mexe nas metas acabou de dizer o que quer
+          eased: null,
         },
       },
       { upsert: true },
@@ -246,12 +254,38 @@ export class CyclePlanService {
       this.workBetween(userId, week.from, week.to, tz),
       this.lightWeeks.accepted(userId),
     ]);
-    const open = (projectId: string, goal: number) =>
-      minutesIn(rows, projectId) < weekGoal(goal, week.from, light);
-    if (open(plan.mainId, plan.mainGoal)) focus.set(plan.mainId, 'main');
-    if (plan.supportId && open(plan.supportId, plan.supportGoal ?? 0))
+    const open = (role: PlanRole, projectId: string, goal: number) =>
+      minutesIn(rows, projectId) < goalOf(plan, role, goal, week.from, light);
+    if (open('main', plan.mainId, plan.mainGoal)) focus.set(plan.mainId, 'main');
+    if (plan.supportId && open('support', plan.supportId, plan.supportGoal ?? 0))
       focus.set(plan.supportId, 'support');
     return focus;
+  }
+
+  /**
+   * Muda a meta só da semana em curso (`null` volta à normal) e devolve a que valia antes, ou `undefined` se o plano não
+   * é mais o mesmo.
+   */
+  async easeWeek(
+    userId: string,
+    role: PlanRole,
+    projectId: string,
+    goal: number | null,
+    now: Date = new Date(),
+  ): Promise<number | null | undefined> {
+    const plan = await this.planOf(userId);
+    const today = localDayKey(now, await this.character.tzOf(userId));
+    const index = plan ? weekIndexOf(plan.from, plan.weeks, today) : null;
+    if (!plan || index === null || plan[role === 'main' ? 'mainId' : 'supportId'] !== projectId) {
+      return undefined;
+    }
+    const { from } = weekRange(plan.from, index);
+    const eased = plan.eased?.from === from ? plan.eased : { from };
+    await this.plans.updateOne(
+      { userId: { $eq: userId } },
+      { $set: { eased: { ...eased, [role]: goal } } },
+    );
+    return easedGoal(plan, role, from);
   }
 
   private planOf(userId: string) {
@@ -308,6 +342,19 @@ export class CyclePlanService {
     return { id, name: (series.find(isSeriesTemplate) ?? series.at(-1))?.name ?? null, done };
   }
 }
+
+type Eased = Pick<CyclePlan, 'eased'>;
+const easedGoal = ({ eased }: Eased, role: PlanRole, from: string): number | null =>
+  eased?.from === from ? (eased[role] ?? null) : null;
+
+/** A meta que vale na semana: a menor entre a da semana leve e a que a pessoa aceitou baixar. */
+const goalOf = (
+  plan: Eased,
+  role: PlanRole,
+  goal: number,
+  from: string,
+  light: LightWeekPeriod | null,
+): number => Math.min(weekGoal(goal, from, light), easedGoal(plan, role, from) ?? Infinity);
 
 const isOpenProject = ({ kind, status }: ProjectRecord): boolean =>
   kind !== 'routine' && !CLOSED.includes(status);

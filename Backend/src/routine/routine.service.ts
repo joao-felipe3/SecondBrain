@@ -9,6 +9,7 @@ import {
   isDayKey,
   overcommitState,
   routineEnergyCost,
+  plannableAfter,
   weeklyCapacity,
   type DayBudget,
   type Overcommit,
@@ -184,6 +185,22 @@ export class RoutineService {
   async capacityFor(userId: string | undefined, date: string): Promise<number | null> {
     const blocks = await this.list(userId);
     return blocks.length ? buildDayBudget(blocks, date).plannableMinutes : null;
+  }
+
+  /** O que cabe planejar em cada dia a partir de `date` e o que ainda resta do primeiro; `null` sem rotina. */
+  async freeTimeFrom(
+    userId: string | undefined,
+    date: string,
+    days: number,
+    nowMinute: number,
+  ): Promise<{ days: number[]; leftToday: number } | null> {
+    const blocks = await this.list(userId);
+    if (!blocks.length) return null;
+    const { perDay } = weeklyCapacity(blocks, date, days);
+    return {
+      days: perDay.map(({ plannableMinutes }) => plannableMinutes),
+      leftToday: plannableAfter(blocks, date, nowMinute),
+    };
   }
 
   /** Energia que a rotina do dia pede, só dos blocos que terminam depois de `afterMinute`. */

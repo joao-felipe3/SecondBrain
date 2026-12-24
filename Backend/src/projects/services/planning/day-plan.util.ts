@@ -182,8 +182,9 @@ const daysUntilDue = (task: PlanTask, ctx: PlanContext): number | null => {
 const isDone = (task: PlanTask) => Boolean(task.isConcluded) || task.status === 'done';
 const isRecurringTemplate = (task: PlanTask) =>
   Boolean(task.recurringRule) && task.isRecurringInstance === false && !task.parentRecurringId;
-const isOpen = (task: PlanTask) => Boolean(task.id) && !isDone(task) && !isRecurringTemplate(task);
-const isStarted = (task: PlanTask) => task.status === 'doing' || task.status === 'review';
+export const isOpen = (task: PlanTask) =>
+  Boolean(task.id) && !isDone(task) && !isRecurringTemplate(task);
+export const isStarted = (task: PlanTask) => task.status === 'doing' || task.status === 'review';
 
 /** Pomodoros que ainda faltam (no mínimo 1: uma tarefa aberta sempre pede ao menos um). */
 export const remainingPomodoros = (task: PlanTask): number =>

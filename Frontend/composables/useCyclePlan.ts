@@ -11,8 +11,10 @@ export interface PlanSide {
   name: string | null;
   workType: string | null;
   goal: number;
-  /** A meta desta semana, menor quando há semana leve. */
+  /** A meta desta semana: a semana leve e o ajuste aceito a diminuem. */
   weekGoal: number;
+  /** Menor porque a pessoa aceitou um ajuste da semana. */
+  eased?: boolean;
   minutes: number;
 }
 export interface CycleNumbers {

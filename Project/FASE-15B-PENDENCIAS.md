@@ -29,14 +29,11 @@ Os quatro do requisito, com o nome "tipo de trabalho", herdados do projeto e com
 ([ADR-026](adr/026-work-types-from-projects.md)). A escolha e a soma por tipo estão prontas. As decisões 3 e 7 já podem ser
 tomadas.
 
-### 5. Quando a semana não sai como esperado, o que o app pode mudar? (24)
+### 5. Quando a semana não sai como esperado, o que o app pode mudar? (24) — decidida em 23/12/2026
 
-- **Ficou de fora:** o ajuste do plano.
-- **Opções:** (a) propor adiar ou diminuir tarefas, uma por uma, com o motivo; (b) só diminuir o orçamento do dia; (c)
-  mudar sozinho e permitir desfazer.
-- **Recomendação:** (a), com "ignorar" sempre à vista.
-- **Já pronto:** carga, Energia do dia, adiamentos e esforço respondido.
-- **Falta:** médio a grande.
+Nada sozinho. Quando a semana não cabe, ele propõe até três ajustes: baixar a meta do plano só naquela semana ou passar uma
+tarefa para outro dia, com o motivo, "Aceitar" e "Ignorar" ([ADR-032](adr/032-week-adjustments.md)). Aceitar não conta como
+adiamento.
 
 ### 6. O que perguntar no diagnóstico inicial, e quando? (27) — decidida em 23/12/2026
 
@@ -65,23 +62,25 @@ Foram feitas para as fatias poderem ser usadas, e são fáceis de mudar.
 
 Cada grupo está num lugar só do código. Precisam de uso real para acertar.
 
-| O que                                                 | Valor                               | Onde                |
-| ----------------------------------------------------- | ----------------------------------- | ------------------- |
-| Vezes para virar padrão, e período                    | 4 em 30 dias                        | `PATTERN_TUNING`    |
-| Quanto mais frequente do que nas outras situações     | 1,5 vez, com 4 casos para comparar  | `PATTERN_TUNING`    |
-| Energia baixa                                         | menos de 40 de 100                  | `PATTERN_TUNING`    |
-| Padrões mostrados de uma vez                          | 6                                   | `PATTERN_TUNING`    |
-| Histórico mínimo para mostrar a carga                 | 28 dias, 10 deles com trabalho      | `LOAD_TUNING`       |
-| Últimos dias sobre o costume: leve, acima e bem acima | 0,7 · 1,3 · 1,5                     | `LOAD_TUNING`       |
-| Esforço quando não há resposta nem previsão           | 5 de 10                             | `LOAD_TUNING`       |
-| Semana leve: duração e quanto cabe no plano           | 7 dias, 70%                         | `LIGHT_WEEK_TUNING` |
-| Semanas pesadas seguidas para sugerir a leve          | 3, cada uma 1,3 vez o costume       | `LIGHT_WEEK_TUNING` |
-| Plano: limites da meta e dias por trás da sugestão    | 30 min a 40 h por semana, 28 dias   | `CYCLE_TUNING`      |
-| Plano: quanto a tarefa sobe no Plano do dia           | 9 no principal, 5 no apoio          | `DAY_PLAN_WEIGHTS`  |
-| Diferença mínima de tempo para propor a conversa      | 15 min, além do dobro ou da metade  | `DEBRIEF_TUNING`    |
-| Foco necessário para dizer a melhor parte do dia      | 5 h, com 40% ou mais no mesmo bloco | `PORTRAIT_TUNING`   |
-| Adiamentos para sugerir uma técnica sem etiqueta      | 2                                   | `STUCK_POSTPONES`   |
-| Adiamentos para oferecer ajuda para começar           | 2                                   | `STUCK_POSTPONES`   |
+| O que                                                  | Valor                               | Onde                |
+| ------------------------------------------------------ | ----------------------------------- | ------------------- |
+| Vezes para virar padrão, e período                     | 4 em 30 dias                        | `PATTERN_TUNING`    |
+| Quanto mais frequente do que nas outras situações      | 1,5 vez, com 4 casos para comparar  | `PATTERN_TUNING`    |
+| Energia baixa                                          | menos de 40 de 100                  | `PATTERN_TUNING`    |
+| Padrões mostrados de uma vez                           | 6                                   | `PATTERN_TUNING`    |
+| Histórico mínimo para mostrar a carga                  | 28 dias, 10 deles com trabalho      | `LOAD_TUNING`       |
+| Últimos dias sobre o costume: leve, acima e bem acima  | 0,7 · 1,3 · 1,5                     | `LOAD_TUNING`       |
+| Esforço quando não há resposta nem previsão            | 5 de 10                             | `LOAD_TUNING`       |
+| Semana leve: duração e quanto cabe no plano            | 7 dias, 70%                         | `LIGHT_WEEK_TUNING` |
+| Semanas pesadas seguidas para sugerir a leve           | 3, cada uma 1,3 vez o costume       | `LIGHT_WEEK_TUNING` |
+| Plano: limites da meta e dias por trás da sugestão     | 30 min a 40 h por semana, 28 dias   | `CYCLE_TUNING`      |
+| Plano: quanto a tarefa sobe no Plano do dia            | 9 no principal, 5 no apoio          | `DAY_PLAN_WEIGHTS`  |
+| Ajuste da semana: dias olhados e falta mínima de tempo | 7 dias, 30 min                      | `WEEK_FIT_TUNING`   |
+| Ajuste da semana: propostas de uma vez                 | 3                                   | `WEEK_FIT_TUNING`   |
+| Diferença mínima de tempo para propor a conversa       | 15 min, além do dobro ou da metade  | `DEBRIEF_TUNING`    |
+| Foco necessário para dizer a melhor parte do dia       | 5 h, com 40% ou mais no mesmo bloco | `PORTRAIT_TUNING`   |
+| Adiamentos para sugerir uma técnica sem etiqueta       | 2                                   | `STUCK_POSTPONES`   |
+| Adiamentos para oferecer ajuda para começar            | 2                                   | `STUCK_POSTPONES`   |
 
 ## Limites conhecidos
 

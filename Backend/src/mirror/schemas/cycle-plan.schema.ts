@@ -28,6 +28,10 @@ export class CyclePlan extends Document {
   @Prop({ type: Number, default: null })
   supportGoal!: number | null;
 
+  /** Metas menores só na semana do plano que começa em `from` (ADR-032). */
+  @Prop({ type: Object, default: null })
+  eased!: { from: string; main?: number | null; support?: number | null } | null;
+
   /** A série do hábito que a pessoa não quer deixar cair. */
   @Prop({ type: String, default: null })
   habitId!: string | null;

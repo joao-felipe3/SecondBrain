@@ -103,6 +103,8 @@ import {
 import { SettingsModule } from '../settings/settings.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { DayPlanService } from './services/planning/day-plan.service';
+import { WeekFitService } from './services/planning/week-fit.service';
+import { WeekAdjustment, WeekAdjustmentSchema } from './schemas/week-adjustment.schema';
 import { NarrativeProgressService } from './services/planning/narrative-progress.service';
 import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
@@ -129,6 +131,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectResult.name, schema: ProjectResultSchema },
   { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
   { name: AgentRun.name, schema: AgentRunSchema },
+  { name: WeekAdjustment.name, schema: WeekAdjustmentSchema },
 ]);
 
 @Module({
@@ -220,6 +223,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     PaceService,
     WaveSpreadService,
     DayPlanService,
+    WeekFitService,
     NarrativeProgressService,
     WeeklyReviewService,
     YearlyGoalSuggestionService,
