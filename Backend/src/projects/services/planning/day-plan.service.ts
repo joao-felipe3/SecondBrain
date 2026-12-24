@@ -42,7 +42,8 @@ import {
   diffDays,
 } from './day-plan.util';
 
-const DEFAULT_CAPACITY_MINUTES = 240;
+/** Capacidade do dia de quem não tem rotina nem mudou as configurações. */
+export const DEFAULT_CAPACITY_MINUTES = 240;
 
 /** Id (string ou ObjectId) como texto; vazio vira `undefined`. */
 const idOf = (value: unknown): string | undefined =>
@@ -161,15 +162,16 @@ export class DayPlanService {
 
   /**
    * A capacidade do dia (Fase 9): com rotina cadastrada, é o tempo livre do dia menos a folga (a rotina vence). Sem
-   * rotina, vale o que o cliente pediu ou o padrão, como antes.
+   * rotina, vale o que o cliente pediu ou o padrão, menos os compromissos do dia.
    */
   private async capacityOf(
     query: DayPlanQueryDto,
   ): Promise<{ minutes: number; source: CapacitySource }> {
     const fromRoutine = await this.routine.capacityFor(query.userId, query.date);
     if (fromRoutine !== null) return { minutes: fromRoutine, source: 'routine' };
-    if (query.capacityMinutes !== undefined) return { minutes: query.capacityMinutes, source: 'query' };
-    return { minutes: DEFAULT_CAPACITY_MINUTES, source: 'default' };
+    const [taken] = await this.routine.commitmentMinutesFrom(query.userId, query.date);
+    const minutes = Math.max(0, (query.capacityMinutes ?? DEFAULT_CAPACITY_MINUTES) - taken);
+    return { minutes, source: query.capacityMinutes === undefined ? 'default' : 'query' };
   }
 
   /**

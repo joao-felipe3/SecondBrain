@@ -14,7 +14,7 @@ import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { TasksWriteService } from '../../../tasks/services/workflow/write.service';
 import type { WeekAdjustmentDto, WeekFitQueryDto } from '../../dto/day-plan.dto';
 import { WeekAdjustment } from '../../schemas/week-adjustment.schema';
-import { DayPlanService } from './day-plan.service';
+import { DEFAULT_CAPACITY_MINUTES, DayPlanService } from './day-plan.service';
 import { addDays, type PlanContext } from './day-plan.util';
 import {
   WEEK_FIT_SPAN,
@@ -148,16 +148,18 @@ export class WeekFitService implements OnModuleInit {
   /** O tempo livre de cada dia: a rotina dele, ou a capacidade das configurações; a semana leve e o modo do dia encolhem. */
   private async freeTime(
     userId: string,
-    { date, nowMinute }: WeekFitQueryDto,
+    { date, nowMinute, capacityMinutes: asked = DEFAULT_CAPACITY_MINUTES }: WeekFitQueryDto,
     context: PlanContext,
   ): Promise<{ capacity: number[]; leftToday: number }> {
     const { capacityMinutes, todayCapacityMinutes, lightWeek } = context;
     const mode = capacityMinutes ? (todayCapacityMinutes ?? capacityMinutes) / capacityMinutes : 1;
     const routine = await this.routine.freeTimeFrom(userId, date, WEEK_FIT_SPAN, nowMinute);
+    // sem rotina, o número fixo das configurações, menos os compromissos de cada dia
+    const taken = routine ? [] : await this.routine.commitmentMinutesFrom(userId, date, WEEK_FIT_SPAN);
     const share = (day: string, i: number) =>
       i === 0 ? mode : lightWeek && inLightWeek(lightWeek, day) ? lightWeek.factor : 1;
     const capacity = Array.from({ length: WEEK_FIT_SPAN }, (_, i) =>
-      Math.round((routine?.days[i] ?? capacityMinutes) * share(addDays(date, i), i)),
+      Math.round((routine?.days[i] ?? Math.max(0, asked - taken[i])) * share(addDays(date, i), i)),
     );
     const left = routine ? Math.round(routine.leftToday * mode) : 24 * 60 - nowMinute;
     return { capacity, leftToday: Math.min(capacity[0], left) };

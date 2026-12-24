@@ -1,10 +1,18 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { userIdOr } from '../shared/user/default-user';
+import { Commitment } from './commitments/commitment.schema';
 import { RoutineBlock } from './routine-block.schema';
 import { ROUTINE_TEMPLATES, templateById } from './routine-templates';
 import {
+  addDays,
   buildDayBudget,
   isDayKey,
   overcommitState,
@@ -33,6 +41,37 @@ export interface BudgetView extends DayBudget {
   overcommit: Overcommit | null;
 }
 
+/** Um compromisso com hora, como as telas o recebem. */
+export interface CommitmentView {
+  id: string;
+  name: string;
+  date: string;
+  startMinute: number;
+  durationMinutes: number;
+}
+
+export const toCommitment = (row: {
+  _id: unknown;
+  name: string;
+  date: string;
+  startMinute: number;
+  durationMinutes: number;
+}): CommitmentView => ({
+  id: String(row._id),
+  name: row.name,
+  date: row.date,
+  startMinute: row.startMinute,
+  durationMinutes: row.durationMinutes,
+});
+
+/** Na conta do dia, o compromisso é um bloco que só acontece uma vez. */
+const asBlock = ({ date, ...rest }: CommitmentView): RoutineBlockData => ({
+  ...rest,
+  kind: 'other',
+  daysOfWeek: [],
+  onlyOn: date,
+});
+
 const uniqueSorted = (days: number[]) => [...new Set(days)].sort((a, b) => a - b);
 
 function toView(doc: Record<string, unknown>): RoutineBlockView {
@@ -53,7 +92,48 @@ function toView(doc: Record<string, unknown>): RoutineBlockView {
 /** Rotina Invisível: o que o dia já traz comprometido. Os cálculos de dia ficam em `routine.util.ts` (puros). */
 @Injectable()
 export class RoutineService {
-  constructor(@InjectModel(RoutineBlock.name) private readonly model: Model<RoutineBlock>) {}
+  constructor(
+    @InjectModel(RoutineBlock.name) private readonly model: Model<RoutineBlock>,
+    @Optional() @InjectModel(Commitment.name) private readonly commitments?: Model<Commitment>,
+  ) {}
+
+  /** Os compromissos que começam entre os dois dias (incluídos), em ordem. */
+  async commitmentsBetween(
+    userId: string | undefined,
+    from: string,
+    to: string,
+  ): Promise<CommitmentView[]> {
+    if (!this.commitments) return [];
+    const rows = await this.commitments
+      .find({ userId: userIdOr(userId), date: { $gte: String(from), $lte: String(to) } })
+      .sort({ date: 1, startMinute: 1 })
+      .lean()
+      .exec();
+    return rows.map(toCommitment);
+  }
+
+  /** O que ocupa os `days` dias a partir de `date`: a rotina e os compromissos (o da véspera pode invadir o dia). */
+  private async busyFrom(userId: string | undefined, date: string, days = 1) {
+    const [routine, commitments] = await Promise.all([
+      this.list(userId),
+      this.commitmentsBetween(userId, addDays(date, -1), addDays(date, days)),
+    ]);
+    return { hasRoutine: routine.length > 0, blocks: [...routine, ...commitments.map(asBlock)] };
+  }
+
+  /**
+   * Quanto os compromissos tomam de cada dia, para quem não cadastrou rotina: aí a capacidade é um número fixo das
+   * configurações, e é dele que se desconta.
+   */
+  async commitmentMinutesFrom(userId: string | undefined, date: string, days = 1): Promise<number[]> {
+    const blocks = (await this.commitmentsBetween(userId, addDays(date, -1), addDays(date, days))).map(
+      asBlock,
+    );
+    return Array.from(
+      { length: days },
+      (_, i) => buildDayBudget(blocks, addDays(date, i)).routineMinutes,
+    );
+  }
 
   async list(userId?: string): Promise<RoutineBlockView[]> {
     const rows = await this.model
@@ -168,11 +248,11 @@ export class RoutineService {
   /** Orçamento do dia: horas livres, folga, capacidade e, com `plannedMinutes`, folgado, apertado ou estourou. */
   async budget(userId: string | undefined, date: string, plannedMinutes?: number): Promise<BudgetView> {
     this.dayKey(date);
-    const blocks = await this.list(userId);
+    const { hasRoutine, blocks } = await this.busyFrom(userId, date);
     const budget = buildDayBudget(blocks, date);
     return {
       ...budget,
-      hasRoutine: blocks.length > 0,
+      hasRoutine,
       overcommit:
         plannedMinutes === undefined ? null : overcommitState(plannedMinutes, budget.freeMinutes),
     };
@@ -183,8 +263,8 @@ export class RoutineService {
    * cadastrada (aí vale a capacidade fixa das configurações, como antes).
    */
   async capacityFor(userId: string | undefined, date: string): Promise<number | null> {
-    const blocks = await this.list(userId);
-    return blocks.length ? buildDayBudget(blocks, date).plannableMinutes : null;
+    const { hasRoutine, blocks } = await this.busyFrom(userId, date);
+    return hasRoutine ? buildDayBudget(blocks, date).plannableMinutes : null;
   }
 
   /** O que cabe planejar em cada dia a partir de `date` e o que ainda resta do primeiro; `null` sem rotina. */
@@ -194,8 +274,8 @@ export class RoutineService {
     days: number,
     nowMinute: number,
   ): Promise<{ days: number[]; leftToday: number } | null> {
-    const blocks = await this.list(userId);
-    if (!blocks.length) return null;
+    const { hasRoutine, blocks } = await this.busyFrom(userId, date, days);
+    if (!hasRoutine) return null;
     const { perDay } = weeklyCapacity(blocks, date, days);
     return {
       days: perDay.map(({ plannableMinutes }) => plannableMinutes),
@@ -208,7 +288,10 @@ export class RoutineService {
     return routineEnergyCost(await this.list(userId), date, afterMinute);
   }
 
-  /** O que cabe planejar nos próximos 7 dias a partir de `date`; alimenta a sugestão de horas por semana (Fase 8). */
+  /**
+   * O que cabe planejar nos próximos 7 dias a partir de `date`; alimenta a sugestão de horas por semana (Fase 8). É a
+   * semana de costume: os compromissos, que acontecem uma vez, ficam de fora.
+   */
   async weekly(userId: string | undefined, date: string) {
     this.dayKey(date);
     const blocks = await this.list(userId);

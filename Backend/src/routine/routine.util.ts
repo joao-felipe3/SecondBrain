@@ -36,6 +36,8 @@ export interface RoutineBlockData {
   energyCost?: number | null;
   /** Dias (AAAA-MM-DD) em que a ocorrência que COMEÇA nele não acontece. */
   exceptions?: string[];
+  /** Compromisso de data única: acontece só neste dia, e `daysOfWeek` não vale. */
+  onlyOn?: string;
 }
 
 /** Uma ocorrência na linha do dia: minutos relativos à meia-noite do dia pedido (pode ser negativo ou passar de 1440). */
@@ -44,6 +46,8 @@ export interface RoutineSegment {
   name: string;
   kind: RoutineKind;
   isAnchor: boolean;
+  /** Compromisso de data única, e não um bloco da rotina. */
+  isCommitment?: true;
   start: number;
   end: number;
 }
@@ -116,7 +120,8 @@ function occurrenceStarting(
   startDay: string,
   offsetDays: number,
 ): RoutineSegment | null {
-  if (!block.daysOfWeek.includes(weekdayOf(startDay))) return null;
+  if (block.onlyOn ? block.onlyOn !== startDay : !block.daysOfWeek.includes(weekdayOf(startDay)))
+    return null;
   if (block.exceptions?.includes(startDay)) return null;
   const start = offsetDays * 1440 + block.startMinute;
   return {
@@ -124,6 +129,7 @@ function occurrenceStarting(
     name: block.name,
     kind: block.kind,
     isAnchor: block.isAnchor === true,
+    ...(block.onlyOn ? { isCommitment: true as const } : {}),
     start,
     end: start + block.durationMinutes,
   };
@@ -231,6 +237,13 @@ export function buildDayBudget(blocks: RoutineBlockData[], date: string): DayBud
     fixed: inside,
     anchors: inside.filter((s) => s.isAnchor),
   };
+}
+
+/** Entre as janelas de agora, a que cobre a maior parte de uma janela antiga; -1 se nenhuma cobre. */
+export function sameWindow(old: FreeWindow, windows: FreeWindow[]): number {
+  const shared = windows.map(({ start, end }) => Math.min(end, old.end) - Math.max(start, old.start));
+  const best = Math.max(0, ...shared);
+  return best > 0 ? shared.indexOf(best) : -1;
 }
 
 /** Folgado, apertado ou estourou. Nunca bloqueia: só informa (e o resto vira oferta de mover para amanhã). */
