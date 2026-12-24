@@ -2,6 +2,7 @@
 // prazo é só uma data, então o aviso é por dia, a partir de uma hora configurada (no dia do prazo ou na véspera).
 import { addDays, type DayKey } from '~/composables/utils/dayKeys';
 import { isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+import { isWaiting } from '~/composables/utils/waiting';
 
 export interface DeadlineReminder {
   task: any;
@@ -45,6 +46,19 @@ export function dueReminders(
     result.push({ task, deadlineDay, when: lead > 0 ? 'tomorrow' : 'today' });
   }
   return result;
+}
+
+/** As que esperam por alguém e têm o dia de cobrar hoje, a partir de `hour`. Vale o liga e desliga do aviso de prazo. */
+export function followUpReminders(
+  tasks: any[],
+  today: DayKey,
+  currentHour: number,
+  hour: number,
+): any[] {
+  if (currentHour < hour) return [];
+  return (tasks || []).filter(
+    (task) => task?._id && isWaiting(task) && task.waiting?.followUpOn === today,
+  );
 }
 
 const countText = (count: number, day: string) =>

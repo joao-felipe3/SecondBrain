@@ -102,7 +102,7 @@ import { usePlayerStore } from '~/stores/player';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import { useCharacter } from '~/composables/useCharacter';
 import { STATUS_LABELS } from '~/composables/utils/character';
-import { isPutAway } from '~/composables/utils/taskShelf';
+import { isOutOfPlay } from '~/composables/utils/waiting';
 import { isStatus } from '~/composables/utils/taskStatus';
 
 /** ícones desenhados a pena (traço, viewBox 24) */
@@ -155,11 +155,11 @@ const completedTasksCount = computed(
 );
 
 const activeTasksCount = computed(
-  () => taskStore.tasks.filter((t) => isStatus(t, 'doing', 'in_progress') && !isPutAway(t)).length,
+  () => taskStore.tasks.filter((t) => isStatus(t, 'doing', 'in_progress') && !isOutOfPlay(t)).length,
 );
 
 const todoTasksCount = computed(
-  () => taskStore.tasks.filter((t) => isStatus(t, 'todo', 'pending') && !isPutAway(t)).length,
+  () => taskStore.tasks.filter((t) => isStatus(t, 'todo', 'pending') && !isOutOfPlay(t)).length,
 );
 
 const totalProjectsCount = computed(() => projectStore.goalProjects.length);

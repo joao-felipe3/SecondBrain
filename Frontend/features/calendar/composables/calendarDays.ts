@@ -2,7 +2,9 @@
 // Um "dia" é sempre o texto AAAA-MM-DD (dia de calendário), nunca um instante: assim o mesmo prazo cai
 // no mesmo quadrado em qualquer fuso e as comparações são simples (texto ordena como data).
 import { priorityBucket } from '~/composables/utils/taskFilters';
+import { clock } from '~/composables/utils/dayAllocation';
 import { isPutAway } from '~/composables/utils/taskShelf';
+import { isWaiting } from '~/composables/utils/waiting';
 
 import {
   addDays,
@@ -102,7 +104,16 @@ export function longDayLabel(key: DayKey): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export type CalendarItemKind = 'task' | 'habit' | 'deadline' | 'wave-start' | 'wave-end';
+export type CalendarItemKind = 'task' | 'habit' | 'commitment' | 'deadline' | 'wave-start' | 'wave-end';
+
+/** Compromisso com hora, no relógio de parede do dia. */
+export interface Commitment {
+  id: string;
+  name: string;
+  date: DayKey;
+  startMinute: number;
+  durationMinutes: number;
+}
 
 export interface CalendarItem {
   /** único na tela: id da tarefa, ou chave composta para prazos e ondas */
@@ -118,7 +129,13 @@ export interface CalendarItem {
   done?: boolean;
   /** tarefa de origem (só para os tipos `task` e `habit`) */
   task?: any;
+  /** só para o tipo `commitment` */
+  commitment?: Commitment;
 }
+
+/** Os que abrem um cartão ao clicar; prazos de projeto e ondas só informam. */
+export const opensCard = ({ kind }: CalendarItem) =>
+  kind === 'task' || kind === 'habit' || kind === 'commitment';
 
 export interface CalendarWave {
   projectId: string;
@@ -136,14 +153,16 @@ export function taskItems(tasks: any[], projects: any[]): CalendarItem[] {
   const byId = new Map(projects.map((p) => [idOf(p), p]));
   const items: CalendarItem[] = [];
   for (const task of tasks) {
-    const day = deadlineDay(task?.deadline);
+    // a que espera por alguém não vence: aparece no dia de cobrar
+    const waiting = isWaiting(task);
+    const day = waiting ? (task.waiting?.followUpOn ?? null) : deadlineDay(task?.deadline);
     if (!day || isPutAway(task)) continue;
     const project = byId.get(String(task?.project ?? ''));
     items.push({
       id: idOf(task),
       kind: task.microTaskType === 'habit' ? 'habit' : 'task',
       day,
-      title: String(task.name ?? 'Sem nome'),
+      title: `${waiting ? `Cobrar ${task.waiting.for}: ` : ''}${task.name ?? 'Sem nome'}`,
       color: project?.color,
       projectId: project ? idOf(project) : undefined,
       projectName: project?.name,
@@ -153,6 +172,20 @@ export function taskItems(tasks: any[], projects: any[]): CalendarItem[] {
     });
   }
   return items;
+}
+
+/** "14:00 às 15:00" */
+export const commitmentHours = ({ startMinute, durationMinutes }: Commitment) =>
+  `${clock(startMinute)} às ${clock(startMinute + durationMinutes)}`;
+
+export function commitmentItems(commitments: Commitment[]): CalendarItem[] {
+  return commitments.map((commitment) => ({
+    id: `commitment:${commitment.id}`,
+    kind: 'commitment',
+    day: commitment.date,
+    title: `${clock(commitment.startMinute)} ${commitment.name}`,
+    commitment,
+  }));
 }
 
 /** Prazo final dos projetos em andamento (os encerrados não entram: seriam só ruído). */
@@ -198,11 +231,12 @@ export function waveItems(waves: CalendarWave[]): CalendarItem[] {
 
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
 
-/** Prazos e ondas primeiro, depois tarefas abertas por prioridade, hábitos e, por último, as feitas. */
+/** Prazos e ondas primeiro, depois os compromissos na ordem do relógio, tarefas abertas por prioridade, hábitos e, por último, as feitas. */
 function itemRank(item: CalendarItem): number {
   if (item.kind === 'deadline') return 0;
   if (item.kind === 'wave-end') return 1;
   if (item.kind === 'wave-start') return 2;
+  if (item.commitment) return 2.1 + item.commitment.startMinute / 10_000;
   if (item.done) return 10 + (item.kind === 'habit' ? 1 : 0);
   if (item.kind === 'habit') return 6;
   return 3 + PRIORITY_RANK[item.priority ?? 'low'] * 0.1;

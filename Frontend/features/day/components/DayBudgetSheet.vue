@@ -9,7 +9,7 @@
         <dd>{{ hours(budget.awakeMinutes) }}</dd>
       </div>
       <div class="row">
-        <dt>Rotina</dt>
+        <dt>{{ roomy && hasCommitment ? 'Rotina e compromissos' : 'Rotina' }}</dt>
         <dd>{{ hours(budget.routineMinutes) }}</dd>
       </div>
       <div class="row">
@@ -64,6 +64,8 @@ const props = defineProps<{
 }>();
 
 const modeNote = computed(() => capacityNote(props.dayFactor ?? 1, true, props.lightWeek));
+
+const hasCommitment = computed(() => props.budget?.fixed?.some((block) => block.isCommitment));
 
 const energyTitle = computed(() => {
   const source = props.energy?.estimated ? 'estimada' : 'que você tem agora';

@@ -4,7 +4,15 @@
       <strong>{{ task.name }}</strong>
     </div>
 
-    <div class="meta-line">
+    <template v-if="waiting">
+      <div class="meta-line waiting-for" :title="waitingText(task)">
+        <span>{{ waitingText(task) }}</span>
+      </div>
+      <div v-if="followUp" class="meta-line" :class="{ 'is-follow-up': followUpDue(task, today) }">
+        {{ followUp }}
+      </div>
+    </template>
+    <div v-else class="meta-line">
       <span class="deadline-text" :class="{ 'is-late': isLate && !isDone }">
         {{ displayDeadline }}
       </span>
@@ -40,7 +48,8 @@
       </div>
     </div>
 
-    <button v-if="startHelp" type="button" class="start-help" @click="requestStart(task)">
+    <button v-if="waiting" type="button" class="start-help" @click.stop="arrived">Chegou</button>
+    <button v-else-if="startHelp" type="button" class="start-help" @click="requestStart(task)">
       {{ startHelp.status === 'asking' ? 'Ajudou a começar?' : 'Difícil começar?' }}
     </button>
 
@@ -84,6 +93,10 @@ import { useRpgEntities } from '~/composables/useRpgEntities';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { repeatLabel, shortRepeatLabel } from '~/composables/utils/repeat';
 import { playTask } from '~/composables/usePlayTask';
+import { notify } from '~/composables/ui/useNotice';
+import { todayKey } from '~/composables/utils/dayKeys';
+import { followUpDue, followUpText, isWaiting, waitingText } from '~/composables/utils/waiting';
+import { useTaskStore } from '~/stores/task';
 
 const { task } = defineProps({
   task: {
@@ -99,12 +112,26 @@ const { entitiesByTaskId } = useRpgEntities();
 const { helpOf, request: requestStart } = useStartHelps();
 const startHelp = computed(() => helpOf(task));
 
+// depende de alguém ou de algo: no lugar do prazo, quem falta e quando cobrar
+const taskStore = useTaskStore();
+const waiting = computed(() => isWaiting(task));
+const today = todayKey();
+const followUp = computed(() => followUpText(task, today));
+async function arrived() {
+  try {
+    await taskStore.endWaiting(String(task._id ?? task.id));
+    notify('De volta ao mural, valendo de novo.', 'success');
+  } catch {
+    notify('Não foi possível tirar da espera agora. Tente de novo.', 'error');
+  }
+}
+
 const titleRef = ref(null);
 const isTruncated = ref(false);
 let resizeObserver = null;
 
 const isDone = computed(() => Boolean(task.isConcluded) || task.status === 'done');
-const canPlay = computed(() => !isDone.value && task.status === 'doing');
+const canPlay = computed(() => !isDone.value && !waiting.value && task.status === 'doing');
 const isUpkeep = computed(() => task.kind === 'upkeep');
 const isHabit = computed(
   () => task.microTaskType === 'habit' || Boolean(task.parentRecurringId) || Boolean(task.recurringRule),
@@ -163,7 +190,7 @@ const deadlineDayDiff = computed(() => {
 const isLate = computed(() => deadlineDayDiff.value !== null && deadlineDayDiff.value < 0);
 
 const hasThreat = computed(() => {
-  if (isDone.value || task.kind === 'upkeep' || !task.deadline) return false;
+  if (isDone.value || waiting.value || task.kind === 'upkeep' || !task.deadline) return false;
   const dueMs = new Date(task.deadline).getTime();
   return Number.isFinite(dueMs) && (dueMs - Date.now()) / 3_600_000 < 24;
 });
@@ -262,6 +289,17 @@ function handleEffort() {
 
 .deadline-text.is-late {
   color: #a61c1c;
+  font-weight: 700;
+}
+
+.waiting-for span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-follow-up {
+  color: #6e3208;
   font-weight: 700;
 }
 

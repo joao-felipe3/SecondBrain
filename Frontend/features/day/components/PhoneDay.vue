@@ -130,6 +130,16 @@
       </ul>
     </section>
 
+    <section v-if="commitments.length" aria-label="Compromissos do dia">
+      <h2 class="heading">Compromissos</h2>
+      <ul class="list">
+        <li v-for="item in commitments" :key="item.blockId" class="ph-paper commitment">
+          <strong>{{ clock(item.start) }} às {{ clock(item.end) }}</strong>
+          <span>{{ item.name }}</span>
+        </li>
+      </ul>
+    </section>
+
     <section v-if="day.anchors.value.length" aria-label="Âncoras do dia">
       <h2 class="heading">Âncoras</h2>
       <ul class="list">
@@ -209,6 +219,10 @@ defineEmits<{
   (e: 'open-plan'): void;
   (e: 'edit-routine'): void;
 }>();
+
+const commitments = computed(
+  () => props.day.budget.value?.fixed.filter((block) => block.isCommitment) ?? [],
+);
 
 const STATE = { comfortable: 'folgado', tight: 'apertado', over: 'passou do tempo livre' } as const;
 const budgetText = computed(() => {
@@ -411,6 +425,15 @@ const budgetText = computed(() => {
 
 .tool:disabled {
   opacity: 0.3;
+}
+
+.commitment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
 }
 
 .anchor {

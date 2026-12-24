@@ -364,7 +364,7 @@ import { lastUndone } from '~/stores/task.held';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { vibrate } from '~/composables/ui/useHaptics';
 import { useSettings } from '~/composables/useSettings';
-import { isPutAway } from '~/composables/utils/taskShelf';
+import { isOutOfPlay } from '~/composables/utils/waiting';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { useNextStep } from '~/features/pomodoro/composables/useNextStep';
 import { sessionMode } from '~/features/pomodoro/makerMode';
@@ -499,7 +499,7 @@ const switchReason = ref<SwitchReason | ''>('');
 
 const openTasks = computed(() =>
   (taskStore.tasks as any[]).filter(
-    (t) => t?._id && !t.isConcluded && !isPutAway(t) && getEffectiveStatus(t) !== 'done',
+    (t) => t?._id && !t.isConcluded && !isOutOfPlay(t) && getEffectiveStatus(t) !== 'done',
   ),
 );
 /** Em andamento primeiro: é nelas que se foca. */

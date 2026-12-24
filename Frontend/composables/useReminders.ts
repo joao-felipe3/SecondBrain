@@ -6,8 +6,9 @@ import { useSettings } from '~/composables/useSettings';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useTaskStore } from '~/stores/task';
 import { createDailyLog, localDayKey, notifyUser } from '~/composables/ui/browserNotify';
-import { deadlineCount, dueReminders, idleDue } from '~/composables/utils/reminders';
+import { deadlineCount, dueReminders, followUpReminders, idleDue } from '~/composables/utils/reminders';
 import { isSuggestionOn } from '~/composables/utils/suggestions';
+import { isWaiting } from '~/composables/utils/waiting';
 import { reviewDue } from '~/composables/utils/weeklyReview';
 import {
   CLOSING_NOTICE_LOG_KEY,
@@ -81,13 +82,41 @@ export function useReminders() {
     return sent;
   }
 
+  /** No dia de cobrar, lembra uma vez de quem ou do que a missão espera. */
+  function checkFollowUps(now: Date = new Date()): number {
+    const s = effective.value;
+    if (s.silenceNotifications || !s.notifyDeadline) return 0;
+    const day = localDayKey(now);
+    const log = createDailyLog(DEADLINE_LOG_KEY, () => now);
+    const fresh = followUpReminders(
+      taskStore.tasks as any[],
+      day,
+      now.getHours(),
+      s.deadlineReminderHour,
+    ).filter((task) => !log.has(`follow-up:${task._id}:${day}`));
+    if (!fresh.length) return 0;
+    const [only] = fresh;
+    const plain = `${fresh.length === 1 ? 'Uma missão espera' : `${fresh.length} missões esperam`} resposta.`;
+    notifyUser({
+      title: 'Dia de cobrar',
+      body:
+        hidesNames() || fresh.length > 1
+          ? `${plain} Veja no mural, no filtro "Aguardando".`
+          : `“${only.name}” espera por ${only.waiting.for}.`,
+      tag: 'follow-up',
+      fallbackType: 'info',
+    });
+    for (const task of fresh) log.add(`follow-up:${task._id}:${day}`);
+    return 1;
+  }
+
   /** Sugere voltar ao foco quando a pessoa está parada, há missão em andamento e nenhum pomodoro rodando. */
   function checkIdle(nowMs: number = Date.now()): boolean {
     const s = effective.value;
     if (!s.notifyIdle || s.silenceNotifications || !pomodoro.isIdle.value) return false;
     if (!idleDue(lastActivity, nowMs, s.idleMinutes, nudged)) return false;
     const doing = (taskStore.tasks as any[]).find(
-      (t) => t?._id && !t.isConcluded && getEffectiveStatus(t) === 'doing',
+      (t) => t?._id && !t.isConcluded && !isWaiting(t) && getEffectiveStatus(t) === 'doing',
     );
     if (!doing) return false;
     nudged = true;
@@ -146,6 +175,7 @@ export function useReminders() {
 
   function tick() {
     checkDeadlines();
+    checkFollowUps();
     checkShutdown();
     checkIdle();
     checkWeeklyReview();
@@ -170,6 +200,7 @@ export function useReminders() {
 
   return {
     checkDeadlines,
+    checkFollowUps,
     checkIdle,
     checkWeeklyReview,
     checkShutdown,

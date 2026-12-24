@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { isUnreachable, toApiError, type ApiError } from '~/composables/api/http';
+import { apiRequest, isUnreachable, toApiError, type ApiError } from '~/composables/api/http';
 import { useApi } from '~/composables/api/useApi';
 import { offline } from '~/composables/offline/connection';
 import { keepForLater } from '~/composables/offline/outbox';
@@ -12,6 +12,7 @@ import { offerEffortFor } from '~/composables/useEffortPrompt';
 import { skipQualityOf } from '~/composables/useSessionQuality';
 import { offerLootFor } from '~/composables/useLoot';
 import { notify } from '~/composables/ui/useNotice';
+import { todayKey } from '~/composables/utils/dayKeys';
 import {
   cleanPayload,
   keepUndated,
@@ -255,6 +256,22 @@ export const useTaskStore = defineStore('task', {
         console.error('Erro ao atualizar tarefa:', error);
         return null;
       }
+    },
+
+    /** "Aguardando": sai do jogo até chegar o que falta. Lança o erro do servidor, para a tela dizer o motivo. */
+    async startWaiting(id: string, input: { for: string; followUpOn?: string }): Promise<Task> {
+      const body = { for: input.for, followUpOn: input.followUpOn || undefined, today: todayKey() };
+      const data = await apiRequest<Task>(`/task-waiting/${id}`, { method: 'PUT', body });
+      this.replaceTask(id, data);
+      return data;
+    },
+
+    /** Chegou: volta a valer. O prazo que passou durante a espera vira hoje. */
+    async endWaiting(id: string): Promise<Task> {
+      const body = { today: todayKey(), tzOffsetMinutes: new Date().getTimezoneOffset() };
+      const data = await apiRequest<Task>(`/task-waiting/${id}/end`, { method: 'POST', body });
+      this.replaceTask(id, data);
+      return data;
     },
 
     async deleteTask(id?: string) {
