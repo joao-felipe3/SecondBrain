@@ -1,5 +1,7 @@
 import { BadRequestException, HttpException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { BudgetExceededError } from '../../../../src/ai/services/core/call-budget';
+import { DeepResearchFailedError } from '../../../../src/ai/services/core/deep-research.service';
 import { MethodResearchService } from '../../../../src/projects/services/review/method-research.service';
 
 const pid = new Types.ObjectId().toHexString();
@@ -40,13 +42,18 @@ function setup(opts: { cached?: unknown; count?: number; found?: { text: string 
     }),
     updateOne: jest.fn().mockResolvedValue({}),
   };
+  const deep = {
+    start: jest.fn().mockResolvedValue({ id: 'i1', model: 'deep', startedAt: new Date() }),
+    wait: jest.fn().mockResolvedValue({ text: 'Dossiê.', sources: [], model: 'deep' }),
+  };
   const service = new MethodResearchService(
     projects as never,
     wbs as never,
     executor as never,
     reviews as never,
+    deep as never,
   );
-  return { service, executor, reviews };
+  return { service, executor, reviews, deep, created };
 }
 
 describe('MethodResearchService', () => {
@@ -152,6 +159,105 @@ describe('MethodResearchService', () => {
     const noBudget = setup({ count: 15 });
     await expect(noBudget.service.research(pid, { kind: 'curriculum' })).rejects.toThrow(HttpException);
     expect(noBudget.executor.searchGrounded).not.toHaveBeenCalled();
+  });
+
+  it('sem crédito, para na primeira busca e diz o motivo', async () => {
+    const { service, executor } = setup();
+    executor.searchGrounded.mockRejectedValue(
+      Object.assign(new Error('402 Payment Required'), { status: 402 }),
+    );
+    await expect(service.research(pid, { kind: 'curriculum' })).rejects.toThrow(/crédito ou a cota/);
+    expect(executor.searchGrounded).toHaveBeenCalledTimes(1);
+  });
+
+  it('IA fora do ar: desiste depois de três falhas seguidas', async () => {
+    const { service, executor } = setup();
+    executor.searchGrounded.mockRejectedValue(new Error('503'));
+    await expect(service.research(pid, { kind: 'curriculum' })).rejects.toThrow(/não respondeu/);
+    expect(executor.searchGrounded).toHaveBeenCalledTimes(3);
+  });
+
+  it('crédito que acaba no meio: fica com o que já achou e avisa quanto faltou', async () => {
+    const { service, executor } = setup();
+    const found = { text: 'Achado.', sources: [], model: 'forte' };
+    executor.searchGrounded
+      .mockReset()
+      .mockResolvedValueOnce(found)
+      .mockResolvedValueOnce(found)
+      .mockRejectedValue(Object.assign(new Error('sem saldo'), { status: 402 }));
+    const out = await service.research(pid, { kind: 'curriculum' });
+    expect(out.cached).toBe(false);
+    expect(out.warning).toContain('2 de 15 buscas');
+    expect(executor.searchGrounded).toHaveBeenCalledTimes(3);
+  });
+
+  it('o teto de chamadas da execução do agente sobe para quem chamou', async () => {
+    const { service, executor } = setup();
+    executor.searchGrounded.mockRejectedValue(new BudgetExceededError('searches', 1));
+    await expect(service.research(pid, { kind: 'curriculum' })).rejects.toBeInstanceOf(
+      BudgetExceededError,
+    );
+  });
+
+  describe('pesquisa profunda', () => {
+    const run = (service: MethodResearchService) =>
+      service.research(pid, { kind: 'curriculum', deep: true, objective: 'Tocar violão' });
+
+    it('usa o modelo de deep research, sem nenhuma busca comum, e guarda o id antes de esperar', async () => {
+      const { service, executor, deep, reviews } = setup();
+      const out = await run(service);
+      expect(deep.start.mock.calls[0][0]).toContain('Tocar violão');
+      expect(executor.searchGrounded).not.toHaveBeenCalled();
+      expect(out).toMatchObject({ cached: false });
+      expect(reviews.create).toHaveBeenCalledWith(
+        expect.objectContaining({ method: '', deepTask: expect.objectContaining({ id: 'i1' }) }),
+      );
+      expect(reviews.create.mock.invocationCallOrder[0]).toBeLessThan(
+        deep.wait.mock.invocationCallOrder[0],
+      );
+      expect(reviews.updateOne).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          $set: expect.objectContaining({ method: 'Dossiê.' }),
+          $unset: { deepTask: 1 },
+        }),
+      );
+    });
+
+    it('com dossiê guardado, não paga outro', async () => {
+      const saved = setup({ cached: { method: 'D', sources: [], researchFocus: 'deep-research' } });
+      expect((await run(saved.service)).cached).toBe(true);
+      expect(saved.deep.start).not.toHaveBeenCalled();
+    });
+
+    it('buscas comuns guardadas não impedem o dossiê', async () => {
+      const normal = setup();
+      normal.created.push({ method: 'x', sources: [], researchFocus: 'pilares' });
+      await run(normal.service);
+      expect(normal.deep.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('pesquisa que já tinha começado é esperada de novo, sem começar outra', async () => {
+      const { service, deep, reviews } = setup();
+      const deepTask = { id: 'antiga', model: 'deep', startedAt: new Date() };
+      reviews.findOne.mockImplementation(() => lean({ _id: 'p', method: '', deepTask }));
+      await run(service);
+      expect(deep.start).not.toHaveBeenCalled();
+      expect(deep.wait).toHaveBeenCalledWith(deepTask);
+    });
+
+    it('sem resultado esquece o id; queda de rede guarda para retomar', async () => {
+      const failed = setup();
+      failed.deep.wait.mockRejectedValue(new DeepResearchFailedError('sem resultado'));
+      await expect(run(failed.service)).rejects.toThrow('sem resultado');
+      expect(failed.reviews.updateOne).toHaveBeenCalledWith(expect.anything(), {
+        $unset: { deepTask: 1 },
+      });
+      const offline = setup();
+      offline.deep.wait.mockRejectedValue(new Error('rede'));
+      await expect(run(offline.service)).rejects.toThrow('rede');
+      expect(offline.reviews.updateOne).not.toHaveBeenCalled();
+    });
   });
 
   it('contextFor de cada tipo traz o título certo', async () => {

@@ -19,6 +19,8 @@ export const OPEN_STATUSES: readonly AgentRunStatus[] = [
   'needs_attention',
   'budget_exhausted',
   'interrupted',
+  // falhou, mas o rascunho até ali vale: dá para tentar de novo ou descartar
+  'failed',
 ];
 
 export const isOpenStatus = (status: AgentRunStatus): boolean => OPEN_STATUSES.includes(status);

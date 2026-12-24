@@ -49,6 +49,7 @@ describe('aba Fontes', () => {
     const wrapper = await open();
     const links = wrapper.findAll('[data-testid="web-sources"] a').map((a) => a.attributes('href'));
     expect(links).toEqual(['https://exemplo.com/guia']);
+    expect(wrapper.text()).not.toContain('não registrou links');
     expect(wrapper.find('[data-testid="web-search"]').exists()).toBe(false);
   });
 
@@ -73,6 +74,11 @@ describe('aba Fontes', () => {
     expect(toggle.text()).toContain('Mostrar menos fontes');
     await toggle.trigger('click');
     expect(list.findAll('li')).toHaveLength(6);
+  });
+
+  it('avisa que a busca não registrou links só quando não há nenhum', async () => {
+    serve([{ ...research, sources: [] }]);
+    expect((await open()).text()).toContain('não registrou links');
   });
 
   it('busca na web quando o usuário pede', async () => {

@@ -234,6 +234,31 @@ describe('AgentRunService', () => {
     expect(b.run).not.toHaveBeenCalled();
   });
 
+  it('execução que falhou pode ser retomada da etapa que caiu, com o que já estava pronto', async () => {
+    const a = step('a');
+    const b = step('b', {
+      run: jest.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue('saida-b'),
+    });
+    const { service, id, get } = await runToEnd([a, b]);
+    expect((await get()).status).toBe('failed');
+    expect((await service.current(pid))?.id).toBe(id);
+    await service.resume(pid, id);
+    await service.settled(id);
+    const run = await get();
+    expect(run.status).toBe('ready');
+    expect(run.steps[1].error).toBeUndefined();
+    expect(run.draft).toEqual({ a: 'saida-a', b: 'saida-b' });
+    expect(a.run).toHaveBeenCalledTimes(1);
+  });
+
+  it('execução que falhou pode ser descartada, e o projeto aceita outra', async () => {
+    const { service, id } = await runToEnd([
+      step('a', { run: jest.fn().mockRejectedValue(new Error('503')) }),
+    ]);
+    await expect(service.discard(pid, id)).resolves.toMatchObject({ status: 'discarded' });
+    await expect(service.start(pid)).resolves.toBeDefined();
+  });
+
   it('só uma execução aberta por projeto', async () => {
     const store = new MemoryStore();
     const service = new AgentRunService(store, [step('a')]);

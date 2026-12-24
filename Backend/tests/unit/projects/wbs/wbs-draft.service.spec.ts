@@ -1,4 +1,7 @@
-import { WbsDraftService } from '../../../../src/projects/services/wbs/core/wbs-draft.service';
+import {
+  shareSections,
+  WbsDraftService,
+} from '../../../../src/projects/services/wbs/core/wbs-draft.service';
 
 describe('WbsDraftService pesquisa autônoma e mapa curricular', () => {
   it('calcula pesos no servidor, delimita fontes e passa o mapa à geração da WBS', async () => {
@@ -115,5 +118,51 @@ describe('WbsDraftService pesquisa autônoma e mapa curricular', () => {
         { title: 'Página sem texto', url: autonomousResearch.sources[1].url },
       ],
     });
+  });
+});
+
+describe('pesquisa no mapa de temas', () => {
+  it('as quinze buscas chegam à IA, com os títulos das fontes e um trecho das páginas', async () => {
+    const generateThemeMap = jest.fn().mockResolvedValue({
+      themes: [{ name: 'T', examTopics: [], rationale: '', sourceRefs: ['Fonte 1'] }],
+      milestones: [],
+    });
+    const service = new WbsDraftService(
+      { findOne: async () => ({}) } as never,
+      { generateThemeMap } as never,
+      {} as never,
+      { buildContext: async () => ({ text: '', used: null }), examTopics: async () => [] } as never,
+      { ensureTopics: async () => undefined } as never,
+      {} as never,
+    );
+    const summary = Array.from(
+      { length: 15 },
+      (_, i) => `### foco ${i}\nMARCA${i}. ${'palavra '.repeat(400)}`,
+    ).join('\n\n');
+    const map = await service.generateThemeMap(
+      'p1',
+      { specific: 's', measurable: 'm', temporal: '2030-01-01', weeklyHours: 2 } as never,
+      {
+        autonomousResearch: {
+          summary,
+          sources: [{ title: 'Fonte 1', url: 'https://a.com', text: 'PÁGINA LIDA' }],
+        },
+      },
+    );
+    const seen = generateThemeMap.mock.calls[0][0].researchContext as string;
+    for (let i = 0; i < 15; i++) expect(seen).toContain(`MARCA${i}.`);
+    expect(seen).toContain('PÁGINA LIDA');
+    expect(seen).toContain('FIM DA PESQUISA AUTÔNOMA');
+    expect(map.themes[0].sourceRefs).toEqual(['Fonte 1']);
+  });
+
+  it('divide o espaço entre as seções, sem passar do limite', () => {
+    const text = `### a\n${'a'.repeat(50)}\n### b\n${'b'.repeat(5000)}\n### c\n${'c'.repeat(5000)}`;
+    const cut = shareSections(text, 1000);
+    expect(cut.length).toBeLessThanOrEqual(1000);
+    expect(cut).toContain('a'.repeat(50));
+    expect(cut).toContain('### b');
+    expect(cut).toContain('### c');
+    expect(shareSections('curto', 1000)).toBe('curto');
   });
 });

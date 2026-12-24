@@ -43,7 +43,7 @@ export class StartAgentRunDto {
 
   @ApiPropertyOptional({
     description:
-      'Usar pesquisa profunda consolidada opcional (GEMINI_DEEP_RESEARCH_MODEL) no lugar de buscas curtas',
+      'Trocar as buscas curtas por um dossiê do modelo de deep research (GEMINI_DEEP_RESEARCH_MODEL)',
   })
   @IsOptional()
   @IsBoolean()
@@ -121,6 +121,14 @@ export class ApproveAgentRunDto {
   @IsInt({ each: true })
   @Min(0, { each: true })
   risks?: number[];
+}
+
+export class DeepResearchStatusDto {
+  @ApiProperty() available!: boolean;
+  @ApiProperty({ type: String, nullable: true }) model!: string | null;
+  @ApiProperty({ description: 'Reserva por pesquisa, em dólares' }) estimatedUsd!: number;
+  @ApiProperty({ description: 'O que resta do teto diário de gasto com IA' }) remainingUsd!: number;
+  @ApiPropertyOptional() reason?: string;
 }
 
 export class AgentStepStateDto {

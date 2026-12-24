@@ -185,12 +185,16 @@ export interface WbsThemeMapPromptInput {
   researchContext?: string;
 }
 
+/** Teto do texto de pesquisa no mapa de temas: cabem as 15 buscas, os títulos e um trecho das páginas principais. */
+export const THEME_RESEARCH_CHARS = 40_000;
+
 /** Primeira etapa: sintetiza evidências em temas ponderados e marcos, sem dividir horas em pacotes. */
 export function buildWbsThemeMapPrompt(input: WbsThemeMapPromptInput): string {
   const safeData = (value: string) => value.replace(/<<</g, '‹‹‹').replace(/>>>/g, '›››');
   const topics = safeData(JSON.stringify(input.examTopics));
   const materials = input.materialsContext && safeData(input.materialsContext).slice(0, 12_000);
-  const research = input.researchContext && safeData(input.researchContext).slice(0, 10_000);
+  const research =
+    input.researchContext && safeData(input.researchContext).slice(0, THEME_RESEARCH_CHARS);
   return `Você é um especialista em desenho curricular e planejamento de projetos.
 
 PRIMEIRA ETAPA: sintetize um mapa de temas e marcos de aprendizagem para o projeto. Não gere a WBS nem distribua horas por pacote; a segunda etapa fará isso.

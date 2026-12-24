@@ -786,7 +786,8 @@
 >   reais"; a mitigação de um risco vira tarefa, que ao ser concluída rende o butim de prevenção; botão "Requisitos
 >   legais"; painel de validação da WBS (recusar, renomear, ajustar horas e desfazer antes de salvar), agora na página da
 >   WBS, separada do diálogo do SMART. Todos com teste manual aprovado em 07/12/2026.
-> - **Feitos nesta entrega (1, 2 e 4):** a Pesquisa Autônoma inicia ligada no agente; o Curriculum Builder pesquisa
+> - **Feitos nesta entrega (1, 2 e 4):** a Pesquisa Autônoma é uma opção do agente, desligada ao abrir porque gasta
+>   crédito; o Curriculum Builder pesquisa
 >   fontes web em 15 buscas focadas, propõe pilares e marcos junto da WBS e apresenta até 50 fontes candidatas. O
 >   usuário escolhe quais URLs registradas quer indexar; o texto extraído entra na busca BM25 do projeto somente após
 >   a aprovação.
@@ -805,6 +806,12 @@
 >   de uploads segue separado. Busca remota valida DNS/IP e cada
 >   redirecionamento, restringe protocolos e portas e limita tempo, bytes e páginas PDF. O conteúdo web no prompt é
 >   delimitado como dado e os links exibidos vêm exclusivamente das URLs registradas pela busca.
+> - **Revisão (24/12/2026):** a Pesquisa Profunda passou a usar de fato o modelo de deep research, pela Interactions API
+>   (a única que o atende), em segundo plano e com o identificador guardado para retomar sem pagar outra. Reserva US$ 3
+>   do teto diário (`AI_DAILY_BUDGET_USD`) e fica travada, com o motivo, quando não cabe. As 15 buscas inteiras chegam ao
+>   mapa de temas; o agente que falha pode tentar de novo ou descartar; a aprovação avisa quando troca a WBS que já
+>   existe; e sem crédito a pesquisa para na primeira recusa. No item 4, as 3 a 5 fontes principais vêm primeiro. No item
+>   7, os requisitos legais viram uma tarefa única com o checklist, e não checklists espalhados pelas tarefas do plano.
 > - **Base:** materiais do usuário em PDF, TXT e MD (fatia 1), revisão do plano com resultados informados, até 3 por
 >   projeto por dia (fatia 2), e pesquisa na web com fontes reais, 1 busca por projeto por dia por tipo e cache de 30
 >   dias (fatias 3 a 5).

@@ -66,9 +66,21 @@
             density="compact"
             hide-details
             class="pl-4"
-            label="Modo Pesquisa Profunda (1 dossiê consolidado via GEMINI_DEEP_RESEARCH_MODEL; opcional)"
+            :disabled="!agent.deepStatus.value?.available"
+            label="Pesquisa Profunda: um dossiê do modelo de deep research, no lugar das 15 buscas"
             data-testid="agent-opt-deep-research"
           />
+          <p
+            v-if="agent.options.value.useAutonomousResearch && agent.deepStatus.value"
+            class="agent-meta agent-research-cost pl-4"
+            data-testid="agent-deep-note"
+          >
+            <template v-if="agent.deepStatus.value.available">
+              Costuma levar até 20 minutos (no máximo 60) e pode custar até perto de US$
+              {{ agent.deepStatus.value.estimatedUsd }}. Você pode fechar esta janela enquanto espera.
+            </template>
+            <template v-else>{{ agent.deepStatus.value.reason }}</template>
+          </p>
           <v-checkbox
             v-model="agent.options.value.calibrate"
             density="compact"
@@ -107,7 +119,10 @@
               Uma etapa não passou na conferência. Tente de novo, ou siga assim mesmo se a decisão for
               sua (por exemplo, aceitar um prazo apertado).
             </p>
-            <p v-else>A execução falhou. Descarte e comece de novo.</p>
+            <p v-else>
+              Uma etapa falhou. O que já foi feito está guardado: tente de novo a partir dela, ou
+              descarte.
+            </p>
           </div>
 
           <!-- Rascunho pronto: revisão por seção -->
@@ -129,6 +144,9 @@
                     : 'Pesquisa recente.'
                 }}
                 Marque as páginas que quer indexar no caderno e usar nas próximas conversas.
+                <template v-if="recommendedCount">
+                  As {{ recommendedCount }} primeiras são as principais para o seu objetivo.
+                </template>
               </p>
               <ResearchText :text="agent.autonomousResearch.value.summary" />
               <ul v-if="agent.autonomousResearch.value.sources?.length" class="agent-source-list">
@@ -145,6 +163,7 @@
                       <a :href="source.url" target="_blank" rel="noopener noreferrer">{{
                         source.title
                       }}</a>
+                      <span v-if="source.recommended" class="agent-source-main">principal</span>
                       <span v-if="source.error" class="agent-meta">
                         — não foi possível indexar esta página: {{ source.error }}</span
                       >
@@ -158,7 +177,7 @@
               </ul>
               <p v-else class="agent-meta">A busca não retornou páginas para indexar.</p>
               <button
-                v-if="autonomousSourceCount > INITIAL_VISIBLE_SOURCES"
+                v-if="autonomousSourceCount > initialSources"
                 type="button"
                 class="agent-source-toggle"
                 data-testid="agent-source-toggle"
@@ -168,7 +187,7 @@
                 {{
                   showAllAutonomousSources
                     ? 'Mostrar menos fontes'
-                    : `Mostrar mais ${autonomousSourceCount - INITIAL_VISIBLE_SOURCES} fontes`
+                    : `Mostrar mais ${autonomousSourceCount - initialSources} fontes`
                 }}
               </button>
             </section>
@@ -252,6 +271,14 @@
               >
                 A soma passa do orçamento em {{ agent.wbsBudget.value.deltaHours.toFixed(1) }}h: reduza
                 os pacotes para aprovar.
+              </p>
+              <p
+                v-if="hasPlan && agent.approveWbs.value"
+                class="agent-warn"
+                data-testid="agent-replaces-wbs"
+              >
+                Este projeto já tem uma WBS. Aprovar troca os pacotes atuais por estes. As tarefas já
+                criadas continuam no projeto, mas perdem a ligação com os pacotes antigos.
               </p>
               <div class="agent-wbs">
                 <WbsReviewPanel :nodes="agent.wbsNodes.value" @update:nodes="agent.editWbs" />
@@ -372,7 +399,8 @@
         <v-spacer />
         <template v-if="!agent.run.value">
           <v-btn
-            color="primary"
+            variant="flat"
+            class="guild-btn guild-btn--gold"
             prepend-icon="mdi-robot"
             :loading="agent.busy.value"
             data-testid="agent-start"
@@ -381,7 +409,7 @@
             Montar o plano
           </v-btn>
         </template>
-        <template v-else-if="agent.isStopped.value && agent.status.value !== 'failed'">
+        <template v-else-if="agent.isStopped.value">
           <v-btn
             v-if="agent.status.value === 'needs_attention'"
             variant="flat"
@@ -393,23 +421,29 @@
             Seguir assim mesmo
           </v-btn>
           <v-btn
-            color="primary"
+            variant="flat"
+            class="guild-btn guild-btn--gold"
             :loading="agent.busy.value"
             data-testid="agent-resume"
             @click="agent.resume(false)"
           >
-            {{ agent.status.value === 'needs_attention' ? 'Tentar de novo' : 'Continuar' }}
+            {{
+              ['needs_attention', 'failed'].includes(agent.status.value ?? '')
+                ? 'Tentar de novo'
+                : 'Continuar'
+            }}
           </v-btn>
         </template>
         <v-btn
           v-else-if="agent.isReady.value"
-          color="success"
+          variant="flat"
+          class="guild-btn guild-btn--gold"
           :disabled="!agent.canApprove.value"
           :loading="agent.busy.value"
           data-testid="agent-approve"
           @click="approve"
         >
-          Aprovar plano
+          {{ hasPlan && agent.approveWbs.value ? 'Aprovar e trocar a WBS' : 'Aprovar plano' }}
         </v-btn>
         <v-btn
           v-else-if="agent.status.value === 'approved'"
@@ -436,7 +470,12 @@ import { webLinks } from '~/features/projects/composables/usePlanResearch';
 import type { AutonomousResearchSource } from '~/features/projects/composables/useAgentRun';
 import { useAgentRun } from '~/features/projects/composables/useAgentRun';
 
-const props = defineProps<{ modelValue: boolean; projectId: string }>();
+const props = defineProps<{
+  modelValue: boolean;
+  projectId: string;
+  /** O projeto já tem WBS: aprovar a do agente substitui os pacotes dela */
+  hasPlan?: boolean;
+}>();
 const INITIAL_VISIBLE_SOURCES = 6;
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void;
@@ -446,10 +485,18 @@ const emit = defineEmits<{
 const agent = useAgentRun(() => props.projectId);
 const interview = useAgentQuestions(() => props.projectId);
 const showAllAutonomousSources = ref(false);
+/** As principais (3 a 5) vêm primeiro do servidor; sem elas, as seis primeiras. */
+const recommendedCount = computed(
+  () =>
+    (agent.autonomousResearch.value?.sources ?? []).filter(
+      (source: AutonomousResearchSource) => source.recommended,
+    ).length,
+);
+const initialSources = computed(() => recommendedCount.value || INITIAL_VISIBLE_SOURCES);
 const autonomousSourceCount = computed(() => agent.autonomousResearch.value?.sources?.length ?? 0);
 const visibleAutonomousSources = computed(() => {
   const sources = webLinks<AutonomousResearchSource>(agent.autonomousResearch.value?.sources);
-  return showAllAutonomousSources.value ? sources : sources.slice(0, INITIAL_VISIBLE_SOURCES);
+  return showAllAutonomousSources.value ? sources : sources.slice(0, initialSources.value);
 });
 
 const isOpen = computed({
@@ -477,12 +524,14 @@ const dateText = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 const appliedText = computed(() => {
   const applied = agent.run.value?.applied ?? [];
   const risks = applied.filter((a) => a.startsWith('risk:')).length;
+  const pages = applied.filter((a) => a.startsWith('web-source:')).length;
   const parts = [
     applied.includes('smart') && 'SMART',
     applied.includes('wbs') && 'WBS',
     applied.includes('journey') && 'vínculos da jornada',
     applied.includes('waves') && 'ondas',
     risks > 0 && `${risks} risco(s)`,
+    pages > 0 && `${pages} fonte(s) da web`,
   ].filter(Boolean);
   return parts.length ? `gravados ${parts.join(', ')}` : 'nada foi gravado';
 });
@@ -494,6 +543,15 @@ watch(
     if (open && !agent.run.value) void agent.loadOpen();
   },
   { immediate: true },
+);
+
+// a opção da Pesquisa Profunda só aparece com a Autônoma ligada: aí se pergunta se ela cabe no gasto de hoje
+watch(
+  () => agent.options.value.useAutonomousResearch,
+  (on) => {
+    if (on) void agent.loadDeepStatus();
+    else agent.options.value.useDeepResearch = false;
+  },
 );
 
 async function approve() {

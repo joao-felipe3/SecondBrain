@@ -48,13 +48,23 @@ describe('AutonomousResearchStep', () => {
     });
     expect(fetchWebPageText).toHaveBeenNthCalledWith(1, 'https://a.example/guide');
     expect(research.cacheWebContent).toHaveBeenCalledWith('p1', 'curriculum', [
-      { title: 'Guia A', url: 'https://a.example/guide', text: 'Conteúdo A' },
+      {
+        title: 'Guia A',
+        url: 'https://a.example/guide',
+        text: 'Conteúdo A',
+        finalUrl: 'https://a.example/guide',
+      },
     ]);
     expect(result).toEqual({
       summary: 'Pilares e marcos encontrados.',
       cached: false,
       sources: [
-        { title: 'Guia A', url: 'https://a.example/guide', text: 'Conteúdo A' },
+        {
+          title: 'Guia A',
+          url: 'https://a.example/guide',
+          text: 'Conteúdo A',
+          recommended: true,
+        },
         { title: 'Guia B', url: 'https://b.example/course', error: 'Formato não suportado' },
       ],
     });
@@ -121,7 +131,30 @@ describe('AutonomousResearchStep', () => {
 
     expect(fetchWebPageText).not.toHaveBeenCalled();
     expect(research.cacheWebContent).not.toHaveBeenCalled();
-    expect(result.sources).toEqual([{ ...source, text: 'Conteúdo já extraído' }]);
+    expect(result.sources).toEqual([{ ...source, text: 'Conteúdo já extraído', recommended: true }]);
+  });
+
+  it('junta a mesma página achada por buscas diferentes e a põe entre as principais', async () => {
+    const pages: Record<string, { finalUrl: string; text: string }> = {
+      'https://busca/1': { finalUrl: 'https://outro.com/x', text: 'Receitas de bolo.' },
+      'https://busca/2': { finalUrl: 'https://guia.com/torno', text: 'Guia de cerâmica no torno.' },
+      'https://busca/3': { finalUrl: 'https://guia.com/torno', text: 'Guia de cerâmica no torno.' },
+    };
+    jest.mocked(fetchWebPageText).mockImplementation(async (url) => pages[url]);
+    const research = {
+      research: jest.fn().mockResolvedValue({
+        method: 'Resumo',
+        cached: false,
+        sources: Object.keys(pages).map((url) => ({ title: url, url })),
+        warning: '3 de 15 buscas feitas.',
+      }),
+      cacheWebContent: jest.fn(),
+    };
+    const step = new AutonomousResearchStep(research as never);
+    const result = await step.run(context);
+    expect(result.sources.map((s) => s.url)).toEqual(['https://busca/2', 'https://busca/1']);
+    expect(result.sources[0]).not.toHaveProperty('finalUrl');
+    expect(step.verify(result)).toEqual(['3 de 15 buscas feitas.']);
   });
 
   it('habilita e encaminha deep: true quando useDeepResearch estiver marcado', async () => {
