@@ -6,6 +6,8 @@ import {
 } from '@src/cognitive/services/fresh-start.service';
 import { WoopService } from '@src/cognitive/services/woop.service';
 
+const PROJECT_ID = '507f1f77bcf86cd799439099';
+
 describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
   describe('BrainDumpService', () => {
     function makeDumpHarness() {
@@ -41,7 +43,10 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
       const chronicles: any = {
         createQuickNote: jest.fn(async (_u: string, input: any) => ({ _id: 'note-77', ...input })),
       };
-      const projects: any = { findOrCreate: jest.fn(async () => ({ id: 'cotidiano' })) };
+      const projects: any = {
+        findOrCreate: jest.fn(async () => ({ id: 'cotidiano' })),
+        exists: jest.fn(async (id: string) => id === PROJECT_ID),
+      };
       const events: any = { publish: jest.fn() };
       const service = new BrainDumpService(dumpModel, tasks, chronicles, projects, events);
       return { service, tasks, chronicles, projects, events };
@@ -73,8 +78,18 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
       expect(tasks.create).toHaveBeenCalledTimes(1);
       // sem projeto pedido, a tarefa vai para o Cotidiano; com projeto, para ele
       expect(tasks.create.mock.calls[0][0].project).toBe('cotidiano');
-      await service.convert('u1', validId, { target: 'task', projectId: 'p1' });
-      expect(tasks.create.mock.calls[1][0].project).toBe('p1');
+      const deadline = '2027-01-10T15:00:00.000Z';
+      await service.convert('u1', validId, { target: 'task', projectId: PROJECT_ID, deadline });
+      expect(tasks.create.mock.calls[1][0]).toMatchObject({
+        project: PROJECT_ID,
+        deadline: new Date(deadline),
+      });
+      for (const projectId of ['507f1f77bcf86cd799439098', 'não é um id']) {
+        await expect(service.convert('u1', validId, { target: 'task', projectId })).rejects.toThrow(
+          'Este projeto não existe mais',
+        );
+      }
+      expect(tasks.create).toHaveBeenCalledTimes(2);
       expect(projects.findOrCreate).toHaveBeenCalledTimes(1);
 
       const resNote = await service.convert('u1', validId2, { target: 'note' });

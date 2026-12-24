@@ -3,6 +3,8 @@ import { ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
 import { todayKey } from '~/composables/utils/dayKeys';
+import { notify } from '~/composables/ui/useNotice';
+import { commitAll, offerUndo } from '~/composables/ui/useUndo';
 
 export interface ShelfItem {
   id: string;
@@ -19,6 +21,8 @@ export function useShelf() {
   const failed = ref(false);
 
   async function load() {
+    // o que ainda esperava o "Desfazer" é arquivado antes, senão voltaria à lista
+    await commitAll();
     loading.value = true;
     failed.value = false;
     const { data, error } = await useApi(`/closing/${getUserId()}/shelf`).get();
@@ -40,14 +44,25 @@ export function useShelf() {
     return true;
   }
 
-  /** Decide arquivar o que ficou guardado. */
-  async function archive(id: string): Promise<boolean> {
-    const { error } = await useApi(`/closing/${getUserId()}/shelf/${id}/archive`).post({
-      day: todayKey(),
+  /** Decide arquivar o que ficou guardado. Só é arquivado quando o prazo do "Desfazer" acaba. */
+  function archive(item: ShelfItem) {
+    const place = items.value.indexOf(item);
+    const day = todayKey();
+    const putBack = () => {
+      if (!items.value.some((other) => other.id === item.id)) items.value.splice(place, 0, item);
+    };
+    drop(item.id);
+    offerUndo({
+      text: `“${item.name}” foi arquivada.`,
+      undo: putBack,
+      commit: async () => {
+        const path = `/closing/${getUserId()}/shelf/${item.id}/archive`;
+        const { error } = await useApi(path).post({ day }, { keepalive: true });
+        if (!error) return;
+        putBack();
+        notify(`Não foi possível arquivar “${item.name}”.`, 'error');
+      },
     });
-    if (error) return false;
-    drop(id);
-    return true;
   }
 
   return { items, loading, failed, load, bringBack, archive };

@@ -360,6 +360,7 @@ import DeepWorkScoreBadge from '~/features/pomodoro/components/DeepWorkScoreBadg
 import PanoramicBreakCard from '~/features/pomodoro/components/PanoramicBreakCard.vue';
 import ExecutionModeOverlay from '~/features/pomodoro/components/ExecutionModeOverlay.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
+import { lastUndone } from '~/stores/task.held';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { vibrate } from '~/composables/ui/useHaptics';
 import { useSettings } from '~/composables/useSettings';
@@ -551,6 +552,10 @@ async function onFinishTask() {
   vibrate('stamp');
   feedbackTask.value = { ...task, ...concluded, _id: id };
 }
+
+watch(lastUndone, (undone) => {
+  if (undone && undone.id === feedbackTask.value?._id) feedbackTask.value = null;
+});
 
 function onFeedbackConfirmed() {
   feedbackTask.value = null;

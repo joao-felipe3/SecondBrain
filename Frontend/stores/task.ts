@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import { isUnreachable, toApiError } from '~/composables/api/http';
+import { isUnreachable, toApiError, type ApiError } from '~/composables/api/http';
 import { useApi } from '~/composables/api/useApi';
+import { offline } from '~/composables/offline/connection';
 import { keepForLater } from '~/composables/offline/outbox';
 import { useTasksApi } from '~/composables/api/useTasksApi';
 import { usePlayerStore } from '~/stores/player';
@@ -10,6 +11,7 @@ import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import { offerEffortFor } from '~/composables/useEffortPrompt';
 import { skipQualityOf } from '~/composables/useSessionQuality';
 import { offerLootFor } from '~/composables/useLoot';
+import { notify } from '~/composables/ui/useNotice';
 import {
   cleanPayload,
   dedupeById,
@@ -18,6 +20,7 @@ import {
   taskKey,
   withBothIds,
 } from '~/stores/task.helpers';
+import { holdCompletion, sendLeftBehind, undoHeld, withHeld } from '~/stores/task.held';
 import { taskGetters, taskState } from '~/stores/task.read';
 
 /**
@@ -60,7 +63,9 @@ export const useTaskStore = defineStore('task', {
           if (!error) {
             // o que foi criado enquanto a lista vinha (a resposta é anterior a isso) não pode sumir, e o que
             // já veio na lista não pode entrar duas vezes
-            const incoming = dedupeById((Array.isArray(data) ? data : []).map(withBothIds));
+            const incoming = dedupeById(
+              (Array.isArray(data) ? data : []).map((task) => withHeld(withBothIds(task))),
+            );
             const incomingIds = new Set(incoming.map(taskKey));
             const createdMeanwhile = this.tasks.filter(
               (t) => !knownBeforeLoad.has(taskKey(t)) && !incomingIds.has(taskKey(t)),
@@ -270,28 +275,60 @@ export const useTaskStore = defineStore('task', {
       }
     },
 
-    async concludeTask(id: string) {
-      const { patch } = useApi(`/tasks/${id}/conclude`);
-      const { data, error } = await patch();
-
+    /** Conclui no servidor. Quem conclui pela tela usa `conclude`, que ainda dá para desfazer. */
+    async sendCompletion(id: string): Promise<{ data: Task | null; error: ApiError | null }> {
+      // `keepalive`: ao fechar a página, a conclusão em espera sai mesmo assim
+      const { data, error } = await useApi(`/tasks/${id}/conclude`).patch({}, { keepalive: true });
       if (!error && data) {
-        const index = this.tasks.findIndex((t) => t._id === id);
-        if (index !== -1) {
-          this.tasks[index] = withBothIds(data);
-        }
+        this.replaceTask(id, data);
         // a tarefa concluída rende XP no servidor: o herói e a ficha se atualizam sozinhos
         void usePlayerStore().refreshSoon();
         scheduleCharacterRefresh();
         // tarefa difícil ou de marco: a guilda oferece guardar o loot de conhecimento
         offerLootFor(data as unknown as Record<string, unknown>);
         void offerEffortFor(data as unknown as Record<string, unknown>);
-        skipQualityOf(id);
         this.followHabit(data);
-        return data;
-      } else {
-        console.error('Erro ao concluir tarefa:', error);
-        return null;
+        return { data, error: null };
       }
+      console.error('Erro ao concluir tarefa:', error);
+      return { data: null, error };
+    },
+
+    /** Só troca: uma tarefa que saiu da lista enquanto isso não volta. */
+    replaceTask(id: string, rawTask: Task) {
+      this.tasks = this.tasks.map((t) => (taskKey(t) === String(id) ? withBothIds(rawTask) : t));
+    },
+
+    /** Conclui na tela na hora, com "Desfazer"; o servidor fica sabendo quando o prazo acaba. */
+    async conclude(id: string): Promise<{ data: Task | null; error: ApiError | null }> {
+      skipQualityOf(id);
+      const task = this.tasks.find((t) => taskKey(t) === String(id));
+      // sem internet, a recusa aparece logo
+      if (!task || offline.value) return this.sendCompletion(id);
+      if (task.isConcluded) return { data: task, error: null };
+      const data = holdCompletion(task, {
+        show: (shown) => this.replaceTask(id, shown),
+        send: async () => {
+          const { error } = await this.sendCompletion(id);
+          if (error) {
+            notify(`Não foi possível concluir “${task.name}”. Ela voltou para onde estava.`, 'error');
+          }
+          return !error;
+        },
+      });
+      return { data, error: null };
+    },
+
+    async concludeTask(id: string) {
+      return (await this.conclude(id)).data;
+    },
+
+    /** Conclusões que uma página fechada no meio do prazo não chegou a enviar. */
+    sendLeftBehind() {
+      return sendLeftBehind(async (id) => {
+        const { error } = await this.sendCompletion(id);
+        return !error || !isUnreachable(error);
+      });
     },
 
     async incrementPomodoro(id: string) {
@@ -333,12 +370,14 @@ export const useTaskStore = defineStore('task', {
         let error: any = null;
 
         if (toStatus === 'done') {
-          // Moving to done = concluding the task
-          const { patch } = useApi(`/tasks/${id}/conclude`);
-          const result = await patch();
+          const result = await this.conclude(id);
           data = result.data;
           error = result.error;
         } else {
+          // voltar para onde estava, ainda no prazo, é desfazer a conclusão
+          const undone = undoHeld(id) && this.tasks.find((t) => taskKey(t) === String(id));
+          if (undone && undone.status === toStatus) return { success: true, data: undone };
+
           // Moving to other status
           const { patch } = useApi(`/tasks/${id}/status`);
           const result = await patch({ status: toStatus });
@@ -347,18 +386,7 @@ export const useTaskStore = defineStore('task', {
         }
 
         if (!error && data) {
-          const index = this.tasks.findIndex((t) => (t._id || t.id) === id);
-          if (index !== -1) {
-            this.tasks[index] = withBothIds(data);
-          }
-          if (toStatus === 'done') {
-            void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP
-            scheduleCharacterRefresh();
-            offerLootFor(data as unknown as Record<string, unknown>);
-            void offerEffortFor(data as unknown as Record<string, unknown>);
-            skipQualityOf(id);
-            this.followHabit(data);
-          }
+          if (toStatus !== 'done') this.replaceTask(id, data);
           return { success: true, data };
         } else {
           const detailed = toApiError(error).message || 'Unknown error';

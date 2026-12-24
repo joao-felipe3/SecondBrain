@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { commitAll } from '~/composables/ui/useUndo';
+import { useNotices } from '~/composables/ui/useNotice';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { computed } from 'vue';
@@ -369,9 +371,24 @@ describe('estante (parking lot)', () => {
 
     expect(await shelf.bringBack('a')).toBe(true);
     expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/shelf/a/return'), {});
-    expect(await shelf.archive('b')).toBe(true);
+    shelf.archive(shelf.items.value[0]!);
+    expect(shelf.items.value).toEqual([]);
+    await commitAll();
     expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/shelf/b/archive'), { day: TODAY });
     expect(shelf.items.value).toEqual([]);
+  });
+
+  it('desfazer o arquivamento devolve a tarefa ao mesmo lugar, sem falar com o servidor', async () => {
+    api.get.mockResolvedValue({ data: [item('a'), item('b'), item('c')], error: null });
+    const shelf = useShelf();
+    await shelf.load();
+    api.post.mockClear();
+    shelf.archive(shelf.items.value[1]!);
+    expect(shelf.items.value.map((i) => i.id)).toEqual(['a', 'c']);
+    useNotices().notices.value.at(-1)!.action!.run();
+    expect(shelf.items.value.map((i) => i.id)).toEqual(['a', 'b', 'c']);
+    await commitAll();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('se o servidor falha, a tarefa continua na estante', async () => {
@@ -380,6 +397,9 @@ describe('estante (parking lot)', () => {
     await shelf.load();
     api.post.mockResolvedValue({ data: null, error: new Error('fora do ar') });
     expect(await shelf.bringBack('a')).toBe(false);
+    expect(shelf.items.value).toHaveLength(1);
+    shelf.archive(shelf.items.value[0]!);
+    await commitAll();
     expect(shelf.items.value).toHaveLength(1);
   });
 

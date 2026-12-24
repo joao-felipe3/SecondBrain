@@ -70,12 +70,41 @@
         </li>
         <li v-for="item in items" :key="item._id" class="bd-item">
           <p class="bd-text">{{ item.text }}</p>
-          <div class="bd-actions">
+          <form
+            v-if="turning === item._id"
+            class="bd-task"
+            aria-label="Nova tarefa"
+            @submit.prevent="createTask(item._id)"
+            @keydown.esc.stop="turning = null"
+          >
+            <label class="bd-field">
+              <span>Prazo</span>
+              <input v-model="day" type="date" class="bd-input" :min="todayKey()" />
+            </label>
+            <label class="bd-field">
+              <span>Projeto</span>
+              <select v-model="projectId" class="bd-input">
+                <option value="">Cotidiano</option>
+                <option v-for="project in openProjects" :key="project.id" :value="project.id">
+                  {{ project.name }}
+                </option>
+              </select>
+            </label>
+            <div class="bd-actions">
+              <button ref="createButton" type="submit" class="bd-btn" :disabled="creating">
+                {{ creating ? 'Criando…' : 'Criar tarefa' }}
+              </button>
+              <button type="button" class="bd-btn bd-btn--plain" @click="turning = null">
+                Cancelar
+              </button>
+            </div>
+          </form>
+          <div v-else class="bd-actions">
             <button
               v-if="filter === 'inbox'"
               type="button"
               class="bd-btn"
-              @click="convert(item._id, 'task')"
+              @click="turnIntoTask(item._id)"
             >
               Virar Tarefa
             </button>
@@ -88,7 +117,14 @@
             >
               Parking Lot
             </button>
-            <button type="button" class="bd-btn bd-btn--del" @click="discard(item._id)">✕</button>
+            <button
+              type="button"
+              class="bd-btn bd-btn--del"
+              aria-label="Apagar pensamento"
+              @click="discard(item._id)"
+            >
+              ✕
+            </button>
           </div>
         </li>
       </ul>
@@ -97,9 +133,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useMonitoring } from '~/composables/useMonitoring';
+import { addDays, dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
+import { useProjectStore } from '~/stores/project';
 
 const {
   isOpen,
@@ -119,6 +157,42 @@ const monitoring = useMonitoring();
 const monitoringEnabled = computed(() => monitoring.isEnabled.value);
 const draft = ref('');
 const shownWaiting = computed(() => (filter.value === 'inbox' ? waiting.value : []));
+
+// ---- "Virar Tarefa": prazo e projeto já vêm preenchidos (amanhã, Cotidiano); basta confirmar
+
+const projectStore = useProjectStore();
+/** O pensamento com o formulário aberto. */
+const turning = ref<string | null>(null);
+const day = ref('');
+const projectId = ref('');
+const creating = ref(false);
+const createButton = ref<HTMLButtonElement[]>([]);
+const openProjects = computed(() =>
+  projectStore.goalProjects
+    .filter((project) => project.status !== 'completed' && project.status !== 'archived')
+    .map((project) => ({ id: String(project._id ?? project.id ?? ''), name: project.name }))
+    .sort((a, b) => a.name.localeCompare(b.name)),
+);
+
+async function turnIntoTask(id: string) {
+  turning.value = id;
+  day.value = addDays(todayKey(), 1);
+  projectId.value = '';
+  void projectStore.loadProjects();
+  await nextTick();
+  createButton.value[0]?.focus();
+}
+
+async function createTask(id: string) {
+  if (creating.value) return;
+  creating.value = true;
+  const done = await convert(id, 'task', {
+    deadline: dayToDeadline(day.value || addDays(todayKey(), 1)),
+    ...(projectId.value ? { projectId: projectId.value } : {}),
+  });
+  creating.value = false;
+  if (done) turning.value = null;
+}
 
 async function submitCapture() {
   if (!draft.value.trim()) return;

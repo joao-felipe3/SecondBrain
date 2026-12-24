@@ -4,6 +4,11 @@ import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
 
 const taskStoreMock = vi.hoisted(() => ({
   deleteTask: vi.fn(),
+  loadTasks: vi.fn(),
+}));
+const api = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock('~/composables/api/useApi', () => ({
+  useApi: (path: string) => ({ post: (body: unknown) => api.post(path, body) }),
 }));
 
 vi.mock('~/stores/task', () => ({
@@ -12,7 +17,11 @@ vi.mock('~/stores/task', () => ({
 
 const confirmTaskDeletion = vi.hoisted(() => vi.fn());
 const notify = vi.hoisted(() => vi.fn());
-vi.mock('~/composables/ui/useNotice', () => ({ notify }));
+vi.mock('~/composables/ui/useNotice', () => ({
+  notify,
+  dismissNotice: vi.fn(),
+  withdrawNotice: vi.fn(),
+}));
 vi.mock('~/composables/useTaskImpact', () => ({ confirmTaskDeletion }));
 
 describe('useTaskActions - deletion', () => {
@@ -75,7 +84,14 @@ describe('useTaskActions - deletion', () => {
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(zoomOutTask).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith('remove-last-task', 'task-1');
-    expect(notify).not.toHaveBeenCalled();
+
+    // a folha está na lixeira: o aviso a traz de volta
+    const [text, , options] = notify.mock.lastCall!;
+    expect(text).toContain('lixeira');
+    api.post.mockResolvedValue({ data: { id: 'task-1' }, error: null });
+    options.action.run();
+    await vi.waitFor(() => expect(taskStoreMock.loadTasks).toHaveBeenCalledWith(true));
+    expect(api.post).toHaveBeenCalledWith('/task-archive/task-1/restore', {});
   });
 
   it('does not close the task or call the API when the id is missing', async () => {

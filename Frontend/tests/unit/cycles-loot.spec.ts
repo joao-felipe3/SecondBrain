@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { commitAll } from '~/composables/ui/useUndo';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import {
@@ -37,7 +38,7 @@ import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
-const notice = vi.hoisted(() => ({ notify: vi.fn() }));
+const notice = vi.hoisted(() => ({ notify: vi.fn(), dismissNotice: vi.fn() }));
 vi.mock('~/composables/ui/useNotice', () => notice);
 const confirm = vi.hoisted(() => ({ askConfirm: vi.fn() }));
 vi.mock('~/composables/ui/useConfirm', () => confirm);
@@ -133,6 +134,7 @@ describe('loot: quando oferecer e o rascunho', () => {
       }),
     } as any);
     await store.concludeTask('t1');
+    await commitAll();
     expect(useLoot().offer.value?.title).toBe('Difícil');
   });
 });
