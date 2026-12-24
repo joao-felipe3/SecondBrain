@@ -7,15 +7,18 @@
         {{ again ? 'Quer tentar de outro jeito?' : 'Está difícil começar? Escolha um jeito.' }}
       </p>
       <button
-        v-for="way in ways"
-        :key="way"
+        v-for="score in ways"
+        :key="score.way"
         type="button"
         class="way"
+        :class="{ 'is-pick': score.way === pick?.way }"
         :disabled="busy"
-        @click="choose(way)"
+        @click="choose(score.way)"
       >
-        <strong>{{ START_WAYS[way].label }}</strong>
-        <span>{{ START_WAYS[way].hint }}</span>
+        <em v-if="score.way === pick?.way">{{ PICK_LABELS[pick.reason] }}</em>
+        <strong>{{ START_WAYS[score.way].label }}</strong>
+        <span>{{ START_WAYS[score.way].hint }}</span>
+        <span v-if="score.total" class="score">{{ scoreText(score) }}</span>
       </button>
       <button type="button" class="link" :disabled="busy" @click="choose('not-now')">Agora não</button>
       <WhyLink
@@ -74,14 +77,18 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useApi } from '~/composables/api/useApi';
 import { useSettings } from '~/composables/useSettings';
+import { isSuggestionOn } from '~/composables/utils/suggestions';
 import WoopCard from '~/features/cognitive/components/WoopCard.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import {
+  PICK_LABELS,
   PREVIEW_SECONDS,
   START_WAYS,
+  scoreText,
   taskKeyOf,
   type StartHelpView,
   type StartWay,
+  type WayScore,
 } from '~/features/mirror/utils/startHelp';
 
 // `tasks`, `projects` e `createOrEdit` vêm para todas as abas; declarados para não virarem atributos no HTML
@@ -104,11 +111,16 @@ const step = ref('');
 
 const taskId = computed(() => taskKeyOf(props.task));
 const projectId = computed(() => (typeof props.task.project === 'string' ? props.task.project : null));
-const ways = computed(() =>
-  (Object.keys(START_WAYS) as StartWay[]).filter(
-    (way) => way !== 'woop' || effective.value.enabledModules?.woop !== false,
-  ),
-);
+/** Desligado no painel com a folha aberta, o destaque e o placar somem na hora. */
+const learning = computed(() => isSuggestionOn(effective.value, 'start-help-learning'));
+const pick = computed(() => (learning.value && view.value.status === 'offer' ? view.value.pick : null));
+const ways = computed<WayScore[]>(() => {
+  if (view.value.status !== 'offer') return [];
+  const all = learning.value
+    ? view.value.ways
+    : (Object.keys(START_WAYS) as StartWay[]).map((way) => ({ way, helped: 0, total: 0 }));
+  return all.filter(({ way }) => way !== 'woop' || effective.value.enabledModules?.woop !== false);
+});
 
 const left = ref(0);
 const clock = computed(
@@ -198,6 +210,17 @@ async function choose(choice: StartWay | 'helped' | 'not-helped' | 'not-now') {
   font-size: 0.85rem;
   line-height: 1.35;
   color: #5a3820;
+}
+.way.is-pick {
+  border-color: #8b2615;
+}
+.way em {
+  font-size: 0.85rem;
+  font-style: normal;
+  color: #8b2615;
+}
+.way .score {
+  color: #3a1c08;
 }
 .way:hover:not(:disabled),
 .answer:hover:not(:disabled) {

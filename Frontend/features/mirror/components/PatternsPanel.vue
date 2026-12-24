@@ -49,6 +49,7 @@
         <p>{{ helpedText(view.helped) }}</p>
       </div>
     </template>
+    <StartScoreSection />
     <TechniquesSection :refresh="kept" />
     <PortraitSection />
   </section>
@@ -59,6 +60,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { useSettings } from '~/composables/useSettings';
 import PortraitSection from '~/features/mirror/components/PortraitSection.vue';
+import StartScoreSection from '~/features/mirror/components/StartScoreSection.vue';
 import TechniquesSection from '~/features/mirror/components/TechniquesSection.vue';
 import {
   helpedText,
