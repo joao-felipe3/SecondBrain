@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 import { clearNotices, notify } from '~/composables/ui/useNotice';
@@ -33,5 +33,15 @@ describe('NoticeHost (pergaminhos com selo de cera)', () => {
 
     await wrapper.find('.notice-close').trigger('click');
     expect(wrapper.findAll('.notice')).toHaveLength(0);
+  });
+
+  it('o botão do aviso faz a ação dele', async () => {
+    const wrapper = mount(NoticeHost);
+    const run = vi.fn();
+    notify('Apagada.', 'success', { action: { label: 'Desfazer', run } });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.notice-action').text()).toBe('Desfazer');
+    await wrapper.find('.notice-action').trigger('click');
+    expect(run).toHaveBeenCalledOnce();
   });
 });

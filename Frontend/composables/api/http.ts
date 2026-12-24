@@ -13,6 +13,8 @@ export interface RequestOptions {
   query?: Record<string, unknown>;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** O pedido continua mesmo que a página feche. */
+  keepalive?: boolean;
   /** Para arquivo (som, imagem); sem isto, a resposta é lida como JSON. */
   responseType?: 'arrayBuffer';
 }
@@ -157,6 +159,7 @@ async function callServer<T>(path: string, method: HttpMethod, options: RequestO
       body: options.body as Record<string, unknown> | undefined,
       query: options.query,
       signal: options.signal,
+      keepalive: options.keepalive,
       responseType: options.responseType as 'json' | undefined,
       // a sessão vai no cookie, e a API fica em outra porta ou endereço (ADR-025)
       credentials: 'include',
@@ -193,11 +196,21 @@ async function requestWithSession<T>(path: string, options: RequestOptions): Pro
   }
 }
 
+type Gate = (path: string, method: HttpMethod) => Promise<unknown> | undefined;
+let gate: Gate | null = null;
+
+/** Quem precisa agir antes de um pedido sair (a conclusão que ainda esperava o "Desfazer"). */
+export function beforeRequest(next: Gate): void {
+  gate = next;
+}
+
 /**
  * Faz o pedido. Lança `ApiError` em qualquer falha, menos na falta de sessão: aí o pedido espera a pessoa entrar e é
  * refeito.
  */
 export async function apiRequest<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+  const pending = gate?.(path, options.method ?? 'GET');
+  if (pending) await pending;
   const repeatable = sessionLocked.value && (options.method ?? 'GET') === 'GET' && !options.signal;
   if (!repeatable) return requestWithSession<T>(path, options);
   const key = `${path}?${JSON.stringify(options.query ?? {})}`;

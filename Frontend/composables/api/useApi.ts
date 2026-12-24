@@ -1,16 +1,23 @@
 // composables/api/useApi.ts
 // Chamadas que devolvem `{ data, error }` em vez de lançar. Passa pelo cliente único (`http.ts`, F-01): o erro é
 // sempre um `ApiError` (`status`, `message` do Backend, `data`).
-import { apiRequest, toApiError, type ApiError, type HttpMethod } from './http';
+import { apiRequest, toApiError, type ApiError, type HttpMethod, type RequestOptions } from './http';
 
 export interface ApiResult<T = any> {
   data: T | null;
   error: ApiError | null;
 }
 
-async function settle<T>(path: string, method: HttpMethod, body?: unknown): Promise<ApiResult<T>> {
+type KeepAlive = Pick<RequestOptions, 'keepalive'>;
+
+async function settle<T>(
+  path: string,
+  method: HttpMethod,
+  body?: unknown,
+  options: KeepAlive = {},
+): Promise<ApiResult<T>> {
   try {
-    return { data: await apiRequest<T>(path, { method, body }), error: null };
+    return { data: await apiRequest<T>(path, { ...options, method, body }), error: null };
   } catch (error) {
     return { data: null, error: toApiError(error) };
   }
@@ -24,8 +31,9 @@ async function settle<T>(path: string, method: HttpMethod, body?: unknown): Prom
  */
 export const useApi = (endpoint: string) => ({
   get: <T = any>() => settle<T>(endpoint, 'GET'),
-  post: <T = any>(body?: unknown) => settle<T>(endpoint, 'POST', body),
-  patch: <T = any>(body: unknown = {}) => settle<T>(endpoint, 'PATCH', body),
+  post: <T = any>(body?: unknown, options?: KeepAlive) => settle<T>(endpoint, 'POST', body, options),
+  patch: <T = any>(body: unknown = {}, options?: KeepAlive) =>
+    settle<T>(endpoint, 'PATCH', body, options),
   remove: <T = any>() => settle<T>(endpoint, 'DELETE'),
 });
 

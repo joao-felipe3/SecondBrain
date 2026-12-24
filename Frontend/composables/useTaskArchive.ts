@@ -2,6 +2,9 @@
 import { ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { apiErrorMessage } from '~/composables/api/http';
+import { notify } from '~/composables/ui/useNotice';
+import { offerUndo } from '~/composables/ui/useUndo';
+import { useTaskStore } from '~/stores/task';
 
 interface ArchiveItem {
   id: string;
@@ -22,6 +25,25 @@ const isOpen = ref(false);
 export const openTaskArchive = () => {
   isOpen.value = true;
 };
+
+/** O aviso com "Desfazer" depois de apagar ou arquivar: traz as tarefas de volta da lixeira ou do arquivo. */
+export function offerRestore(text: string, ids: string[]) {
+  offerUndo({
+    text,
+    undo: async () => {
+      let refused: unknown = null;
+      for (const id of ids) {
+        const { error } = await useApi(`/task-archive/${id}/restore`).post({});
+        refused ??= error;
+      }
+      await useTaskStore().loadTasks(true);
+      if (refused) {
+        const reason = apiErrorMessage(refused, 'Não foi possível desfazer agora.');
+        notify(`${reason} Procure em “Arquivadas e lixeira”.`, 'error');
+      }
+    },
+  });
+}
 
 export function useTaskArchive() {
   const archived = ref<ArchivedTask[]>([]);

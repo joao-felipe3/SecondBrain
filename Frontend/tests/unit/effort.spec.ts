@@ -57,6 +57,19 @@ describe('A pergunta do esforço', () => {
     expect(w.find('.effort').exists()).toBe(false);
   });
 
+  it('fechar o painel antes de o servidor saber da conclusão também é "agora não"', async () => {
+    http.post.mockResolvedValue({ status: 'ask' });
+    const { openPanel, closePanel, prompt } = useEffortPrompt();
+    openPanel('t1');
+    closePanel('t1');
+    await offer();
+    expect(http.post).not.toHaveBeenCalled();
+    // concluir de novo (depois de desfazer) volta a perguntar
+    openPanel('t1');
+    await offer();
+    expect(prompt.value?.taskId).toBe('t1');
+  });
+
   it('some sozinha e espera a tela do butim fechar', async () => {
     http.post.mockResolvedValue({ status: 'ask' });
     const w = mount(EffortPromptCard);

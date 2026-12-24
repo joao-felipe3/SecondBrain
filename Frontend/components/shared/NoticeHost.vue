@@ -1,6 +1,14 @@
 <template>
   <!-- Avisos do app, acima dos livros e diálogos: pergaminhos que caem do alto com um selo de cera -->
-  <TransitionGroup name="notice" tag="div" class="notice-host" aria-live="polite">
+  <!-- `popover`: os livros põem todo diálogo no z-index máximo, e só a camada superior do navegador fica acima deles -->
+  <TransitionGroup
+    ref="host"
+    name="notice"
+    tag="div"
+    class="notice-host"
+    popover="manual"
+    aria-live="polite"
+  >
     <div
       v-for="notice in notices"
       :key="notice.id"
@@ -11,7 +19,12 @@
     >
       <div class="notice-paper">
         <span class="notice-seal" aria-hidden="true">{{ SEALS[notice.type] }}</span>
-        <p class="notice-text">{{ notice.text }}</p>
+        <div class="notice-body">
+          <p class="notice-text">{{ notice.text }}</p>
+          <button v-if="notice.action" type="button" class="notice-action" @click="notice.action.run()">
+            {{ notice.action.label }}
+          </button>
+        </div>
         <button type="button" class="notice-close" aria-label="Fechar aviso" @click="dismiss(notice.id)">
           ✕
         </button>
@@ -21,19 +34,27 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted, ref, type ComponentPublicInstance } from 'vue';
 import { useNotices, type NoticeType } from '~/composables/ui/useNotice';
 
 /** Símbolo gravado no selo de cera: alerta, cumprido e recado */
 const SEALS: Record<NoticeType, string> = { error: '!', success: '✓', info: '✦' };
 const { notices, dismiss } = useNotices();
+
+const host = ref<ComponentPublicInstance | null>(null);
+onMounted(() => (host.value?.$el as HTMLElement | undefined)?.showPopover?.());
 </script>
 
 <style scoped>
 .notice-host {
   position: fixed;
-  top: 1rem;
-  right: 1rem;
+  inset: 1rem 1rem auto auto;
   z-index: 20000;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -123,11 +144,32 @@ const { notices, dismiss } = useNotices();
     inset 0 0 0 2px rgba(0, 0, 0, 0.18);
 }
 
-.notice-text {
+.notice-body {
   flex: 1;
+  min-width: 0;
+}
+
+.notice-action {
+  /* alvo de 44px sem engordar o papel */
+  min-height: 44px;
+  margin: -0.35rem 0 -0.8rem -0.6rem;
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+  color: #7a2412;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.notice-text {
   margin: 0.1rem 0 0;
   font-size: 0.9rem;
   line-height: 1.4;
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 

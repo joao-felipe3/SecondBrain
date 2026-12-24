@@ -18,6 +18,9 @@ const prompt = ref<EffortPrompt | null>(null);
 /** A tarefa do painel de feedback aberto: a pergunta dela aparece ali, e não no cartão. */
 const panelTaskId = ref<string | null>(null);
 let lastOffer = 0;
+let lastOfferTask = '';
+/** O painel fechou antes de o servidor saber da conclusão: a pergunta já foi respondida com "agora não". */
+let declinedTask = '';
 
 /** O servidor registra a conclusão num ouvinte, um instante depois: o app pergunta de novo até ele chegar. */
 export const EFFORT_ASK_DELAYS_MS = [1500, 3000, 5000];
@@ -26,6 +29,8 @@ export function resetEffortPrompt() {
   prompt.value = null;
   panelTaskId.value = null;
   lastOffer += 1;
+  lastOfferTask = '';
+  declinedTask = '';
 }
 
 const url = (path: string) => `/effort/${encodeURIComponent(getUserId())}/${path}`;
@@ -39,6 +44,8 @@ export async function offerEffortFor(task: Record<string, unknown> | null | unde
   if (useSettings().effective.value.rpePromptEnabled === false) return;
   const offer = ++lastOffer;
   const taskId = String(id);
+  lastOfferTask = taskId;
+  if (declinedTask === taskId) return;
   for (const delay of EFFORT_ASK_DELAYS_MS) {
     await wait(delay);
     if (offer !== lastOffer) return; // outra missão foi concluída no meio
@@ -65,12 +72,15 @@ export const useEffortPrompt = () => {
 
   const openPanel = (taskId: string) => {
     panelTaskId.value = taskId;
+    declinedTask = '';
   };
   /** Fechar o painel responde "agora não": nem a pergunta aberta nem a que ainda vinha viram um cartão depois. */
   const closePanel = (taskId: string) => {
     if (panelTaskId.value !== taskId) return;
+    const asked = lastOfferTask === taskId;
     if (prompt.value && prompt.value.taskId !== taskId) panelTaskId.value = null;
     else resetEffortPrompt();
+    if (!asked) declinedTask = taskId;
   };
 
   const answer = async (rpe: number) => {

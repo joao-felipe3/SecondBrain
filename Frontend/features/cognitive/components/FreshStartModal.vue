@@ -69,6 +69,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { offerRestore } from '~/composables/useTaskArchive';
 import { getUserId } from '~/composables/utils/userId';
 import { useTaskStore } from '~/stores/task';
 
@@ -127,10 +128,13 @@ async function dismissToday() {
 
 async function applyNow() {
   busy.value = true;
+  // o que fica em foco não é arquivado, mesmo marcado nas duas listas
+  const focus = focusIds.value.slice(0, 3);
+  const archived = archiveIds.value.filter((id) => !focus.includes(id));
   try {
     await post(`/cognitive/${getUserId()}/fresh-start/apply`, {
       archiveTaskIds: archiveIds.value,
-      focusTaskIds: focusIds.value.slice(0, 3),
+      focusTaskIds: focus,
       enableGentleLoop: enableGentleLoop.value,
       milestoneType: status.value?.milestoneType ?? 'manual',
       tzOffsetMinutes: new Date().getTimezoneOffset(),
@@ -139,6 +143,12 @@ async function applyNow() {
       await useTaskStore().loadTasks(true);
     } catch {
       // Ignora em testes
+    }
+    if (archived.length) {
+      offerRestore(
+        archived.length === 1 ? '1 tarefa arquivada.' : `${archived.length} tarefas arquivadas.`,
+        archived,
+      );
     }
     emit('applied');
     emit('close');

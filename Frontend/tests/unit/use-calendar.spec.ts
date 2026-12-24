@@ -1,5 +1,6 @@
 import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { commitAll } from '~/composables/ui/useUndo';
 import { createPinia, setActivePinia } from 'pinia';
 import { STAMP_MS, useCalendar } from '~/features/calendar/composables/useCalendar';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
@@ -188,6 +189,7 @@ describe('useCalendar', () => {
       const calendar = setup([task()]);
       await calendar.conclude('t1');
       expect(calendar.stamped.value).toEqual([]);
+      await commitAll();
       await calendar.reschedule('t1', '2026-12-22');
       expect(calendar.stamped.value).toEqual(['t1']);
       resetSettingsState();

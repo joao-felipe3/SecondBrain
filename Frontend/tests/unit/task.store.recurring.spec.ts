@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { commitAll } from '~/composables/ui/useUndo';
 import { setActivePinia, createPinia } from 'pinia';
 import { useTaskStore } from '~/stores/task';
 import type { Task } from '~/models/Task';
@@ -85,6 +86,7 @@ describe('Task Store - recurring actions', () => {
     for (const conclude of [store.handleRecurringCompletion, store.concludeTask, store.setTaskStatus]) {
       store.tasks = [occurrence('h1')];
       await conclude('h1', 'done');
+      await commitAll();
       await vi.waitFor(() => expect(ids()).toEqual(['h1', 'h2']));
     }
     expect(apiHandlers.post).not.toHaveBeenCalled();
@@ -99,6 +101,7 @@ describe('Task Store - recurring actions', () => {
     });
     const refresh = vi.spyOn(store, 'refreshHabits');
     await store.concludeTask('t1');
+    await commitAll();
     expect(refresh).not.toHaveBeenCalled();
   });
 
