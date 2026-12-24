@@ -31,6 +31,7 @@ import {
   TASK_SHELVES,
   type TaskPillar,
   type TaskShelf,
+  type TaskWaiting,
 } from './task.types';
 
 const STATUSES: readonly TaskStatus[] = ['todo', 'doing', 'review', 'done'];
@@ -103,6 +104,7 @@ const CLASSIFICATION_FIELDS = [
   'anchorDay',
   'shelf',
   'shelvedDay',
+  'waiting',
 ] as const;
 
 const TRACEABILITY_FIELDS = ['requirementIds', 'journeyItemIds', 'rtmRisk', 'rtmRiskReason'] as const;
@@ -257,11 +259,20 @@ export function toTaskPlanning(raw: Raw): TaskPlanningContext {
   });
 }
 
+function waitingOf(value: unknown): TaskWaiting | undefined {
+  const { for: who, since, followUpOn } = (value ?? {}) as Raw;
+  const [name, start] = [textOf(who), textOf(since)];
+  return name && start
+    ? compact({ for: name, since: start, followUpOn: textOf(followUpOn) || undefined })
+    : undefined;
+}
+
 /** Tarefa sem o campo é Quest. O pilar só vale em Upkeep; Upkeep sem pilar válido fica com a Ordem. */
 export function toTaskClassification(raw: Raw): TaskClassificationContext {
   const anchorBlockId = textOf(raw.anchorBlockId);
   const anchorDay = textOf(raw.anchorDay);
   const shelvedDay = textOf(raw.shelvedDay);
+  const waiting = raw.shelf === 'waiting' ? waitingOf(raw.waiting) : undefined;
   const workType = workTypeOf(raw.workType);
   const extras = {
     ...(workType ? { workType } : {}),
@@ -269,6 +280,7 @@ export function toTaskClassification(raw: Raw): TaskClassificationContext {
     ...(TASK_SHELVES.includes(raw.shelf as TaskShelf)
       ? { shelf: raw.shelf as TaskShelf, ...(shelvedDay ? { shelvedDay } : {}) }
       : {}),
+    ...(waiting ? { waiting } : {}),
   };
   if (raw.kind !== 'upkeep') return { kind: 'quest', ...extras };
   const pillar = TASK_PILLARS.includes(raw.pillar as TaskPillar)

@@ -55,7 +55,11 @@ export class TasksCompletionService {
 
     const concluded = { ...task, ...(await this.concludedFields(task)) };
     this.metricsService.applyEvmMetrics(concluded, concluded);
-    const updatedTask = await this.saveChanges(id, task, concluded);
+    let updatedTask = await this.saveChanges(id, task, concluded);
+    // concluída, já não espera por ninguém
+    if (task.shelf === 'waiting') {
+      updatedTask = (await this.tasks.update(id, { shelf: null, waiting: null })) ?? updatedTask;
+    }
 
     // Espera só os ouvintes síncronos: o do hábito (`RecurringHabitListener`) agenda a próxima ocorrência antes da
     // resposta, como o Frontend espera. XP, estatísticas do projeto e alerta de desvio rodam depois.

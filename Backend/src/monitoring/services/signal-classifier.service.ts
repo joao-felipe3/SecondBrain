@@ -69,7 +69,7 @@ export class SignalClassifierService {
       const [activeTask, recentCorrections] = await Promise.all([
         input.activeTaskId
           ? this.tasks.findById(input.activeTaskId).catch(() => null)
-          : this.tasks.findOne({ status: 'doing' }).catch(() => null),
+          : this.tasks.findOne({ status: 'doing', shelved: false }).catch(() => null),
         this.signalModel
           .find({
             userId: input.userId,
