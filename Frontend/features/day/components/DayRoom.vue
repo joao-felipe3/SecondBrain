@@ -51,6 +51,16 @@
         <p v-if="!day.budget.value" class="empty">
           {{ offline ? 'A rotina aparece quando a conexão voltar.' : 'Lendo a rotina do dia…' }}
         </p>
+        <NightPlanCard
+          v-else-if="nightOffer.length && showNow"
+          :focuses="nightOffer"
+          :swapped="night.swapped.value"
+          :busy="night.busy.value"
+          @accept="answerNight('accept')"
+          @ignore="answerNight('ignore')"
+          @undo="answerNight('undo')"
+          @swap="answerNight('swap', $event)"
+        />
         <DayNow
           v-else-if="showNow"
           :state="now"
@@ -223,7 +233,20 @@
       @open-insights="openInsights()"
       @open-plan="openInsights('plan')"
       @edit-routine="routine.show()"
-    />
+    >
+      <NightPlanCard
+        v-if="nightOffer.length"
+        class="ph-paper"
+        :focuses="nightOffer"
+        :swapped="night.swapped.value"
+        :busy="night.busy.value"
+        phone
+        @accept="answerNight('accept')"
+        @ignore="answerNight('ignore')"
+        @undo="answerNight('undo')"
+        @swap="answerNight('swap', $event)"
+      />
+    </PhoneDay>
 
     <p v-if="notice" class="notice" role="status">
       {{ notice }}
@@ -305,6 +328,8 @@ import { clock } from '~/composables/utils/dayAllocation';
 import type { DayDrop } from '~/features/day/composables/vDaySortable';
 import DayTimeline from '~/features/day/components/DayTimeline.vue';
 import DayNow from '~/features/day/components/DayNow.vue';
+import NightPlanCard from '~/features/day/components/NightPlanCard.vue';
+import { useNightPlan, type NightChoice } from '~/features/day/composables/useNightPlan';
 import DayDial from '~/features/day/components/DayDial.vue';
 import { nowState } from '~/composables/utils/dayNow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
@@ -401,6 +426,21 @@ function startClock() {
 const route = useRoute();
 const uiGuild = useUiGuildStore();
 const day = useDay();
+const night = useNightPlan(day.date, minute);
+/** Só para hoje, e enquanto ainda há dia pela frente. */
+const nightOffer = computed(() =>
+  day.isToday.value && now.value.phase !== 'over' ? night.offered.value : [],
+);
+watch(night.acceptedIds, (ids) => (day.focusIds.value = ids));
+async function answerNight(choice: NightChoice, taskId?: string) {
+  const problem = await night.answer(choice, taskId);
+  // o dia guardado mudou no servidor
+  if (choice === 'accept' || choice === 'undo') await day.refreshLayout();
+  if (problem) return say(problem);
+  const undo = { label: 'Desfazer', run: () => void answerNight('undo') };
+  if (choice === 'accept') say('Os focos entraram no seu dia.', [undo]);
+  else if (choice === 'ignore') say('Sugestão ignorada.', [undo]);
+}
 const closing = useDayClosing();
 const routine = useRoutineEditor();
 watch(routine.version, () => void day.load());
@@ -641,6 +681,7 @@ onMounted(() => {
   openRequestedPlan();
   uiGuild.setActiveRoom('day');
   startClock();
+  void night.load();
   void durability.fetchDurability();
   if (freshStartEnabled.value) {
     void apiGet<{ detected?: boolean; milestoneLabel?: string | null }>(

@@ -33,7 +33,7 @@ import { useTaskStore } from '~/stores/task';
 
 interface AppChange {
   id: string;
-  source: 'week-adjust' | 'auto-progress';
+  source: 'week-adjust' | 'auto-progress' | 'night-plan';
   title: string;
   reason: string;
   at: string;
@@ -78,7 +78,7 @@ async function undo({ id, source }: AppChange) {
       done.value = null;
       await loadCyclePlan();
       cyclePlanVersion.value += 1;
-    } else scheduleCharacterRefresh(0);
+    } else if (source === 'auto-progress') scheduleCharacterRefresh(0);
   }
   busy.value = false;
 }
