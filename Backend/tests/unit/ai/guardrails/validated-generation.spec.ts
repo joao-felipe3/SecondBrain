@@ -90,6 +90,15 @@ describe('guardrails da saída da IA (Fase 7, Onda D, item 10)', () => {
       expect(sanitizeAiText('<img src=x onerror=alert(1)>foto')).toBe('foto');
     });
 
+    it.each([
+      ['a<scr<b>ipt>alert(1)</scr<b>ipt>b', 'ab'],
+      ['a<scr\u0000ipt>alert(1)</script>b', 'ab'],
+      ['a<script>alert(1)</script foo>b', 'ab'],
+      ['a<SCRIPT src=x>b', 'ab'],
+    ])('não deixa passar roteiro disfarçado: %j', (text, clean) => {
+      expect(sanitizeAiText(text)).toBe(clean);
+    });
+
     it('tira caracteres de controle, mas mantém quebra de linha', () => {
       expect(sanitizeAiText('linha 1\nlinha\u0000 2\u0007')).toBe('linha 1\nlinha 2');
     });

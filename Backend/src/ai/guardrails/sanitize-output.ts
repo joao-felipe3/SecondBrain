@@ -13,14 +13,17 @@ export const DEFAULT_SANITIZE_LIMITS: SanitizeLimits = {
 
 /** Blocos que somem com o conteúdo: o texto de dentro não é para ninguém ler. */
 const DANGEROUS_BLOCKS =
-  /<(script|style|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+  /<(script|style|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>/gi;
+
+/** Sem par, estas saem em qualquer caixa: o navegador lê `<SCRIPT>` como `<script>`. */
+const LONE_ACTIVE_TAG = /<\/?(?:script|iframe)\b[^<>]*>/gi;
 
 /**
  * Etiquetas de HTML conhecidas, em minúsculas. Só elas saem: um texto como "criar o componente <Header>" ou
  * "a < b > c" continua igual.
  */
 const HTML_TAG =
-  /<\/?(?:a|abbr|b|blockquote|body|br|button|code|div|em|embed|font|form|h[1-6]|head|hr|html|i|iframe|img|input|label|li|link|meta|noscript|object|ol|p|pre|s|script|section|select|small|span|strong|style|sub|sup|svg|table|tbody|td|template|textarea|th|thead|tr|u|ul)\b[^<>]*>/g;
+  /<\/?(?:a|abbr|b|blockquote|body|br|button|code|div|em|embed|font|form|h[1-6]|head|hr|html|i|img|input|label|li|link|meta|noscript|object|ol|p|pre|s|section|select|small|span|strong|style|sub|sup|svg|table|tbody|td|template|textarea|th|thead|tr|u|ul)\b[^<>]*>/g;
 
 /** Controle invisível, menos quebra de linha e tabulação. */
 // eslint-disable-next-line no-control-regex
@@ -32,7 +35,14 @@ export function sanitizeAiText(
   text: string,
   maxLength = DEFAULT_SANITIZE_LIMITS.maxStringLength,
 ): string {
-  const clean = text.replace(DANGEROUS_BLOCKS, '').replace(HTML_TAG, '').replace(CONTROL_CHARS, '');
+  // os invisíveis saem primeiro: no meio de uma etiqueta, eles a escondiam das regras seguintes
+  let clean = text.replace(CONTROL_CHARS, '');
+  let before: string;
+  // tirar uma etiqueta pode juntar os pedaços de outra (`<scr<b>ipt>`): repete até nada mais sair
+  do {
+    before = clean;
+    clean = clean.replace(DANGEROUS_BLOCKS, '').replace(LONE_ACTIVE_TAG, '').replace(HTML_TAG, '');
+  } while (clean !== before);
   return clean.length > maxLength ? clean.slice(0, maxLength) : clean;
 }
 

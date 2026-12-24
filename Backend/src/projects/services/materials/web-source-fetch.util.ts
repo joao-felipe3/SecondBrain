@@ -114,16 +114,26 @@ export function validateWebSourceUrl(input: string): URL {
   return url;
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+};
+
+/** Numa passada só: `&amp;lt;` é o texto `&lt;`, e não um `<`. */
 function decodeEntities(input: string): string {
-  return input
-    .replace(/&#(\d+);?/g, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
-    .replace(/&#x([\da-f]+);?/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;/gi, "'");
+  return input.replace(
+    /&(?:#(\d+);?|#x([\da-f]+);?|(nbsp|amp|lt|gt|quot|apos);)/gi,
+    (_, decimal?: string, hex?: string, name?: string) => {
+      if (name) return NAMED_ENTITIES[name.toLowerCase()];
+      const code = decimal ? Number(decimal) : parseInt(hex ?? '', 16);
+      // um número fora da tabela faria o `fromCodePoint` lançar e a página inteira se perderia
+      return code <= 0x10ffff ? String.fromCodePoint(code) : '\uFFFD';
+    },
+  );
 }
 
 /** Converte HTML em texto simples e descarta blocos que não fazem parte do conteúdo editorial. */
