@@ -3,9 +3,11 @@ import { envString } from '../../config/env';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { resolveCharacterClass } from '../../gamification/rules/character-classes';
 import { clampSanity } from '../../gamification/rules/sanity-rules.util';
+import { tasksOnBoard } from '../../gamification/services/tasks-on-board';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { VitalLogService } from '../../gamification/services/vital-log.service';
 import { PushService } from '../../notifications-push/push.service';
+import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { SettingsService } from '../../settings/settings.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
@@ -28,6 +30,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly tasks: TaskRepository,
+    private readonly projects: ProjectRepository,
     private readonly ledger: GameLedgerService,
     private readonly settingsService: SettingsService,
     private readonly push: PushService,
@@ -57,7 +60,10 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
       return { scanned: 0, furiousTasks: [], drainedSanity: 0, alertsSent: 0 };
     }
 
-    const openTasks = (await this.tasks.find({})).filter((t) => t.status !== 'done');
+    const openTasks = await tasksOnBoard(
+      (await this.tasks.find({})).filter((t) => t.status !== 'done'),
+      this.projects,
+    );
 
     const state = await this.ledger.getState(userId);
     const dayKey = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));

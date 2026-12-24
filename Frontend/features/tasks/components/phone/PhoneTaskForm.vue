@@ -150,15 +150,6 @@
         </div>
       </template>
 
-      <label class="ph-label" for="contract-reminder">Lembrar em</label>
-      <input
-        id="contract-reminder"
-        class="ph-input"
-        type="date"
-        :value="dayOf(localNotification)"
-        @change="localNotification = dateOf(($event.target as HTMLInputElement).value)"
-      />
-
       <TaskFormKit v-model="task.kit" :visible="isDeepQuest" />
       <TaskFormTemplates :task="task" :projects="projects" :is-create="create" />
       <slot name="more" />
@@ -201,7 +192,6 @@ const effortOptions = computed(() => {
 const {
   projectNames,
   localDeadline,
-  localNotification,
   canEnrichWithAi,
   enriching,
   enrichNotice,

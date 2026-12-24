@@ -7,6 +7,7 @@ import {
   type TaskCriteria,
   type TaskFindOptions,
   type TaskInsertResult,
+  type TrashedTask,
 } from '@src/tasks/repositories/task.repository';
 import {
   toProjectInsert,
@@ -110,6 +111,7 @@ function sortTasks(tasks: TaskRecord[], options?: TaskFindOptions): TaskRecord[]
 
 export class InMemoryTaskRepository extends TaskRepository {
   readonly rows = new Map<string, TaskRecord>();
+  readonly trash = new Map<string, TrashedTask>();
 
   /** Semeia tarefas como estariam no banco (campos faltando recebem os padrões do mapeador; aceita doc parcial). */
   seed(...tasks: Raw[]): TaskRecord[] {
@@ -185,15 +187,42 @@ export class InMemoryTaskRepository extends TaskRepository {
 
   async delete(id: string): Promise<TaskRecord | null> {
     const current = this.rows.get(String(id)) ?? null;
-    this.rows.delete(String(id));
+    if (current) this.moveToTrash(current);
     return current;
   }
 
   async deleteMany(criteria: TaskCriteria): Promise<number> {
     if (isEmptyCriteria(criteria)) throw new Error('deleteMany sem filtro apagaria todas as tarefas');
     const targets = await this.find(criteria);
-    for (const task of targets) this.rows.delete(task.id);
+    for (const task of targets) this.moveToTrash(task);
     return targets.length;
+  }
+
+  private moveToTrash(task: TaskRecord): void {
+    this.trash.set(task.id, { task, links: [], deletedAt: new Date() });
+    this.rows.delete(task.id);
+  }
+
+  async findTrash(now = new Date()): Promise<TrashedTask[]> {
+    const since = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+    return [...this.trash.values()]
+      .filter((row) => row.deletedAt.getTime() > since)
+      .sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
+  }
+
+  async restoreFromTrash(id: string): Promise<TaskRecord | null> {
+    const row = this.trash.get(String(id));
+    if (!row) return null;
+    this.trash.delete(row.task.id);
+    this.rows.set(row.task.id, row.task);
+    return row.task;
+  }
+
+  async keepTrashedLinks(id: string, links: TrashedTask['links']): Promise<boolean> {
+    const row = this.trash.get(String(id));
+    if (!row) return false;
+    row.links.push(...links);
+    return true;
   }
 }
 

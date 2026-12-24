@@ -43,7 +43,9 @@ export async function confirmTaskDeletion(
   note?: string,
 ): Promise<boolean> {
   const impact = await fetchImpact(taskId);
-  const lines = [`${name ? `“${name}”` : 'Esta missão'} será excluída. Não dá para desfazer.`];
+  const lines = [
+    `${name ? `“${name}”` : 'Esta missão'} vai para a lixeira. Dá para restaurar por 30 dias.`,
+  ];
   if (note) lines.push(note);
 
   if (!impact) {

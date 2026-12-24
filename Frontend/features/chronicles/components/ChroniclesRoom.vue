@@ -31,7 +31,7 @@
           <ul v-else class="entries-list">
             <li v-for="entry in shownEntries" :key="entry._id" class="entry">
               <div class="entry-meta">
-                {{ KIND_LABEL[entry.kind] ?? 'Registro'
+                {{ kindLabel(entry)
                 }}<span v-if="entry.generationSource === 'ai'"> · escrito por IA</span>
               </div>
               <strong>{{ entry.title }}</strong>
@@ -77,7 +77,7 @@ import ChroniclesFlames from '~/features/chronicles/components/ChroniclesFlames.
 import ChroniclesLife from '~/features/chronicles/components/ChroniclesLife.vue';
 import MentorSheet from '~/features/chronicles/components/MentorSheet.vue';
 import WaxSealButton from '~/features/chronicles/components/WaxSealButton.vue';
-import { BARD_VERSE, KIND_LABEL, useChronicles } from '~/features/chronicles/composables/useChronicles';
+import { BARD_VERSE, kindLabel, useChronicles } from '~/features/chronicles/composables/useChronicles';
 
 const {
   entries,

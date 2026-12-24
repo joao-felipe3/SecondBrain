@@ -225,6 +225,9 @@
               </li>
             </ul>
           </template>
+          <button type="button" class="wr-link wr-archive" @click="openTaskArchive">
+            Arquivadas e lixeira
+          </button>
         </section>
 
         <!-- 6. a semana que vem -->
@@ -280,6 +283,7 @@ import {
 import { useTaskStore } from '~/stores/task';
 import { useSettings } from '~/composables/useSettings';
 import { notify } from '~/composables/ui/useNotice';
+import { openTaskArchive } from '~/composables/useTaskArchive';
 import { getUserId } from '~/composables/utils/userId';
 import { dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
 import { reviewSections } from '~/composables/utils/weeklyReview';
@@ -328,7 +332,7 @@ watch(isOpen, (open) => {
 });
 async function bringBack(item: ShelfItem) {
   const ok = await shelf.bringBack(item.id);
-  if (ok) void taskStore.loadTasks();
+  if (ok) void taskStore.loadTasks(true);
   notify(
     ok ? `“${item.name}” voltou para o jogo.` : 'Não foi possível trazer de volta.',
     ok ? 'success' : 'error',
@@ -785,6 +789,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleWeeklyReviewSh
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.wr-archive {
+  margin-top: 0.8rem;
 }
 
 .wr-link:hover:not(:disabled) {

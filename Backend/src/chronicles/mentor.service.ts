@@ -143,7 +143,8 @@ export class MentorService {
     const [stats, recent] = await Promise.all([
       this.weekStats(userId, now),
       this.entryModel
-        .find({ userId, kind: 'mentor-note' })
+        // a nota da Caixa de Descarga tem o mesmo tipo, mas não é uma conversa com o Mestre
+        .find({ userId, kind: 'mentor-note', 'metadata.brainDumpId': { $exists: false } })
         .sort({ createdAt: -1 })
         .limit(2)
         .lean()

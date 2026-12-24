@@ -21,7 +21,6 @@
           :tasks="props.tasks"
           :projects="props.projects"
           :deadline="deadline"
-          :notification="notification"
           :createOrEdit="createOrEdit"
           @edit="editAndClose"
           @delete="deleteAndClose"
@@ -157,11 +156,9 @@ function handleZoomClick() {
 }
 
 const deadline = ref(null);
-const notification = ref(null);
 
 onMounted(() => {
   if (props.task?.deadline) deadline.value = props.task.deadline;
-  if (props.task?.notification) notification.value = props.task.notification;
 });
 
 watch(

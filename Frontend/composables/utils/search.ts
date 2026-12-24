@@ -1,6 +1,7 @@
 // Busca em tarefas e projetos, no cliente (o store já tem tudo carregado). Ignora acento e caixa, exige que todas as
 // palavras apareçam (no nome ou na descrição) e põe o nome na frente da descrição.
 import { taskStatusOf } from '~/composables/utils/taskFilters';
+import { isPutAway } from '~/composables/utils/taskShelf';
 
 export type SearchKind = 'task' | 'project';
 
@@ -98,7 +99,7 @@ export function searchEntities(
 
   for (const task of tasks || []) {
     const id = task?._id || task?.id ? String(task._id || task.id) : '';
-    if (!id || isRecurringTemplate(task)) continue;
+    if (!id || isRecurringTemplate(task) || isPutAway(task)) continue;
     const score = scoreEntity(normalizeText(task.name), normalizeText(task.description), query, tokens);
     if (score === null) continue;
     const status = taskStatusOf(task);

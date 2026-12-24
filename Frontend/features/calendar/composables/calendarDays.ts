@@ -2,6 +2,7 @@
 // Um "dia" é sempre o texto AAAA-MM-DD (dia de calendário), nunca um instante: assim o mesmo prazo cai
 // no mesmo quadrado em qualquer fuso e as comparações são simples (texto ordena como data).
 import { priorityBucket } from '~/composables/utils/taskFilters';
+import { isPutAway } from '~/composables/utils/taskShelf';
 
 import {
   addDays,
@@ -136,7 +137,7 @@ export function taskItems(tasks: any[], projects: any[]): CalendarItem[] {
   const items: CalendarItem[] = [];
   for (const task of tasks) {
     const day = deadlineDay(task?.deadline);
-    if (!day) continue;
+    if (!day || isPutAway(task)) continue;
     const project = byId.get(String(task?.project ?? ''));
     items.push({
       id: idOf(task),

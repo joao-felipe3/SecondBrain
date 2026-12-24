@@ -200,6 +200,10 @@
           class="clear-btn"
         />
       </div>
+
+      <button type="button" class="archive-link" @click="openTaskArchive">
+        <span aria-hidden="true">🗃️</span> Arquivadas e lixeira
+      </button>
     </div>
   </component>
 </template>
@@ -216,6 +220,7 @@ import {
   STATUS_OPTIONS,
   TYPE_OPTIONS,
 } from '~/composables/utils/taskFilterOptions';
+import { openTaskArchive } from '~/composables/useTaskArchive';
 import { useSavedViews } from '~/composables/useSavedViews';
 import { MAX_VIEW_NAME, expandFilters, isFactoryView } from '~/composables/utils/savedViews';
 import type { SortDirection, TaskSortKey } from '~/composables/utils/taskFilters';
@@ -777,6 +782,21 @@ function clearFilters() {
 .clear-ribbon:focus-visible {
   outline: 2px solid #fde68a;
   outline-offset: 2px;
+}
+
+/* fora do "Limpar filtros": leva ao que saiu do mural */
+.archive-link {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 0;
+  background: none;
+  font-family: var(--font-guild-body);
+  font-size: 0.9rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 /* celular estreito: um filtro por linha */

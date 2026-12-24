@@ -92,12 +92,11 @@ describe('Fase 12 Fatia 1 — Arquitetura Cognitiva (Frontend)', () => {
     expect(wrapper.emitted('dismiss')?.[0]).toEqual(['next-step-bar']);
   });
 
-  it('CognitiveSettingsSection emite alterações de autonomia e módulos', async () => {
+  it('CognitiveSettingsSection não oferece a visualização padrão, que nenhuma tela segue', () => {
     const wrapper = mount(CognitiveSettingsSection, {
       props: {
         visibleLimit: DEFAULT_SETTINGS.cognitiveVisibleLimit,
         chunkingThreshold: DEFAULT_SETTINGS.chunkingThreshold,
-        defaultTasksView: DEFAULT_SETTINGS.defaultTasksView,
         microCelebrationEnabled: DEFAULT_SETTINGS.microCelebrationEnabled,
         enabledModules: DEFAULT_SETTINGS.enabledModules,
       },
@@ -109,8 +108,7 @@ describe('Fase 12 Fatia 1 — Arquitetura Cognitiva (Frontend)', () => {
       },
     });
 
-    const buttons = wrapper.findAll('.cog-view-btn');
-    await buttons[1]!.trigger('click');
-    expect(wrapper.emitted('update:defaultTasksView')?.[0]).toEqual(['day']);
+    expect(wrapper.text()).toContain('Módulos cognitivos ativos');
+    expect(wrapper.text()).not.toContain('Visualização padrão');
   });
 });

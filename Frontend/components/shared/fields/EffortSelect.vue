@@ -1,6 +1,6 @@
 <template>
   <div class="d-flex justify-start align-center mt-1">
-    <div class="effort-label">Planned Effort *:</div>
+    <div class="effort-label">Esforço *:</div>
     <div class="d-flex gap-2 ml-2">
       <img
         v-for="index in 6"
@@ -9,14 +9,14 @@
         class="pomodoro-star"
         :class="{ inactive: index > modelValue }"
         :src="index <= modelValue ? 'svg/star-full.svg' : 'svg/star.svg'"
-        alt="Pomodoro Star"
+        :alt="`${index} pomodoro${index > 1 ? 's' : ''}`"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-defineProps(['modelValue'])
+defineProps(['modelValue']);
 </script>
 
 <style scoped>
@@ -24,7 +24,9 @@ defineProps(['modelValue'])
   width: 32px;
   height: 32px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
 }
 
 .pomodoro-star:hover {

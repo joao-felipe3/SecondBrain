@@ -4,7 +4,9 @@
       <header class="fs-head">
         <div>
           <strong>🌅 {{ status?.milestoneLabel || 'Marco de Recomeço' }}</strong>
-          <p class="fs-sub">Arquive pendências antigas e escolha 1 a 3 focos sem punição.</p>
+          <p class="fs-sub">
+            Arquive pendências antigas (dá para trazer de volta) e escolha 1 a 3 focos sem punição.
+          </p>
         </div>
         <button type="button" class="fs-close" aria-label="Fechar" @click="$emit('close')">✕</button>
       </header>

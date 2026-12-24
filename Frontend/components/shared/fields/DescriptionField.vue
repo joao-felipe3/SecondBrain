@@ -13,25 +13,29 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch } from 'vue';
 
 const props = defineProps({
   modelValue: String,
   label: {
     type: String,
-    default: 'Quest description'
-  }
-})
+    default: 'Descrição',
+  },
+});
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue']);
 
-const localValue = ref(props.modelValue)
+const localValue = ref(props.modelValue);
 
-watch(() => props.modelValue, (val) => {
-  localValue.value = val
-}, { immediate: true })
+watch(
+  () => props.modelValue,
+  (val) => {
+    localValue.value = val;
+  },
+  { immediate: true },
+);
 
 watch(localValue, (val) => {
-  emit('update:modelValue', val)
-})
+  emit('update:modelValue', val);
+});
 </script>

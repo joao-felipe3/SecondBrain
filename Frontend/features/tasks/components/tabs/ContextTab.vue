@@ -4,7 +4,7 @@
 
     <div class="context-badges" aria-label="Identidade da tarefa">
       <span class="badge-pill badge-kind">
-        {{ isUpkeep ? `🔨 Upkeep · Pilar ${pillarLabel}` : '⚔️ Quest de Progresso' }}
+        {{ isUpkeep ? `🔨 Manutenção · Pilar ${pillarLabel}` : '⚔️ Missão de progresso' }}
       </span>
       <span v-if="habitFrequencyLabel" class="badge-pill badge-habit">
         🔄 Hábito {{ habitFrequencyLabel }}

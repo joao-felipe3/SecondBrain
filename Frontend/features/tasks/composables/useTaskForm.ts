@@ -10,7 +10,6 @@ interface TaskFormProps {
   task: any;
   projects: any[];
   deadline?: string | Date;
-  notification?: string | Date;
 }
 
 interface TaskFormOptions {
@@ -26,7 +25,6 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   const projectNames = computed(() => (props.projects || []).map((p) => p.name).filter(Boolean));
 
   const localDeadline = ref<any>(props.task.deadline);
-  const localNotification = ref<any>(props.task.notification);
 
   // Sincronização de entrada (props → local)
   watch(
@@ -35,19 +33,10 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
       localDeadline.value = val;
     },
   );
-  watch(
-    () => props.notification,
-    (val) => {
-      localNotification.value = val;
-    },
-  );
 
   // Formatadores
   const formattedDeadline = computed(() => {
     return localDeadline.value ? formatDateToDDMMYYYY(localDeadline.value) : '';
-  });
-  const formattedNotification = computed(() => {
-    return localNotification.value ? formatDateToDDMMYYYY(localNotification.value) : '';
   });
 
   function getYesterday() {
@@ -274,14 +263,6 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     }
   });
 
-  watch(localNotification, (val) => {
-    if (val && val instanceof Date && !Number.isNaN(val.getTime())) {
-      props.task.notification = val.toISOString();
-    } else {
-      props.task.notification = null;
-    }
-  });
-
   // Inicializa regra padrão se já é hábito (editando existente)
   if (isHabitLocal.value && !props.task.recurringRule) {
     props.task.recurringRule = { frequency: 'daily', interval: 1 };
@@ -353,9 +334,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   return {
     projectNames,
     localDeadline,
-    localNotification,
     formattedDeadline,
-    formattedNotification,
     getYesterday,
     canEnrichWithAi,
     enriching,
