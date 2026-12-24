@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { QueryFilter, Model, SortOrder, Types } from 'mongoose';
+import { dataChanges } from '../../shared/live/change-feed';
 import { TaskDocument } from '../schemas/task.schema';
+import { TRASH_DAYS, type TaskTrashDoc, type TrashedLink } from '../schemas/task-trash.schema';
 import { TaskDraft, TaskPatch, TaskRecord } from '../domain/task.types';
 import { toTaskInsert, toTaskRecord, toTaskUpdate } from '../domain/task-record.mapper';
 import {
@@ -10,6 +12,7 @@ import {
   TaskInsertResult,
   TaskRepository,
   TaskSortField,
+  TrashedTask,
 } from './task.repository';
 
 // Sem o tipo do documento: o filtro leva ObjectId onde a classe declara texto (o Mongoose converte na consulta).
@@ -121,7 +124,10 @@ const isEmptyCriteria = (criteria: TaskCriteria): boolean =>
 
 @Injectable()
 export class MongooseTaskRepository extends TaskRepository {
-  constructor(@InjectModel('Task') private readonly model: Model<TaskDocument>) {
+  constructor(
+    @InjectModel('Task') private readonly model: Model<TaskDocument>,
+    @InjectModel('TaskTrash') private readonly trash: Model<TaskTrashDoc>,
+  ) {
     super();
   }
 
@@ -227,13 +233,77 @@ export class MongooseTaskRepository extends TaskRepository {
 
   async delete(id: string): Promise<TaskRecord | null> {
     if (!id || !isId(String(id))) return null;
-    const doc = await this.model.findByIdAndDelete(String(id)).lean().exec();
-    return doc ? toTaskRecord(doc) : null;
+    const doc = await this.model.findById(String(id)).lean().exec();
+    if (!doc) return null;
+    await this.moveToTrash([doc]);
+    return toTaskRecord(doc);
   }
 
   async deleteMany(criteria: TaskCriteria): Promise<number> {
     if (isEmptyCriteria(criteria)) throw new Error('deleteMany sem filtro apagaria todas as tarefas');
-    const result = await this.model.deleteMany(toTaskFilter(criteria)).exec();
+    return this.moveToTrash(await this.model.find(toTaskFilter(criteria)).lean().exec());
+  }
+
+  async findTrash(now = new Date()): Promise<TrashedTask[]> {
+    // o Mongo limpa os vencidos de tempos em tempos; o filtro garante o prazo no intervalo
+    const since = new Date(now.getTime() - TRASH_DAYS * 24 * 60 * 60 * 1000);
+    const rows = await this.trash
+      .find({ deletedAt: { $gt: since } })
+      .sort({ deletedAt: -1 })
+      .lean()
+      .exec();
+    return rows.map((row) => ({
+      task: toTaskRecord(row.doc),
+      links: row.links ?? [],
+      deletedAt: row.deletedAt,
+    }));
+  }
+
+  async restoreFromTrash(id: string): Promise<TaskRecord | null> {
+    if (!id || !isId(String(id))) return null;
+    const row = await this.trash.findById(String(id)).lean().exec();
+    if (!row) return null;
+    // direto na coleção: a tarefa volta idêntica, sem passar de novo pelos padrões e datas do schema
+    try {
+      await this.model.collection.insertOne(row.doc);
+    } catch (error) {
+      // dois pedidos ao mesmo tempo: o outro já a trouxe de volta
+      if ((error as { code?: number }).code !== 11000) throw error;
+    }
+    await this.trash.deleteOne({ _id: row._id }).exec();
+    const restored = await this.findById(id);
+    if (restored) {
+      dataChanges.notify({
+        source: 'task',
+        projectId: restored.project ?? undefined,
+        userId: restored.userId,
+      });
+    }
+    return restored;
+  }
+
+  async keepTrashedLinks(id: string, links: TrashedLink[]): Promise<boolean> {
+    if (!isId(String(id))) return false;
+    const result = await this.trash
+      .updateOne({ _id: new Types.ObjectId(id) }, { $push: { links: { $each: links } } })
+      .exec();
+    return result.matchedCount > 0;
+  }
+
+  /** Copia antes de apagar: se a cópia falhar, a tarefa continua onde está. */
+  private async moveToTrash(docs: Array<{ _id: Types.ObjectId }>): Promise<number> {
+    if (docs.length === 0) return 0;
+    const deletedAt = new Date();
+    await this.trash.bulkWrite(
+      docs.map((doc) => ({
+        replaceOne: {
+          filter: { _id: doc._id },
+          replacement: { doc, links: [], deletedAt } as never,
+          upsert: true,
+        },
+      })),
+    );
+    const result = await this.model.deleteMany({ _id: { $in: docs.map((doc) => doc._id) } }).exec();
     return result.deletedCount;
   }
 }

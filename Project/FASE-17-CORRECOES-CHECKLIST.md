@@ -12,11 +12,13 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
   tarefas" e a aba "Histórico". O que já estava gravado não foi apagado.
 - **47, textos que confundem.** A ficha do contrato no computador está em português, com as palavras da ficha do celular. A nota da
   Caixa de Descarga aparece como "Sua nota" e não conta mais como a conversa da semana com o Mestre.
+- **43, lixeira e arquivadas.** Apagar move a tarefa para a coleção `task_trash`, com as dependências dela; o Mongo limpa o que
+  passou de 30 dias. A lista "Arquivadas e lixeira" abre pelos filtros do mural e pela Estante, e "Restaurar" traz a tarefa com
+  o mesmo id. Vale também para tarefas apagadas com o projeto ou ao regenerar uma onda. O projeto em si não vai para a lixeira:
+  sem ele, a tarefa volta sem projeto. O que foi apagado antes desta versão não tem volta.
 
 ## Falta
 
-- [ ] 43, lixeira e arquivadas. **Até ele ficar pronto, nenhuma tela lista as tarefas arquivadas.** As guardadas voltam pela Estante,
-      na Revisão da semana.
 - [ ] 42, plano do dia igual em todo aparelho.
 - [ ] 45, push que dá para conferir.
 
@@ -26,4 +28,7 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Trazer a tarefa de volta na Revisão da semana, em Estante: ela reaparece no mural na hora
 - [ ] Abrir, criar e salvar um contrato no computador: tudo em português
 - [ ] Virar nota um item da Caixa de Descarga: aparece no Diário como "Sua nota"
+- [ ] Excluir uma tarefa, abrir "Arquivadas e lixeira" no fim dos filtros do mural e restaurar: ela volta como estava
+- [ ] Arquivar uma tarefa e restaurar pela mesma lista
+- [ ] A mesma lista no celular
 - [ ] Configurações: os dois controles sem efeito não aparecem mais

@@ -1,6 +1,7 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Connection, Types } from 'mongoose';
 import { TaskSchema } from '@src/tasks/schemas/task.schema';
+import { TaskTrashSchema } from '@src/tasks/schemas/task-trash.schema';
 import { MongooseTaskRepository } from '@src/tasks/repositories/mongoose-task.repository';
 import type { TaskRepository } from '@src/tasks/repositories/task.repository';
 import type { TaskDraft } from '@src/tasks/domain/task.types';
@@ -34,8 +35,10 @@ const implementations: Array<[string, () => Promise<TaskRepository>]> = [
     'Mongoose',
     async () => {
       const model = conn.models.Task ?? conn.model('Task', TaskSchema);
+      const trash = conn.models.TaskTrash ?? conn.model('TaskTrash', TaskTrashSchema);
       await model.deleteMany({});
-      return new MongooseTaskRepository(model as never);
+      await trash.deleteMany({});
+      return new MongooseTaskRepository(model as never, trash as never);
     },
   ],
   ['em memória', async () => new InMemoryTaskRepository()],
@@ -270,6 +273,35 @@ describe.each(implementations)('TaskRepository (%s)', (_label, build) => {
     expect(await repo.delete(a.id)).toBeNull();
     expect(await repo.deleteMany({ projectId: P1 })).toBe(1);
     expect(names(await repo.find())).toEqual(['C']);
+  });
+
+  it('o apagado fica na lixeira por 30 dias e volta idêntico, com o mesmo id', async () => {
+    const a = await add('A', {
+      project: P1,
+      checklist: [{ item: 'a', completed: true, order: 0 }],
+    });
+    await add('B', { project: P1 });
+    await repo.deleteMany({ projectId: P1 });
+    expect(await repo.count()).toBe(0);
+
+    const trash = await repo.findTrash();
+    expect(names(trash.map(({ task }) => task))).toEqual(['A', 'B']);
+    expect(await repo.findTrash(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000))).toEqual([]);
+
+    expect(await repo.restoreFromTrash(a.id)).toEqual(a);
+    expect(await repo.findById(a.id)).toEqual(a);
+    expect(await repo.restoreFromTrash(a.id)).toBeNull();
+    expect(await repo.restoreFromTrash('lixo')).toBeNull();
+    expect(names((await repo.findTrash()).map(({ task }) => task))).toEqual(['B']);
+  });
+
+  it('as dependências guardadas acompanham a tarefa na lixeira', async () => {
+    const a = await add('A');
+    const link = { taskId: a.id, dependsOnTaskId: P1 };
+    expect(await repo.keepTrashedLinks(a.id, [link])).toBe(false);
+    await repo.delete(a.id);
+    expect(await repo.keepTrashedLinks(a.id, [link])).toBe(true);
+    expect((await repo.findTrash())[0].links).toEqual([link]);
   });
 
   it('updateMany e deleteMany sem filtro são recusados (mexeriam em todas as tarefas)', async () => {

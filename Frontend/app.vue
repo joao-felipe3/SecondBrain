@@ -15,6 +15,7 @@
       <PomodoroWidget />
       <WellbeingLogDialog />
       <WeeklyReviewDialog />
+      <TaskArchiveDialog />
       <ReminderHost />
       <LootOfferDialog />
       <RogueliteRetreatNotice />
@@ -47,6 +48,7 @@ import SearchPalette from '~/components/shared/SearchPalette.vue';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';
 import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
+import TaskArchiveDialog from '~/features/tasks/components/modals/TaskArchiveDialog.vue';
 import ReminderHost from '~/components/shared/ReminderHost.vue';
 import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import WhySuggestedDialog from '~/features/settings/components/WhySuggestedDialog.vue';

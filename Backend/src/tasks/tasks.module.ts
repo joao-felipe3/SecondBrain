@@ -51,6 +51,8 @@ import { AiBudgetAlertListener } from './listeners/ai-budget-alert.listener';
 import { DeviationAlertListener } from './listeners/deviation-alert.listener';
 import { DependencyCleanupListener } from './listeners/dependency-cleanup.listener';
 import { TaskImpactController } from './controllers/task-impact.controller';
+import { TaskArchiveController } from './controllers/task-archive.controller';
+import { TaskArchiveService } from './services/workflow/task-archive.service';
 import { TaskImpactService } from './services/dependencies/task-impact.service';
 import { RecurringHabitListener } from './listeners/recurring-habit.listener';
 
@@ -78,6 +80,7 @@ const mongooseFeature = MongooseModule.forFeature([
     TasksController,
     CPMController,
     TaskImpactController,
+    TaskArchiveController,
     BufferController,
     HabitsController,
     AlertsController,
@@ -105,6 +108,7 @@ const mongooseFeature = MongooseModule.forFeature([
     DependencyCycleService,
     CriticalPathReportService,
     TaskImpactService,
+    TaskArchiveService,
     BufferService,
     FeedbackService,
     AlertsService,

@@ -10,7 +10,7 @@
       <v-card-text>
         <p class="delete-text">
           Você está prestes a excluir o projeto <strong>{{ projectName }}</strong
-          >. Essa ação não pode ser desfeita.
+          >. O projeto não pode ser recuperado.
         </p>
         <fieldset class="delete-options">
           <legend>{{ question }}</legend>
@@ -20,7 +20,7 @@
           </label>
           <label>
             <input v-model="deleteOption" type="radio" value="delete-tasks" />
-            <span>Excluir também as tarefas</span>
+            <span>Excluir também as tarefas (ficam 30 dias na lixeira)</span>
           </label>
         </fieldset>
       </v-card-text>

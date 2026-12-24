@@ -42,6 +42,7 @@ import { RewardPass, RewardPassSchema } from '@src/gamification/schemas/reward-p
 import type { RoutineBlockData } from '@src/routine/routine.util';
 import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
+import { TaskTrashSchema, type TaskTrashDoc } from '@src/tasks/schemas/task-trash.schema';
 import { MongooseTaskRepository } from '@src/tasks/repositories/mongoose-task.repository';
 import { MongooseProjectRepository } from '@src/projects/repositories/mongoose-project.repository';
 import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
@@ -127,7 +128,10 @@ export async function startGameHarness(): Promise<GameHarness> {
 
   // `emitAsync` leva os eventos de ciclo ao ouvinte real do módulo de projetos (arquivar e desarquivar)
   // os serviços leem e gravam pelos repositórios de verdade, sobre o banco em memória
-  const taskRepository = new MongooseTaskRepository(taskModel);
+  const taskRepository = new MongooseTaskRepository(
+    taskModel,
+    conn.model<TaskTrashDoc>('TaskTrash', TaskTrashSchema),
+  );
   const projectRepository = new MongooseProjectRepository(projectModel as any);
   const projectCycles = new CycleEventsListener(projectRepository);
   const emitter = {

@@ -1,4 +1,5 @@
 import { TaskDraft, TaskPatch, TaskRecord } from '../domain/task.types';
+import type { TrashedLink } from '../schemas/task-trash.schema';
 
 /**
  * Filtro de tarefas em termos do domínio (Fase 7, item 6). Os campos se somam (E). O repositório traduz para a
@@ -57,6 +58,13 @@ export interface TaskInsertResult {
   error?: { message: string; failed: number };
 }
 
+/** Uma tarefa na lixeira, com as dependências que ela tinha. */
+export interface TrashedTask {
+  task: TaskRecord;
+  links: TrashedLink[];
+  deletedAt: Date;
+}
+
 /**
  * Único caminho de leitura e escrita da coleção `tasks` (Fase 7, item 6). Devolve `TaskRecord`, nunca documento:
  * não há `save()` fora daqui. É uma classe abstrata para servir de token de injeção.
@@ -84,8 +92,15 @@ export abstract class TaskRepository {
   /** A mesma mudança em todas as tarefas do filtro. Devolve quantas mudaram. */
   abstract updateMany(criteria: TaskCriteria, patch: TaskPatch): Promise<number>;
 
-  /** Apaga e devolve a tarefa apagada, ou `null` se não existia. */
+  /** Move para a lixeira e devolve a tarefa apagada, ou `null` se não existia. */
   abstract delete(id: string): Promise<TaskRecord | null>;
-  /** Apaga as tarefas do filtro. Filtro vazio é recusado. Devolve quantas apagou. */
+  /** Move para a lixeira as tarefas do filtro. Filtro vazio é recusado. Devolve quantas apagou. */
   abstract deleteMany(criteria: TaskCriteria): Promise<number>;
+
+  /** O que está na lixeira e ainda não venceu, da mais recente para a mais antiga. */
+  abstract findTrash(now?: Date): Promise<TrashedTask[]>;
+  /** Tira da lixeira e devolve a tarefa como era, com o mesmo id, ou `null` se ela não está lá. */
+  abstract restoreFromTrash(id: string): Promise<TaskRecord | null>;
+  /** Guarda na lixeira as dependências da tarefa apagada. `false` se ela não está lá. */
+  abstract keepTrashedLinks(id: string, links: TrashedLink[]): Promise<boolean>;
 }
