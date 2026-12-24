@@ -1,8 +1,15 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../shared/user/current-user.decorator';
-import { DayPlanQueryDto, WeekAdjustmentDto, WeekFitQueryDto } from '../dto/day-plan.dto';
+import {
+  DayPlanQueryDto,
+  NightPlanAnswerDto,
+  NightPlanQueryDto,
+  WeekAdjustmentDto,
+  WeekFitQueryDto,
+} from '../dto/day-plan.dto';
 import { DayPlanService } from '../services/planning/day-plan.service';
+import { NightPlanService } from '../services/planning/night-plan.service';
 import { WeekFitService } from '../services/planning/week-fit.service';
 
 @ApiTags('day-plan')
@@ -11,6 +18,7 @@ export class DayPlanController {
   constructor(
     private readonly dayPlan: DayPlanService,
     private readonly weekFit: WeekFitService,
+    private readonly nightPlan: NightPlanService,
   ) {}
 
   @Get('week')
@@ -23,6 +31,18 @@ export class DayPlanController {
   @ApiOperation({ summary: 'Aceitar, ignorar ou desfazer um ajuste da semana' })
   adjustWeek(@CurrentUser() userId: string, @Body() body: WeekAdjustmentDto) {
     return this.weekFit.decide(userId, body);
+  }
+
+  @Get('night')
+  @ApiOperation({ summary: 'Até 3 focos sugeridos para o dia, montados de madrugada' })
+  night(@CurrentUser() userId: string, @Query() query: NightPlanQueryDto) {
+    return this.nightPlan.view(userId, query);
+  }
+
+  @Post('night')
+  @ApiOperation({ summary: 'Aceitar, trocar um foco, ignorar ou voltar um passo na sugestão do dia' })
+  answerNight(@CurrentUser() userId: string, @Body() body: NightPlanAnswerDto) {
+    return this.nightPlan.answer(userId, body);
   }
 
   @Get()

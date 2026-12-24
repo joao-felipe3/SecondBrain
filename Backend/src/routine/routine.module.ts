@@ -27,6 +27,6 @@ const routineFeature = MongooseModule.forFeature([
   imports: [routineFeature, TaskStoreModule, AiTasksModule],
   controllers: [RoutineController, AnchorController, ClosingController, DayLayoutController],
   providers: [RoutineService, AnchorService, ClosingService, DayLayoutService],
-  exports: [RoutineService, AnchorService, ClosingService, routineFeature],
+  exports: [RoutineService, AnchorService, ClosingService, DayLayoutService, routineFeature],
 })
 export class RoutineModule {}

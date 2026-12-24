@@ -176,12 +176,16 @@ export class DayPlanService {
    * Modo do dia (Fase 14): Survival encolhe a capacidade de hoje e o Berserk aceito a aumenta. A semana leve (Fase 15B)
    * também a encolhe.
    */
-  private async dayFactor(query: DayPlanQueryDto, week: LightWeekPeriod | null): Promise<number> {
-    const userId = userIdOr(query.userId);
+  private async dayFactor(userId: string, date: string, week: LightWeekPeriod | null): Promise<number> {
     const mode = this.dayEnergy
-      ? await this.dayEnergy.factorFor(userId, query.date, await this.gameSettings(userId))
+      ? await this.dayEnergy.factorFor(userId, date, await this.gameSettings(userId))
       : 1;
-    return week && inLightWeek(week, query.date) ? lightWeekFactor(mode, week) : mode;
+    return week && inLightWeek(week, date) ? lightWeekFactor(mode, week) : mode;
+  }
+
+  /** Quanto da capacidade vale nesse dia, com o que se sabe agora. */
+  async factorOn(userId: string, date: string): Promise<number> {
+    return this.dayFactor(userId, date, (await this.lightWeeks?.accepted(userId)) ?? null);
   }
 
   private async gameSettings(userId: string): Promise<GameSettings> {
@@ -235,7 +239,9 @@ export class DayPlanService {
       today: query.date,
       tzOffsetMinutes,
       capacityMinutes: capacity.minutes,
-      todayCapacityMinutes: Math.round(capacity.minutes * (await this.dayFactor(query, week))),
+      todayCapacityMinutes: Math.round(
+        capacity.minutes * (await this.dayFactor(userIdOr(query.userId), query.date, week)),
+      ),
       lightWeek: week,
       cycleFocus: await this.cycleFocus(query),
       weightPercent: {

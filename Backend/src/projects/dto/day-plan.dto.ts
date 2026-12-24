@@ -1,6 +1,17 @@
 import { PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsMongoId,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class DayPlanQueryDto {
   /** Dia local do cliente (AAAA-MM-DD): o servidor nunca calcula "hoje". */
@@ -94,6 +105,26 @@ export class WeekAdjustmentDto extends WeekFitQueryDto {
   @IsString()
   @Matches(/^(\d{4}-\d{2}-\d{2}|\d{1,4})$/)
   to!: string;
+}
+
+export class NightPlanQueryDto extends PickType(WeekFitQueryDto, ['date', 'nowMinute'] as const) {}
+
+export const NIGHT_PLAN_CHOICES = ['accept', 'swap', 'ignore', 'undo'] as const;
+
+/** A resposta à sugestão do dia, com os focos que a pessoa leu. */
+export class NightPlanAnswerDto extends NightPlanQueryDto {
+  @IsIn(NIGHT_PLAN_CHOICES)
+  choice!: (typeof NIGHT_PLAN_CHOICES)[number];
+
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsMongoId({ each: true })
+  focusIds!: string[];
+
+  /** Só na troca: o foco que sai. */
+  @IsOptional()
+  @IsMongoId()
+  taskId?: string;
 }
 
 export class WeeklyReviewQueryDto {
