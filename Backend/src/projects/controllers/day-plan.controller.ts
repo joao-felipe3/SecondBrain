@@ -1,12 +1,29 @@
-import { Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { DayPlanQueryDto } from '../dto/day-plan.dto';
+import { CurrentUser } from '../../shared/user/current-user.decorator';
+import { DayPlanQueryDto, WeekAdjustmentDto, WeekFitQueryDto } from '../dto/day-plan.dto';
 import { DayPlanService } from '../services/planning/day-plan.service';
+import { WeekFitService } from '../services/planning/week-fit.service';
 
 @ApiTags('day-plan')
 @Controller('day-plan')
 export class DayPlanController {
-  constructor(private readonly dayPlan: DayPlanService) {}
+  constructor(
+    private readonly dayPlan: DayPlanService,
+    private readonly weekFit: WeekFitService,
+  ) {}
+
+  @Get('week')
+  @ApiOperation({ summary: 'A semana ainda cabe? Se não, até 3 propostas de ajuste' })
+  week(@CurrentUser() userId: string, @Query() query: WeekFitQueryDto) {
+    return this.weekFit.view(userId, query);
+  }
+
+  @Post('week')
+  @ApiOperation({ summary: 'Aceitar, ignorar ou desfazer um ajuste da semana' })
+  adjustWeek(@CurrentUser() userId: string, @Body() body: WeekAdjustmentDto) {
+    return this.weekFit.decide(userId, body);
+  }
 
   @Get()
   @ApiOperation({

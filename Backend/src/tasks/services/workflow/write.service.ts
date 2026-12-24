@@ -103,7 +103,12 @@ export class TasksWriteService {
     await this.tasks.update(id, { prevention: true });
   }
 
-  public async update(id: string, updateTaskDto: Partial<CreateTaskDto>): Promise<TaskRecord | null> {
+  /** `advised`: a data mudou por sugestão aceita do app, e isso não conta como adiamento (ADR-032). */
+  public async update(
+    id: string,
+    updateTaskDto: Partial<CreateTaskDto>,
+    { advised = false }: { advised?: boolean } = {},
+  ): Promise<TaskRecord | null> {
     this.assertValidObjectId(id);
 
     const oldTask = await this.tasks.findById(String(id));
@@ -117,7 +122,7 @@ export class TasksWriteService {
     if (oldTask) await this.keepSeriesConsistent(oldTask, sanitizedPayload);
     let updatedTask = await this.tasks.update(String(id), sanitizedPayload);
 
-    if (updatedTask && oldTask && !oldTask.isConcluded && updateTaskDto.deadline) {
+    if (updatedTask && oldTask && !advised && !oldTask.isConcluded && updateTaskDto.deadline) {
       const oldDate = new Date(oldTask.deadline);
       const oldDay = Number.isNaN(oldDate.getTime()) ? '' : localCalendarDay(oldDate);
       const nextDate = new Date(updateTaskDto.deadline);

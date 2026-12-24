@@ -14,6 +14,7 @@ export const MUTABLE_SUGGESTIONS = [
   'anchor-substitute',
   'light-week',
   'cycle-plan',
+  'week-adjust',
   'small-wins',
   'guardian-rule',
   'effort-forecast',

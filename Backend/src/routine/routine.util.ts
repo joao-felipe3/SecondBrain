@@ -246,6 +246,15 @@ export function overcommitState(plannedMinutes: number, freeMinutes: number): Ov
   return { state, ratio: Math.round(ratio * 1000) / 1000, overflowMinutes: Math.max(0, planned - free) };
 }
 
+/** O que ainda cabe planejar no dia depois de `minute`, com a mesma folga. */
+export function plannableAfter(blocks: RoutineBlockData[], date: string, minute: number): number {
+  const left = buildDayBudget(blocks, date).windows.reduce(
+    (sum, { start, end }) => sum + Math.max(0, end - Math.max(start, minute)),
+    0,
+  );
+  return Math.round(left * (1 - ROUTINE_TUNING.reserveFraction));
+}
+
 /** Capacidade da semana a partir de `startDay`: soma do que cabe planejar em cada dia. */
 export function weeklyCapacity(
   blocks: RoutineBlockData[],

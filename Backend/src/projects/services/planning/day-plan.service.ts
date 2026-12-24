@@ -204,7 +204,8 @@ export class DayPlanService {
     return this.effort.lightDay(userId, query.date, await this.gameSettings(userId), items);
   }
 
-  private async load(
+  /** As tarefas abertas e tudo o que o plano sabe delas; o ajuste da semana usa a mesma leitura. */
+  async load(
     query: DayPlanQueryDto,
   ): Promise<{ tasks: PlanTask[]; context: PlanContext; capacitySource: CapacitySource }> {
     const tzOffsetMinutes = query.tzOffsetMinutes ?? 0;

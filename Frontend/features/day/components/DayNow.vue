@@ -33,7 +33,8 @@
       </button>
       <button type="button" class="link all" @click="$emit('full-day')">Ver o dia inteiro</button>
     </div>
-    <CyclePlanLine class="link" @open="$emit('open-plan')" />
+    <CyclePlanLine class="link" :class="{ gone: due }" @open="$emit('open-plan')" />
+    <WeekFitLine class="link" @open="$emit('open-plan')" />
   </div>
 </template>
 
@@ -42,6 +43,7 @@ import { computed, ref } from 'vue';
 import { clock } from '~/composables/utils/dayAllocation';
 import type { NowState } from '~/composables/utils/dayNow';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
+import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
 const props = defineProps<{ state: NowState; due: AnchorDayItem | null; canReschedule?: boolean }>();
@@ -135,6 +137,10 @@ const when = computed(() => {
   font-size: max(11px, 0.8cqw);
   text-decoration: underline;
   cursor: pointer;
+}
+/* com a pergunta da âncora em cima, o pergaminho não tem altura para mais uma linha */
+.link.gone {
+  display: none;
 }
 .links {
   display: flex;

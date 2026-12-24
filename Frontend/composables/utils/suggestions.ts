@@ -116,6 +116,11 @@ const TELAS = {
     why: () =>
       'Você montou um plano de algumas semanas, e a meta desta semana ainda não foi cumprida. O plano pesa menos que qualquer prazo, e nenhuma tarefa sai da lista por causa dele.',
   },
+  'week-adjust': {
+    name: 'Ajustar a semana',
+    why: () =>
+      'O que vence nos próximos 7 dias, somado ao que falta da meta do seu plano, passa do tempo livre até lá. Mudar uma data por aqui não conta como adiamento.',
+  },
   'small-wins': {
     name: 'Modo vitórias pequenas',
     why: () =>

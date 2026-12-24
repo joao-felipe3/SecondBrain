@@ -1,6 +1,7 @@
 // Plano de 4 a 8 semanas (Fase 15B, itens 23 e 28).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
@@ -68,6 +69,7 @@ const options: PlanOptions = {
 
 let current: CyclePlanView | null = null;
 beforeEach(() => {
+  setActivePinia(createPinia());
   for (const mock of Object.values(http)) mock.mockReset();
   current = null;
   cyclePlan.value = null;
@@ -173,6 +175,13 @@ describe('CyclePlanPanel', () => {
     await press(wrapper, 'Mudar');
     await wrapper.find('form').trigger('submit');
     expect(wrapper.text()).toContain('Escolha o projeto principal.');
+  });
+
+  it('diz por que a meta está menor: a semana leve ou o ajuste aceito', async () => {
+    const main = { ...plan().main, weekGoal: 210 };
+    expect((await open(plan({ main }))).text()).toContain('por causa da semana leve');
+    const eased = await open(plan({ main: { ...main, eased: true } }));
+    expect(eased.text()).toContain('por um ajuste que você aceitou');
   });
 
   it('parar pede confirmação', async () => {
