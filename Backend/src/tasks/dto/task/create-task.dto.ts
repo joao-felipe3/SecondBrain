@@ -79,12 +79,19 @@ export class HabitReminderDto {
   @IsBoolean()
   enabled!: boolean;
 
-  @ApiPropertyOptional({ description: 'Hora a partir da qual avisar (0 a 23)' })
+  @ApiPropertyOptional({ description: 'Hora do aviso (0 a 23)' })
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(23)
   hour?: number;
+
+  @ApiPropertyOptional({ description: 'Minuto do aviso (0 a 59)' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(59)
+  minute?: number;
 }
 
 /** Repetição comum: todo ano, ou alguns dias depois de concluir. Não é hábito. */
@@ -327,6 +334,12 @@ export class CreateTaskDto {
   @Type(() => Date)
   @IsDate()
   notification?: Date;
+
+  @ApiPropertyOptional({ description: 'Data e hora do lembrete; `null` tira o que havia' })
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  remindAt?: Date | null;
 
   @ApiPropertyOptional()
   @IsOptional()

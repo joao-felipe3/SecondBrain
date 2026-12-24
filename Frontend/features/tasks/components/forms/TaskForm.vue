@@ -114,6 +114,8 @@
 
     <RepeatDays v-else-if="repeatMode === 'after-done'" v-model="repeatDays" class="mb-2" />
 
+    <TaskReminderField v-if="!isHabitLocal" :task="task" class="mb-2" @close="emit('close')" />
+
     <CommonEffortSelect class="mt-n1" v-model="task.pomodorosPlanned" />
 
     <TaskFormKit v-model="task.kit" :visible="isDeepQuest" />
@@ -133,6 +135,7 @@ import CommonEffortSelect from '~/components/shared/fields/EffortSelect.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
 import RepeatDays from '~/features/tasks/components/forms/RepeatDays.vue';
+import TaskReminderField from '~/features/tasks/components/forms/TaskReminderField.vue';
 import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
 import VagueTaskNotice from '~/features/mirror/components/VagueTaskNotice.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';

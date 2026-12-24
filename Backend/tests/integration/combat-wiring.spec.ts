@@ -46,6 +46,7 @@ describe('Combate ligado de ponta a ponta (Fase 10)', () => {
   beforeEach(async () => {
     await settle();
     await Promise.all(Object.values(conn.collections).map((c) => c.deleteMany({})));
+    await http.patch(`/settings/${USER}`).send({ penaltiesEnabled: true }).expect(200);
   });
 
   const state = () => conn.collection('character_state').findOne({ userId: USER });

@@ -4,6 +4,22 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 
 ## Feito
 
+- **1, lembrete com hora.** "Me lembrar num dia e hora", na ficha da tarefa, é separado do prazo. No hábito, o campo "Lembrete" da
+  repetição passou a aceitar hora e minuto, e o aviso sai no dia de cada ocorrência.
+  - O servidor avisa uma vez só. Se estava desligado na hora, avisa ao voltar e diz de
+    quando era ("Lembrete atrasado · era às 14:00"). O do hábito com mais de um dia de atraso não sai mais.
+  - "Concluir" e "Adiar 1 h" no próprio aviso, com uma chave que vale uma vez, só para aquela tarefa e por 7 dias. Tocar no aviso
+    abre a tarefa, com os mesmos dois botões.
+  - Com o app aberto em um aparelho sem Web Push, o aviso sai em pergaminho, também com os dois botões, e some se a tarefa for
+    respondida em outro lugar.
+  - Mudar a hora, tirar, concluir, apagar, guardar ou arquivar cancela. Quem está "Aguardando" continua avisando.
+  - Toca também no horário de silêncio, e a ficha diz isso ao marcar. "Silenciar notificações" cala tudo, e a ficha também diz.
+  - No modo privado, o aviso diz só "Você marcou um lembrete.".
+  - Em uma repetição comum, a próxima leva o lembrete à mesma distância do prazo.
+  - **Limite:** até a hospedagem, só chega com o Backend ligado. No celular, só depois do https.
+- **Penalidades leves desligadas por padrão** (decisão 3, no lugar da de 04/12/2026). Conta que já tem a escolha salva continua como
+  está: para desligar, desmarque em Configurações. Sem elas, o
+  alerta de prazo com o app fechado, que faz parte da ameaça, também não sai: quem quer ser avisado marca um lembrete.
 - **2, captura com data e projeto.** "Virar Tarefa", na Caixa de Descarga, abre um formulário com o prazo (amanhã) e o projeto
   (Cotidiano) já preenchidos: basta confirmar, ou trocar antes. Só aparecem projetos abertos. Também dá para deixar sem
   prazo.
@@ -20,7 +36,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   Dá para tirar o prazo de uma tarefa que já tem. As sem prazo ficam no fim das listas e continuam na etapa "Sem prazo" da Revisão da
   semana. Hábito ainda precisa de data.
 - **5, repetição comum.** O campo "Repetição" da ficha oferece "Todo ano" e "Dias depois de concluir". Ao concluir, nasce uma cópia
-  com a próxima data, os passos desmarcados e o mesmo projeto, e um aviso diz quando ela volta. Não há sequência, lembrete nem
+  com a próxima data, os passos desmarcados e o mesmo projeto, e um aviso diz quando ela volta. Não há sequência nem
   "Pular", e ela não entra no painel de hábitos.
   - **Todo ano:** conta da data do contrato, mesmo que ele seja concluído atrasado ou adiado. Tarefa sem prazo conta do dia em que foi
     concluída. 29 de fevereiro cai em 28 nos anos comuns.
@@ -32,7 +48,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
     capacidade das configurações.
   - Pode passar da meia-noite: ocupa os dois dias e aparece no calendário no dia em que começa.
   - Uma missão que já tinha horário continua no mesmo pedaço do dia quando um compromisso parte a janela em duas.
-  - Apagar tem "Desfazer". Não avisa na hora: o lembrete com hora é a Fatia 1.
+  - Apagar tem "Desfazer". Não avisa na hora: o lembrete é só de tarefas e hábitos.
 - **24, "Aguardando".** Na ficha da tarefa (folha Contexto; no celular, logo na abertura), "Depende de alguém ou de algo?" pede
   quem ou o quê e, se quiser, o dia de cobrar.
   - Enquanto espera: não vence, não tira HP, não entra no plano nem no "O que fazer", e não ocupa lugar no limite de "Em andamento".
@@ -48,6 +64,14 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 
 ## QA
 
+- [ ] Marcar um lembrete para daqui a 2 minutos e esperar com o app aberto: o aviso sai com "Concluir" e "Adiar 1 h"
+- [ ] O mesmo com os avisos do navegador ativados e o app fechado: os botões funcionam no próprio aviso
+- [ ] Desligar o Backend antes da hora e ligar depois: o aviso chega dizendo de quando era
+- [ ] Adiar, e conferir a hora nova na ficha
+- [ ] Mudar a hora, tirar o lembrete, ou concluir antes: não avisa na hora antiga
+- [ ] Lembrete dentro do horário de silêncio: toca
+- [ ] Modo privado: o aviso não diz o nome da tarefa
+- [ ] Hábito com lembrete às 7h30: avisa no dia, nessa hora
 - [ ] Capturar um pensamento, tocar em "Virar Tarefa" e confirmar direto: a tarefa nasce para amanhã, no Cotidiano
 - [ ] O mesmo, com outro prazo e outro projeto
 - [ ] Concluir no mural e desfazer: o painel fecha, a tarefa volta à coluna e não entra XP
@@ -74,8 +98,8 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 
 ## O que falta
 
-Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum) e a
-Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem abaixo.
+Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum), a
+Fatia 1 (1) e a Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
 ([ADR-025](adr/025-single-owner-session.md)).
@@ -86,34 +110,22 @@ Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem abaixo.
 | --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
 | 1   | Qual é o app de notas atual, e em que formato exporta?   | Só a pessoa sabe. Um arquivo exportado, mesmo com poucas notas, já basta                                          | Fatia 3 |
 | 2   | Onde as notas ficam?                                     | Na Biblioteca, ao lado dos projetos, sem criar sala nova                                                          | Fatia 3 |
-| 3   | Penalidades leves desligadas por padrão?                 | Sim, depois do lembrete (1). Quem já escolheu continua como está. Muda a decisão de 04/12/2026                    | Fatia 1 |
 | 4   | Tarefa vencida tira 5 de HP todo dia, ou uma vez só?     | Uma vez por tarefa: perder de novo pelo mesmo atraso não ajuda a resolver                                         | Fatia 2 |
 | 5   | Quais são as áreas da vida?                              | Começar com 5 (saúde, casa, carreira, estudos, pessoas), que dá para renomear e apagar                            | Fatia 7 |
 | 6   | Uma chave que só cria itens na Descarga, e outra do MCP? | Sim, separadas da do Guardião, cada uma com a sua lista curta de rotas. É decisão de segurança, a confirmar antes | Fatia 8 |
 
 ### O que já existe e será reaproveitado
 
-| O que                         | Onde está                                                            | Para que serve aqui                                                       |
-| ----------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Fila com hora marcada         | `shared/jobs`, confere a cada 30 s                                   | Entregar o lembrete na hora e não perder nenhum se o servidor cair (1, 9) |
-| Push, silêncio e modo privado | `notifications-push` e `Frontend/public/sw.js`                       | Faltam os botões no aviso (1)                                             |
-| Lixeira de 30 dias            | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                                     |
-| Jogo e série em pausa         | `gamificationPaused` e `seriesStatus: 'paused'`                      | O modo ausência liga e desliga por período (22)                           |
-| Recomeço                      | `fresh-start` e `FreshStartModal.vue`                                | O tipo `comeback` existe e nada o dispara (23)                            |
-| Fila sem internet             | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                                           |
-| Memória                       | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19)             |
-| Chave por aparelho            | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                                      |
-
-### Fatia 1: lembrete com hora
-
-- [ ] Data e hora de aviso na tarefa e no hábito, separadas do prazo (1).
-- [ ] Envio pela fila, uma vez só. Lembrete atrasado porque o servidor estava desligado chega dizendo a hora que era (1).
-- [ ] "Concluir" e "Adiar" no aviso, com chave de uso único. Onde o aparelho não mostra botões, tocar abre a tarefa com os dois (1).
-- [ ] Mudar, concluir, apagar ou guardar a tarefa cancela o aviso (1).
-- [ ] Lembrete marcado pela pessoa no horário de silêncio: decidir se toca ou espera, e dizer isso ao marcar (1).
-- [ ] Penalidades leves desligadas por padrão, se a decisão 3 for "sim".
-
-**Limite:** até a hospedagem, só chega com o Backend ligado. No celular, só depois do https.
+| O que                 | Onde está                                                            | Para que serve aqui                                           |
+| --------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Fila com hora marcada | `shared/jobs`, confere a cada 30 s                                   | Não perder nenhum aviso de vencimento se o servidor cair (9)  |
+| Lembrete com hora     | `Backend/src/reminders`, `Frontend/public/sw.js`                     | O aviso com antecedência do vencimento (9)                    |
+| Lixeira de 30 dias    | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                         |
+| Jogo e série em pausa | `gamificationPaused` e `seriesStatus: 'paused'`                      | O modo ausência liga e desliga por período (22)               |
+| Recomeço              | `fresh-start` e `FreshStartModal.vue`                                | O tipo `comeback` existe e nada o dispara (23)                |
+| Fila sem internet     | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                               |
+| Memória               | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
+| Chave por aparelho    | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                          |
 
 ### Fatia 2: ausência e volta
 

@@ -127,6 +127,7 @@
         </option>
       </select>
       <RepeatDays v-if="repeatMode === 'after-done'" v-model="repeatDays" />
+      <TaskReminderField :task="task" class="contract-reminder" @close="emit('close')" />
     </template>
 
     <button
@@ -181,6 +182,7 @@ import { computed, ref } from 'vue';
 import VagueTaskNotice from '~/features/mirror/components/VagueTaskNotice.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
 import RepeatDays from '~/features/tasks/components/forms/RepeatDays.vue';
+import TaskReminderField from '~/features/tasks/components/forms/TaskReminderField.vue';
 import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
@@ -246,6 +248,11 @@ function dateOf(day: string): Date | null {
 </script>
 
 <style scoped>
+.contract-reminder {
+  margin-top: 12px;
+  font-size: 0.95rem;
+}
+
 .label-row {
   display: flex;
   align-items: flex-end;

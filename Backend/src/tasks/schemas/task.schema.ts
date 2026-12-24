@@ -101,6 +101,17 @@ export const TaskSchema = new Schema<TaskDocument>({
     default: undefined,
   },
   notification: { type: Date },
+  // Fase 17B: aviso com data e hora (`TaskReminder`)
+  reminder: {
+    type: {
+      at: { type: Date, required: true },
+      chosenAt: { type: Date },
+      firedAt: { type: Date },
+      sent: { type: Boolean },
+    },
+    default: undefined,
+    _id: false,
+  },
   microTaskType: { type: String },
   parentRecurringId: { type: Schema.Types.ObjectId, ref: 'Task' },
   isRecurringInstance: { type: Boolean, default: false },
@@ -145,7 +156,7 @@ export const TaskSchema = new Schema<TaskDocument>({
   // só no modelo da série: ativa (ou sem o campo), pausada ou encerrada
   seriesStatus: { type: String, enum: ['active', 'paused', 'ended'] },
   habitReminder: {
-    type: { enabled: { type: Boolean }, hour: { type: Number } },
+    type: { enabled: { type: Boolean }, hour: { type: Number }, minute: { type: Number } },
     _id: false,
     default: undefined,
   },
@@ -181,6 +192,7 @@ TaskSchema.index({ project: 1, microTaskType: 1 });
 TaskSchema.index({ parentTaskId: 1 });
 TaskSchema.index({ parentRecurringId: 1 });
 TaskSchema.index({ project: 1, status: 1, kanbanOrder: 1 });
+TaskSchema.index({ 'reminder.at': 1 }, { sparse: true });
 
 // avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
 TaskSchema.plugin(trackChanges('task'));

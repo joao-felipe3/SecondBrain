@@ -355,11 +355,11 @@ describe('leituras do snapshot', () => {
 });
 
 describe('configurações do jogo (padrões espelhados do Backend)', () => {
-  it('nasce ligado, sem pausa, com penalidades leves e sem sorte', () => {
+  it('nasce ligado, sem pausa, sem penalidades e sem sorte', () => {
     expect(DEFAULT_SETTINGS).toMatchObject({
       gamificationEnabled: true,
       gamificationPaused: false,
-      penaltiesEnabled: true,
+      penaltiesEnabled: false,
       gentleMode: false,
       hpGraceHours: 48,
       hpLossPerDay: 5,

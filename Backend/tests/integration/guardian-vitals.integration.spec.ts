@@ -48,7 +48,7 @@ describe('Guardião e vitais juntos (Fases 13 e 14)', () => {
     await Promise.all(Object.values(conn.collections).map((c) => c.deleteMany({})));
     await http
       .patch(`/settings/${USER}`)
-      .send({ monitoringEnabled: true, monitoringPaused: false })
+      .send({ monitoringEnabled: true, monitoringPaused: false, penaltiesEnabled: true })
       .expect(200);
     await http
       .patch(`/monitoring/${USER}/guardian`)

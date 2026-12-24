@@ -86,8 +86,10 @@ describe('HabitRuleFields', () => {
     expect(task.recurringRule.exceptions).toEqual([]);
 
     const reminder = wrapper.get('[aria-label="Lembrete do hábito"]');
-    await reminder.setValue('7');
-    expect((task as any).habitReminder).toEqual({ enabled: true, hour: 7 });
+    await reminder.setValue('on');
+    expect((task as any).habitReminder).toEqual({ enabled: true, hour: 9 });
+    await wrapper.get('[aria-label="Hora do lembrete do hábito"]').setValue('07:30');
+    expect((task as any).habitReminder).toEqual({ enabled: true, hour: 7, minute: 30 });
     await reminder.setValue('off');
     expect((task as any).habitReminder).toEqual({ enabled: false });
     await reminder.setValue('default');

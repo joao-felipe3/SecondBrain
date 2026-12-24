@@ -3,10 +3,17 @@ import { readonly, ref } from 'vue';
 
 export type NoticeType = 'error' | 'success' | 'info';
 
+export interface NoticeAction {
+  label: string;
+  run: () => void;
+}
+
 export interface NoticeOptions {
   ms?: number;
   /** Um botão no aviso (o "Desfazer"). */
-  action?: { label: string; run: () => void };
+  action?: NoticeAction;
+  /** O outro caminho, ao lado do primeiro (o "Adiar" do lembrete). */
+  secondAction?: NoticeAction;
   /** O aviso saiu da tela: pelo tempo, pelo ✕ ou para dar lugar a outro. */
   onLeave?: () => void;
 }
@@ -41,12 +48,12 @@ export function dismissNotice(id: number) {
 export function notify(
   text: string,
   type: NoticeType = 'info',
-  { ms = DURATION_MS[type], action, onLeave }: NoticeOptions = {},
+  { ms = DURATION_MS[type], action, secondAction, onLeave }: NoticeOptions = {},
 ): number {
   // o mesmo aviso repetido substitui o anterior em vez de empilhar
   for (const n of notices.value.filter((x) => x.text === text)) dismissNotice(n.id);
   const id = nextId++;
-  notices.value = [...notices.value, { id, type, text, action, onLeave }];
+  notices.value = [...notices.value, { id, type, text, action, secondAction, onLeave }];
   for (const old of notices.value.slice(0, -MAX_NOTICES)) dismissNotice(old.id);
   timers.set(
     id,

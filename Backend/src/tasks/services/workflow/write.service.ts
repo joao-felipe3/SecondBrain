@@ -87,7 +87,11 @@ export class TasksWriteService {
     await this.resolveProject(createTaskDto);
     this.applyDerivedFields(createTaskDto);
 
-    const savedTask = await this.tasks.create(asDraft(createTaskDto));
+    const { remindAt } = createTaskDto;
+    const savedTask = await this.tasks.create({
+      ...asDraft(createTaskDto),
+      ...(remindAt ? { reminder: { at: remindAt } } : {}),
+    });
 
     const projectId = savedTask.project;
     this.events.publish(DomainEvents.TaskCreated, new TaskCreatedEvent(savedTask, projectId));
@@ -120,6 +124,12 @@ export class TasksWriteService {
     this.applyDerivedFieldsOnUpdate(updateTaskDto, oldTask);
 
     const sanitizedPayload = this.sanitizeUpdatePayload(updateTaskDto) as TaskPatch;
+    const { remindAt } = updateTaskDto;
+    if (remindAt === null) sanitizedPayload.reminder = null;
+    // a mesma hora de novo não avisa duas vezes
+    else if (remindAt && remindAt.getTime() !== oldTask?.reminder?.at.getTime()) {
+      sanitizedPayload.reminder = { at: remindAt };
+    }
     if (oldTask) {
       this.keepRepeatConsistent(oldTask, sanitizedPayload);
       await this.keepSeriesConsistent(oldTask, sanitizedPayload);

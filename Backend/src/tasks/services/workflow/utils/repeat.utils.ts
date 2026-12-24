@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { compact } from '../../../../shared/persistence/plain';
-import type { TaskDraft, TaskRecord, TaskRepeat } from '../../../domain/task.types';
+import type { TaskDraft, TaskRecord, TaskReminder, TaskRepeat } from '../../../domain/task.types';
 import { addMonths, toDateKey, todayDateKey } from './recurring-dates.utils';
 
 /**
@@ -9,6 +9,7 @@ import { addMonths, toDateKey, todayDateKey } from './recurring-dates.utils';
  */
 
 const MAX_DAYS = 3650;
+const DAY_MS = 86_400_000;
 
 const isLeapDay = (date: Date): boolean => date.getUTCMonth() === 1 && date.getUTCDate() === 29;
 
@@ -83,6 +84,14 @@ export function nextRepeatDate(
   }
 }
 
+/** O lembrete da próxima: na mesma hora e à mesma distância do prazo. Sem prazo, não há de onde contar. */
+function nextReminder(task: TaskRecord, deadline: Date): { reminder?: TaskReminder } {
+  const chosen = task.reminder?.chosenAt ?? task.reminder?.at;
+  if (!chosen || !task.deadline) return {};
+  const days = Math.round((deadline.getTime() - task.deadline.getTime()) / DAY_MS);
+  return { reminder: { at: new Date(chosen.getTime() + days * DAY_MS) } };
+}
+
 /**
  * A próxima, com o conteúdo da concluída e tudo por fazer. Onda, pacote e marco ficam para trás: eram do plano em que
  * a primeira nasceu, e a cópia deixaria a onda sempre aberta.
@@ -116,6 +125,7 @@ export function nextRepeatDraft(task: TaskRecord & { repeat: TaskRepeat }, now: 
     contextTag: task.contextTag,
     themeTag: task.themeTag,
     deadline,
+    ...nextReminder(task, deadline),
     repeat:
       task.repeat.mode === 'yearly'
         ? { mode: 'yearly', date: deadline, leapDay: task.repeat.leapDay, previousId: task.id }
