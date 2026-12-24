@@ -448,6 +448,7 @@
             />
             <GuardianDevices :active="dialog && section === 'vigilia'" />
             <MemorySettings :active="dialog && section === 'vigilia'" />
+            <ExportSettings />
             <ProgressSourcesSection
               v-model:sources="localSettings.progressSources"
               :active="dialog && section === 'vigilia'"
@@ -504,6 +505,7 @@ import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettin
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
 import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
+import ExportSettings from '~/features/settings/components/ExportSettings.vue';
 import MemorySettings from '~/features/settings/components/MemorySettings.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
 import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';
