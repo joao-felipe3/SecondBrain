@@ -18,6 +18,7 @@
           apagado.
         </p>
         <p v-if="failed" class="note is-error" role="alert">Não foi possível guardar agora.</p>
+        <AppChangesList />
         <section v-for="group in SUGGESTION_GROUPS" :key="group.title" :aria-label="group.title">
           <h3>{{ group.title }}</h3>
           <ul>
@@ -59,6 +60,7 @@
 
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
+import AppChangesList from '~/features/settings/components/AppChangesList.vue';
 import { useSettings } from '~/composables/useSettings';
 import { useSuggestions } from '~/composables/useSuggestions';
 import {

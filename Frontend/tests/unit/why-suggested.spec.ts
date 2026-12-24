@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { DEFAULT_SETTINGS, resetSettingsState, useSettings } from '~/composables/useSettings';
 import { openWhy, useSuggestions } from '~/composables/useSuggestions';
 import { useMonitoring } from '~/composables/useMonitoring';
@@ -14,14 +15,23 @@ import {
 } from '~/composables/utils/suggestions';
 import { MUTABLE_SUGGESTIONS } from '../../../Backend/src/settings/muted-suggestions';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
+import AppChangesList from '~/features/settings/components/AppChangesList.vue';
+import { useTaskStore } from '~/stores/task';
 import WhySuggestedDialog from '~/features/settings/components/WhySuggestedDialog.vue';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('~/composables/api/useApi', () => ({
+  useApi: (path: string) => ({ get: () => api.get(path), post: () => api.post(path) }),
+}));
 
 const ids = Object.keys(SUGGESTIONS) as SuggestionId[];
 
 beforeEach(async () => {
+  setActivePinia(createPinia());
+  api.get.mockReset().mockResolvedValue({ data: [], error: null });
+  api.post.mockReset();
   resetSettingsState();
   useSuggestions().asked.value = null;
   for (const mock of Object.values(http)) mock.mockReset().mockResolvedValue({});
@@ -123,5 +133,61 @@ describe('WhySuggestedDialog', () => {
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toContain('Não foi possível guardar');
     expect(box.element.checked).toBe(true);
+  });
+});
+
+describe('o que o app mudou', () => {
+  const change = (extra: object = {}) => ({
+    id: 'c1',
+    source: 'week-adjust',
+    title: '“Leitura” foi de 24/12 para 26/12',
+    reason: 'Você aceitou.',
+    at: '2026-12-24T12:00:00.000Z',
+    undone: false,
+    canUndo: true,
+    ...extra,
+  });
+  const show = async (...changes: object[]) => {
+    api.get.mockResolvedValue({ data: changes, error: null });
+    const wrapper = mount(AppChangesList);
+    await flushPromises();
+    return wrapper;
+  };
+
+  it('mostra cada mudança com o motivo, e só oferece desfazer o que ainda dá', async () => {
+    const wrapper = await show(
+      change(),
+      change({ id: 'c2', undone: true, canUndo: false }),
+      change({ id: 'c3', canUndo: false }),
+    );
+    expect(wrapper.get('summary').text()).toBe('O que o app mudou (3)');
+    expect(wrapper.text()).toContain('Você aceitou.');
+    expect(wrapper.findAll('button')).toHaveLength(1);
+    expect(wrapper.text()).toContain('Desfeita');
+    expect((await show()).text()).toContain('Nada por enquanto.');
+  });
+
+  it('desfaz e recarrega as tarefas; se não der, diz o motivo e nada muda', async () => {
+    const reload = vi.spyOn(useTaskStore(), 'loadTasks').mockResolvedValue(undefined as never);
+    const wrapper = await show(change());
+    api.post.mockResolvedValueOnce({
+      data: null,
+      error: { status: 409, message: 'A tarefa já mudou de novo.' },
+    });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toBe('A tarefa já mudou de novo.');
+    expect(reload).not.toHaveBeenCalled();
+
+    api.post.mockResolvedValueOnce({
+      data: [change({ undone: true, canUndo: false })],
+      error: null,
+    });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenLastCalledWith('/app-changes/c1/undo');
+    expect(reload).toHaveBeenCalledWith(true);
+    expect(wrapper.find('button').exists()).toBe(false);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 });
