@@ -110,6 +110,23 @@ describe('capítulo Conversa', () => {
     expect(wrapper.find('[data-testid="chat-memory-on"]').exists()).toBe(true);
   });
 
+  it('mostra em quais tarefas e projetos ligados a resposta se apoiou', async () => {
+    const linked = [
+      { kind: 'task', title: 'Publicar o site', why: 'depende de "Comprar o domínio"' },
+      { kind: 'project', title: 'Inglês', why: 'citado na pergunta' },
+    ];
+    api.request.mockResolvedValue({
+      messages: [{ ...message, basis: ['ligacoes'], linked }],
+      left: 30,
+      webLeft: 5,
+    });
+    const answer = (await open()).get('[data-testid="chat-answer"]');
+    expect(answer.text()).toContain('do que está ligado');
+    const shown = answer.get('[data-testid="chat-linked"]').text();
+    expect(shown).toContain('Tarefa: Publicar o site (depende de "Comprar o domínio")');
+    expect(shown).toContain('Projeto: Inglês (citado na pergunta)');
+  });
+
   it('com a memória desligada, o atalho abre as configurações na categoria certa', async () => {
     const { requested, requestedSection, active } = useSettingsDialog();
     api.request.mockResolvedValue({ messages: [], left: 30, webLeft: 5, memory: false });

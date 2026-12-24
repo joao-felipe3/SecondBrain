@@ -29,6 +29,10 @@ export class ProjectChatMessage {
   @Prop({ type: [{ _id: false, kind: { type: String }, title: String, at: Date }], default: [] })
   memories!: { kind: 'task' | 'dump'; title: string; at: Date }[];
 
+  /** As tarefas e os projetos ligados que apoiaram a resposta (Fase 16, item 25). */
+  @Prop({ type: [{ _id: false, kind: { type: String }, title: String, why: String }], default: [] })
+  linked!: { kind: 'task' | 'project'; title: string; why: string }[];
+
   @Prop({ type: [{ _id: false, title: String, url: String }], default: [] })
   links!: { title: string; url: string }[];
 }
