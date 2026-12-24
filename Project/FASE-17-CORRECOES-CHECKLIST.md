@@ -21,10 +21,10 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
   aparelho muda sozinha. O que já existia só no navegador sobe na primeira abertura. Se dois aparelhos mexerem no mesmo dia,
   vale a última gravação. A energia foi junto porque é o mesmo registro. Peso e exercício são dados de saúde: nenhuma outra
   parte do servidor os lê, e eles não vão para a IA. "Apagar registros" apaga em todos os aparelhos.
-
-## Falta
-
-- [ ] 45, push que dá para conferir.
+- **45, push que dá para conferir.** `npm run push:keys`, no `Backend`, cria as chaves e grava no `.env` sem mostrar a privada.
+  Em Configurações, Jogo, a tela diz se **este aparelho** recebe os avisos, por que a ativação falhou e o que fazer. "Enviar
+  teste" manda um aviso só para ele e confirma a chegada, mesmo no horário de silêncio. A inscrição é por aparelho: cada um é
+  ativado uma vez. No celular, só depois da hospedagem, por causa do https.
 
 ## QA
 
@@ -37,4 +37,6 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
 - [ ] A mesma lista no celular
 - [ ] Distribuir o dia no computador e abrir no celular: as tarefas estão nas mesmas janelas
 - [ ] Registrar peso ou exercício em um aparelho e ver no outro
+- [ ] Rodar `npm run push:keys` no `Backend`, reiniciar, ligar os avisos em Configurações, Jogo, e tocar em "Enviar teste"
+- [ ] Depois da hospedagem: o mesmo teste no celular
 - [ ] Configurações: os dois controles sem efeito não aparecem mais
