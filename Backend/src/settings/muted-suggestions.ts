@@ -11,6 +11,7 @@ export const MUTABLE_SUGGESTIONS = [
   'techniques',
   'vague-task',
   'start-help',
+  'start-help-learning',
   'anchor-substitute',
   'light-week',
   'cycle-plan',

@@ -16,10 +16,14 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
   passou de 30 dias. A lista "Arquivadas e lixeira" abre pelos filtros do mural e pela Estante, e "Restaurar" traz a tarefa com
   o mesmo id. Vale também para tarefas apagadas com o projeto ou ao regenerar uma onda. O projeto em si não vai para a lixeira:
   sem ele, a tarefa volta sem projeto. O que foi apagado antes desta versão não tem volta.
+- **42, plano do dia igual em todo aparelho.** A distribuição nas janelas fica em `day_layouts`; peso, exercício e energia,
+  em `wellbeing_entries`. O navegador mantém uma cópia, para abrir na hora e funcionar sem internet, e a tela aberta em outro
+  aparelho muda sozinha. O que já existia só no navegador sobe na primeira abertura. Se dois aparelhos mexerem no mesmo dia,
+  vale a última gravação. A energia foi junto porque é o mesmo registro. Peso e exercício são dados de saúde: nenhuma outra
+  parte do servidor os lê, e eles não vão para a IA. "Apagar registros" apaga em todos os aparelhos.
 
 ## Falta
 
-- [ ] 42, plano do dia igual em todo aparelho.
 - [ ] 45, push que dá para conferir.
 
 ## QA
@@ -31,4 +35,6 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Excluir uma tarefa, abrir "Arquivadas e lixeira" no fim dos filtros do mural e restaurar: ela volta como estava
 - [ ] Arquivar uma tarefa e restaurar pela mesma lista
 - [ ] A mesma lista no celular
+- [ ] Distribuir o dia no computador e abrir no celular: as tarefas estão nas mesmas janelas
+- [ ] Registrar peso ou exercício em um aparelho e ver no outro
 - [ ] Configurações: os dois controles sem efeito não aparecem mais

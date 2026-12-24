@@ -222,7 +222,10 @@
                     Apagar registros
                   </button>
                 </div>
-                <p class="empty">Os registros ficam só neste navegador; nada vai para o servidor.</p>
+                <p class="empty">
+                  Os registros ficam na sua conta e aparecem em todos os aparelhos. Peso e exercício não
+                  vão para a IA.
+                </p>
               </section>
             </div>
 
@@ -388,7 +391,7 @@ async function clearLogs() {
   const ok = await askConfirm({
     title: 'Apagar os registros?',
     message:
-      'Peso, exercício e energia deste navegador serão apagados, e o corpo do herói volta ao desenho.',
+      'Peso, exercício e energia serão apagados de todos os aparelhos, sem volta. O corpo do herói volta ao desenho.',
     confirmText: 'Apagar',
     danger: true,
   });

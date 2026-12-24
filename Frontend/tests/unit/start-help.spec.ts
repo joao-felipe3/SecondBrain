@@ -2,19 +2,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
   useApi: (path: string) => ({
     get: () => http.get(path),
     post: (body: unknown) => http.post(path, body),
+    remove: () => http.remove(path),
   }),
 }));
 vi.mock('~/features/cognitive/components/WoopCard.vue', () => ({
   default: { name: 'WoopCard', props: ['taskId'], template: '<div class="woop-stub" />' },
 }));
 
+import StartScoreSection from '~/features/mirror/components/StartScoreSection.vue';
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
+import { scoreSummary, type StartScoreView } from '~/features/mirror/utils/startHelp';
 import { DEFAULT_SETTINGS, resetSettingsState, useSettings } from '~/composables/useSettings';
 import { useSuggestions } from '~/composables/useSuggestions';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
@@ -24,6 +27,9 @@ vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => settingsHttp })
 
 const ok = (data: unknown) => ({ data, error: null });
 const task = { _id: 't1', name: 'Relatório', status: 'todo', postponeCount: 2 };
+const score = (way: string, helped = 0, total = 0) => ({ way, helped, total });
+const WAYS = [score('tiny-step'), score('preview'), score('woop')];
+const offer = { status: 'offer', ways: WAYS, pick: null };
 const helps = useStartHelps();
 let wrapper: VueWrapper | null = null;
 const open = async (view: Record<string, unknown>) => {
@@ -64,10 +70,10 @@ describe('quais tarefas mostram a ajuda', () => {
   });
 
   it('lê todas de uma vez; a resposta atrasada não desfaz uma escolha', async () => {
-    http.get.mockResolvedValue(ok([{ taskId: 't1', status: 'offer' }]));
+    http.get.mockResolvedValue(ok([{ taskId: 't1', ...offer }]));
     await helps.load([task, { ...task, _id: 't2' }]);
     expect(http.get.mock.calls).toEqual([['/mirror/start-help']]);
-    expect(helps.helpOf(task)).toEqual({ status: 'offer' });
+    expect(helps.helpOf(task)).toEqual(offer);
     expect(helps.helpOf({ ...task, _id: 't2' })).toBeNull();
     const late = helps.load([task]);
     helps.set('t1', { status: 'hidden' });
@@ -92,7 +98,7 @@ describe('quais tarefas mostram a ajuda', () => {
       return text;
     };
     expect(label()).toContain('Decompor');
-    await open({ status: 'offer' });
+    await open(offer);
     expect(label()).not.toContain('Decompor');
   });
 });
@@ -107,7 +113,7 @@ describe('painel "Por que isto foi sugerido"', () => {
     }));
     await useSettings().fetchSettings();
     const { asked, setOn } = useSuggestions();
-    await open({ status: 'offer' });
+    await open(offer);
     await wrapper!.find('.why-link').trigger('click');
     expect(asked.value).toEqual({ id: 'start-help', detail: 'Relatório: adiada 2 vezes.' });
     asked.value = null;
@@ -123,7 +129,7 @@ describe('painel "Por que isto foi sugerido"', () => {
 
 describe('aba "Começar"', () => {
   it('oferece os três jeitos; "Agora não" encerra sem tirar a folha da mão', async () => {
-    await open({ status: 'offer' });
+    await open(offer);
     expect(wrapper!.findAll('.way strong').map((way) => way.text())).toEqual([
       'Passo minúsculo',
       'Só olhar por 2 minutos',
@@ -136,7 +142,7 @@ describe('aba "Começar"', () => {
   });
 
   it('nos 2 minutos, só pergunta se ajudou quando o tempo acaba', async () => {
-    await open({ status: 'offer' });
+    await open(offer);
     await press('Só olhar', { status: 'asking', way: 'preview' });
     expect(wrapper!.text()).toContain('2:00');
     expect(wrapper!.text()).not.toContain('Ajudou a começar?');
@@ -147,10 +153,10 @@ describe('aba "Começar"', () => {
   });
 
   it('o passo escrito não é enviado; se não ajudou, oferece outro jeito', async () => {
-    await open({ status: 'offer' });
+    await open(offer);
     await press('Passo minúsculo', { status: 'asking', way: 'tiny-step' });
     await wrapper!.find('input').setValue('abrir o arquivo');
-    await press('Não ajudou', { status: 'offer' });
+    await press('Não ajudou', offer);
     expect(JSON.stringify(http.post.mock.calls)).not.toContain('abrir o arquivo');
     expect(wrapper!.text()).toContain('Quer tentar de outro jeito?');
     await press('Planejar o obstáculo', { status: 'asking', way: 'woop' });
@@ -165,5 +171,75 @@ describe('aba "Começar"', () => {
     expect(wrapper!.text()).toContain('Ajudou a começar?');
     await press('Ajudou', { status: 'hidden' });
     expect(wrapper!.text()).not.toContain('Ajudou a começar?');
+  });
+});
+
+describe('o que ajuda quando você trava (Fase 16, itens 19 e 20)', () => {
+  it('mostra na ordem do servidor, com o destaque e o placar de cada jeito', async () => {
+    await open({
+      status: 'offer',
+      ways: [score('preview', 9, 12), score('tiny-step', 1, 1), score('woop')],
+      pick: { way: 'preview', reason: 'helped' },
+    });
+    const [first, second, third] = wrapper!.findAll('.way');
+    expect(first!.text()).toContain('O que mais ajudou você até agora');
+    expect(first!.text()).toContain('Ajudou 9 de 12 vezes.');
+    expect(second!.text()).toContain('Ajudou 1 de 1 vez.');
+    expect(third!.text()).not.toContain('Ajudou');
+    expect(wrapper!.findAll('.is-pick')).toHaveLength(1);
+  });
+
+  it('enquanto conhece, só convida; dá para escolher outro', async () => {
+    await open({ ...offer, pick: { way: 'tiny-step', reason: 'trying' } });
+    expect(wrapper!.get('.is-pick').text()).toContain('Que tal este hoje?');
+    await press('Planejar o obstáculo', { status: 'asking', way: 'woop' });
+    expect(http.post).toHaveBeenCalledWith('/mirror/start-help/t1', { choice: 'woop' });
+  });
+
+  const view = (extra: Partial<StartScoreView> = {}): StartScoreView => ({
+    status: 'learning',
+    answers: 3,
+    missing: 5,
+    leader: null,
+    ways: [score('tiny-step', 1, 2), score('preview', 1, 1), score('woop')] as StartScoreView['ways'],
+    ...extra,
+  });
+
+  it('o resumo não afirma mais do que as respostas mostram', () => {
+    expect(scoreSummary(view())).toContain('Faltam pelo menos 5 respostas');
+    expect(scoreSummary(view({ missing: 0 }))).toContain('de forma parecida');
+    expect(scoreSummary(view({ status: 'fixed', missing: 0 }))).toContain('ordem de sempre');
+    expect(scoreSummary(view({ status: 'leading', leader: 'preview' }))).toContain('Só olhar');
+    expect(scoreSummary(view({ status: 'off', leader: 'preview' }))).toContain('desligado');
+  });
+
+  it('o placar some sem respostas; zerar pede confirmação', async () => {
+    http.get.mockResolvedValue(ok(view({ answers: 0 })));
+    const empty = mount(StartScoreSection);
+    await flushPromises();
+    expect(empty.text()).toBe('');
+    empty.unmount();
+
+    http.get.mockResolvedValue(ok(view()));
+    wrapper = mount(StartScoreSection);
+    await flushPromises();
+    expect(wrapper.findAll('.row').map((row) => row.text())).toEqual([
+      'Passo minúsculo1 de 2',
+      'Só olhar por 2 minutos1 de 1',
+      'Planejar o obstáculosem resposta',
+    ]);
+    const tap = async (text: string) => {
+      await wrapper!
+        .findAll('button')
+        .find((button) => button.text() === text)!
+        .trigger('click');
+      await flushPromises();
+    };
+    await tap('Zerar placar');
+    expect(http.remove).not.toHaveBeenCalled();
+    http.remove.mockResolvedValue(ok(view({ answers: 0 })));
+    await tap('Zerar');
+    expect(http.remove).toHaveBeenCalledWith('/mirror/start-help/score');
+    expect(wrapper.text()).toContain('Placar zerado.');
   });
 });

@@ -50,20 +50,41 @@ function setup(withAnchor = true) {
       .fn()
       .mockResolvedValue({ available: true, steps: ['Abrir o guia', 'Ler a primeira vogal'] }),
   };
+  const layouts = {
+    get: jest.fn().mockResolvedValue({ placements: [], savedAt: null }),
+  };
   const service = new ClosingService(
     closingModel as never,
     tasks,
     anchors,
     { publish } as never,
     stepsAi as never,
+    layouts as never,
   );
-  return { service, tasks, closingModel, publish, stepsAi };
+  return { service, tasks, closingModel, publish, stepsAi, layouts };
 }
 
 const open = (tasks: InMemoryTaskRepository, ...extra: Array<Record<string, unknown>>) =>
   tasks.seed(...extra.map((e) => ({ status: 'doing', pomodorosPlanned: 2, ...e })));
 
 describe('ClosingService.view', () => {
+  it('conta como pendente o que está no plano salvo, e ignora a lista antiga do aparelho', async () => {
+    const { service, tasks, layouts } = setup();
+    const [saved, stale] = tasks.seed(
+      { name: 'No plano', status: 'todo', deadline: new Date('2026-12-30') },
+      { name: 'Tirada em outro aparelho', status: 'todo', deadline: new Date('2026-12-30') },
+    );
+    const pending = async () =>
+      (await service.view(U, WED, 0, [stale.id])).pending.map((task) => task.name);
+    expect(await pending()).toEqual(['Tirada em outro aparelho']);
+
+    layouts.get.mockResolvedValue({
+      placements: [{ taskId: saved.id, window: 0 }],
+      savedAt: '2026-12-09T10:00:00.000Z',
+    });
+    expect(await pending()).toEqual(['No plano']);
+  });
+
   it('lista as pendências do dia, sugere o preparo e mostra a âncora de amanhã', async () => {
     const { service, tasks } = setup();
     const [a] = open(tasks, { name: 'Em andamento' });

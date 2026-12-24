@@ -22,8 +22,12 @@ serviço em Python por um aprendizado simples (itens 15, 19 e 20), vale aqui.
 
 ## 2. O que ajuda quando você trava?
 
-- [ ] Escolha entre passo pequeno, prévia de 2 minutos e WOOP, que aprende com o "Ajudou?" (14, 15, 16, 19).
-- [ ] Placar visível, menos peso ao antigo, zerar, e desligar se não superar a escolha fixa (17, 20).
+Decisão em [ADR-034](adr/034-learning-what-helps-to-start.md).
+
+- [x] Guardar a situação, o jeito destacado, o escolhido e se ajudou (14).
+- [x] Destacar passo minúsculo, prévia de 2 minutos ou WOOP, aprendendo com o "Ajudou?" (15, 19).
+- [x] Placar visível, menos peso ao antigo, zerar, desligar, e voltar à ordem fixa se não superá-la (17, 20).
+- [ ] Usar mais do que a resposta "Ajudou", como concluir no dia ou adiar de novo (16): decidir depois de algumas semanas de uso.
 
 ## 3. Plano da noite
 

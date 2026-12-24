@@ -76,7 +76,7 @@ Um slot novo precisa de:
 
 O aprendiz também existe como **boneco animado** (o mesmo player dos NPCs do saguão,
 `features/hall/composables/puppet.ts`), mexido por parâmetros contínuos que saem dos registros do jogador
-(`stores/wellbeing.ts`, só no navegador):
+(`stores/wellbeing.ts`):
 
 | parâmetro | de onde vem                                 | o que muda                                         |
 | --------- | ------------------------------------------- | -------------------------------------------------- |

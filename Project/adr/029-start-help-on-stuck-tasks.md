@@ -15,7 +15,8 @@ formas já eram oferecidas na conversa do fim do dia, mas não na hora em que a 
 - O botão abre a tarefa na aba **"Começar"**, que só existe nessas tarefas. A primeira versão era um cartão no alto do
   formulário: destoava do papel e só era vista por quem abria a tarefa.
 - O botão toma o lugar da etiqueta "Decompor", que avisava a mesma coisa e não era clicável.
-- São três jeitos: um passo minúsculo, só olhar por 2 minutos e planejar o obstáculo (o WOOP que já existia).
+- São três jeitos: um passo minúsculo, só olhar por 2 minutos e planejar o obstáculo (o WOOP que já existia). A ordem
+  deles se ajusta às respostas da pessoa ([ADR-034](034-learning-what-helps-to-start.md)).
 - Depois vem uma pergunta: "Ajudou a começar?". Se a pessoa fechar a tarefa antes, o botão da folha passa a perguntar isso.
 - Quando ajuda, ou quando a pessoa dispensa, o botão só volta se a tarefa for **adiada de novo**. Se não ajudou, a aba oferece
   outro jeito.

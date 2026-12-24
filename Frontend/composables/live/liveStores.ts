@@ -7,6 +7,7 @@ import { refreshMonitoringIfLoaded } from '../useMonitoring';
 import { useAlertsStore } from '../../stores/alerts';
 import { useTaskStore } from '../../stores/task';
 import { useProjectStore } from '../../stores/project';
+import { useWellbeingStore } from '../../stores/wellbeing';
 
 /** Assina as visões das stores. Devolve a função que desfaz tudo. */
 export function registerLiveStores(): () => void {
@@ -17,6 +18,7 @@ export function registerLiveStores(): () => void {
     onLiveView('character', () => scheduleCharacterRefresh(0)),
     onLiveView('rpg', () => void useRpgEntities().refresh()),
     onLiveView('monitoring', () => refreshMonitoringIfLoaded()),
+    onLiveView('wellbeing', () => void useWellbeingStore().syncIfLoaded()),
     onLiveView('alerts', () => void useAlertsStore().loadAlerts()),
   ];
   return () => offs.forEach((off) => off());
