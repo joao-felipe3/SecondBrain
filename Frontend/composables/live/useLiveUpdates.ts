@@ -14,7 +14,9 @@ export type LiveView =
   | 'rpg'
   | 'monitoring'
   | 'alerts'
-  | 'progress';
+  | 'progress'
+  | 'day-layout'
+  | 'wellbeing';
 
 export interface ViewUpdatedMessage {
   type: 'view.updated';

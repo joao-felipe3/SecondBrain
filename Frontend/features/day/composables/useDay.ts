@@ -1,5 +1,5 @@
 // Estado da tela do dia: o orçamento da rotina, as âncoras, as missões do plano e onde cada uma foi alocada.
-// A alocação (missão → janela) fica só neste aparelho, por dia: é um rascunho do dia, não um agendamento.
+// A alocação (missão → janela) é um rascunho do dia, não um agendamento; `dayLayout.ts` a guarda no servidor.
 import { computed, onMounted, ref, watch, onScopeDispose } from 'vue';
 import { onReconnect } from '~/composables/offline/connection';
 import { useApi } from '~/composables/api/useApi';
@@ -20,7 +20,9 @@ import { stackedQuests, withLocks } from '~/composables/utils/anchorStack';
 import { insertChip, nextFive, rescheduleFrom, windowsFrom } from '~/composables/utils/dayMoves';
 import { dayRange, doneBlocks, type DoneBlock } from '~/composables/utils/dayDone';
 import { useTaskStore } from '~/stores/task';
+import { onLiveView } from '~/composables/live/useLiveUpdates';
 import { useDayEffort } from '~/features/day/composables/useDayEffort';
+import { cachedLayout, pullLayout, saveLayout } from '~/features/day/composables/dayLayout';
 
 export interface DayBudgetView {
   date: string;
@@ -60,37 +62,6 @@ export interface AnchorDayItem {
     kind?: 'quest' | 'upkeep';
   }>;
   substitute: { blockId: string; name: string; start: number } | null;
-}
-
-const STORAGE_PREFIX = 'day-allocation:';
-/** Hora a partir da qual o dia foi reorganizado: antes dela não se planeja mais. */
-const RESUME_PREFIX = 'day-resume:';
-
-function readResume(date: string): number | null {
-  try {
-    const value = Number(window.localStorage.getItem(RESUME_PREFIX + date) ?? NaN);
-    return Number.isFinite(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function readStored(date: string): Assignments {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_PREFIX + date);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === 'object' ? (parsed as Assignments) : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeStored(date: string, value: Assignments) {
-  try {
-    window.localStorage.setItem(STORAGE_PREFIX + date, JSON.stringify(value));
-  } catch {
-    // armazenamento bloqueado: o rascunho vale só até fechar a tela
-  }
 }
 
 export function useDay(initialDate: string = todayKey()) {
@@ -168,7 +139,30 @@ export function useDay(initialDate: string = todayKey()) {
   }
 
   // aberto sem internet, o dia pode ter ficado sem a rotina
-  onScopeDispose(onReconnect(() => void load()));
+  onScopeDispose(
+    onReconnect(() => {
+      void load();
+      void refreshLayout();
+    }),
+  );
+  // o dia foi mexido em outro aparelho (ou aba)
+  onScopeDispose(onLiveView('day-layout', () => void refreshLayout()));
+
+  /** Mostra o que está no navegador e troca pelo do servidor quando ele responde. */
+  function openLayout() {
+    const local = cachedLayout(date.value);
+    assignments.value = local.assignments;
+    resumeAt.value = local.resumeAt;
+    void refreshLayout();
+  }
+
+  async function refreshLayout() {
+    const day = date.value;
+    const saved = await pullLayout(day);
+    if (!saved || day !== date.value) return;
+    assignments.value = saved.assignments;
+    resumeAt.value = saved.resumeAt;
+  }
 
   /** Os blocos de foco que já aconteceram no dia mostrado; falha silenciosa: é só um registro. */
   async function loadDone() {
@@ -181,7 +175,7 @@ export function useDay(initialDate: string = todayKey()) {
   }
 
   function persist() {
-    writeStored(date.value, assignments.value);
+    void saveLayout(date.value, { assignments: assignments.value, resumeAt: resumeAt.value });
   }
 
   function replace(next: Assignments) {
@@ -202,16 +196,6 @@ export function useDay(initialDate: string = todayKey()) {
     persist();
   }
 
-  function setResume(minute: number | null) {
-    resumeAt.value = minute;
-    try {
-      if (minute === null) window.localStorage.removeItem(RESUME_PREFIX + date.value);
-      else window.localStorage.setItem(RESUME_PREFIX + date.value, String(minute));
-    } catch {
-      // armazenamento bloqueado: vale só até fechar a tela
-    }
-  }
-
   /**
    * "Atrasei, reorganizar": o dia passa a começar em `minute`. O que está nas janelas é refeito, na mesma ordem, no
    * tempo que resta.
@@ -219,8 +203,8 @@ export function useDay(initialDate: string = todayKey()) {
   function reschedule(minute: number) {
     // o que estava guardado, antes de encolher as janelas
     const before = { ...placed.value };
-    setResume(nextFive(minute));
-    const result = rescheduleFrom(windows.value, chips.value, before, resumeAt.value!);
+    resumeAt.value = nextFive(minute);
+    const result = rescheduleFrom(windows.value, chips.value, before, resumeAt.value);
     replace(result.assignments);
     return result;
   }
@@ -244,13 +228,13 @@ export function useDay(initialDate: string = todayKey()) {
 
   function clearDay() {
     assignments.value = {};
-    setResume(null);
+    resumeAt.value = null;
     persist();
   }
 
   /** Volta ao que era antes de uma mudança (o "Desfazer"). */
   function restore(snapshot: { placed: Assignments; resumeAt: number | null }) {
-    setResume(snapshot.resumeAt);
+    resumeAt.value = snapshot.resumeAt;
     replace(snapshot.placed);
   }
 
@@ -268,15 +252,13 @@ export function useDay(initialDate: string = todayKey()) {
   const isToday = computed(() => date.value === todayKey());
 
   watch(date, () => {
-    assignments.value = readStored(date.value);
-    resumeAt.value = readResume(date.value);
+    openLayout();
     done.value = [];
     void load();
     void loadDone();
   });
   onMounted(() => {
-    assignments.value = readStored(date.value);
-    resumeAt.value = readResume(date.value);
+    openLayout();
     void load();
     void loadDone();
     void loadEffort();
