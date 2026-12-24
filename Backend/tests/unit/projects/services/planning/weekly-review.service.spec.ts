@@ -18,7 +18,7 @@ describe('WeeklyReviewService', () => {
   let projects: InMemoryProjectRepository;
   let taskFind: jest.SpyInstance;
   let sessionFind: jest.Mock;
-  let getOverview: jest.Mock;
+  let getOverviews: jest.Mock;
 
   const forecast = (extra: Record<string, unknown> = {}) => ({
     forecast: {
@@ -45,12 +45,12 @@ describe('WeeklyReviewService', () => {
     );
     taskFind = jest.spyOn(tasks, 'find');
     sessionFind = finder(() => sessions);
-    getOverview = jest.fn().mockResolvedValue(forecast());
+    getOverviews = jest.fn(async (rows: unknown[]) => rows.map(() => forecast()));
     service = new WeeklyReviewService(
       tasks,
       projects,
       { find: sessionFind } as any,
-      { getOverview } as any,
+      { getOverviews } as any,
     );
   });
 
@@ -124,8 +124,8 @@ describe('WeeklyReviewService', () => {
     ];
     tasks.seed({ id: oid(11), project: oid(1) });
     const { projects: rhythm } = await service.getSummary(query());
-    expect(getOverview).toHaveBeenCalledTimes(1);
-    expect(getOverview).toHaveBeenCalledWith(oid(1));
+    expect(getOverviews).toHaveBeenCalledTimes(1);
+    expect(getOverviews).toHaveBeenCalledWith([expect.objectContaining({ id: oid(1) })]);
     expect(rhythm).toHaveLength(1);
     expect(rhythm[0]).toMatchObject({
       projectId: oid(1),
@@ -137,21 +137,19 @@ describe('WeeklyReviewService', () => {
     });
   });
 
-  it('projeto sem dados de ritmo (erro) fica de fora e os outros seguem', async () => {
+  it('projeto sem dados de ritmo fica de fora e os outros seguem', async () => {
     projects.rows.clear();
     projects.seed({ id: oid(1), name: 'A' }, { id: oid(3), name: 'B' });
-    getOverview
-      .mockRejectedValueOnce(new Error('sem WBS'))
-      .mockResolvedValueOnce(forecast({ status: 'late', requiredWeekly: 14 }));
+    getOverviews.mockResolvedValue([null, forecast({ status: 'late', requiredWeekly: 14 })]);
     const { projects: rhythm } = await service.getSummary(query());
     expect(rhythm.map((p) => p.name)).toEqual(['B']);
     expect(rhythm[0].advice).toContain('14 h por semana');
   });
 
   it('atraso da onda atual vem do previsto', async () => {
-    getOverview.mockResolvedValue(
+    getOverviews.mockResolvedValue([
       forecast({ currentWave: { waveNumber: 2, endDate: '2026-12-10', delayDays: 4 } }),
-    );
+    ]);
     const { projects: rhythm } = await service.getSummary(query());
     expect(rhythm[0].currentWaveDelayDays).toBe(4);
     expect(rhythm[0].advice).toContain('4 dias atrasada');

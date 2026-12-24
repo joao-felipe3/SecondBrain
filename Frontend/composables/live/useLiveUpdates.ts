@@ -46,6 +46,7 @@ let source: EventSourceLike | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let attempts = 0;
 let connectedBefore = false;
+let connected = false;
 let streamUrl = '';
 // a sessão vai no cookie, e a API fica em outra porta ou endereço (ADR-025)
 const openSource: EventSourceFactory = (url) => new EventSource(url, { withCredentials: true });
@@ -61,6 +62,9 @@ export function onLiveView(view: LiveView, handler: Handler): () => void {
   handlers.set(view, set);
   return () => set.delete(handler);
 }
+
+/** Os avisos estão chegando? Sem conexão, quem depende deles precisa perguntar por conta própria. */
+export const isLiveConnected = () => connected;
 
 function refreshEverything() {
   const unique = new Set<Handler>();
@@ -86,6 +90,7 @@ export function handleLiveMessage(raw: string) {
   }
   if (message.type === 'ready') {
     attempts = 0;
+    connected = true;
     if (connectedBefore) refreshEverything();
     connectedBefore = true;
     return;
@@ -108,6 +113,7 @@ function connect() {
     current.close();
     if (source !== current) return;
     source = null;
+    connected = false;
     reconnectTimer = setTimeout(connect, reconnectDelay(attempts));
     attempts += 1;
   };
@@ -137,6 +143,7 @@ export function stopLiveUpdates() {
   source?.close();
   source = null;
   attempts = 0;
+  connected = false;
   connectedBefore = false;
   createSource = openSource;
 }

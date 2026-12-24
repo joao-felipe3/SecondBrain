@@ -12,8 +12,10 @@ describe('EvolutionProjectsService', () => {
   const view = (seed: Array<Record<string, unknown>>, overview: (id: string) => unknown) => {
     const projects = new InMemoryProjectRepository();
     projects.seed(...seed);
-    const getOverview = jest.fn(async (id: string) => overview(id));
-    return new EvolutionProjectsService(projects, { getOverview } as unknown as PaceService).view();
+    const getOverviews = jest.fn(async (rows: Array<{ id: string }>) =>
+      rows.map(({ id }) => overview(id)),
+    );
+    return new EvolutionProjectsService(projects, { getOverviews } as unknown as PaceService).view();
   };
 
   it('mostra o feito e o plano de hoje, com o prazo mais perto primeiro', async () => {
@@ -49,7 +51,7 @@ describe('EvolutionProjectsService', () => {
         { id: oid(6), name: 'Em curso' },
       ],
       (id) => {
-        if (id === oid(5)) throw new Error('dado ruim');
+        if (id === oid(5)) return null;
         return id === oid(4) ? pace(0, 0, null) : pace(5, 10, 4);
       },
     );

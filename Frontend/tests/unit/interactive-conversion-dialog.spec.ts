@@ -22,7 +22,10 @@ const { box } = vi.hoisted(() => ({
   box: (props: string[], emits: string[] = []) =>
     async function () {
       const { defineComponent, h } = await import('vue');
-      return { default: defineComponent({ props, emits, setup: () => () => h('div') }) };
+      return {
+        __esModule: true,
+        default: defineComponent({ props, emits, setup: () => () => h('div') }),
+      };
     },
 }));
 vi.mock(

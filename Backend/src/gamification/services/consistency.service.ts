@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import type { CharacterState } from '../schemas/character-state.schema';
 import { GameLedgerService } from './game-ledger.service';
 import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
@@ -193,8 +194,9 @@ export class ConsistencyService {
     userId: string,
     settings: GameSettings,
     now: Date = new Date(),
+    known?: CharacterState,
   ): Promise<StreakView> {
-    const state = await this.ledger.getState(userId);
+    const state = known ?? (await this.ledger.getState(userId));
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
     const extra = state.extra ?? {};
@@ -221,13 +223,15 @@ export class ConsistencyService {
         if (active && diffDays(settled, addDays(today, -1)) > MAX_SETTLE_DAYS) streak.current = 0;
         const first = days[0];
         const last = days[days.length - 1];
-        const actionDays = new Set(await this.ledger.actionDays(userId, first, last));
-        const skipDays = new Set(
-          await this.ledger.distinctDays(userId, {
+        const [acted, skipped] = await Promise.all([
+          this.ledger.actionDays(userId, first, last),
+          this.ledger.distinctDays(userId, {
             kind: 'habit-skipped',
             dayKey: { $gte: first, $lte: last },
           }),
-        );
+        ]);
+        const actionDays = new Set(acted);
+        const skipDays = new Set(skipped);
         for (const day of days) {
           let outcome: DayOutcome;
           // a ação sempre conta; a pausa só protege os dias vazios
@@ -284,8 +288,15 @@ export class ConsistencyService {
     return { daily, weekly, week };
   }
 
-  private async progressOf(userId: string, mission: MissionDef, range: DayRange) {
-    return criterionProgress(mission, await this.metric(userId, mission.metric, range));
+  /** Mede cada métrica uma vez por período: várias missões e conquistas perguntam a mesma coisa. */
+  private meter(userId: string, ctx: MetricContext = {}) {
+    const asked = new Map<string, Promise<number>>();
+    return (metric: Metric, range: DayRange = {}): Promise<number> => {
+      const key = `${metric}|${range.from ?? ''}|${range.to ?? ''}`;
+      const running = asked.get(key) ?? this.metric(userId, metric, range, ctx);
+      asked.set(key, running);
+      return running;
+    };
   }
 
   /**
@@ -296,8 +307,9 @@ export class ConsistencyService {
     userId: string,
     settings: GameSettings,
     now: Date = new Date(),
+    known?: CharacterState,
   ): Promise<{ daily: MissionView[]; weekly: MissionView[] }> {
-    const state = await this.ledger.getState(userId);
+    const state = known ?? (await this.ledger.getState(userId));
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
     const stored = state.extra?.smallWins as StoredSmallWins | undefined;
@@ -333,13 +345,14 @@ export class ConsistencyService {
 
     // As medidas saem todas de uma vez: missão e conquista pagas não entram em métrica nenhuma, então pagar antes
     // ou depois de medir dá o mesmo número. Os pagamentos seguem um a um, na ordem de antes.
+    const measure = this.meter(userId);
+    const progressOf = (missions: readonly MissionDef[], range: DayRange) =>
+      Promise.all(missions.map(async (m) => criterionProgress(m, await measure(m.metric, range))));
     const [pastDaily, pastWeekly, daily, weekly] = await Promise.all([
-      Promise.all(past.map((m) => this.progressOf(userId, m, { from: yesterday, to: yesterday }))),
-      Promise.all(
-        previous.weekly.map((m) => this.progressOf(userId, m, { from: lastWeek, to: lastWeekEnd })),
-      ),
-      Promise.all(current.daily.map((m) => this.progressOf(userId, m, todayRange))),
-      Promise.all(current.weekly.map((m) => this.progressOf(userId, m, weekRange))),
+      progressOf(past, { from: yesterday, to: yesterday }),
+      progressOf(previous.weekly, { from: lastWeek, to: lastWeekEnd }),
+      progressOf(current.daily, todayRange),
+      progressOf(current.weekly, weekRange),
     ]);
 
     for (const [i, mission] of past.entries()) {
@@ -384,8 +397,9 @@ export class ConsistencyService {
     settings: GameSettings,
     ctx: MetricContext,
     now: Date = new Date(),
+    known?: CharacterState,
   ): Promise<AchievementView[]> {
-    const state = await this.ledger.getState(userId);
+    const state = known ?? (await this.ledger.getState(userId));
     const unlocked = { ...((state.extra?.achievements as Record<string, string> | undefined) ?? {}) };
     const active = gameStatus(settings) === 'active';
     const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
@@ -393,9 +407,8 @@ export class ConsistencyService {
     let changed = false;
 
     // medidas em paralelo; o desbloqueio segue um a um (ver evaluateMissions)
-    const measured = await Promise.all(
-      ACHIEVEMENTS.map((def) => this.metric(userId, def.metric, {}, ctx)),
-    );
+    const measure = this.meter(userId, ctx);
+    const measured = await Promise.all(ACHIEVEMENTS.map((def) => measure(def.metric)));
     for (const [i, def] of ACHIEVEMENTS.entries()) {
       const progress = criterionProgress(def, measured[i]);
       if (!unlocked[def.id] && progress.done && active) {
@@ -434,8 +447,9 @@ export class ConsistencyService {
     userId: string,
     settings: GameSettings,
     now: Date = new Date(),
+    known?: CharacterState,
   ): Promise<SmallWinsView> {
-    const state = await this.ledger.getState(userId);
+    const state = known ?? (await this.ledger.getState(userId));
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
     const extra = state.extra ?? {};

@@ -10,8 +10,6 @@
         :project-filter="projectFilter"
         :type-filter="typeFilter"
         :priority-filter="priorityFilter"
-        :is-refreshing="isRefreshing"
-        :time-since-refresh="timeSinceRefresh"
         :initial-zoomed-task="initialZoomedTask"
         @zoom-in="$emit('zoom-in', $event)"
         @zoom-out="$emit('zoom-out')"
@@ -49,12 +47,12 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 import TaskBoard from '~/features/tasks/components/board/Board.vue';
 import TaskKanbanBoard from '~/features/tasks/components/kanban/KanbanBoard.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { isStuck, taskKeyOf } from '~/features/mirror/utils/startHelp';
-import { useTaskStore } from '~/stores/task';
+import { useTasksSafetyRefresh } from '~/features/tasks/composables/useTasksSafetyRefresh';
 import { matchesTaskFilters } from '~/composables/utils/taskFilters';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 
@@ -90,11 +88,6 @@ onMounted(() => {
 const showMoreAvailable = ref(false);
 const showAllTasks = ref(false);
 
-// Filter state
-const isRefreshing = ref(false);
-const timeSinceRefresh = ref(0);
-let refreshInterval = null;
-
 const handleShowMoreAvailable = (available) => {
   showMoreAvailable.value = available;
 };
@@ -123,42 +116,8 @@ const filteredTasks = computed(() =>
   }),
 );
 
-// Auto-refresh every 10s
-onMounted(() => {
-  refreshInterval = setInterval(async () => {
-    timeSinceRefresh.value += 1;
-    if (timeSinceRefresh.value >= 10) {
-      await manualRefresh();
-    }
-  }, 1000);
-});
-
-onBeforeUnmount(() => {
-  if (refreshInterval) clearInterval(refreshInterval);
-});
-
-async function manualRefresh() {
-  if (isRefreshing.value) return;
-
-  try {
-    isRefreshing.value = true;
-    const taskStore = useTaskStore();
-    await taskStore.loadTasks();
-    timeSinceRefresh.value = 0;
-  } catch (err) {
-    const error = err || {};
-    const aborted =
-      error?.code === 'ERR_CANCELED' ||
-      error?.name === 'CanceledError' ||
-      error?.message?.includes?.('aborted');
-
-    if (!aborted) {
-      console.error('Erro ao atualizar tarefas:', err);
-    }
-  } finally {
-    isRefreshing.value = false;
-  }
-}
+// os avisos ao vivo já trazem as mudanças; isto só cobre um aviso perdido ou a conexão caída
+useTasksSafetyRefresh();
 </script>
 
 <style scoped>

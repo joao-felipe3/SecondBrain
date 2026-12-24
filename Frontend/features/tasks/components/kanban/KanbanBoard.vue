@@ -259,8 +259,6 @@ interface Props {
   projectFilter?: string;
   typeFilter?: string;
   priorityFilter?: string;
-  isRefreshing?: boolean;
-  timeSinceRefresh?: number;
   initialZoomedTask?: Task | null;
   /**
    * `scene`: as 3 colunas ficam sobre os painéis pintados do mural (posições em variáveis CSS do
@@ -273,8 +271,6 @@ const props = withDefaults(defineProps<Props>(), {
   projectFilter: '',
   typeFilter: '',
   priorityFilter: '',
-  isRefreshing: false,
-  timeSinceRefresh: 0,
   initialZoomedTask: null,
   layout: 'scene',
 });

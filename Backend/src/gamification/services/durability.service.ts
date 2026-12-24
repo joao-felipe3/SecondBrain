@@ -17,6 +17,7 @@ import {
 import { sleepAnswerOf } from '../rules/day-energy.util';
 import { addDays, localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import { DurabilitySignal } from '../schemas/durability-signal.schema';
+import type { CharacterState } from '../schemas/character-state.schema';
 import { GameLedgerService } from './game-ledger.service';
 
 export interface DebtSuggestion {
@@ -131,8 +132,9 @@ export class DurabilityService {
     userId: string,
     settings: GameSettings,
     now: Date = new Date(),
+    known?: CharacterState,
   ): Promise<DurabilityStateView> {
-    const ledgerState = await this.ledger.getState(userId);
+    const ledgerState = known ?? (await this.ledger.getState(userId));
     const tz = normalizeTzOffset(ledgerState.tzOffsetMinutes);
     const today = localDayKey(now, tz);
     const extra = ledgerState.extra ?? {};

@@ -51,6 +51,25 @@ const focus = (day: string, over: Record<string, unknown> = {}) =>
     } as any),
   );
 
+describe('custo da ficha', () => {
+  it('não repete a mesma pergunta ao banco e lê o estado poucas vezes', async () => {
+    await snap('2026-12-01');
+    await complete('2026-12-01');
+    // a primeira leitura depois da ação paga as missões e conquistas; a seguinte só lê
+    await snap('2026-12-01');
+    const count = jest.spyOn(h.ledger, 'count');
+    const state = jest.spyOn(h.ledger, 'getState');
+    await snap('2026-12-01');
+    const asked = count.mock.calls.map(([, filter]) => JSON.stringify(filter));
+    const lifetime = asked.filter((filter) => filter === JSON.stringify({ kind: 'task-completed' }));
+    const reads = state.mock.calls.length;
+    count.mockRestore();
+    state.mockRestore();
+    expect(lifetime).toHaveLength(1);
+    expect(reads).toBeLessThanOrEqual(4);
+  });
+});
+
 describe('daily streak with freezes (items 10 and 19)', () => {
   it('should count days in a row with action, today included once there is action', async () => {
     await snap('2026-12-01');

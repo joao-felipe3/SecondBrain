@@ -257,34 +257,35 @@ export class CharacterService {
     // HP e streak se acertam juntos: cada um grava o próprio tipo de lançamento e o próprio campo de `extra`, e o
     // razão já enfileira as gravações por usuário
     const [, streak] = await Promise.all([
-      this.hp.settle(userId, settings, now),
-      this.consistency.settleStreak(userId, settings, now),
+      this.hp.settle(userId, settings, now, current),
+      this.consistency.settleStreak(userId, settings, now, current),
     ]);
-    const missions = await this.consistency.evaluateMissions(userId, settings, now);
+    // das missões só interessam o fuso e as vitórias pequenas, que o acerto não toca: o estado já lido serve
+    const missions = await this.consistency.evaluateMissions(userId, settings, now, current);
     const leveled = await this.ledger.getState(userId);
-    const achievements = await this.consistency.evaluateAchievements(
-      userId,
-      settings,
-      { level: levelForXp(leveled.xp), streakBest: streak.best },
-      now,
-    );
-    // daqui em diante só há leitura: o estado final e as medidas do aviso e das vitórias pequenas saem juntos
-    const [smallWins, state] = await Promise.all([
-      this.consistency.smallWins(userId, settings, now),
-      this.ledger.getState(userId),
-    ]);
+    // as conquistas só mexem em XP e na lista delas; o resto do grupo só lê, e nada do que lê depende disso
+    const [achievements, smallWins, lootItems, lootDrops, durability, energyReading, dayEnergy] =
+      await Promise.all([
+        this.consistency.evaluateAchievements(
+          userId,
+          settings,
+          { level: levelForXp(leveled.xp), streakBest: streak.best },
+          now,
+          leveled,
+        ),
+        this.consistency.smallWins(userId, settings, now, leveled),
+        this.ledger.lootItemIds(userId),
+        this.ledger.lootDrops(userId),
+        this.durability.state(userId, settings, now, leveled),
+        this.energy.read(userId, now, leveled),
+        this.dayEnergy.view(userId, settings, now, leveled),
+      ]);
+    const state = await this.ledger.getState(userId);
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const extra = state.extra ?? {};
     const today = localDayKey(now, tz);
     const tier = settings.variableRewardsTier;
 
-    const [lootItems, lootDrops, durability, energyReading, dayEnergy] = await Promise.all([
-      this.ledger.lootItemIds(userId),
-      this.ledger.lootDrops(userId),
-      this.durability.state(userId, settings, now),
-      this.energy.read(userId, now),
-      this.dayEnergy.view(userId, settings, now),
-    ]);
     const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
     const characterClassId: CharacterClassId = isCharacterClassId(extra.classId)
       ? extra.classId

@@ -25,6 +25,8 @@
     "test:e2e": "jest --config ./tests/e2e/jest-e2e.json",
     "test:load": "jest --config ./tests/load/jest-load.json --runInBand",
     "lint:deps": "depcruise --config .dependency-cruiser.js src",
+    "lint:complexity": "eslint --no-config-lookup -c eslint.complexity.mjs src",
+    "lint:dead": "npx --yes knip@5.88.1 --include files,dependencies,unlisted,unresolved,binaries",
     "wiki:index": "ts-node -r tsconfig-paths/register scripts/index-wiki.ts",
     "wiki:visualize": "ts-node -r tsconfig-paths/register scripts/export-graph-html.ts",
     "agent:refactor": "ts-node -r tsconfig-paths/register scripts/refactor-agent.ts",

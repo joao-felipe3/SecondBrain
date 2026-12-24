@@ -26,13 +26,6 @@ export interface WeeklyReviewSummary {
   projects: ProjectRhythm[];
 }
 
-interface ProjectRow {
-  _id: unknown;
-  name?: string;
-  color?: string;
-  kind?: string;
-  status?: string;
-}
 interface TaskRow {
   _id: unknown;
   name?: string;
@@ -73,7 +66,7 @@ export class WeeklyReviewService {
         .find({ userId: userIdOr(query.userId), startedAt: { $gte: start, $lt: end } })
         .lean()
         .exec() as unknown as Promise<RetroSession[]>,
-      this.projects.find() as Promise<ProjectRow[]>,
+      this.projects.find(),
     ]);
 
     const projectInfo = new Map<string, RetroProjectInfo>(
@@ -97,15 +90,13 @@ export class WeeklyReviewService {
 
     const focusByProject = new Map(retrospective.byProject.map((p) => [p.projectId, p.focusMinutes]));
     const goalProjects = projectRows.filter((p) => p.kind !== 'routine').slice(0, MAX_PROJECTS);
-    const paces = await Promise.allSettled(
-      goalProjects.map((p) => this.pace.getOverview(String(p._id))),
-    );
+    const paces = await this.pace.getOverviews(goalProjects);
 
     const projects: ProjectRhythm[] = [];
-    paces.forEach((result, index) => {
-      if (result.status !== 'fulfilled') return; // projeto sem dados de ritmo: fica de fora
+    paces.forEach((pace, index) => {
+      if (!pace) return; // projeto sem dados de ritmo: fica de fora
       const project = goalProjects[index];
-      const forecast = result.value.forecast;
+      const { forecast } = pace;
       const id = String(project._id);
       projects.push(
         buildProjectRhythm(

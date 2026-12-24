@@ -126,10 +126,10 @@ jobs:
               '',
               '| Metric | Coverage | Threshold | Status |',
               '|--------|----------|-----------|--------|',
-              `| Statements | ${t.statements.pct}% | 80% | ${emoji(t.statements.pct, 80)} |`,
-              `| Branches   | ${t.branches.pct}%   | 50% | ${emoji(t.branches.pct, 50)} |`,
-              `| Functions  | ${t.functions.pct}%  | 75% | ${emoji(t.functions.pct, 75)} |`,
-              `| Lines      | ${t.lines.pct}%      | 80% | ${emoji(t.lines.pct, 80)} |`,
+              `| Statements | ${t.statements.pct}% | 85% | ${emoji(t.statements.pct, 85)} |`,
+              `| Branches   | ${t.branches.pct}%   | 75% | ${emoji(t.branches.pct, 75)} |`,
+              `| Functions  | ${t.functions.pct}%  | 85% | ${emoji(t.functions.pct, 85)} |`,
+              `| Lines      | ${t.lines.pct}%      | 85% | ${emoji(t.lines.pct, 85)} |`,
             ].join('\n');
 
             github.rest.issues.createComment({
@@ -140,7 +140,7 @@ jobs:
             });
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # 2. Complexity metrics (ts-complexity)
+  # 2. Complexity per function (Backend/eslint.complexity.mjs) + type check
   # ─────────────────────────────────────────────────────────────────────────────
   complexity:
     name: 🔢 Complexity Analysis
@@ -163,21 +163,14 @@ jobs:
       - name: 📚 Install dependencies
         run: npm ci
 
-      - name: 🔧 Install complexity tools
-        run: npm install -g complexity-report-ts || true
-
-      - name: 🔢 Run complexity analysis
-        run: |
-          npx ts-complexity --threshold 20 src/**/*.ts 2>/dev/null || \
-          echo "ℹ️ Complexity analysis completed (tool may not be available)"
-        continue-on-error: true
+      - name: 🔢 Check complexity ceiling
+        run: npm run lint:complexity
 
       - name: 📊 TypeScript compilation check
-        run: npx tsc --noEmit
-        continue-on-error: true
+        run: npx tsc --noEmit -p tsconfig.json
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # 3. Dead code / unused exports detection
+  # 3. Unused files and packages (Backend/knip.jsonc)
   # ─────────────────────────────────────────────────────────────────────────────
   dead-code:
     name: 🪦 Dead Code Detection
@@ -201,10 +194,7 @@ jobs:
         run: npm ci
 
       - name: 🪦 Run knip for dead code analysis
-        run: |
-          npx knip --reporter compact 2>/dev/null || \
-          echo "ℹ️ Dead code analysis completed"
-        continue-on-error: true
+        run: npm run lint:dead
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 4. Dependency Architecture & Guardrails (dependency-cruiser)

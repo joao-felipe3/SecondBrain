@@ -300,6 +300,14 @@ describe('DayPlanService', () => {
     expect(plan.blocks[0].pomodoros).toBe(2);
   });
 
+  it('lê as configurações uma vez só, e sem elas o plano sai mesmo assim', async () => {
+    tasks = [row('a', TODAY)];
+    await service.getPlan(query());
+    expect(settings.getSettings).toHaveBeenCalledTimes(1);
+    settings.getSettings.mockRejectedValue(new Error('banco fora'));
+    expect((await service.getPlan(query())).top.map((t) => t.task.id)).toEqual(['a']);
+  });
+
   it('a semana leve encolhe também os outros dias dela', async () => {
     lightWeeks.accepted.mockResolvedValue({ from: '2026-01-10', to: '2026-01-12', factor: 0.7 });
     // 90 min não cabem nos 70 min da semana leve; cabem nos 100 min do dia 13

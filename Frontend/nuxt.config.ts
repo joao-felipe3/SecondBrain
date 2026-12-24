@@ -130,5 +130,14 @@ export default defineNuxtConfig({
     },
   },
 
+  hooks: {
+    // o mapa da forja traz a biblioteca de gráficos e quase nunca é aberto: não é baixado adiantado
+    'build:manifest'(manifest) {
+      for (const [id, chunk] of Object.entries(manifest)) {
+        if (id.endsWith('WBSTreeVisualization.vue')) chunk.prefetch = false;
+      }
+    },
+  },
+
   ssr: true,
 });

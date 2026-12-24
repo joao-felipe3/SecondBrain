@@ -142,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, defineAsyncComponent, watch } from 'vue';
 import type { PropType } from 'vue';
 import { apiErrorMessage } from '~/composables/api/http';
 import { useWbsApi } from '~/composables/api/useWbsApi';
@@ -163,7 +163,6 @@ import {
   summarizeTasks,
   withTasks,
 } from '~/features/projects/composables/conversionTasks';
-import WBSTreeVisualization from '~/features/projects/components/visualization/WBSTreeVisualization.vue';
 import ConversionProgressHeader from '~/features/projects/components/dialogs/conversion/ConversionProgressHeader.vue';
 import LeafNodesList from '~/features/projects/components/dialogs/conversion/LeafNodesList.vue';
 import LeafDetailsPanel from '~/features/projects/components/dialogs/conversion/LeafDetailsPanel.vue';
@@ -172,6 +171,11 @@ import ModelSelectionDialog from '~/features/projects/components/dialogs/convers
 import ResolutionDialog from '~/features/projects/components/dialogs/conversion/ResolutionDialog.vue';
 import MicroTaskPaperDialog from '~/features/projects/components/dialogs/conversion/MicroTaskPaperDialog.vue';
 import LeafNodePaperDialog from '~/features/projects/components/dialogs/conversion/LeafNodePaperDialog.vue';
+
+// o mapa traz a biblioteca de gráficos: só é baixado quando a conversão começa
+const WBSTreeVisualization = defineAsyncComponent(
+  () => import('~/features/projects/components/visualization/WBSTreeVisualization.vue'),
+);
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

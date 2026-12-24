@@ -98,12 +98,25 @@ export class CPMService {
   }
 
   async getDependencies(projectId: string): Promise<TaskDependency[]> {
+    return this.findDependencies(String(projectId), projectId);
+  }
+
+  /** As dependências de vários projetos numa consulta só; `projectId` diz de qual é cada uma. */
+  async getDependenciesOf(projectIds: string[]): Promise<TaskDependency[]> {
+    if (!projectIds.length) return [];
+    return this.findDependencies({ $in: projectIds.map(String) }, projectIds.join(', '));
+  }
+
+  private async findDependencies(
+    projectId: string | { $in: string[] },
+    label: string,
+  ): Promise<TaskDependency[]> {
     try {
-      const docs = await this.dependencyModel.find({ projectId: String(projectId) }).exec();
+      const docs = await this.dependencyModel.find({ projectId }).exec();
       return docs.map((doc) => TaskDependencyMapper.toDomain(doc));
     } catch (error) {
       const stack = error instanceof Error ? error.stack : undefined;
-      this.logger.error(`Failed to get dependencies for project ${projectId}.`, stack);
+      this.logger.error(`Failed to get dependencies for project ${label}.`, stack);
       throw new InternalServerErrorException('Failed to retrieve dependencies.', { cause: error });
     }
   }

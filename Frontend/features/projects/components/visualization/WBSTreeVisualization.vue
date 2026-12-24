@@ -57,9 +57,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onBeforeUnmount, onMounted } from 'vue';
 import type { PropType } from 'vue';
-import * as echarts from 'echarts';
+// só as peças da árvore: a biblioteca inteira pesa perto de 1,5 MB
+import { init, use, type ECharts } from 'echarts/core';
+import { TreeChart } from 'echarts/charts';
+import { TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+use([TreeChart, TooltipComponent, CanvasRenderer]);
 
 interface WBSNode {
   _id?: string;
@@ -89,7 +95,7 @@ const emit = defineEmits<{
 }>();
 
 const chartContainer = ref<HTMLElement>();
-let chart: echarts.ECharts | null = null;
+let chart: ECharts | null = null;
 const zoom = ref(1);
 
 const totalTasks = computed(() =>
@@ -273,22 +279,17 @@ function buildChartOption() {
 function initChart() {
   if (!chartContainer.value) return;
 
-  chart = echarts.init(chartContainer.value, null, { locale: 'pt_BR' });
+  chart = init(chartContainer.value);
   chart.setOption(buildChartOption());
 
   // Add click event listener to chart
   chart.on('click', handleChartClick);
 
-  // Handle window resize
-  const handleResize = () => {
-    chart?.resize();
-  };
   window.addEventListener('resize', handleResize);
+}
 
-  return () => {
-    window.removeEventListener('resize', handleResize);
-    chart?.dispose();
-  };
+function handleResize() {
+  chart?.resize();
 }
 
 function updateChart() {
@@ -326,6 +327,12 @@ function resetZoom() {
 
 onMounted(() => {
   initChart();
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize);
+  chart?.dispose();
+  chart = null;
 });
 
 watch(

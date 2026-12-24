@@ -23,6 +23,11 @@ export class TaskQueryService {
     });
   }
 
+  /** As tarefas de vários projetos numa consulta só. */
+  async findByProjectIds(projectIds: string[]): Promise<TaskRecord[]> {
+    return projectIds.length ? this.taskRepository.find({ projectIds }) : [];
+  }
+
   async findOne(id: string): Promise<TaskRecord | null> {
     if (!id || id === 'null' || id === 'undefined') {
       throw new BadRequestException(`ID inválido: ${id}`);

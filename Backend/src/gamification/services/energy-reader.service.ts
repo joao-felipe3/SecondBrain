@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import type { VitalCause, VitalSource } from '../rules/vitals';
+import type { CharacterState } from '../schemas/character-state.schema';
 import { GameLedgerService } from './game-ledger.service';
 import { VitalLogService } from './vital-log.service';
 
@@ -36,8 +37,8 @@ export class EnergyReaderService {
     private readonly vitals: VitalLogService,
   ) {}
 
-  async read(userId: string, now: Date = new Date()): Promise<EnergyReading> {
-    const state = await this.ledger.getState(userId);
+  async read(userId: string, now: Date = new Date(), known?: CharacterState): Promise<EnergyReading> {
+    const state = known ?? (await this.ledger.getState(userId));
     const spending = state.extra?.energySpent as StoredSpending | null | undefined;
     const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
     const spent = spending?.day === today ? spending.amount : 0;

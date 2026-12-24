@@ -17,6 +17,7 @@ import { DURABILITY_TUNING, type SleepAnswer } from '../rules/durability-rules.u
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import { DurabilityService } from './durability.service';
 import { EnergyReaderService } from './energy-reader.service';
+import type { CharacterState } from '../schemas/character-state.schema';
 import { GameLedgerService } from './game-ledger.service';
 
 export interface DayEnergyView {
@@ -48,8 +49,13 @@ export class DayEnergyService {
     private readonly energy: EnergyReaderService,
   ) {}
 
-  async view(userId: string, settings: GameSettings, now: Date = new Date()): Promise<DayEnergyView> {
-    const { today, stored, history } = await this.load(userId, now);
+  async view(
+    userId: string,
+    settings: GameSettings,
+    now: Date = new Date(),
+    known?: CharacterState,
+  ): Promise<DayEnergyView> {
+    const { today, stored, history } = await this.load(userId, now, known);
     const sleep = await this.durability.sleepOn(userId, today);
     const active = gameStatus(settings) === 'active';
     const average = recentAverage(history, today);
@@ -182,8 +188,8 @@ export class DayEnergyService {
     await this.ledger.setExtra(userId, { dayEnergy: { ...stored, choice } });
   }
 
-  private async load(userId: string, now: Date) {
-    const state = await this.ledger.getState(userId);
+  private async load(userId: string, now: Date, known?: CharacterState) {
+    const state = known ?? (await this.ledger.getState(userId));
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
     const last = (state.extra?.dayEnergy as StoredDayEnergy | undefined) ?? null;

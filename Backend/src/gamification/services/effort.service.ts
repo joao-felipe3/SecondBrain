@@ -289,12 +289,14 @@ export class EffortService {
     now: Date = new Date(),
   ): Promise<LightDay | null> {
     if (gameStatus(settings) !== 'active') return null;
-    const view = await this.dayEnergy.view(userId, settings, now);
-    if (view.day !== date) return null;
-    const reason = lightDayReason(view, clampSanity((await this.ledger.getState(userId)).extra?.sanity));
+    const state = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    if (localDayKey(now, tz) !== date) return null;
+    const view = await this.dayEnergy.view(userId, settings, now, state);
+    const reason = lightDayReason(view, clampSanity(state.extra?.sanity));
     if (!reason) return null;
     const answers = await this.answers(userId);
-    const { period } = await this.clockOf(userId, now);
+    const period = periodOfMinute(minuteOf(now, tz));
     const heavy = new Set<string>();
     const light = new Set<string>();
     for (const { id, facts, minutes } of items) {

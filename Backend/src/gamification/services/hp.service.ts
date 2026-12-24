@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
+import type { CharacterState } from '../schemas/character-state.schema';
 import { GameLedgerService } from './game-ledger.service';
 import { tasksOnBoard } from './tasks-on-board';
 import type { GameSettings } from '../game-settings.types';
@@ -35,14 +36,21 @@ export class HpService {
     });
   }
 
-  /** Acerta os dias pendentes; devolve quantas perdas foram lançadas. */
-  async settle(userId: string, settings: GameSettings, now: Date = new Date()): Promise<number> {
-    const state = await this.ledger.getState(userId);
+  /** Acerta os dias pendentes; devolve quantas perdas foram lançadas. `known`: o estado, se quem chama já o leu. */
+  async settle(
+    userId: string,
+    settings: GameSettings,
+    now: Date = new Date(),
+    known?: CharacterState,
+  ): Promise<number> {
+    const state = known ?? (await this.ledger.getState(userId));
     const extra = state.extra ?? {};
     const settled = typeof extra.hpSettledThrough === 'string' ? extra.hpSettledThrough : null;
     const active = gameStatus(settings) === 'active' && settings.penaltiesEnabled !== false;
     if (!settled || !active) {
-      await this.forgiveUntilYesterday(userId, now);
+      const yesterday = addDays(localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes)), -1);
+      // já esquecido até ontem: gravar o mesmo de novo a cada leitura só custaria tempo
+      if (settled !== yesterday || !extra.startedDay) await this.forgiveUntilYesterday(userId, now);
       return 0;
     }
 

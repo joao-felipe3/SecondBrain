@@ -37,12 +37,12 @@ export class EvolutionProjectsService {
     const open = (await this.projects.find())
       .filter((project) => project.kind !== 'routine' && !CLOSED.includes(project.status))
       .slice(0, MAX_PROJECTS);
-    const paces = await Promise.allSettled(open.map(({ id }) => this.pace.getOverview(id, now)));
+    const paces = await this.pace.getOverviews(open, now);
     const view: EvolutionProjectsView = { projects: [], unmeasured: [] };
-    paces.forEach((result, i) => {
+    paces.forEach((pace, i) => {
       const { id, name } = open[i];
-      if (result.status !== 'fulfilled') return; // um projeto com dado quebrado não esconde os outros
-      const { forecast, curve } = result.value;
+      if (!pace) return; // um projeto com dado quebrado não esconde os outros
+      const { forecast, curve } = pace;
       const done = percentOf(forecast.doneHours, forecast.totalHours);
       if (done === null) {
         view.unmeasured.push({ id, name });

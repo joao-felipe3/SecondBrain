@@ -67,6 +67,86 @@ describe('PaceService', () => {
     expect(Array.isArray(curve.points)).toBe(true);
   });
 
+  it('vários projetos numa leva: cada um sai igual ao pedido sozinho, com uma consulta por coleção', async () => {
+    const other = new Types.ObjectId().toHexString();
+    const now = new Date(2026, 10, 28);
+    const projects = new InMemoryProjectRepository();
+    projects.seed(
+      { id: projectId, smartObjective: { weeklyHours: 10, deadline: new Date(2027, 5, 30) } },
+      { id: other, smartObjective: { weeklyHours: 4 } },
+    );
+    const rowsOf = (rows: Array<Record<string, any>>) =>
+      jest.fn(({ projectId: asked }: { projectId: any }) => {
+        const ids = (asked.$in ?? [asked]).map(String);
+        return lean(rows.filter((row) => ids.includes(String(row.projectId))));
+      });
+    const wave = (id: string, waveNumber: number, taskIds: string[]) => ({
+      projectId: new Types.ObjectId(id),
+      waveNumber,
+      status: 'active',
+      startDate: now,
+      endDate: now,
+      taskIds,
+    });
+    const nodes = rowsOf([
+      { _id: 'p1', projectId, name: 'P1', estimatedHours: 20 },
+      { _id: 'p2', projectId: other, name: 'P2', estimatedHours: 7 },
+    ]);
+    const waves = rowsOf([wave(projectId, 1, ['t1', 't2']), wave(other, 3, ['t3'])]);
+    const progress = rowsOf([
+      { projectId: new Types.ObjectId(other), date: new Date(2026, 10, 20), completedHours: 3 },
+    ]);
+    const tasks = [
+      { id: 't1', project: projectId, name: 'Primeira', parentWbsNodeId: 'p1', pomodorosPlanned: 2 },
+      { id: 't2', project: projectId, name: 'Segunda', parentWbsNodeId: 'p1', pomodorosPlanned: 2 },
+      { id: 't3', project: other, name: 'Terceira', parentWbsNodeId: 'p2', pomodorosPlanned: 4 },
+    ];
+    const deps = [{ projectId, taskId: 't2', dependsOnTaskId: 't1' }];
+    const service = new PaceService(
+      projects,
+      { find: nodes } as any,
+      { find: waves } as any,
+      { find: progress } as any,
+      {
+        findByProjectId: async (id: string) => tasks.filter((t) => t.project === id),
+        findByProjectIds: async (ids: string[]) => tasks.filter((t) => ids.includes(t.project)),
+      } as any,
+      {
+        getDependencies: async (id: string) => deps.filter((d) => d.projectId === id),
+        getDependenciesOf: async (ids: string[]) => deps.filter((d) => ids.includes(d.projectId)),
+      } as any,
+    );
+
+    const together = await service.getOverviews(await projects.find(), now);
+    for (const find of [nodes, waves, progress]) expect(find).toHaveBeenCalledTimes(1);
+    expect(together).toEqual([
+      await service.getOverview(projectId, now),
+      await service.getOverview(other, now),
+    ]);
+    expect(together.map((o) => o?.forecast.remainingHours)).toEqual([20, expect.any(Number)]);
+    expect(together[1]?.nextSteps.ready.map((s) => s.name)).toEqual(['Terceira']);
+    expect(await service.getOverviews([], now)).toEqual([]);
+  });
+
+  it('um projeto com dado quebrado vem nulo e não esconde os outros', async () => {
+    const broken = new Types.ObjectId().toHexString();
+    const projects = new InMemoryProjectRepository();
+    projects.seed({ id: broken }, { id: projectId });
+    const none = { find: () => lean([]) } as any;
+    const service = new PaceService(
+      projects,
+      none,
+      { find: () => lean([{ projectId: broken, taskIds: 7, status: 'active' }]) } as any,
+      none,
+      { findByProjectIds: async () => [] } as any,
+      { getDependenciesOf: async () => [] } as any,
+    );
+    jest.spyOn((service as any).logger, 'warn').mockImplementation();
+    const [first, second] = await service.getOverviews(await projects.find());
+    expect(first).toBeNull();
+    expect(second).not.toBeNull();
+  });
+
   it('projeto inexistente → 404', async () => {
     const service = new PaceService(
       projectsWith(projectId),

@@ -1,0 +1,21 @@
+{
+  // Código morto (job "Dead code" do GitHub): arquivo que ninguém usa e pacote que ninguém importa derrubam o job.
+  // Exportações sem uso ficam de fora: ainda são muitas, e várias servem só ao próprio arquivo.
+  "$schema": "https://unpkg.com/knip@5/schema-jsonc.json",
+  "entry": ["src/main.ts", "scripts/**/*.{ts,js}", "tests/**/*.{ts,js}"],
+  "project": ["src/**/*.ts", "scripts/**/*.{ts,js}", "tests/**/*.{ts,js}"],
+  "ignoreDependencies": [
+    // instalados e sem uso visível: tirar um por um, conferindo a instalação e o build (não acrescentar outros aqui)
+    "@nestjs/mapped-types",
+    "joi",
+    "swagger-ui-express",
+    "@eslint/eslintrc",
+    "@types/multer",
+    "source-map-support",
+    "ts-loader",
+    // vêm junto com mongoose, socket.io e jest
+    "mongodb",
+    "ws",
+    "@jest/globals"
+  ]
+}

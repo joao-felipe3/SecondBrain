@@ -1,10 +1,13 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
+import type { ProjectRecord } from '../../domain/project.types';
+import type { TaskRecord } from '../../../tasks/domain/task.types';
+import type { TaskDependency } from '../../../tasks/entities/task-dependency.entity';
 import { TaskQueryService } from '../../../tasks/services/workflow/task-query.service';
 import { CPMService } from '../../../tasks/services/dependencies';
 import { asText, wbsPackages } from '../../utils/wbs-packages.util';
@@ -30,6 +33,27 @@ export interface PaceOverview {
   nextSteps: NextSteps;
   /** Curva S planejado × realizado (mesma base da previsão) */
   curve: PaceCurve;
+}
+
+/** O que a previsão lê de um projeto. */
+interface PaceSources {
+  nodes: WBSNodeDocument[];
+  waves: ProjectWave[];
+  progress: ProjectProgress[];
+  tasks: TaskRecord[];
+  dependencies: Array<Pick<TaskDependency, 'taskId' | 'dependsOnTaskId'>>;
+}
+
+/** Separa as linhas por projeto. */
+function byProject<T>(rows: readonly T[], projectOf: (row: T) => string): (id: string) => T[] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const id = projectOf(row);
+    const group = groups.get(id);
+    if (group) group.push(row);
+    else groups.set(id, [row]);
+  }
+  return (id) => groups.get(id) ?? [];
 }
 
 export interface DependencyMapWave {
@@ -62,6 +86,8 @@ export interface WeeklyHoursReview {
 /** Página "Ritmo & Prazo": previsão de término do projeto inteiro e a fila de próximos passos. */
 @Injectable()
 export class PaceService {
+  private readonly logger = new Logger(PaceService.name);
+
   constructor(
     private readonly projects: ProjectRepository,
     @InjectModel('WBSNode') private readonly wbsNodeModel: Model<WBSNodeDocument>,
@@ -86,7 +112,61 @@ export class PaceService {
       this.tasksService.findByProjectId(projectId),
       this.cpmService.getDependencies(projectId),
     ]);
+    return this.overviewOf(project, { nodes, waves, progress, tasks, dependencies }, now);
+  }
 
+  /**
+   * A previsão de vários projetos já lidos, na mesma ordem: cinco consultas ao todo, e não seis por projeto. Um projeto
+   * com dado quebrado vem `null` e não esconde os outros.
+   */
+  async getOverviews(
+    projects: readonly ProjectRecord[],
+    now = new Date(),
+  ): Promise<Array<PaceOverview | null>> {
+    if (!projects.length) return [];
+    const ids = projects.map(({ id }) => id);
+    const objectIds = ids.map((id) => new Types.ObjectId(id));
+    const [nodes, waves, progress, tasks, dependencies] = await Promise.all([
+      this.wbsNodeModel.find({ projectId: { $in: ids } }).lean(),
+      this.waveModel
+        .find({ projectId: { $in: objectIds } })
+        .sort({ waveNumber: 1 })
+        .lean(),
+      this.progressModel.find({ projectId: { $in: objectIds } }).lean(),
+      this.tasksService.findByProjectIds(ids),
+      this.cpmService.getDependenciesOf(ids),
+    ]);
+    const nodesOf = byProject(nodes, (n) => asText(n.projectId));
+    const wavesOf = byProject(waves, (w) => asText(w.projectId));
+    const progressOf = byProject(progress, (e) => asText(e.projectId));
+    const tasksOf = byProject(tasks, (t) => String(t.project ?? ''));
+    const dependenciesOf = byProject(dependencies, (d) => String(d.projectId));
+    return projects.map((project) => {
+      const { id } = project;
+      try {
+        return this.overviewOf(
+          project,
+          {
+            nodes: nodesOf(id),
+            waves: wavesOf(id),
+            progress: progressOf(id),
+            tasks: tasksOf(id),
+            dependencies: dependenciesOf(id),
+          },
+          now,
+        );
+      } catch (error) {
+        this.logger.warn(`Sem previsão para o projeto ${id}: ${(error as Error)?.message}`);
+        return null;
+      }
+    });
+  }
+
+  private overviewOf(
+    project: ProjectRecord,
+    { nodes, waves, progress, tasks, dependencies }: PaceSources,
+    now: Date,
+  ): PaceOverview {
     const waveOfTask = new Map<string, number>();
     for (const w of waves) {
       for (const id of w.taskIds || []) waveOfTask.set(asText(id), w.waveNumber);
