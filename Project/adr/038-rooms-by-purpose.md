@@ -17,33 +17,42 @@ juntou dois momentos, **decidir o agora** e **olhar para trás**.
 
 ## Decisão proposta
 
-Cada sala responde a uma pergunta. O que não ajuda a responder muda de sala.
+Cada sala responde a uma pergunta. **A gaveta inteira vira uma tela só dela**, escolha da pessoa em 24/12/2026. Essa tela é a
+Evolução, que já existe e já olha para trás: criar outra ao lado deixaria duas salas com o mesmo assunto.
 
-| Sala                  | Pergunta                        | Muda                                                                                        |
-| --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Gabinete do Dia**   | O que faço agora?               | A gaveta sai. Ficam o dia, a rotina, a sugestão da noite, o foco e "Encerrar o dia"         |
-| **Evolução**          | O que os números dizem?         | Entra na barra de salas. Recebe Carga, Padrões e Flow & Viés                                |
-| **Salão de Crônicas** | O que aconteceu?                | Recebe Sessões e a linha do tempo, junto do Diário de Aventuras                             |
-| **Sala de Campanhas** | O que vem nas próximas semanas? | Recebe o plano de 4 a 8 semanas, ao lado da Revisão da semana, que já mostra um resumo dele |
-| **Taverna**           | Como descanso?                  | Mostra o suspiro e a caminhada ao lado da loja e dos passes                                 |
+| Sala                  | Pergunta                        | Muda                                                                                |
+| --------------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| **Gabinete do Dia**   | O que faço agora?               | A gaveta sai. Ficam o dia, a rotina, a sugestão da noite, o foco e "Encerrar o dia" |
+| **Evolução**          | Como estou indo?                | Entra na barra de salas e recebe o que era da gaveta                                |
+| **Salão de Crônicas** | O que aconteceu?                | Recebe a linha do tempo, junto do Diário de Aventuras                               |
+| **Sala de Campanhas** | O que vem nas próximas semanas? | A Revisão da semana continua abrindo o plano, agora na Evolução                     |
+| **Taverna**           | Como descanso?                  | Mostra o suspiro e a caminhada ao lado da loja e dos passes                         |
 
 Mural, Biblioteca e Saguão não mudam.
 
 ### Para onde vai cada aba da gaveta
 
-| Aba de hoje        | Destino                                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| Sessões            | Crônicas                                                                                           |
-| Plano              | Uma janela própria, aberta pela Sala de Campanhas, pela Revisão da semana e pela linha do Gabinete |
-| Padrões            | Evolução, numa visão "Sobre mim", com as técnicas e o que o app já sabe da pessoa                  |
-| Carga              | Evolução. A oferta de semana leve vai junto                                                        |
-| Progresso & Diário | A linha do tempo vai para Crônicas. Sequência, concluídas e projetos avançando vão para Evolução   |
-| Flow & Viés        | Evolução, na visão "Tarefas", junto de "Estou prevendo melhor?", que trata do mesmo assunto        |
+A Evolução passa de 3 para 6 visões. As três novas são **Ritmo**, **Sobre mim** e **Sessões**.
+
+| Aba de hoje        | Destino                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| Sessões            | Visão "Sessões"                                                                                           |
+| Plano              | Visão "Ritmo", aberta também pela linha do Gabinete e pela Revisão da semana                              |
+| Carga              | Visão "Ritmo", com a semana leve. O tempo por tipo sai, porque a visão "Tempo" já mostra                  |
+| Padrões            | Visão "Sobre mim", com as técnicas, o placar da ajuda para começar e o que o app já sabe                  |
+| Flow & Viés        | Visão "Tarefas", junto de "Estou prevendo melhor?"                                                        |
+| Progresso & Diário | A linha do tempo vai para Crônicas. O resto já existe: projetos na Evolução e sequência na ficha do herói |
+
+O período (4 semanas, 12 semanas, 1 ano) só aparece nas visões que o usam: Tempo, Foco e Tarefas.
+
+### Recomeço
+
+Sai da bancada e aparece só quando há um marco, como uma segunda-feira ou o começo do mês, no aviso que já existe.
 
 ### Regras
 
 - **O Gabinete avisa, não hospeda.** Se algo importa hoje, aparece uma linha com o caminho ("Semana 2 de 4"), uma de cada vez.
-- **Nada some.** Cada função muda de lugar inteira, e a gaveta só sai quando estiver vazia. Uma linha diz para onde foi.
+- **Nada some.** Cada função muda de lugar inteira. Na bancada, a placa da gaveta passa a levar à Evolução.
 - **Ninguém anda mais.** O que se usa todo dia continua a no máximo 2 toques, no computador e no celular.
 - **A Taverna é pausa.** Não recebe tarefa, número nem cobrança. O sucesso dela é ajudar no descanso, não ser muito aberta.
 - **O jogo continua secundário.** Mudar de sala não dá XP nem cria obrigação.
@@ -52,16 +61,17 @@ Mural, Biblioteca e Saguão não mudam.
 
 - **Fase 17B, item 21 (modo simples).** Hoje pede que Crônicas suma com o jogo desligado. Com o histórico do trabalho lá, a sala
   fica e perde só o Bardo, o Mestre e as entradas do jogo. A Taverna continua sumindo, e o descanso segue na ficha e nos alertas.
+  A pessoa aprovou em 24/12/2026.
 - **Fase 17A, item 9.** O portão da cidade leva às Crônicas. Continua valendo, desde que a sala também fique na barra.
 - **[ADR-031](031-cycle-plan.md).** O plano deixa de morar na gaveta. As regras dele não mudam.
 
 ## Ordem
 
-1. **Evolução na barra, com Carga, Padrões e Flow & Viés.** É o maior alívio, usa painéis prontos e não pede arte nova.
-2. **Plano em janela própria**, aberto pela Sala de Campanhas.
-3. **Sessões e linha do tempo em Crônicas.** As folhas pintadas são pequenas: precisa de um desenho de tela antes. Com esta etapa a
-   gaveta fica vazia e sai.
-4. **Descanso na Taverna.** Também depende de achar lugar na cena pintada.
+1. **A gaveta vira tela.** A Evolução entra na barra com as visões novas, e o Gabinete perde a gaveta e a placa do Recomeço. A linha
+   do tempo fica no fim de "Sessões" até a etapa 2.
+2. **Linha do tempo em Crônicas**, que passa a continuar visível no modo simples. As folhas pintadas são pequenas: precisa de um
+   desenho de tela antes.
+3. **Descanso na Taverna.** Também depende de achar lugar na cena pintada.
 
 Cada etapa funciona sozinha, e dá para parar em qualquer uma. Os arquivos do Gabinete estão em mudança em outra branch (Fase 17B), e
 por isso o código começa depois que ela entrar na `main`.
@@ -69,21 +79,21 @@ por isso o código começa depois que ela entrar na `main`.
 ## Consequências
 
 - A barra passa a ter 8 salas. A Evolução entra no fim, com Alt+8, para nenhum atalho atual mudar.
-- As cores das abas foram feitas para a gaveta. Cada painel precisa ser vestido de novo para combinar com a sala que o recebe.
-- Quem se acostumou com a gaveta vai procurar as abas nela, por isso o aviso de mudança.
+- As cores das abas foram feitas para a gaveta. Cada painel passa a usar a pedra e o ferro da Evolução, com botões de 44px.
+- Seis visões não cabem numa linha no celular: viram duas fileiras de três.
 - Backend, rotas da API e dados não mudam. O endereço de cada sala também não.
 
 ## Alternativas
 
 - **Só reorganizar a gaveta em menos abas.** Mais barato, mas o Gabinete continua com dois assuntos, e a Evolução, escondida.
+- **Espalhar a gaveta por três salas**, a primeira versão desta proposta. Cada parte ficaria mais difícil de achar.
 - **Levar tudo para Crônicas.** Uma sala lotada no lugar de outra, e números longe dos gráficos que já existem.
 - **Dar mais funções à Taverna** para ela ser usada. Colocaria trabalho no lugar da pausa e o jogo para disputar com o app.
 
 ## Em aberto
 
-1. O que mais incomoda no Gabinete: a gaveta ou a tela principal? Se for a tela principal, a etapa 1 passa a ser ela.
-2. O Recomeço fica na bancada ou só aparece quando houver um marco (segunda-feira, começo de mês)?
-3. A Torre de Vigília precisa de duas entradas no Gabinete, a gaveta da mesa e a placa da bancada?
+1. "O que me ajuda a destravar?" (Tarefas) e "Que ajuda para começar funciona?" (Sobre mim) são parecidas. Juntar as duas?
+2. A Torre de Vigília precisa de duas entradas no Gabinete, a gaveta da mesa e a placa da bancada?
 
 ## Validação
 
