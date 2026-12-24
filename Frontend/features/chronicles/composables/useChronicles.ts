@@ -152,13 +152,15 @@ export function useChronicles() {
     }
   }
 
-  /** prova do canto, só em desenvolvimento: `?bard_song=/caminho/canto.json` com `{ src, lines }` */
+  /** prova do canto, só em desenvolvimento: `?bard_song=canto` lê `public/bard-proof/canto.json`, com `{ src, lines }` */
   async function loadDevSong() {
     if (!import.meta.dev) return;
-    const path = new URLSearchParams(window.location.search).get('bard_song');
-    if (!path) return;
+    const name = new URLSearchParams(window.location.search).get('bard_song');
+    if (!name) return;
     try {
-      const proof = (await (await fetch(path)).json()) as BardSong;
+      const proof = (await (
+        await fetch(`/bard-proof/${encodeURIComponent(name)}.json`)
+      ).json()) as BardSong;
       devSong.value = { ...proof, src: new URL(proof.src, window.location.origin).href };
     } catch {
       // sem canto: fica o lacre de compor
