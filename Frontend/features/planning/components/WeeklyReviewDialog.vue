@@ -267,7 +267,6 @@ import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
 import ProjectObserver from '~/features/planning/components/ProjectObserver.vue';
 import CyclePlanReview from '~/features/mirror/components/CyclePlanReview.vue';
-import { cyclePlanRequested } from '~/composables/useCyclePlan';
 import { useWeeklyReviewSummary } from '~/composables/useWeeklyReviewSummary';
 import { useShelf, type ShelfItem } from '~/composables/useShelf';
 import {
@@ -385,11 +384,10 @@ watch(isOpen, (open) => {
 });
 
 const close = () => closeWeeklyReview();
-/** O plano mora na gaveta do Gabinete do Dia. */
+/** O plano mora na Evolução. */
 function openPlan() {
   close();
-  cyclePlanRequested.value = true;
-  void router?.push('/day');
+  void router?.push('/evolution?tab=rhythm');
 }
 const onToggle = (open: boolean) => {
   if (!open) close();

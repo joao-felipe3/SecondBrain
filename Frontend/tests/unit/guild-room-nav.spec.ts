@@ -30,23 +30,24 @@ describe('salas da guilda', () => {
     expect(roomOf('/shop')!.id).toBe('shop');
     expect(roomOf('/day')!.id).toBe('day');
     expect(roomOf('/chronicles')!.id).toBe('chronicles');
+    expect(roomOf('/evolution')!.id).toBe('evolution');
     expect(roomOf('/outra-coisa')).toBeNull();
   });
 
-  it('a Evolução não é uma sala, mas tem a navegação delas', () => {
-    expect(roomOf('/evolution')).toBeNull();
+  it('dá o endereço limpo de uma sala', () => {
     expect(guildPathOf('/Evolution/')).toBe('/evolution');
     expect(guildPathOf('/task')).toBe('/tasks');
     expect(guildPathOf('/outra-coisa')).toBeNull();
   });
 
-  it('Alt+1..7 escolhem a sala pela ordem; outras combinações não', () => {
+  it('Alt+1..8 escolhem a sala pela ordem; outras combinações não', () => {
     expect(roomOfShortcut(key('1'))!.id).toBe('hall');
     expect(roomOfShortcut(key('4'))!.id).toBe('calendar');
     expect(roomOfShortcut(key('5'))!.id).toBe('shop');
     expect(roomOfShortcut(key('6'))!.id).toBe('day');
     expect(roomOfShortcut(key('7'))!.id).toBe('chronicles');
-    expect(roomOfShortcut(key('8'))).toBeNull();
+    expect(roomOfShortcut(key('8'))!.id).toBe('evolution');
+    expect(roomOfShortcut(key('9'))).toBeNull();
     expect(roomOfShortcut(key('a'))).toBeNull();
     expect(roomOfShortcut(key('2', { altKey: false }))).toBeNull();
     expect(roomOfShortcut(key('2', { ctrlKey: true }))).toBeNull();
@@ -105,7 +106,7 @@ describe('GuildRoomNav', () => {
     }
   });
 
-  it('em cada sala mostra as sete salas e marca a atual', () => {
+  it('em cada sala mostra as oito salas e marca a atual', () => {
     const nav = mountNav();
     const links = nav.findAll('.room-link');
 
@@ -118,12 +119,14 @@ describe('GuildRoomNav', () => {
       '/shop',
       '/day',
       '/chronicles',
+      '/evolution',
     ]);
     expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
       false,
       false,
       false,
       true,
+      false,
       false,
       false,
       false,

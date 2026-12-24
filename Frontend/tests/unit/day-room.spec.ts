@@ -15,8 +15,11 @@ vi.mock('~/composables/api/useApi', () => ({
     post: (body: unknown) => api.post(path, body),
   }),
 }));
+const push = vi.hoisted(() => vi.fn());
+const freshStart = vi.hoisted(() => vi.fn());
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => ({ get: freshStart }) }));
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useRoute: () => ({ path: '/day' }),
 }));
 
@@ -92,6 +95,8 @@ beforeEach(() => {
   window.localStorage.setItem('day-view', 'day'); // a linha do tempo; o padrão é o "agora"
   api.get.mockReset();
   api.post.mockReset();
+  freshStart.mockReset();
+  freshStart.mockResolvedValue({ detected: false });
   api.get.mockImplementation((path: string) =>
     Promise.resolve({ data: path.startsWith('/anchors') ? anchors() : budget(), error: null }),
   );
@@ -130,6 +135,20 @@ describe('Gabinete do Dia (/day)', () => {
       minutes: 30,
       atMinute: 360,
     });
+  });
+
+  it('olhar para trás é na Evolução; o recomeço só tem placa num marco', async () => {
+    push.mockReset();
+    const plaque = (w: VueWrapper, text: string) =>
+      w.findAll('.bench .plaque').find((b) => b.text().includes(text));
+    const w = await mountRoom();
+    await plaque(w, 'Evolução')!.trigger('click');
+    expect(push).toHaveBeenCalledWith('/evolution');
+    expect(plaque(w, 'Recomeço')).toBeUndefined();
+    w.unmount();
+
+    freshStart.mockResolvedValue({ detected: true, milestoneLabel: 'Nova semana' });
+    expect(plaque(await mountRoom(), 'Recomeço')).toBeDefined();
   });
 
   it('no celular, tocar na missão e depois na janela coloca uma na outra', async () => {

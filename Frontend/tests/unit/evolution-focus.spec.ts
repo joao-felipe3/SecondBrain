@@ -167,7 +167,7 @@ describe('aba Foco', () => {
       'Que duração funciona para mim?',
       'A energia do dia pesa?',
     ]);
-    expect(wrapper.findAll('.flame')).toHaveLength(2);
+    expect(wrapper.findAll('main .flame')).toHaveLength(2);
     expect(wrapper.find('.evo-unknown').exists()).toBe(false);
     await button('Distração').trigger('click');
     expect(wrapper.findAll('.evo-unknown')).toHaveLength(1);
@@ -185,6 +185,6 @@ describe('aba Foco', () => {
     answer = { data: focus(), error: null };
     await button('Tentar de novo').trigger('click');
     await flushPromises();
-    expect(wrapper.findAll('.flame')).toHaveLength(2);
+    expect(wrapper.findAll('main .flame')).toHaveLength(2);
   });
 });

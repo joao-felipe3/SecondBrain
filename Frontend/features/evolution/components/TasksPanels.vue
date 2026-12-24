@@ -1,4 +1,4 @@
-<!-- A aba Tarefas: previsão contra o tempo real, onde trava e o que funcionou. -->
+<!-- A aba Tarefas: previsão contra o tempo real, e onde trava. -->
 <template>
   <EvolutionPanel
     title="Estou prevendo melhor?"
@@ -30,23 +30,6 @@
       <p class="hint">Vem da conversa curta do “Encerrar o dia”, quando uma tarefa foge do plano.</p>
     </template>
   </EvolutionPanel>
-
-  <EvolutionPanel
-    class="wide"
-    title="O que me ajuda a destravar?"
-    :state="state"
-    :finding="helped?.finding"
-    :unknown="helped?.unknown"
-    @retry="emit('retry')"
-  >
-    <template v-if="view">
-      <SwordBars :rows="helpedRows(view)" />
-      <p class="hint">
-        Conta o que você disse que ajudou, nessas conversas e na ajuda para começar uma tarefa adiada. O
-        que você só quer tentar na próxima não entra.
-      </p>
-    </template>
-  </EvolutionPanel>
 </template>
 
 <script setup lang="ts">
@@ -62,7 +45,6 @@ import {
   closeText,
   estimatePoints,
   estimateReading,
-  helpedRows,
   stuckRows,
   timesText,
   type EvolutionTasksView,
@@ -82,18 +64,9 @@ const stuck = computed(
   () =>
     props.view && answerReading(stuckRows(props.view), props.view.needs.minAnswers, 'O que mais trava'),
 );
-const helped = computed(
-  () =>
-    props.view &&
-    answerReading(helpedRows(props.view), props.view.needs.minAnswers, 'O que mais ajudou'),
-);
 </script>
 
 <style scoped>
-.wide {
-  grid-column: 1 / -1;
-}
-
 .hint {
   margin-top: 14px;
   color: #c9bfb6;

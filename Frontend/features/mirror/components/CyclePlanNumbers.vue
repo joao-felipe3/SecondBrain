@@ -26,28 +26,4 @@ import { duration } from '~/features/journal/utils/journal';
 defineProps<{ numbers: CycleNumbers }>();
 </script>
 
-<style scoped>
-.numbers {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.45rem;
-  margin: 0;
-}
-.numbers div {
-  padding: 0.45rem;
-  border: 1px solid rgba(36, 16, 2, 0.22);
-  border-radius: 8px;
-  background: rgba(255, 249, 232, 0.72);
-  text-align: center;
-}
-dt {
-  color: #5c3a1e;
-  font-size: 0.76rem;
-}
-dd {
-  margin: 0;
-  color: #8e1408;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-</style>
+<style scoped src="./mirrorPanel.css"></style>

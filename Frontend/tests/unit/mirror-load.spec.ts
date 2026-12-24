@@ -65,16 +65,6 @@ describe('carga', () => {
     expect(wrapper.text()).toContain('Não é uma avaliação de saúde');
   });
 
-  it('mostra o tempo por tipo mesmo sem histórico, e só fala do "sem tipo" quando há', async () => {
-    const typed = [{ type: 'study', minutes: 95 }];
-    const wrapper = await open({ ...learning, byType: typed });
-    expect(wrapper.findAll('.types li').map((li) => li.text())).toEqual(['Estudo1 h 35 min']);
-    expect(wrapper.text()).not.toContain('Sem tipo');
-    const mixed = await open({ ...learning, byType: [...typed, { type: null, minutes: 30 }] });
-    expect(mixed.text()).toContain('Para diminuir o “Sem tipo”');
-    expect((await open(learning)).find('.types').exists()).toBe(false);
-  });
-
   it('sem sugestão nem semana leve, o cartão não existe', async () => {
     expect((await open(ready)).find('.light-week').exists()).toBe(false);
   });

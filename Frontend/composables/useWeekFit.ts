@@ -1,4 +1,4 @@
-// A semana ainda cabe? (Fase 15B, item 24): as propostas de ajuste, divididas entre a linha do Gabinete e a gaveta.
+// A semana ainda cabe? (Fase 15B, item 24): as propostas de ajuste, divididas entre a linha do Gabinete e a Evolução.
 import { ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { cyclePlanVersion, loadCyclePlan } from '~/composables/useCyclePlan';

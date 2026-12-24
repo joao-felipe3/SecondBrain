@@ -85,7 +85,7 @@ function onGo(room: GuildRoomLink) {
   if (room.id !== current.value?.id) playFootstepsStoneSound();
 }
 
-// Alt+1..6 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
+// Alt+1..8 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
 function onKeydown(event: KeyboardEvent) {
   // H abre o dia, de qualquer sala
   if (here.value && here.value !== '/day' && isDayShortcut(event)) {
