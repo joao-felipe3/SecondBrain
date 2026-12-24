@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { computed } from 'vue';
 import DayRoom from '~/features/day/components/DayRoom.vue';
+import { handleLiveMessage } from '~/composables/live/useLiveUpdates';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { addDays, todayKey } from '~/composables/utils/dayKeys';
 
@@ -192,6 +193,28 @@ describe('Gabinete do Dia (/day)', () => {
     expect(w.findAll('.tray .chip')).toHaveLength(0);
     expect(w.findAll('.window .placed')).toHaveLength(2);
     expect(JSON.parse(window.localStorage.getItem(`day-allocation:${TODAY}`)!)).toEqual({ a: 0, b: 0 });
+  });
+
+  it('a distribuição salva em outro aparelho entra no lugar da que estava aqui', async () => {
+    window.localStorage.setItem(`day-allocation:${TODAY}`, JSON.stringify({ a: 0, b: 0 }));
+    let saved = { placements: [{ taskId: 'a', window: 0 }], resumeAt: null, savedAt: 'ontem' };
+    api.get.mockImplementation((path: string) => {
+      const data = path.startsWith('/day-layout')
+        ? saved
+        : path.startsWith('/anchors')
+          ? anchors()
+          : budget();
+      return Promise.resolve({ data, error: null });
+    });
+    const w = await mountRoom();
+    expect(w.findAll('.window .placed').map((el) => el.text())).toEqual([
+      expect.stringContaining('Estudar redes'),
+    ]);
+
+    saved = { ...saved, placements: [] };
+    handleLiveMessage(JSON.stringify({ type: 'view.updated', view: 'day-layout' }));
+    await flushPromises();
+    expect(w.findAll('.window .placed')).toHaveLength(0);
   });
 
   it('o orçamento mostra "Estourou" sem bloquear quando o plano passa do tempo livre', async () => {

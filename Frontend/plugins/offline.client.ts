@@ -9,7 +9,13 @@ import {
   onReconnect,
   watchConnection,
 } from '~/composables/offline/connection';
-import { isOwnRecord, openOutbox, outboxItems, sendOutbox } from '~/composables/offline/outbox';
+import {
+  isOwnRecord,
+  isSending,
+  openOutbox,
+  outboxItems,
+  sendOutbox,
+} from '~/composables/offline/outbox';
 import { isStandalone, watchInstallOffer } from '~/composables/ui/useInstallApp';
 import { notify } from '~/composables/ui/useNotice';
 import { useBrainDump } from '~/composables/useBrainDump';
@@ -73,6 +79,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
     const tick = () => {
       if (offline.value) void checkConnection();
+      // um envio em andamento é o de algo feito agora, com internet: não cabe o aviso de que chegou
+      else if (isSending()) return;
       else if (outboxItems.value.length || pomodoro.queue.value.length) void deliver();
     };
 

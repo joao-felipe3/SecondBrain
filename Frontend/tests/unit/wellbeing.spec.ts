@@ -98,7 +98,7 @@ describe('bem-estar -> corpo do herói (contas puras)', () => {
   });
 });
 
-describe('store de bem-estar (só no navegador)', () => {
+describe('store de bem-estar (cópia no navegador)', () => {
   beforeEach(() => {
     localStorage.clear();
     setActivePinia(createPinia());

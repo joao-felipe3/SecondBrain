@@ -2,6 +2,7 @@
 import { forgetReads } from './offline/readCache';
 import { sendOutbox } from './offline/outbox';
 import { apiRequest } from './api/http';
+import { useWellbeingStore } from '../stores/wellbeing';
 import { sessionLocked, unlockSession } from './api/session';
 
 interface SessionStatus {
@@ -33,6 +34,7 @@ export function useSession() {
     await sendOutbox();
     await apiRequest('/auth/logout', { method: 'POST' });
     await forgetReads();
+    await useWellbeingStore().forgetCopy();
     // recarregar tira da memória os dados que estavam na tela
     window.location.reload();
   }

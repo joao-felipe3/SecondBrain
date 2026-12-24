@@ -1,4 +1,6 @@
 import { defineStore } from 'pinia';
+import { useApi } from '~/composables/api/useApi';
+import { deliver, isWaiting, type OutboxItem } from '~/composables/offline/outbox';
 import {
   baselineKg,
   energiaNow,
@@ -19,11 +21,15 @@ import {
 /**
  * Registros de bem-estar (peso, exercício, energia) que mexem no corpo do herói.
  *
- * PRIVACIDADE: ficam só no localStorage deste navegador. O backend não tem login (`:userId` na rota), então
- * dados de saúde não são enviados ao servidor. `clearAll()` apaga tudo.
+ * Ficam no servidor (Fase 17, item 42), iguais em todo aparelho; o navegador guarda uma cópia para abrir na hora e
+ * registrar sem internet. São dados de saúde: nenhuma IA os recebe, e `clearAll()` apaga tudo nos dois lugares.
  */
 export const WELLBEING_ENTRIES_KEY = 'secondbrain:wellbeing:entries';
 export const WELLBEING_SETTINGS_KEY = 'secondbrain:wellbeing:settings';
+/** Este navegador já mandou o que tinha de antes de os registros irem para o servidor. */
+export const WELLBEING_SYNCED_KEY = 'secondbrain:wellbeing:synced';
+/** Quantos registros vão por pedido. */
+const BATCH = 200;
 
 /** registros mais velhos que isso saem (a conta só olha 7 dias; a primeira pesagem fica como base) */
 const KEEP_DAYS = 120;
@@ -46,14 +52,44 @@ const writeJson = (key: string, value: unknown) => {
   }
 };
 
-const KINDS: readonly WellbeingKind[] = ['weight', 'exercise', 'energy'];
+const dropCopy = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(WELLBEING_ENTRIES_KEY);
+    window.localStorage.removeItem(WELLBEING_SETTINGS_KEY);
+  } catch {
+    // nada a apagar
+  }
+};
+
+/** O menor e o maior valor de cada registro; fora disso, o servidor recusa. */
+const LIMITS: Record<WellbeingKind, [number, number]> = {
+  weight: [20, 400],
+  exercise: [1, 1440],
+  energy: [0, 100],
+};
+const inLimits = (kind: WellbeingKind, value: number) =>
+  !!LIMITS[kind] && value >= LIMITS[kind][0] && value <= LIMITS[kind][1];
 const isEntry = (e: unknown): e is WellbeingEntry =>
   !!e &&
   typeof e === 'object' &&
   typeof (e as WellbeingEntry).id === 'string' &&
   Number.isFinite((e as WellbeingEntry).at) &&
-  KINDS.includes((e as WellbeingEntry).kind) &&
-  Number.isFinite((e as WellbeingEntry).value);
+  inLimits((e as WellbeingEntry).kind, (e as WellbeingEntry).value);
+
+const readSettings = (raw: unknown): WellbeingSettings => {
+  const saved = (raw ?? {}) as Partial<WellbeingSettings>;
+  const kg = saved.baselineKg;
+  return {
+    bodyFollowsLogs: saved.bodyFollowsLogs === true,
+    ...(typeof kg === 'number' && kg > 0 ? { baselineKg: kg } : {}),
+  };
+};
+
+const isOurs = (item: OutboxItem) => item.kind === 'wellbeing';
+const isSettings = (item: OutboxItem) => isOurs(item) && item.path.endsWith('/settings');
+/** Cresce a cada mudança feita aqui: a resposta de uma leitura mais antiga não pode desfazê-la. */
+let edits = 0;
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -105,13 +141,64 @@ export const useWellbeingStore = defineStore('wellbeing', {
       if (this.loaded) return;
       const raw = readJson<unknown[]>(WELLBEING_ENTRIES_KEY, []);
       this.entries = Array.isArray(raw) ? raw.filter(isEntry) : [];
-      const st = readJson<Partial<WellbeingSettings>>(WELLBEING_SETTINGS_KEY, {});
-      this.settings = {
-        bodyFollowsLogs: st.bodyFollowsLogs === true,
-        ...(typeof st.baselineKg === 'number' && st.baselineKg > 0 ? { baselineKg: st.baselineKg } : {}),
-      };
+      this.settings = readSettings(readJson(WELLBEING_SETTINGS_KEY, {}));
       this.loaded = true;
       this.touch();
+      void this.sync();
+    },
+
+    /** Aviso de outro aparelho: só interessa se os registros já estão na tela. */
+    async syncIfLoaded() {
+      if (this.loaded) await this.sync();
+    },
+
+    /** Troca a cópia daqui pelo que está no servidor. Sem servidor, ou com algo ainda por enviar, nada muda. */
+    async sync() {
+      if (await isWaiting(isOurs)) return;
+      const before = edits;
+      const { data, error } = await useApi('/wellbeing').get();
+      if (error || !Array.isArray(data?.entries) || edits !== before) return;
+
+      const entries = (data.entries as unknown[]).filter(isEntry);
+      // na primeira vez sobe o que foi registrado antes de haver servidor; depois, o que não está lá foi apagado
+      const firstTime = !readJson(WELLBEING_SYNCED_KEY, false);
+      writeJson(WELLBEING_SYNCED_KEY, true);
+      const known = new Set(entries.map((entry) => entry.id));
+      const onlyHere = firstTime ? this.entries.filter((entry) => !known.has(entry.id)) : [];
+      this.entries = this.prune([...entries, ...onlyHere], Date.now());
+      const { bodyFollowsLogs, baselineKg: ownBase } = this.settings;
+      const keepsOwnSettings = firstTime && !data.settings && (bodyFollowsLogs || !!ownBase);
+      if (!keepsOwnSettings) this.settings = readSettings(data.settings);
+      this.persist();
+      this.touch();
+      if (onlyHere.length) this.sendEntries(onlyHere);
+      if (keepsOwnSettings) this.sendSettings();
+    },
+
+    sendEntries(entries: WellbeingEntry[]) {
+      edits += 1;
+      for (let i = 0; i < entries.length; i += BATCH) {
+        void deliver({
+          kind: 'wellbeing',
+          method: 'POST',
+          path: '/wellbeing/entries',
+          body: { entries: entries.slice(i, i + BATCH) },
+        });
+      }
+    },
+
+    sendSettings() {
+      edits += 1;
+      const { bodyFollowsLogs, baselineKg = null } = this.settings;
+      void deliver(
+        {
+          kind: 'wellbeing',
+          method: 'POST',
+          path: '/wellbeing/settings',
+          body: { bodyFollowsLogs, baselineKg },
+        },
+        isSettings,
+      );
     },
 
     touch(now = Date.now()) {
@@ -146,19 +233,16 @@ export const useWellbeingStore = defineStore('wellbeing', {
       if (!add.length) return 0;
       this.entries = this.prune([...this.entries, ...add], at);
       this.persist();
+      this.sendEntries(add);
       this.touch(at);
       return add.length;
-    },
-
-    remove(id: string) {
-      this.entries = this.entries.filter((e) => e.id !== id);
-      this.persist();
     },
 
     setBodyFollowsLogs(on: boolean) {
       this.load();
       this.settings = { ...this.settings, bodyFollowsLogs: on };
       this.persist();
+      this.sendSettings();
     },
 
     setBaselineKg(kg: number | null) {
@@ -166,20 +250,22 @@ export const useWellbeingStore = defineStore('wellbeing', {
       const { baselineKg: _drop, ...rest } = this.settings;
       this.settings = kg && kg > 0 ? { ...rest, baselineKg: Math.round(kg * 10) / 10 } : rest;
       this.persist();
+      this.sendSettings();
     },
 
-    /** Apaga todos os registros e preferências deste navegador. */
+    /** Apaga todos os registros e preferências, aqui e no servidor. O que esperava envio nem chega a sair. */
     clearAll() {
+      edits += 1;
       this.entries = [];
       this.settings = { bodyFollowsLogs: false };
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.removeItem(WELLBEING_ENTRIES_KEY);
-          window.localStorage.removeItem(WELLBEING_SETTINGS_KEY);
-        } catch {
-          /* nada a apagar */
-        }
-      }
+      dropCopy();
+      writeJson(WELLBEING_SYNCED_KEY, true);
+      void deliver({ kind: 'wellbeing', method: 'DELETE', path: '/wellbeing', body: {} }, isOurs);
+    },
+
+    /** Ao sair do app: tira do navegador a cópia, se o servidor já tem tudo. */
+    async forgetCopy() {
+      if (readJson(WELLBEING_SYNCED_KEY, false) && !(await isWaiting(isOurs))) dropCopy();
     },
 
     persist() {
