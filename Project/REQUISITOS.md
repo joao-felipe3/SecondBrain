@@ -1708,7 +1708,8 @@
 > 4. A tarefa vencida há mais de 2 dias tira 5 de HP todo dia, mesmo com trabalho feito. Limitar a uma perda por tarefa?
 >
 > **Ordem sugerida:** (1) itens 1, 2 e 4; (2) itens 22 e 23; (3) itens 6, 14 e 15, para já largar o outro app; (4) itens 3, 5, 7 e 24; (5)
-> itens 16 a 19; (6) itens 11, 20, 21 e 26; (7) itens 8 a 10; (8) itens 12, 13 e 25.
+> itens 16 a 19; (6) itens 11, 20, 21 e 26; (7) itens 8 a 10; (8) itens 12, 13 e 25. O andamento e as
+> decisões estão em [FASE-17B-CHECKLIST.md](FASE-17B-CHECKLIST.md).
 >
 > **Fica de fora:** conta bancária conectada, senhas, agenda em dois sentidos e recursos sociais.
 
