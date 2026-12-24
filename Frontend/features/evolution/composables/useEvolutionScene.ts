@@ -1,5 +1,5 @@
-// Geometria da Oficina do Alquimista (/evolution), em px da arte `Evolution-expandido.webp`. A sala se amplia até a
-// lousa tomar a janela, e o CSS de EvolutionStage usa a mesma arte dividida em 1344 partes de largura.
+// Geometria da Oficina do Alquimista (/evolution), em px da arte `Evolution-expandido.webp`. A sala cobre a
+// janela e só cresce mais nas janelas pequenas; o CSS de EvolutionStage divide a mesma arte em 1344 partes de largura.
 import type { LibraryFlame } from '~/composables/scene/useLibraryScene';
 
 export const EVOLUTION_IMAGE = { w: 3840, h: 2160 } as const;
