@@ -25,6 +25,10 @@ export class ProjectChatMessage {
   @Prop({ type: [{ _id: false, material: String, page: Number }], default: [] })
   sources!: { material: string; page: number }[];
 
+  /** O que a pessoa já fez ou anotou e apoiou a resposta (Fase 16, item 11). */
+  @Prop({ type: [{ _id: false, kind: { type: String }, title: String, at: Date }], default: [] })
+  memories!: { kind: 'task' | 'dump'; title: string; at: Date }[];
+
   @Prop({ type: [{ _id: false, title: String, url: String }], default: [] })
   links!: { title: string; url: string }[];
 }

@@ -42,8 +42,9 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
         createQuickNote: jest.fn(async (_u: string, input: any) => ({ _id: 'note-77', ...input })),
       };
       const projects: any = { findOrCreate: jest.fn(async () => ({ id: 'cotidiano' })) };
-      const service = new BrainDumpService(dumpModel, tasks, chronicles, projects);
-      return { service, tasks, chronicles, projects };
+      const events: any = { publish: jest.fn() };
+      const service = new BrainDumpService(dumpModel, tasks, chronicles, projects, events);
+      return { service, tasks, chronicles, projects, events };
     }
 
     it('recusa captura vazia e converte para tarefa, nota e parking-lot', async () => {

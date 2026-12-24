@@ -1,5 +1,5 @@
 import { chunkPages } from '../../../../src/projects/services/materials/chunker.util';
-import { rankByBm25 } from '../../../../src/projects/services/materials/lexical-search.util';
+import { rankByBm25 } from '../../../../src/shared/text/lexical-search';
 
 describe('chunkPages', () => {
   it('guarda a página de origem e ignora páginas vazias', () => {

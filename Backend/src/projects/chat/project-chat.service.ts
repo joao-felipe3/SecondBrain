@@ -6,6 +6,7 @@ import { sanitizeAiText } from '../../ai/guardrails/sanitize-output';
 import { AiOutputInvalidError, generateValidated } from '../../ai/guardrails/validated-generation';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../../ai/prompts';
 import { GeminiExecutorService } from '../../ai/services/core/gemini-executor.service';
+import { MemoryService, type MemoryHit } from '../../memory/memory.service';
 import { ProjectRepository } from '../repositories/project.repository';
 import { ProjectChatMessage, ProjectChatMessageDocument } from '../schemas/project-chat-message.schema';
 import { RiskResponseService } from '../services/execution/risk-response.service';
@@ -33,6 +34,7 @@ export interface ChatMessage {
   web: boolean;
   basis: string[];
   sources: { material: string; page: number }[];
+  memories: { kind: MemoryHit['kind']; title: string; at: Date }[];
   links: { title: string; url: string }[];
   createdAt?: Date;
 }
@@ -42,7 +44,15 @@ export interface ChatLimits {
   webLeft: number;
 }
 
-type Reply = Pick<ChatMessage, 'answer' | 'basis' | 'sources' | 'links'>;
+type Reply = Pick<ChatMessage, 'answer' | 'basis' | 'sources' | 'memories' | 'links'>;
+
+/** Uma lembrança para o prompt. O marcador de fim do bloco não pode vir de dentro do texto. */
+const describeMemory = ({ kind, title, text, at, project }: MemoryHit): string => {
+  const what = kind === 'task' ? 'Tarefa concluída' : 'Anotação';
+  const where = project ? `, no projeto "${project}"` : '';
+  const body = kind === 'task' ? `${title}\n${text}` : text;
+  return `${what} em ${at.toISOString().slice(0, 10)}${where}:\n${body}`.trim().replace(/>>>|<<</g, '');
+};
 
 /**
  * Conversa sobre o projeto. Cada mensagem é uma chamada de IA que recebe o estado do projeto, trechos dos materiais e
@@ -60,20 +70,22 @@ export class ProjectChatService {
     private readonly research: MethodResearchService,
     private readonly materials: ProjectMaterialsService,
     private readonly executor: GeminiExecutorService,
+    private readonly memory: MemoryService,
     @InjectModel(ProjectChatMessage.name)
     private readonly messages: Model<ProjectChatMessageDocument>,
   ) {}
 
   /** As últimas trocas, da mais antiga para a mais nova, e o que resta hoje. Não gasta IA. */
-  async history(projectId: string, now = new Date()) {
-    const [messages, limits] = await Promise.all([
+  async history(userId: string, projectId: string, now = new Date()) {
+    const [messages, limits, memory] = await Promise.all([
       this.recent(projectId, SHOWN),
       this.limits(projectId, now),
+      this.memory.isOn(userId),
     ]);
-    return { messages, ...limits };
+    return { messages, ...limits, memory };
   }
 
-  async send(projectId: string, question: string, web = false, now = new Date()) {
+  async send(userId: string, projectId: string, question: string, web = false, now = new Date()) {
     const limits = await this.limits(projectId, now);
     if (limits.left <= 0) {
       throw new HttpException(
@@ -89,18 +101,23 @@ export class ProjectChatService {
     }
 
     const text = question.trim();
-    const [context, snippets, past] = await Promise.all([
+    const [context, snippets, memories, past] = await Promise.all([
       this.context(projectId),
       this.snippetsFor(projectId, text),
+      // a pergunta com web vira pesquisa no Google: o que a pessoa anotou não vai junto
+      web ? [] : this.memoriesFor(userId, projectId, text),
       this.recent(projectId, REMEMBERED),
     ]);
     const { prompt } = await ContextWindowManager.fitHistory({
       promptId: web ? 'projects.chat-web' : 'projects.chat',
-      history: past.map((m) => `Pessoa: ${m.question}\nVocê: ${m.answer}`),
+      history: (web ? past.filter((m) => !m.memories.length) : past).map(
+        (m) => `Pessoa: ${m.question}\nVocê: ${m.answer}`,
+      ),
       build: (history) =>
         (web ? buildProjectChatWebPrompt : buildProjectChatPrompt)({
           context,
           snippets: snippets.map((s) => s.text.slice(0, SNIPPET_CHARS)),
+          memories: memories.map(describeMemory),
           history,
           question: text,
           today: now.toISOString().slice(0, 10),
@@ -108,7 +125,7 @@ export class ProjectChatService {
       shorten: shortenText,
     });
 
-    const reply = web ? await this.askWeb(prompt) : await this.askModel(prompt, snippets);
+    const reply = web ? await this.askWeb(prompt) : await this.askModel(prompt, snippets, memories);
     const message = { question: text, web, ...reply };
     await this.messages.create({ projectId: new Types.ObjectId(projectId), ...message });
     const left = limits.left - 1;
@@ -119,8 +136,12 @@ export class ProjectChatService {
     };
   }
 
-  private async askModel(prompt: string, snippets: MaterialSnippet[]): Promise<Reply> {
-    let result: { answer: string; basis?: string[]; used?: number[] };
+  private async askModel(
+    prompt: string,
+    snippets: MaterialSnippet[],
+    memories: MemoryHit[],
+  ): Promise<Reply> {
+    let result: { answer: string; basis?: string[]; used?: number[]; remembered?: number[] };
     try {
       result = await generateValidated(this.executor, 'projects.chat', prompt, {
         responseMimeType: 'application/json',
@@ -142,14 +163,28 @@ export class ProjectChatService {
       return [{ material: snippet.materialName, page: snippet.page }];
     });
     const basis = [...new Set(result.basis ?? [])].filter((b) => BASIS.includes(b));
-    return { answer: result.answer.trim(), basis, sources, links: [] };
+    const remembered = [...new Set(result.remembered ?? [])]
+      .flatMap((n) => memories[n - 1] ?? [])
+      .map(({ kind, title, at }) => ({ kind, title, at }));
+    if (remembered.length) basis.push('memoria');
+    return { answer: result.answer.trim(), basis, sources, memories: remembered, links: [] };
   }
 
   private async askWeb(prompt: string): Promise<Reply> {
     const found = await this.executor.searchGrounded(prompt, { promptId: 'projects.chat-web' });
     const answer = sanitizeAiText(found.text).trim();
     if (!answer) throw new BadRequestException('A pesquisa não devolveu nada. Tente de novo.');
-    return { answer, basis: ['web'], sources: [], links: found.sources };
+    return { answer, basis: ['web'], sources: [], memories: [], links: found.sources };
+  }
+
+  /** A memória ajuda, mas não é preciso dela para responder. */
+  private async memoriesFor(userId: string, projectId: string, question: string) {
+    try {
+      return await this.memory.search(userId, question, { projectId });
+    } catch (error) {
+      this.logger.warn(`Conversa sem a memória: ${error instanceof Error ? error.message : ''}`);
+      return [];
+    }
   }
 
   /** O que der para ler do projeto: uma parte que falhe não impede a conversa. */
@@ -195,6 +230,7 @@ export class ProjectChatService {
       web: Boolean(d.web),
       basis: d.basis ?? [],
       sources: d.sources ?? [],
+      memories: d.memories ?? [],
       links: d.links ?? [],
       createdAt: (d as { createdAt?: Date }).createdAt,
     }));

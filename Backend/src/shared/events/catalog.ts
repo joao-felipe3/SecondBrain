@@ -28,6 +28,7 @@ import type { AnchorCompletedEvent, DayClosedEvent } from './routine.events';
 import type { VitalChangedEvent } from './vital.events';
 import type { AiBudgetReachedEvent } from './ai.events';
 import type { GithubActivityEvent } from './github.events';
+import type { BrainDumpChangedEvent } from './brain-dump.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -59,6 +60,7 @@ export const DomainEvents = {
   VitalChanged: 'vital.changed',
   AiBudgetReached: 'ai.budget_reached',
   GithubActivity: 'github.activity',
+  BrainDumpChanged: 'braindump.changed',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -90,6 +92,7 @@ export interface DomainEventMap {
   'vital.changed': VitalChangedEvent;
   'ai.budget_reached': AiBudgetReachedEvent;
   'github.activity': GithubActivityEvent;
+  'braindump.changed': BrainDumpChangedEvent;
 }
 
 /**

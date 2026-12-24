@@ -396,6 +396,36 @@ export class GeminiExecutorService {
   }
 
   /**
+   * Vetor de um texto para a memória (Fase 16), já normalizado e do tamanho pedido. Diferente de `generateEmbedding`,
+   * a falha sobe: a fila tenta de novo mais tarde.
+   */
+  async embedText(text: string, options: { model: string; dimensions: number }): Promise<number[]> {
+    if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
+    const { model, dimensions } = options;
+    const usage = { model, inputTokens: estimateTokens(text) };
+    const charge = await this.spend.reserve(usage);
+    try {
+      const { GoogleGenAI } = await import('@google/genai');
+      const client = new GoogleGenAI({
+        apiKey: this.apiKey,
+        httpOptions: { apiVersion: 'v1beta', timeout: 15_000 },
+      });
+      const response = await client.models.embedContent({
+        model,
+        contents: text,
+        config: { outputDimensionality: dimensions },
+      });
+      await charge.settle(usage);
+      const values = response.embeddings?.[0]?.values ?? [];
+      if (values.length !== dimensions) throw new Error(`Vetor com ${values.length} números`);
+      return values;
+    } catch (error) {
+      charge.release();
+      throw error;
+    }
+  }
+
+  /**
    * Pesquisa profunda opcional (`GEMINI_DEEP_RESEARCH_MODEL`): se não configurado, sem cota
    * ou se o modelo falhar, cai com segurança na busca grounded padrão.
    */
