@@ -9,7 +9,7 @@ serviço em Python por um aprendizado simples (itens 15, 19 e 20), vale aqui.
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------- |
 | Onde rodam os trabalhos em 2º plano | No MongoDB, sem Redis ([ADR-033](adr/033-background-jobs-and-app-changes.md))                               | Decidida em 24/12/2026 |
 | O que entra na memória              | Tarefas concluídas e Descarga, desligada até a pessoa ligar ([ADR-035](adr/035-memory-of-what-was-done.md)) | Decidida em 24/12/2026 |
-| O plano da noite aplica ou propõe   | Sugestão: só propõe, e a pessoa aceita de manhã                                                             | Em aberto              |
+| O plano da noite aplica ou propõe   | Só propõe, e a pessoa aceita de manhã ([ADR-036](adr/036-night-plan.md))                                    | Decidida em 24/12/2026 |
 
 ## 1. Base segura
 
@@ -18,7 +18,7 @@ serviço em Python por um aprendizado simples (itens 15, 19 e 20), vale aqui.
 - [x] Lista do que o app mudou, com o motivo e "Desfazer" (7).
 - [x] Toda resposta da IA conferida antes de virar dado ou tela (4, 24).
 - [x] A IA não grava nada: só o domínio muda o estado (22).
-- [x] Cada mudança guarda a versão da regra e os números usados (27, em parte: falta repetir uma geração, na parte 3).
+- [x] Cada mudança guarda a versão da regra e os números usados (27).
 
 ## 2. O que ajuda quando você trava?
 
@@ -31,11 +31,12 @@ Decisão em [ADR-034](adr/034-learning-what-helps-to-start.md).
 
 ## 3. Plano da noite
 
+Decisão em [ADR-036](adr/036-night-plan.md).
 O item 42 da Fase 17, de que esta parte dependia, entrou em 24/12/2026: a distribuição do dia já fica no servidor.
 
-- [ ] Montar o dia seguinte em segundo plano, com no máximo 3 focos e o motivo de cada um (1, 2, 5).
-- [ ] Contexto mínimo para a IA e o registro do que ela recebeu (23).
-- [ ] A mesma entrada gera o mesmo plano, e dá para comparar e voltar (26, 27).
+- [x] Montar o dia em segundo plano, com no máximo 3 focos, o motivo e a Energia de cada um (1, 2, 5).
+- [x] Contexto mínimo para a IA e o registro do que ela recebeu (23).
+- [x] A mesma entrada gera o mesmo plano, e dá para comparar e voltar (26, 27).
 
 ## 4. Memória
 
