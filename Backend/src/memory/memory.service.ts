@@ -126,7 +126,8 @@ export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
       { upsert: true },
     );
     await this.items.deleteMany({ userId: { $eq: userId } });
-    return this.status(userId);
+    // uma gravação em andamento ainda pode aparecer na contagem, mas ela mesma se apaga em seguida (`save`)
+    return { ...(await this.status(userId)), tasks: 0, dumps: 0, waiting: 0 };
   }
 
   /** Uma tarefa ou anotação mudou: guarda como está agora, ou tira o que não vale mais. */
