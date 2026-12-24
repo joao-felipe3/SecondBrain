@@ -79,6 +79,8 @@ describe('Fase 12 Fatia 2 (AppModule + MongoMemoryServer)', () => {
   it('calcula deep-work-today (4h) e sanitiza breakBlockedDomains nas settings', async () => {
     const userId = 'u-slice2-b';
     const now = new Date();
+    // num fuso em que agora é meio-dia: logo depois da meia-noite, o foco que acabou há 5 min seria de ontem
+    const tzOffsetMinutes = now.getUTCHours() * 60 + now.getUTCMinutes() - 12 * 60;
     const start1 = new Date(now.getTime() - 125 * 60_000).toISOString();
     const end1 = new Date(now.getTime() - 5 * 60_000).toISOString();
 
@@ -110,7 +112,7 @@ describe('Fase 12 Fatia 2 (AppModule + MongoMemoryServer)', () => {
 
     const dw = await http
       .get(`/pomodoro/${userId}/deep-work-today`)
-      .query({ tzOffsetMinutes: String(now.getTimezoneOffset()) })
+      .query({ tzOffsetMinutes: String(tzOffsetMinutes) })
       .expect(200);
 
     expect(dw.body.minutesToday).toBeGreaterThanOrEqual(240);
