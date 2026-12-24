@@ -495,9 +495,9 @@ export const PROMPT_CATALOG = {
   }),
   'projects.chat': definePrompt({
     id: 'projects.chat',
-    version: 2,
+    version: 3,
     description:
-      'Conversa sobre o projeto, com o estado dele, trechos dos materiais, a memória e o histórico',
+      'Conversa sobre o projeto, com o estado dele, tarefas e projetos ligados, materiais, memória e histórico',
     model: 'default',
     format: 'object',
     build: buildProjectChatPrompt,
@@ -506,6 +506,7 @@ export const PROMPT_CATALOG = {
       basis: z.array(z.string()).max(8).optional(),
       used: z.array(aiNumber).max(12).optional(),
       remembered: z.array(aiNumber).max(12).optional(),
+      linked: z.array(aiNumber).max(12).optional(),
     }),
     budget: { maxPromptTokens: 12000 },
   }),

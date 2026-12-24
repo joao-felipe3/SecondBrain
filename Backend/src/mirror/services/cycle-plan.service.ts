@@ -262,6 +262,21 @@ export class CyclePlanService {
     return focus;
   }
 
+  /** Os projetos do plano em curso, o principal primeiro. Vazio sem plano ou fora das semanas dele. */
+  async projectsOf(
+    userId: string,
+    now: Date = new Date(),
+  ): Promise<Array<{ projectId: string; role: PlanRole }>> {
+    const plan = await this.planOf(userId);
+    if (!plan) return [];
+    const today = localDayKey(now, await this.character.tzOf(userId));
+    if (weekIndexOf(plan.from, plan.weeks, today) === null) return [];
+    return [
+      { projectId: plan.mainId, role: 'main' },
+      ...(plan.supportId ? [{ projectId: plan.supportId, role: 'support' as const }] : []),
+    ];
+  }
+
   /**
    * Muda a meta só da semana em curso (`null` volta à normal) e devolve a que valia antes, ou `undefined` se o plano não
    * é mais o mesmo.
