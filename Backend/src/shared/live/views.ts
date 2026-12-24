@@ -14,7 +14,9 @@ export type LiveView =
   | 'combat'
   | 'monitoring'
   | 'alerts'
-  | 'progress';
+  | 'progress'
+  | 'day-layout'
+  | 'wellbeing';
 
 /** Que visões cada gravação deixa velhas. Na dúvida, a visão entra: buscar de novo à toa é barato. */
 export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
@@ -29,6 +31,8 @@ export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
   monitoring: ['monitoring'],
   alert: ['alerts'],
   progress: ['progress'],
+  'day-layout': ['day-layout'],
+  wellbeing: ['wellbeing'],
 };
 
 /** Etiqueta de cache de uma visão. */

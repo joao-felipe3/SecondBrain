@@ -286,6 +286,7 @@
     <AgentRunDialog
       v-model="showAgent"
       :project-id="props.project?._id ?? ''"
+      :has-plan="hasWBS"
       @approved="onAgentApproved"
     />
   </v-sheet>

@@ -1,8 +1,7 @@
 /**
  * Bem-estar do jogador -> parâmetros do corpo do herói (protótipo, tier aprendiz).
  *
- * Os registros (peso, exercício, energia) ficam SÓ no navegador (`stores/wellbeing.ts`): o backend não tem
- * login, então dados de saúde não vão para o servidor. Aqui só há contas puras, testáveis sem navegador.
+ * Quem guarda os registros (peso, exercício, energia) é `stores/wellbeing.ts`. Aqui só há contas puras, testáveis sem navegador.
  *
  * - `massa` (0..1): o corpo fica mais pesado conforme a média de peso dos últimos 7 dias passa da linha de
  *   base. +10% da base = corpo pesado inteiro. Só engorda: abaixo da base fica no corpo do desenho.

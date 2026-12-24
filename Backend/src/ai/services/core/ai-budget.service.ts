@@ -52,6 +52,21 @@ export class AiBudgetService {
     return false;
   }
 
+  /** Quanto ainda dá para gastar hoje, sem avisar ninguém. */
+  async remainingUsd(): Promise<number> {
+    const day = await this.days.findOne({ day: this.today() }).lean();
+    return Math.max(0, dailyBudgetUsd() - (day?.usd ?? 0) - this.reserved);
+  }
+
+  /** Acerta, no dia em que foi anotado, um gasto que só se conheceu no fim. */
+  async correct(when: Date, deltaUsd: number): Promise<void> {
+    try {
+      await this.days.updateOne({ day: when.toISOString().slice(0, 10) }, { $inc: { usd: deltaUsd } });
+    } catch (error) {
+      this.logger.warn(`Gasto da IA não acertado: ${error instanceof Error ? error.message : ''}`);
+    }
+  }
+
   /** Reserva o pior caso da chamada, ou lança `AiBudgetError`. Sem banco para conferir, a chamada paga não sai. */
   async reserve(estimate: AiUsage): Promise<AiCharge> {
     const cost = costOf(estimate);

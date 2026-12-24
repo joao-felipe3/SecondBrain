@@ -89,7 +89,7 @@ export class AgentRunService implements OnApplicationBootstrap {
   }
 
   /**
-   * Retoma uma execução parada (teto, etapa reprovada ou reinício) com um orçamento novo. Com `accept`, a etapa que
+   * Retoma uma execução parada (teto, etapa reprovada, falha ou reinício) com um orçamento novo. Com `accept`, a etapa que
    * parou por reprovação é aceita como está (as violações viram notas) e a cadeia segue para a próxima: é o caminho das
    * etapas sem repetição, que dariam o mesmo resultado, e de quem decide seguir assim mesmo.
    */
@@ -99,7 +99,7 @@ export class AgentRunService implements OnApplicationBootstrap {
     options: { accept?: boolean } = {},
   ): Promise<AgentRunData> {
     const run = await this.get(projectId, runId);
-    if (!['needs_attention', 'budget_exhausted', 'interrupted'].includes(run.status)) {
+    if (!['needs_attention', 'budget_exhausted', 'interrupted', 'failed'].includes(run.status)) {
       throw new BadRequestException('Esta execução não está parada: não há o que continuar.');
     }
     if (this.inflight.has(run.id)) throw new ConflictException('Esta execução ainda está rodando.');
@@ -108,9 +108,10 @@ export class AgentRunService implements OnApplicationBootstrap {
         step.status = 'done';
         step.notes = [...step.notes, ...step.violations.map((v) => `Aceito assim mesmo: ${v}`)];
         step.violations = [];
-      } else if (step.status === 'needs_attention' || step.status === 'running') {
+      } else if (['needs_attention', 'running', 'failed'].includes(step.status)) {
         step.status = 'pending';
         step.attempts = 0;
+        delete step.error;
       }
     }
     run.status = 'running';

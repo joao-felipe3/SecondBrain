@@ -80,11 +80,6 @@ export class GeminiExecutorService {
   private strongModelCallsDay = '';
   private strongModelCallsUsed = 0;
   private warnedStrongBudget = false;
-  private readonly deepResearchModel?: string;
-  private readonly deepResearchMaxCallsPerDay: number;
-  private deepResearchCallsDay = '';
-  private deepResearchCallsUsed = 0;
-  private warnedDeepResearchBudget = false;
   private readonly embeddingModel?: string;
   private readonly jsonModeForced: boolean | null;
   private embeddingDisabled = false;
@@ -132,19 +127,6 @@ export class GeminiExecutorService {
     const parsedLimit = Number(strongLimitRaw);
     this.strongModelMaxCallsPerDay =
       Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.floor(parsedLimit) : 3;
-
-    const deepRaw =
-      this.configService.get<string>('GEMINI_DEEP_RESEARCH_MODEL') ||
-      envString('GEMINI_DEEP_RESEARCH_MODEL');
-    const deepNormalized = String(deepRaw ?? '').trim();
-    this.deepResearchModel = deepNormalized || undefined;
-
-    const deepLimitRaw =
-      this.configService.get<string>('GEMINI_DEEP_RESEARCH_MAX_CALLS_PER_DAY') ||
-      envString('GEMINI_DEEP_RESEARCH_MAX_CALLS_PER_DAY');
-    const parsedDeepLimit = Number(deepLimitRaw);
-    this.deepResearchMaxCallsPerDay =
-      Number.isFinite(parsedDeepLimit) && parsedDeepLimit > 0 ? Math.floor(parsedDeepLimit) : 2;
 
     const embeddingRaw =
       this.configService.get<string>('GEMINI_EMBEDDING_MODEL') ?? envString('GEMINI_EMBEDDING_MODEL');
@@ -232,39 +214,7 @@ export class GeminiExecutorService {
     return wanted;
   }
 
-  private resetDeepResearchBudgetIfNeeded(): void {
-    const today = this.todayKey();
-    if (this.deepResearchCallsDay !== today) {
-      this.deepResearchCallsDay = today;
-      this.deepResearchCallsUsed = 0;
-      this.warnedDeepResearchBudget = false;
-    }
-  }
-
-  private canUseDeepResearchModel(): boolean {
-    if (!this.deepResearchModel) return false;
-    this.resetDeepResearchBudgetIfNeeded();
-    return this.deepResearchCallsUsed < this.deepResearchMaxCallsPerDay;
-  }
-
-  pickDeepResearchModel(): string {
-    if (this.deepResearchModel && this.canUseDeepResearchModel()) {
-      return this.deepResearchModel;
-    }
-    if (this.deepResearchModel && !this.warnedDeepResearchBudget) {
-      this.warnedDeepResearchBudget = true;
-      this.logger.warn(
-        `[GeminiService] Deep research budget exhausted (${this.deepResearchMaxCallsPerDay}/day). Falling back to standard search model.`,
-      );
-    }
-    return this.pickSearchModel();
-  }
-
   private trackModelUsage(modelUsed: string): void {
-    if (this.deepResearchModel && modelUsed === this.deepResearchModel) {
-      this.resetDeepResearchBudgetIfNeeded();
-      this.deepResearchCallsUsed++;
-    }
     if (!this.strongModel) return;
     if (modelUsed !== this.strongModel) return;
     this.resetStrongBudgetIfNeeded();
@@ -422,43 +372,6 @@ export class GeminiExecutorService {
     } catch (error) {
       charge.release();
       throw error;
-    }
-  }
-
-  /**
-   * Pesquisa profunda opcional (`GEMINI_DEEP_RESEARCH_MODEL`): se não configurado, sem cota
-   * ou se o modelo falhar, cai com segurança na busca grounded padrão.
-   */
-  async searchDeepResearch(
-    prompt: string,
-    options?: { promptId?: string; maxOutputTokens?: number },
-  ): Promise<{ text: string; sources: { title: string; url: string }[]; model: string; deep: boolean }> {
-    const selected = this.pickDeepResearchModel();
-    const isDeep = Boolean(this.deepResearchModel && selected === this.deepResearchModel);
-    if (!isDeep) {
-      const res = await this.searchGrounded(prompt, {
-        promptId: options?.promptId,
-        maxOutputTokens: options?.maxOutputTokens ?? 8192,
-      });
-      return { ...res, deep: false };
-    }
-    try {
-      const res = await this.searchGrounded(prompt, {
-        model: selected,
-        promptId: options?.promptId,
-        maxOutputTokens: options?.maxOutputTokens ?? 16384,
-      });
-      return { ...res, deep: true };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `[deep-research] model=${this.sanitizeModelNameForLog(selected)} falhou (${this.sanitizeForLog(message, 120)}); usando busca grounded padrão.`,
-      );
-      const fallback = await this.searchGrounded(prompt, {
-        promptId: options?.promptId,
-        maxOutputTokens: 8192,
-      });
-      return { ...fallback, deep: false };
     }
   }
 

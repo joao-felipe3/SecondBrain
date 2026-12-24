@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
 import { addDays, todayKey } from '~/composables/utils/dayKeys';
+import { cachedLayout } from '~/features/day/composables/dayLayout';
 import {
   DEFAULT_DESTINATION,
   LATE_DISMISSED_KEY,
@@ -75,16 +76,8 @@ const SUGGEST_UNAVAILABLE: Record<string, string> = {
   'ai-error': 'A IA não conseguiu sugerir passos. Escreva à mão ou tente com mais contexto.',
 };
 
-/** Ids das tarefas que o rascunho do dia alocou nas janelas (o servidor soma às que ele já acha pendentes). */
-function allocatedIds(forDay: string): string[] {
-  try {
-    const raw = window.localStorage.getItem(`day-allocation:${forDay}`);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === 'object' ? Object.keys(parsed) : [];
-  } catch {
-    return [];
-  }
-}
+/** Ids das tarefas distribuídas no dia. O servidor só os usa se a distribuição ainda não subiu. */
+const allocatedIds = (forDay: string) => Object.keys(cachedLayout(forDay).assignments);
 
 export function useDayClosing() {
   /** Quantas vagas de âncora sobram em amanhã depois do preparo e das pendências marcadas como "Amanhã". */

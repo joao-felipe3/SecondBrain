@@ -26,7 +26,9 @@
             : `Mostrar mais ${webLinks(research.sources).length - INITIAL_VISIBLE_SOURCES} fontes`
         }}
       </button>
-      <p v-else class="sources-hint">A busca não registrou links para este texto.</p>
+      <p v-if="!webLinks(research.sources).length" class="sources-hint">
+        A busca não registrou links para este texto.
+      </p>
       <details>
         <summary>Ler o resumo da pesquisa</summary>
         <ResearchText :text="research.text" />

@@ -196,6 +196,17 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+.agent-source-main {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border: 1px solid currentcolor;
+  border-radius: 9px;
+  color: #7a4a12;
+  font-size: 0.72rem;
+}
+
 .agent-source-preview {
   margin: 0.25rem 0 0 1.5rem;
   font-size: 0.76rem;

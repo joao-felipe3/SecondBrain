@@ -48,13 +48,23 @@ describe('AutonomousResearchStep', () => {
     });
     expect(fetchWebPageText).toHaveBeenNthCalledWith(1, 'https://a.example/guide');
     expect(research.cacheWebContent).toHaveBeenCalledWith('p1', 'curriculum', [
-      { title: 'Guia A', url: 'https://a.example/guide', text: 'Conteúdo A' },
+      {
+        title: 'Guia A',
+        url: 'https://a.example/guide',
+        text: 'Conteúdo A',
+        finalUrl: 'https://a.example/guide',
+      },
     ]);
     expect(result).toEqual({
       summary: 'Pilares e marcos encontrados.',
       cached: false,
       sources: [
-        { title: 'Guia A', url: 'https://a.example/guide', text: 'Conteúdo A' },
+        {
+          title: 'Guia A',
+          url: 'https://a.example/guide',
+          text: 'Conteúdo A',
+          recommended: true,
+        },
         { title: 'Guia B', url: 'https://b.example/course', error: 'Formato não suportado' },
       ],
     });
@@ -121,7 +131,61 @@ describe('AutonomousResearchStep', () => {
 
     expect(fetchWebPageText).not.toHaveBeenCalled();
     expect(research.cacheWebContent).not.toHaveBeenCalled();
-    expect(result.sources).toEqual([{ ...source, text: 'Conteúdo já extraído' }]);
+    expect(result.sources).toEqual([{ ...source, text: 'Conteúdo já extraído', recommended: true }]);
+  });
+
+  it('junta a mesma página achada por buscas diferentes e a põe entre as principais', async () => {
+    const pages: Record<string, { finalUrl: string; text: string }> = {
+      'https://busca/1': { finalUrl: 'https://outro.com/x', text: 'Receitas de bolo.' },
+      'https://busca/2': { finalUrl: 'https://guia.com/torno', text: 'Guia de cerâmica no torno.' },
+      'https://busca/3': { finalUrl: 'https://guia.com/torno', text: 'Guia de cerâmica no torno.' },
+    };
+    jest.mocked(fetchWebPageText).mockImplementation(async (url) => pages[url]);
+    const research = {
+      research: jest.fn().mockResolvedValue({
+        method: 'Resumo',
+        cached: false,
+        sources: Object.keys(pages).map((url) => ({ title: url, url })),
+        warning: '3 de 15 buscas feitas.',
+      }),
+      cacheWebContent: jest.fn(),
+    };
+    const step = new AutonomousResearchStep(research as never);
+    const result = await step.run(context);
+    // o endereço da página, e não o do redirecionamento da busca, que expira
+    expect(result.sources.map((s) => s.url)).toEqual(['https://guia.com/torno', 'https://outro.com/x']);
+    expect(result.sources[0]).not.toHaveProperty('finalUrl');
+    expect(step.verify(result)).toEqual(['3 de 15 buscas feitas.']);
+  });
+
+  it('as mais citadas abrem a lista, página quase vazia fica atrás, e a ilegível mantém o link real', async () => {
+    const long = 'Guia de cerâmica no torno. '.repeat(50);
+    const failure = Object.assign(new Error('HTTP 403'), { finalUrl: 'https://fechado.com/a' });
+    jest.mocked(fetchWebPageText).mockImplementation(async (url) => {
+      if (url.endsWith('/fechado')) throw failure;
+      const text = url.endsWith('/vazio') ? 'Aceite os cookies para ver o torno.' : long;
+      return { finalUrl: `https://${url.split('/').pop()}.com/`, text };
+    });
+    const source = (name: string, mentions: number) => ({
+      title: name,
+      url: `https://busca/${name}`,
+      mentions,
+    });
+    const research = {
+      research: jest.fn().mockResolvedValue({
+        method: 'Resumo',
+        cached: false,
+        sources: [source('fechado', 9), source('vazio', 8), source('pouco', 1), source('muito', 4)],
+      }),
+      cacheWebContent: jest.fn(),
+    };
+    const result = await new AutonomousResearchStep(research as never).run(context);
+    expect(result.sources.map((s) => s.title)).toEqual(['muito', 'pouco', 'vazio', 'fechado']);
+    expect(result.sources[3]).toEqual({
+      title: 'fechado',
+      url: 'https://fechado.com/a',
+      error: 'HTTP 403',
+    });
   });
 
   it('habilita e encaminha deep: true quando useDeepResearch estiver marcado', async () => {

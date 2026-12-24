@@ -146,3 +146,22 @@ Investigue especificamente o foco desta busca e priorize fontes com conteúdo ú
 
 Quando o foco for guias ou metodologias, priorize e explique por que 3 a 5 referências centrais são úteis. Não escreva URLs: as fontes e os links serão anexados pelo sistema a partir dos resultados registrados pela busca. Resuma em até 250 palavras.`;
 }
+
+/** Pedido único ao modelo de deep research: um dossiê que cobre o que as quinze buscas curtas cobririam. */
+export function buildDeepResearchPrompt(input: { projectName: string; objective: string }): string {
+  return `Pesquise a fundo na web, em português e inglês, para orientar a concepção deste projeto pessoal. Escreva em português do Brasil.
+
+Projeto: "${input.projectName}"
+Objetivo e contexto: ${input.objective || '(ainda não detalhado)'}
+
+Escreva um dossiê de até 2500 palavras, com uma seção "###" para cada item:
+1. Currículo recomendado por especialistas: pilares, pré-requisitos e ordem.
+2. Marcos observáveis e critérios para avançar.
+3. Prática: exercícios e projetos que dão resultado, formas de receber retorno e de fixar o que foi feito.
+4. As 3 a 5 referências centrais (cursos, guias, livros, documentação) e por que cada uma é útil.
+5. O que comunidades e fóruns de prática relatam: o que funcionou, erros comuns e causas de abandono.
+6. Esforço e duração reais em projetos comparáveis.
+7. Recursos necessários e alternativas acessíveis.
+
+Cite a fonte de cada afirmação importante. Quando houver divergência ou pouca evidência, diga; não apresente opinião isolada como consenso.`;
+}

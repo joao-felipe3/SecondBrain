@@ -22,6 +22,7 @@ import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/ta
 import {
   buildMethodResearchPrompt,
   buildAutonomousResearchPrompt,
+  buildDeepResearchPrompt,
   buildPlanReviewPrompt,
 } from '../prompts/projects/plan-review.prompts';
 import {
@@ -458,7 +459,7 @@ export const PROMPT_CATALOG = {
         .min(1)
         .max(12),
     }),
-    budget: { maxPromptTokens: 8000 },
+    budget: { maxPromptTokens: 16000 },
   }),
   'projects.exam-topics': definePrompt({
     id: 'projects.exam-topics',
@@ -536,6 +537,16 @@ export const PROMPT_CATALOG = {
     format: 'text',
     build: buildAutonomousResearchPrompt,
     output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.curriculum-deep-research': definePrompt({
+    id: 'projects.curriculum-deep-research',
+    version: 1,
+    description: 'Dossiê único do modelo de deep research, no lugar das buscas focadas do currículo',
+    model: 'strong',
+    format: 'text',
+    build: buildDeepResearchPrompt,
+    output: aiRequiredText(60000),
     budget: { maxPromptTokens: 3000 },
   }),
   'projects.premortem-research': definePrompt({

@@ -2,7 +2,7 @@
   <!--
     Energia do herói: cinco níveis com nome (aba Hoje, junto do rendimento) e os últimos 7 dias (aba Herói). O valor gravado é 0..100 com
     hora e origem (`manual`): a Fase 14 (Mana, readiness, Rested XP) lê o mesmo registro, e o HRV e o sono do celular
-    entram como outra origem, sem mudar este contrato. Fica só neste navegador (ver stores/wellbeing.ts).
+    entram como outra origem, sem mudar este contrato (ver stores/wellbeing.ts).
   -->
   <div v-if="show('levels')">
     <div class="levels" role="group" aria-labelledby="hero-energy-label">

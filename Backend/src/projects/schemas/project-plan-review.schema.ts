@@ -61,12 +61,16 @@ export class ProjectPlanReview {
   @Prop()
   researchFocus?: string;
 
+  /** Pesquisa profunda ainda em andamento no Google: retomada por este id, sem pagar outra. */
+  @Prop({ type: Object })
+  deepTask?: { id: string; model: string; startedAt: Date };
+
   @Prop({ type: [Object], default: [] })
-  sources!: { title: string; url: string }[];
+  sources!: { title: string; url: string; mentions?: number }[];
 
   /** Conteúdo textual extraído das fontes registradas; cache interno, ainda não indexado no projeto. */
   @Prop({ type: [Object], default: undefined })
-  webContent?: Array<{ title: string; url: string; text: string }>;
+  webContent?: Array<{ title: string; url: string; text: string; finalUrl?: string }>;
 }
 
 export const ProjectPlanReviewSchema = SchemaFactory.createForClass(ProjectPlanReview);

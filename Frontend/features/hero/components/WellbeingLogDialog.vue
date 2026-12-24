@@ -1,5 +1,5 @@
 <template>
-  <!-- Registrar o dia: peso, exercício e energia. Fica só neste navegador (ver stores/wellbeing.ts) -->
+  <!-- Registrar o dia: peso e exercício (ver stores/wellbeing.ts) -->
   <v-dialog
     :model-value="isOpen"
     max-width="560"
@@ -9,11 +9,7 @@
     @update:model-value="onToggle"
   >
     <div v-if="isOpen" class="wb-scroll">
-      <ScrollPanel
-        title="Registrar o Dia"
-        subtitle="Peso e exercício · só neste navegador"
-        @close="close"
-      >
+      <ScrollPanel title="Registrar o Dia" subtitle="Peso e exercício" @close="close">
         <form class="wb-form" @submit.prevent="save">
           <section class="wb-section" aria-labelledby="wb-exercise-title">
             <h3 id="wb-exercise-title"><span class="wb-seal" aria-hidden="true">⚔</span> Exercício</h3>

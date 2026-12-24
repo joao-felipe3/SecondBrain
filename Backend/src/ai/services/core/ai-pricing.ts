@@ -34,7 +34,7 @@ export function priceOf(model: string): ModelPrice {
 export function searchCost(model: string, searches: number): number {
   if (searches <= 0) return 0;
   const generation = Number(/gemini-(\d+)/i.exec(model)?.[1] ?? 0);
-  return generation >= 3 ? searches * 0.014 : 0.035;
+  return generation >= 3 || /^deep-research/i.test(model) ? searches * 0.014 : 0.035;
 }
 
 export interface AiUsage {
@@ -42,9 +42,12 @@ export interface AiUsage {
   inputTokens?: number;
   outputTokens?: number;
   searches?: number;
+  /** Valor fechado em dólares, quando os tokens só são conhecidos no fim (pesquisa profunda) */
+  estimatedUsd?: number;
 }
 
 export function costOf(usage: AiUsage): number {
+  if (usage.estimatedUsd !== undefined) return usage.estimatedUsd;
   const price = priceOf(usage.model);
   return (
     ((usage.inputTokens ?? 0) * price.input + (usage.outputTokens ?? 0) * price.output) / 1_000_000 +

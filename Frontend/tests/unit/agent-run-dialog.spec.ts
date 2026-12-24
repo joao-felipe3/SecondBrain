@@ -142,8 +142,8 @@ const run = (status: string, over = {}) => ({
   ...over,
 });
 
-const mountDialog = () =>
-  mount(AgentRunDialog, { props: { modelValue: true, projectId: 'p1' }, global: { stubs } });
+const mountDialog = (props = {}) =>
+  mount(AgentRunDialog, { props: { modelValue: true, projectId: 'p1', ...props }, global: { stubs } });
 const byId = (w: ReturnType<typeof mountDialog>, id: string) => w.find(`[data-testid="${id}"]`);
 
 beforeEach(() => {
@@ -194,6 +194,83 @@ describe('AgentRunDialog', () => {
         calibrate: false,
       },
     });
+    wrapper.unmount();
+  });
+
+  const deepChoice = async (status: object) => {
+    api.request.mockImplementation(async (url: string, opts?: { method?: string }) => {
+      if (url.endsWith('/open')) return null;
+      if (url.endsWith('/deep-research')) return status;
+      return opts?.method === 'POST' ? run('running') : undefined;
+    });
+    const wrapper = mountDialog();
+    await flushPromises();
+    await byId(wrapper, 'agent-opt-autonomous-research').setValue(true);
+    await flushPromises();
+    return wrapper;
+  };
+
+  it('Pesquisa Profunda disponível: mostra tempo e custo, e a escolha vai para o servidor', async () => {
+    const wrapper = await deepChoice({ available: true, model: 'deep', estimatedUsd: 3 });
+    expect(byId(wrapper, 'agent-deep-note').text()).toContain('US$ 3');
+    await byId(wrapper, 'agent-opt-deep-research').setValue(true);
+    await byId(wrapper, 'agent-start').trigger('click');
+    await flushPromises();
+    const started = api.request.mock.calls.find(([, opts]) => opts?.method === 'POST');
+    expect(started?.[1].body).toMatchObject({ useAutonomousResearch: true, useDeepResearch: true });
+    wrapper.unmount();
+  });
+
+  it('Pesquisa Profunda sem verba: a opção fica travada e o motivo aparece', async () => {
+    const wrapper = await deepChoice({ available: false, model: 'deep', reason: 'Só restam US$ 1,00.' });
+    const box = byId(wrapper, 'agent-opt-deep-research').element as HTMLInputElement;
+    expect(box.disabled).toBe(true);
+    expect(byId(wrapper, 'agent-deep-note').text()).toBe('Só restam US$ 1,00.');
+    wrapper.unmount();
+  });
+
+  it('execução que falhou oferece tentar de novo e descartar', async () => {
+    api.request.mockImplementation(async (url: string) =>
+      url.endsWith('/open') ? run('failed') : run('running'),
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-stop').text()).toContain('tente de novo');
+    expect(byId(wrapper, 'agent-discard').exists()).toBe(true);
+    expect(byId(wrapper, 'agent-resume').text()).toBe('Tentar de novo');
+    await byId(wrapper, 'agent-resume').trigger('click');
+    await flushPromises();
+    expect(api.request.mock.calls.some(([url]) => String(url).endsWith('/continue'))).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('projeto que já tem WBS: avisa da troca enquanto a WBS estiver marcada', async () => {
+    api.request.mockResolvedValue(run('ready'));
+    const wrapper = mountDialog({ hasPlan: true });
+    await flushPromises();
+    expect(byId(wrapper, 'agent-replaces-wbs').exists()).toBe(true);
+    expect(byId(wrapper, 'agent-approve').text()).toBe('Aprovar e trocar a WBS');
+    await byId(wrapper, 'agent-approve-wbs').setValue(false);
+    expect(byId(wrapper, 'agent-replaces-wbs').exists()).toBe(false);
+    expect(byId(wrapper, 'agent-approve').text()).toBe('Aprovar plano');
+    wrapper.unmount();
+  });
+
+  it('abre só com as fontes principais, marcadas, e o resto no botão', async () => {
+    const sources = Array.from({ length: 9 }, (_, i) => ({
+      title: `Guia ${i}`,
+      url: `https://example.org/${i}`,
+      text: 'x',
+      ...(i < 4 ? { recommended: true } : {}),
+    }));
+    api.request.mockResolvedValueOnce(
+      run('ready', { draft: { ...draft, autonomousResearch: { summary: 'r', sources } } }),
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="agent-web-source"]')).toHaveLength(4);
+    expect(wrapper.findAll('.agent-source-main')).toHaveLength(4);
+    expect(byId(wrapper, 'agent-source-toggle').text()).toContain('Mostrar mais 5 fontes');
     wrapper.unmount();
   });
 

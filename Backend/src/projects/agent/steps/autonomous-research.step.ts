@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MethodResearchService } from '../../services/review/method-research.service';
+import { MethodResearchService, type WebPage } from '../../services/review/method-research.service';
 import { fetchWebPageText } from '../../services/materials/web-source-fetch.util';
+import { recommendSources } from '../utils/recommend-sources.util';
 import type { AgentStep, AgentStepContext } from '../agent.types';
 import { SMART_STEP_ID } from './smart.step';
 
@@ -9,11 +10,13 @@ export const MAX_GUIDE_SOURCES_PER_RUN = 50;
 export const MAX_CONCURRENT_WEB_SOURCE_FETCHES = 3;
 
 export interface AutonomousResearchSource {
-  /** Título e URL são copiados diretamente dos resultados de grounding. */
+  /** Copiados da busca, nunca do texto da IA; a URL é a da página, e não a do redirecionamento, que expira. */
   title: string;
   url: string;
   text?: string;
   error?: string;
+  /** Uma das 3 a 5 principais: vem primeiro na lista e é a que a WBS lê */
+  recommended?: boolean;
 }
 
 export interface AutonomousResearchOutput {
@@ -21,7 +24,12 @@ export interface AutonomousResearchOutput {
   sources: AutonomousResearchSource[];
   cached: boolean;
   deep?: boolean;
+  /** Por que a pesquisa parou antes do fim */
+  warning?: string;
 }
+
+/** `mentions`: quantas vezes a pesquisa citou a página. */
+type ReadSource = AutonomousResearchSource & { finalUrl?: string; mentions?: number };
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -47,7 +55,7 @@ export class AutonomousResearchStep implements AgentStep {
       ...(deep ? { deep: true } : {}),
     });
     const cachedPages = new Map((result.webContent ?? []).map((page) => [page.url, page]));
-    const newPages: Array<{ title: string; url: string; text: string }> = [];
+    const newPages: WebPage[] = [];
     const uniqueSources = new Map<string, (typeof result.sources)[number]>();
     for (const source of result.sources) {
       try {
@@ -72,28 +80,77 @@ export class AutonomousResearchStep implements AgentStep {
         }
       })
       .slice(0, MAX_GUIDE_SOURCES_PER_RUN);
-    const sources: AutonomousResearchSource[] = [];
+    const read: ReadSource[] = [];
     // Limita a pressão de rede mantendo a ordem retornada pela busca.
     for (let start = 0; start < candidates.length; start += MAX_CONCURRENT_WEB_SOURCE_FETCHES) {
       const batch = await Promise.all(
         candidates
           .slice(start, start + MAX_CONCURRENT_WEB_SOURCE_FETCHES)
-          .map(async ({ title, url }) => {
+          .map(async ({ title, url, mentions }) => {
             const cached = cachedPages.get(url);
-            if (cached) return cached;
+            if (cached) return { ...cached, mentions };
             try {
               const page = await fetchWebPageText(url);
-              newPages.push({ title, url, text: page.text });
-              return { title, url, text: page.text } satisfies AutonomousResearchSource;
+              const found = {
+                title,
+                url,
+                text: page.text,
+                ...(page.finalUrl ? { finalUrl: page.finalUrl } : {}),
+              };
+              newPages.push(found);
+              return { ...found, mentions };
             } catch (error) {
               this.logger.warn(`Falha ao indexar ${new URL(url).hostname}: ${messageOf(error)}`);
-              return { title, url, error: messageOf(error) } satisfies AutonomousResearchSource;
+              const { finalUrl } = error as { finalUrl?: string };
+              return {
+                title,
+                url,
+                error: messageOf(error),
+                ...(finalUrl ? { finalUrl } : {}),
+                mentions,
+              };
             }
           }),
       );
-      sources.push(...batch);
+      read.push(...batch);
     }
     if (newPages.length) await this.research.cacheWebContent(ctx.projectId, 'curriculum', newPages);
-    return { summary: result.method, sources, cached: result.cached, ...(deep ? { deep: true } : {}) };
+    return {
+      summary: result.method,
+      sources: this.orderSources(read, smart?.summary ?? ''),
+      cached: result.cached,
+      ...(deep ? { deep: true } : {}),
+      ...(result.warning ? { warning: result.warning } : {}),
+    };
+  }
+
+  /** O aviso da pesquisa incompleta vira nota da etapa. */
+  verify(output: unknown): string[] {
+    const { warning } = output as AutonomousResearchOutput;
+    return warning ? [warning] : [];
+  }
+
+  /** Junta a mesma página achada por buscas diferentes e põe as principais na frente. */
+  private orderSources(read: ReadSource[], objective: string): AutonomousResearchSource[] {
+    const pages = new Map<string, ReadSource & { mentions: number }>();
+    for (const source of read) {
+      const key = source.finalUrl ?? source.url;
+      const known = pages.get(key);
+      const mentions = source.mentions ?? 1;
+      if (known) known.mentions += mentions;
+      else pages.set(key, { ...source, mentions });
+    }
+    const all = [...pages.values()];
+    const best = recommendSources(all, objective);
+    const plain = ({ title, url, finalUrl, text, error }: ReadSource) => ({
+      title,
+      url: finalUrl ?? url,
+      ...(text ? { text } : {}),
+      ...(error ? { error } : {}),
+    });
+    return [
+      ...best.map((source) => ({ ...plain(source), recommended: true })),
+      ...all.filter((source) => !best.includes(source)).map(plain),
+    ];
   }
 }

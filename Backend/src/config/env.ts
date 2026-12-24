@@ -136,7 +136,7 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   },
   GEMINI_DEEP_RESEARCH_MODEL: {
     kind: 'string',
-    description: 'Modelo opcional de pesquisa profunda (ex.: deep-research-pro-preview)',
+    description: 'Modelo da Pesquisa Profunda (deep-research-preview-04-2026); off desliga',
   },
   GEMINI_DEEP_RESEARCH_MAX_CALLS_PER_DAY: {
     kind: 'number',

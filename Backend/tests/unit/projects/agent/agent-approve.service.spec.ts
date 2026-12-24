@@ -218,8 +218,14 @@ describe('AgentController', () => {
       discard: jest.fn().mockResolvedValue({ id: 'r' }),
     };
     const approvals = { approve: jest.fn().mockResolvedValue({ id: 'r' }) };
+    const deepResearch = { status: jest.fn().mockResolvedValue({ available: false, reason: 'teto' }) };
     return {
-      controller: new AgentController(projects as never, runs as never, approvals as never),
+      controller: new AgentController(
+        projects as never,
+        runs as never,
+        approvals as never,
+        deepResearch as never,
+      ),
       runs,
       approvals,
     };
@@ -232,14 +238,46 @@ describe('AgentController', () => {
       answers: ['a'],
       useResearch: false,
       useAutonomousResearch: false,
+      useDeepResearch: false,
       calibrate: true,
     });
     await controller.start(pid, {});
     expect(runs.start).toHaveBeenLastCalledWith(pid, {
       useResearch: false,
       useAutonomousResearch: false,
+      useDeepResearch: false,
       calibrate: false,
     });
+  });
+
+  it('a Pesquisa Profunda marcada na tela chega à execução', async () => {
+    const { controller, runs } = make();
+    await controller.start(pid, { useAutonomousResearch: true, useDeepResearch: true });
+    expect(runs.start).toHaveBeenCalledWith(pid, expect.objectContaining({ useDeepResearch: true }));
+    expect(await controller.deepResearchStatus()).toEqual({ available: false, reason: 'teto' });
+  });
+
+  it('manda à tela só a prévia das páginas lidas; o rascunho guardado fica inteiro', async () => {
+    const { controller, runs } = make();
+    const stored = {
+      id: 'r',
+      draft: {
+        smart: { summary: 's' },
+        autonomousResearch: {
+          summary: 'resumo',
+          sources: [
+            { url: 'a', text: 'x'.repeat(5000) },
+            { url: 'b', error: 'HTTP 403' },
+          ],
+        },
+      },
+    };
+    runs.get.mockResolvedValue(stored);
+    const sent = (await controller.get(pid, 'r')).draft as typeof stored.draft;
+    expect(sent.autonomousResearch.sources[0].text).toHaveLength(801);
+    expect(sent.autonomousResearch.sources[1]).toEqual({ url: 'b', error: 'HTTP 403' });
+    expect(sent.smart).toEqual({ summary: 's' });
+    expect(stored.draft.autonomousResearch.sources[0].text).toHaveLength(5000);
   });
 
   it('repassa continuar, aprovar e descartar', async () => {

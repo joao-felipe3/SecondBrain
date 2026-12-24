@@ -1,12 +1,13 @@
-// O que a pessoa fez sem internet e ainda não chegou ao servidor (Fase 17, item 15): check-ins, pensamentos da Caixa de
-// Descarga e o pomodoro somado à tarefa. Fica no `localStorage` e é enviado, na ordem, quando a conexão volta. As sessões
-// de foco têm a própria fila em `usePomodoro.ts`.
+// O que a pessoa fez e ainda não chegou ao servidor (Fase 17, itens 15 e 42): check-ins, pensamentos da Caixa de
+// Descarga, o pomodoro somado à tarefa, a distribuição do dia e os registros de peso e exercício. Fica no `localStorage`
+// e é enviado, na ordem, quando há conexão. As sessões de foco têm a própria fila em `usePomodoro.ts`.
 import { computed, ref } from 'vue';
 import { apiErrorMessage, apiRequest, isUnreachable, toApiError, type HttpMethod } from '../api/http';
 import { notify } from '../ui/useNotice';
+import { offline } from './connection';
 import { getUserId } from '../utils/userId';
 
-export type OutboxKind = 'mood' | 'morning' | 'brain-dump' | 'pomodoro';
+export type OutboxKind = 'mood' | 'morning' | 'brain-dump' | 'pomodoro' | 'day-layout' | 'wellbeing';
 
 export interface OutboxItem {
   id: string;
@@ -94,7 +95,10 @@ export async function sendOrKeep<T>(
 
 async function sendAll(): Promise<OutboxItem[]> {
   const sent: OutboxItem[] = [];
+  // um "apagar tudo" que falhou segura o que veio depois dele; senão, ao repetir, levaria junto os registros novos
+  const held = new Set<OutboxKind>();
   for (const item of read(OUTBOX_KEY)) {
+    if (held.has(item.kind)) continue;
     try {
       await apiRequest(item.path, { method: item.method, body: item.body });
       sent.push(item);
@@ -102,7 +106,10 @@ async function sendAll(): Promise<OutboxItem[]> {
       const { status } = toApiError(error);
       if (isUnreachable(error) || status === 429) break;
       // erro do servidor: este item espera a próxima vez, e não segura os outros
-      if (status >= 500) continue;
+      if (status >= 500) {
+        if (item.method === 'DELETE') held.add(item.kind);
+        continue;
+      }
       const refused = [...read(OUTBOX_REJECTED_KEY), item].slice(-20);
       window.localStorage.setItem(OUTBOX_REJECTED_KEY, JSON.stringify(refused));
       notify(`Algo feito sem internet não foi aceito: ${apiErrorMessage(error)}`, 'error');
@@ -111,6 +118,8 @@ async function sendAll(): Promise<OutboxItem[]> {
   }
   return sent;
 }
+
+export const isSending = () => sending !== null;
 
 /** Envia o que estiver guardado e devolve o que chegou. Duas abas não enviam ao mesmo tempo. */
 export function sendOutbox(): Promise<OutboxItem[]> {
@@ -122,6 +131,30 @@ export function sendOutbox(): Promise<OutboxItem[]> {
     },
   );
   return sending;
+}
+
+/**
+ * Guarda antes de enviar: fechar a página no meio não perde nada. `replaces` tira da fila a versão anterior da mesma
+ * coisa (só a última distribuição do dia interessa).
+ */
+export async function deliver(
+  item: Parameters<typeof keepForLater>[0],
+  replaces: (other: OutboxItem) => boolean = () => false,
+): Promise<void> {
+  const id = newLocalId();
+  change((current) => current.filter((other) => !replaces(other)));
+  keepForLater({ ...item, id });
+  if (offline.value) return;
+  await sendOutbox();
+  // um envio que já estava em andamento leu a fila antes de este item entrar
+  if (items.value.some((other) => other.id === id)) await sendOutbox();
+}
+
+/** Tenta enviar o que está na fila e diz se ainda sobrou algo deste tipo: enquanto sobrar, o servidor está atrasado. */
+export async function isWaiting(match: (item: OutboxItem) => boolean): Promise<boolean> {
+  if (!read(OUTBOX_KEY).some(match)) return false;
+  await sendOutbox();
+  return read(OUTBOX_KEY).some(match);
 }
 
 export const outboxItems = items;

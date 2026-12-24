@@ -18,6 +18,9 @@ export const useAgentApi = () => ({
   /** A execução em aberto do projeto, ou null. */
   open: <T = any>(projectId: string) => apiRequest<T | null>(`${runs(projectId)}/open`),
 
+  /** Se a Pesquisa Profunda pode rodar agora (só confere, não gasta IA). */
+  deepResearch: <T = any>(projectId: string) => apiRequest<T>(`${runs(projectId)}/deep-research`),
+
   get: <T = any>(projectId: string, runId: string) => apiRequest<T>(run(projectId, runId)),
 
   resume: <T = any>(projectId: string, runId: string, accept: boolean) =>

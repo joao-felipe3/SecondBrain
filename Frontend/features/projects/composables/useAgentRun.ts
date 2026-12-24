@@ -48,6 +48,16 @@ export interface AutonomousResearchSource {
   url: string;
   text?: string;
   error?: string;
+  /** Uma das 3 a 5 principais */
+  recommended?: boolean;
+}
+
+export interface DeepResearchStatus {
+  available: boolean;
+  model: string | null;
+  estimatedUsd: number;
+  remainingUsd: number;
+  reason?: string;
 }
 
 export const AGENT_STEP_LABELS: Record<string, string> = {
@@ -151,6 +161,9 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     useDeepResearch: false,
     calibrate: false,
   });
+
+  /** Se a Pesquisa Profunda cabe no gasto de hoje; null enquanto não se sabe */
+  const deepStatus = ref<DeepResearchStatus | null>(null);
 
   // revisão: o que o usuário decide antes de aprovar
   const wbsNodes = ref<WBSNodeUI[]>([]);
@@ -299,6 +312,18 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     }
   }
 
+  /** Pergunta ao servidor se dá para usar a Pesquisa Profunda; sem resposta, a opção fica desligada. */
+  async function loadDeepStatus() {
+    const id = getProjectId();
+    if (!id) return;
+    try {
+      deepStatus.value = await api.deepResearch<DeepResearchStatus>(id);
+    } catch {
+      deepStatus.value = null;
+    }
+    if (!deepStatus.value?.available) options.value.useDeepResearch = false;
+  }
+
   async function start(answers?: string[]) {
     const id = getProjectId();
     if (!id) return false;
@@ -388,6 +413,8 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     error,
     offline,
     options,
+    deepStatus,
+    loadDeepStatus,
     status,
     isRunning,
     isStopped,

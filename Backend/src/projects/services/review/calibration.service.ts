@@ -42,7 +42,10 @@ export class CalibrationService {
       reviewPackages(await this.wbs.getWBS(projectId), new Map()).reduce((sum, p) => sum + p.hours, 0);
     if (plannedHours <= 0) throw new BadRequestException('Gere a WBS do projeto antes de calibrar.');
 
-    const found = await this.research.research(projectId, { kind: 'calibration' });
+    const found = await this.research.research(projectId, {
+      kind: 'calibration',
+      ...(options.objective ? { objective: options.objective } : {}),
+    });
     const doc = await this.reviews
       .findOne({ projectId: new Types.ObjectId(projectId), kind: 'calibration', method: { $ne: '' } })
       .sort({ createdAt: -1 });
