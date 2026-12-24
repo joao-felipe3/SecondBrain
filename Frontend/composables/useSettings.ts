@@ -154,7 +154,7 @@ export const DEFAULT_SETTINGS: Settings = {
   savedViews: [],
   gamificationEnabled: true,
   gamificationPaused: false,
-  penaltiesEnabled: true,
+  penaltiesEnabled: false,
   gentleMode: false,
   hpGraceHours: 48,
   hpLossPerDay: 5,

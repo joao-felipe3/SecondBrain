@@ -48,6 +48,9 @@ import { MongooseProjectRepository } from '@src/projects/repositories/mongoose-p
 import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
 import { busOver } from '../../helpers/event-bus';
 
+/** De fábrica as penalidades vêm desligadas; aqui elas valem, que é o que quase todo teste do jogo confere. */
+const WITH_PENALTIES = { ...SETTINGS_DEFAULTS, penaltiesEnabled: true };
+
 export interface GameHarness {
   conn: Connection;
   ledgerModel: Model<GameLedgerEntry>;
@@ -165,7 +168,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     oldCheckinModel,
     durabilitySignalModel,
     emitter,
-    settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
+    settings: { ...WITH_PENALTIES } as Record<string, any>,
   } as unknown as GameHarness;
 
   const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
@@ -275,7 +278,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     emitter.emit.mockReset();
     emitter.emitAsync.mockClear();
     harness.routineCost.mockReset().mockResolvedValue(0);
-    harness.settings = { ...SETTINGS_DEFAULTS };
+    harness.settings = { ...WITH_PENALTIES };
   };
   harness.stop = async () => {
     await conn.close();

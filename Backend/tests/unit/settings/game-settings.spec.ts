@@ -13,11 +13,11 @@ import { busOver } from '../helpers/event-bus';
 // Configurações da gamificação (Fase 6, seção 3.11 do plano).
 
 describe('game settings', () => {
-  it('should ship with the game on, not paused, light penalties on and luck off', () => {
+  it('should ship with the game on, not paused, light penalties off and luck off', () => {
     expect(SETTINGS_DEFAULTS).toMatchObject({
       gamificationEnabled: true,
       gamificationPaused: false,
-      penaltiesEnabled: true,
+      penaltiesEnabled: false,
       gentleMode: false,
       variableRewardsTier: 'off',
       lootDropsEnabled: true,

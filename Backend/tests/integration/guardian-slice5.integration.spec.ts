@@ -54,7 +54,7 @@ describe('Guardião do OS, Fatia 5 (Fase 13)', () => {
     await Promise.all(Object.values(conn.collections).map((c) => c.deleteMany({})));
     await http
       .patch(`/settings/${USER}`)
-      .send({ monitoringEnabled: true, monitoringPaused: false })
+      .send({ monitoringEnabled: true, monitoringPaused: false, penaltiesEnabled: true })
       .expect(200);
     now = Date.now();
   });
