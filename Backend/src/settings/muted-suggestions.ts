@@ -16,6 +16,7 @@ export const MUTABLE_SUGGESTIONS = [
   'light-week',
   'cycle-plan',
   'week-adjust',
+  'night-plan',
   'small-wins',
   'guardian-rule',
   'effort-forecast',

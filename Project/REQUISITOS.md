@@ -27,7 +27,7 @@
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 19/21       | 19/21      | 18/20      | 0/21       | 🟡 Fatia 5  |
 | Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 28/30       | 28/30      | 28/30      | 0/30       | 🟡 93%      |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 17/27       | 17/27      | 17/27      | 0/27       | 🟡 63%      |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 23/27       | 23/27      | 23/27      | 0/27       | 🟡 85%      |
 | Fase 17 - Polimento, Segurança e Mobile           | 45    | 0/45        | 0/45       | 0/45       | 0/45       | ⬜ 0%       |
 | Fase 17A - A Cidade                               | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
 | Fase 17B - Organização Pessoal                    | 26    | 0/26        | 0/26       | 0/26       | 0/26       | ⬜ 0%       |
@@ -1420,18 +1420,18 @@
 > dados do que uma pessoa gera. No lugar entra um método que aprende com dezenas ou centenas de respostas, desde que faça poucas perguntas.
 >
 > **Andamento (24/12/2026):** a fila (item 3) ficou no próprio MongoDB, sem Redis ([ADR-033](adr/033-background-jobs-and-app-changes.md)), e a
-> memória, no próprio Backend, sem o índice do Atlas ([ADR-035](adr/035-memory-of-what-was-done.md)). O
-> que falta e a ordem estão em [FASE-16-CHECKLIST.md](FASE-16-CHECKLIST.md).
+> memória, no próprio Backend, sem o índice do Atlas ([ADR-035](adr/035-memory-of-what-was-done.md)).
+> O plano da noite só sugere, e uma regra escolhe os focos ([ADR-036](adr/036-night-plan.md)). O que falta e a ordem estão em [FASE-16-CHECKLIST.md](FASE-16-CHECKLIST.md).
 
 ### O “Cérebro”: Agentes Autônomos de Planejamento (Agentic Workflows)
 
 | #   | Requisito                                                                                                    | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------ | ------------- | :-------: | :------: | :-----: | :-: |
-| 1   | Implementar agente de planejamento com padrão ReAct (Reason + Act) chamando funções do backend               | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Rotina de planejamento noturno assíncrona (cron `@nestjs/schedule` → job em fila → worker)                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Planejar o dia por uma regra fixa, com a IA só no texto do motivo (no lugar de um agente ReAct)              | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 2   | Rotina de planejamento noturno assíncrona (cron `@nestjs/schedule` → job em fila → worker)                   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 3   | Usar fila/worker (BullMQ/Redis ou RabbitMQ) com retries, backoff e _dead-letter_ para falhas                 | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 4   | Function calling em modo estrito JSON (schema validado) com rejeição automática de respostas inválidas       | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
-| 5   | Guardrails: limitar plano a no máximo 3 tarefas foco por dia e exigir justificativa/energia estimada         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | Guardrails: limitar plano a no máximo 3 tarefas foco por dia e exigir justificativa/energia estimada         | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 6   | Execução idempotente: worker deve poder reprocessar jobs sem duplicar inserts/updates                        | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 7   | Auditoria e transparência: registrar “o que o agente fez” (decisões, alterações e diffs) e permitir desfazer | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 
@@ -1469,11 +1469,11 @@
 | #   | Requisito                                                                                                                                                                                           | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 22  | Adotar arquitetura “State Authority” vs “Semantic Generator”: o banco mantém o estado lógico real; o LLM gera apenas semântica dentro de restrições e **não altera** estado/números sem validação   | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 23  | Implementar um Orquestrador/Controller que monta contexto mínimo e estrito para o LLM (sem histórico longo), registra inputs/constraints/seed e reduz risco de deriva narrativa                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 23  | Implementar um Orquestrador/Controller que monta contexto mínimo e estrito para o LLM (sem histórico longo), registra inputs/constraints/seed e reduz risco de deriva narrativa                     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 24  | Aplicar “Schema Validation Gate” a toda saída do LLM que vira entidade/UI: validar, rejeitar e reprocessar; fallback determinístico quando exceder tentativas                                       | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 25  | Implementar Knowledge Graph de projetos/tarefas e recuperar subgrafo relevante para geração narrativa/RAG, mantendo coerência de longo prazo                                                        | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 26  | Implementar Agendamento Procedural: gerar “masmorra do dia” (sequência de tarefas/timeboxes) com algoritmo determinístico (seed + constraints de energia, prazos, custo) e permitir ajustes manuais | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 27  | Versionar e auditar gerações de agenda/narrativa: armazenar generationVersion, seed, constraints e diffs; permitir replay e rollback seguro                                                         | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 26  | Implementar Agendamento Procedural: gerar “masmorra do dia” (sequência de tarefas/timeboxes) com algoritmo determinístico (seed + constraints de energia, prazos, custo) e permitir ajustes manuais | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 27  | Versionar e auditar gerações de agenda/narrativa: armazenar generationVersion, seed, constraints e diffs; permitir replay e rollback seguro                                                         | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ---
 
@@ -1965,6 +1965,7 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 24/12/2026 | Fase 16: plano da noite (itens 1, 2, 5, 23, 26 e 27, [ADR-036](adr/036-night-plan.md)), que sugere até 3 focos e só muda o dia se a pessoa aceitar. O item 1 trocou o agente ReAct por uma regra fixa.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 24/12/2026 | Fase 16: memória na conversa do projeto (itens 8 a 13, [ADR-035](adr/035-memory-of-what-was-done.md)), com as tarefas concluídas e a Descarga, desligada até a pessoa ligar. A busca roda no Backend, sem o Atlas Vector Search.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 24/12/2026 | Fase 16 começou: base segura (itens 3, 4, 6, 7, 22 e 24, [ADR-033](adr/033-background-jobs-and-app-changes.md)) e o aprendizado de "o que ajuda quando você trava?" (itens 14, 15, 17, 19 e 20, [ADR-034](adr/034-learning-what-helps-to-start.md)).                                                                                                                                                                                                                                                                                                                                                                                   |
 | 23/12/2026 | Nova Fase 17B "Organização Pessoal" (26 itens: lembrete com hora, modo ausência, compromissos, notas, áreas, registro com vencimento e simplificação) e seis correções antes da nuvem na Fase 17 (itens 42 a 47), vindas da análise do app comparado com outros de gestão pessoal.                                                                                                                                                                                                                                                                                                                                                     |

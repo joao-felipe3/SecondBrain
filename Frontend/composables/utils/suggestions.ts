@@ -126,6 +126,11 @@ const TELAS = {
     why: () =>
       'O que vence nos próximos 7 dias, somado ao que falta da meta do seu plano, passa do tempo livre até lá. Mudar uma data por aqui não conta como adiamento.',
   },
+  'night-plan': {
+    name: 'Sugestão para hoje',
+    why: () =>
+      'De madrugada, uma regra escolhe até 3 focos: primeiro o que você deixou preparado, depois os prazos, a prioridade e o que ficou de ontem, até caber no tempo livre e na sua Energia. A IA só escreve o motivo. Nada muda sem você aceitar.',
+  },
   'small-wins': {
     name: 'Modo vitórias pequenas',
     why: () =>

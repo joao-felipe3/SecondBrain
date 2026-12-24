@@ -3,6 +3,7 @@ import { ProjectsService } from './projects.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MemoryModule } from '../memory/memory.module';
 import { AppChangesModule } from '../shared/app-changes/app-changes.module';
+import { JobsModule } from '../shared/jobs/jobs.module';
 import { ProjectStoreModule } from './repositories/project-store.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { TasksModule } from '../tasks/tasks.module';
@@ -106,6 +107,8 @@ import { SettingsModule } from '../settings/settings.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { DayPlanService } from './services/planning/day-plan.service';
 import { WeekFitService } from './services/planning/week-fit.service';
+import { NightPlan, NightPlanSchema } from './schemas/night-plan.schema';
+import { NightPlanService } from './services/planning/night-plan.service';
 import { WeekAdjustment, WeekAdjustmentSchema } from './schemas/week-adjustment.schema';
 import { NarrativeProgressService } from './services/planning/narrative-progress.service';
 import { WeeklyReviewService } from './services/planning/weekly-review.service';
@@ -134,11 +137,13 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
   { name: AgentRun.name, schema: AgentRunSchema },
   { name: WeekAdjustment.name, schema: WeekAdjustmentSchema },
+  { name: NightPlan.name, schema: NightPlanSchema },
 ]);
 
 @Module({
   imports: [
     AppChangesModule,
+    JobsModule,
     MemoryModule,
     TasksModule,
     TaskStoreModule,
@@ -228,6 +233,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WaveSpreadService,
     DayPlanService,
     WeekFitService,
+    NightPlanService,
     NarrativeProgressService,
     WeeklyReviewService,
     YearlyGoalSuggestionService,

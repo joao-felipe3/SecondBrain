@@ -13,6 +13,9 @@
       </span>
     </template>
 
+    <!-- a sugestão do dia, quando há uma à espera -->
+    <slot />
+
     <details class="ph-paper budget">
       <summary class="budget-head">
         <span>{{ budgetText }}</span>

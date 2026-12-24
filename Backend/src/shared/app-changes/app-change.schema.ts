@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Schema as MongooseSchema } from 'mongoose';
 
 /** De onde veio a mudança. */
-export const CHANGE_SOURCES = ['week-adjust', 'auto-progress'] as const;
+export const CHANGE_SOURCES = ['week-adjust', 'auto-progress', 'night-plan'] as const;
 export type AppChangeSource = (typeof CHANGE_SOURCES)[number];
 
 const KEEP_DAYS = 90;

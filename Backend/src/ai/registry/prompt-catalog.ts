@@ -299,7 +299,7 @@ export const PROMPT_CATALOG = {
   }),
   'tasks.day-plan-explain': definePrompt({
     id: 'tasks.day-plan-explain',
-    version: 1,
+    version: 2,
     description: 'Explicação curta da ordem do plano do dia',
     model: 'default',
     format: 'object',

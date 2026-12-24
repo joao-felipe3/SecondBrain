@@ -36,5 +36,5 @@ ${list}
 
 Campos do JSON:
 - "summary": de 1 a 2 frases com o conselho do dia (o que priorizar e por quê);
-- "items": uma entrada por tarefa, na mesma ordem, com "id" (o id entre colchetes) e "why" (uma frase de até 120 caracteres dizendo por que ela vem nessa posição).`;
+- "items": uma entrada por tarefa, na mesma ordem, com "id" (o id entre colchetes) e "why" (uma frase de até 120 caracteres dizendo por que vale a pena fazer isso hoje, só com as razões dadas e sem citar a posição na lista).`;
 }

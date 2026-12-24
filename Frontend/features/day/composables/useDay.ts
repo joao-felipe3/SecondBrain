@@ -85,8 +85,16 @@ export function useDay(initialDate: string = todayKey()) {
       (item) => taskStore.tasks.find((t: any) => String(t._id ?? t.id) === item.id) ?? item,
     ),
   );
+  /** Os focos aceitos da sugestão da noite: vêm primeiro, mesmo que o plano não os tenha escolhido. */
+  const focusIds = ref<string[]>([]);
+  const focuses = computed(() =>
+    focusIds.value.flatMap(
+      (id) => taskStore.tasks.find((t: any) => String(t._id ?? t.id) === id && !t.isConcluded) ?? [],
+    ),
+  );
   const planChips = computed(() =>
     chipsFrom(
+      focuses.value,
       plan.value.top.map((item) => item.task),
       plan.value.blocks.map((block) => block.task),
       plan.value.today.shown.map((item) => item.task),
@@ -288,7 +296,9 @@ export function useDay(initialDate: string = todayKey()) {
     nudge,
     used,
     chipsIn,
+    focusIds,
     load,
+    refreshLayout,
     move,
     reschedule,
     replace,

@@ -52,6 +52,8 @@ export interface LightDay {
   light: Set<string>;
 }
 
+const NO_EFFORT: DayEffortView = { energy: null, routineCost: 0, tasks: {} };
+
 /** Esforço percebido (Fase 14): estima o custo das tarefas, gasta a Energia na conclusão e aprende com as respostas. */
 @Injectable()
 export class EffortService {
@@ -215,7 +217,32 @@ export class EffortService {
     now: Date = new Date(),
   ): Promise<DayEffortView> {
     const settings = await this.character.settingsOf(userId);
-    if (gameStatus(settings) !== 'active') return { energy: null, routineCost: 0, tasks: {} };
+    if (gameStatus(settings) !== 'active') return NO_EFFORT;
+    return {
+      ...(await this.budget(userId, date, settings, now)),
+      tasks: await this.costs(userId, items),
+    };
+  }
+
+  /** O mesmo antes de o dia começar: a Energia é a média das manhãs, porque a de agora ainda é a de ontem. */
+  async forecast(
+    userId: string,
+    date: string,
+    items: ReadonlyArray<{ id: string; minutes: number }>,
+    now: Date = new Date(),
+  ): Promise<DayEffortView> {
+    const settings = await this.character.settingsOf(userId);
+    if (gameStatus(settings) !== 'active') return NO_EFFORT;
+    return {
+      ...(await this.expected(userId, date, settings, now)),
+      tasks: await this.costs(userId, items),
+    };
+  }
+
+  private async costs(
+    userId: string,
+    items: ReadonlyArray<{ id: string; minutes: number }>,
+  ): Promise<Record<string, TaskEffort>> {
     const [answers, rows] = await Promise.all([
       this.answers(userId),
       items.length ? this.tasks.find({ ids: items.map((item) => item.id) }) : [],
@@ -228,19 +255,21 @@ export class EffortService {
       const row = byId.get(id);
       if (row) tasks.set(id, this.estimate(effortFacts(row), minutes, answers));
     }
-    return { ...(await this.budget(userId, date, settings, now)), tasks: Object.fromEntries(tasks) };
+    return Object.fromEntries(tasks);
+  }
+
+  private async expected(userId: string, date: string, settings: GameSettings, now: Date) {
+    const { average } = await this.dayEnergy.view(userId, settings, now);
+    return {
+      energy: { level: average ?? NEUTRAL_ENERGY_FALLBACK, estimated: true },
+      routineCost: await this.routine.energyCostOn(userId, date),
+    };
   }
 
   private async budget(userId: string, date: string, settings: GameSettings, now: Date) {
     const { day: today, tz } = await this.clockOf(userId, now);
     if (date < today) return { energy: null, routineCost: 0 };
-    if (date > today) {
-      const { average } = await this.dayEnergy.view(userId, settings, now);
-      return {
-        energy: { level: average ?? NEUTRAL_ENERGY_FALLBACK, estimated: true },
-        routineCost: await this.routine.energyCostOn(userId, date),
-      };
-    }
+    if (date > today) return this.expected(userId, date, settings, now);
     const reading = await this.energy.read(userId, now);
     // a rotina que terminou antes da leitura já está dentro dela
     const readAt = reading.updatedAt ? new Date(reading.updatedAt) : null;

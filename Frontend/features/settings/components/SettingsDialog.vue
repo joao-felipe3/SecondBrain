@@ -265,7 +265,7 @@
             <v-checkbox
               v-model="localSettings.dayPlanAiEnabled"
               label="Explicar o plano do dia com IA"
-              hint="Mostra o botão “Explicar com IA” no Plano. A IA só roda quando você clica, até 10 vezes por dia."
+              hint="Mostra o botão “Explicar com IA” no Plano. A IA roda quando você clica, até 10 vezes por dia, e uma vez de madrugada, para escrever o motivo dos focos sugeridos."
               persistent-hint
               :color="ACCENT"
             />

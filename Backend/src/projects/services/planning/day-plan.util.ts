@@ -191,7 +191,7 @@ export const remainingPomodoros = (task: PlanTask): number =>
   Math.max(1, (Number(task.pomodorosPlanned) || 1) - (Number(task.pomodorosDid) || 0));
 
 /** Com o peso das dependências em 0, ninguém é tratado como bloqueado (o fator inteiro é ignorado). */
-const isBlocked = (task: PlanTask, ctx: PlanContext) =>
+export const isBlocked = (task: PlanTask, ctx: PlanContext) =>
   factor(ctx, 'dependencies') > 0 && (ctx.blockedBy?.get(task.id)?.length ?? 0) > 0;
 
 /** Pontos e razões legíveis de uma tarefa para hoje. */
