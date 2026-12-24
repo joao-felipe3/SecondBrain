@@ -117,7 +117,7 @@
               Permitir notificações do navegador
             </button>
             <button type="button" class="cfg-link" @click="openWhy()">
-              Ver por que o app sugere cada coisa e desligar
+              Ver por que o app sugere cada coisa e o que ele mudou
             </button>
             <InstallAppSettings />
           </section>

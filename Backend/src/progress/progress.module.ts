@@ -4,6 +4,7 @@ import { AiTasksModule } from '../ai/ai-tasks.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { RoutineModule } from '../routine/routine.module';
+import { AppChangesModule } from '../shared/app-changes/app-changes.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { ProgressEventsListener } from './listeners/progress-events.listener';
@@ -24,6 +25,7 @@ import { TaskLinksService } from './services/task-links.service';
 @Module({
   imports: [
     AiTasksModule,
+    AppChangesModule,
     GamificationModule,
     PomodoroModule,
     RoutineModule,

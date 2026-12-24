@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { PomodoroSession } from '../pomodoro/pomodoro-session.schema';
+import { requireAiValue } from '../ai/guardrails/validated-generation';
 import { Model } from 'mongoose';
 import { PROMPT_CATALOG } from '../ai/registry/prompt-catalog';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
@@ -142,7 +143,7 @@ export class ChroniclesService {
           promptId: 'chronicles.bard-weekly',
           responseMimeType: 'application/json',
         });
-        const parsed = promptDef.output.parse(JSON.parse(raw));
+        const parsed = requireAiValue('chronicles.bard-weekly', JSON.parse(raw));
         title = parsed.title;
         body = `${parsed.narrative}\n\nDestaque: ${parsed.highlight}`;
         highlight = parsed.highlight;

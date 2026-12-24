@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { sanitizeAiValue } from '../../../ai/guardrails/sanitize-output';
 import { GeminiExecutorService } from '../../../ai/services/core/gemini-executor.service';
 import { PromptBuilderService } from './prompt-builder.service';
 import { extractJsonArray, extractJsonObject } from '../../../ai/guardrails/json-output';
@@ -56,7 +57,7 @@ export class DraftsAiService {
       temperature: 0.25,
     });
 
-    const planJson = extractJsonObject<unknown>(rawResponse);
+    const planJson = sanitizeAiValue(extractJsonObject(rawResponse));
     const parsed = plannerSchema.safeParse(planJson);
     if (!parsed.success) {
       const issues = parsed.error.issues
@@ -93,7 +94,7 @@ export class DraftsAiService {
         temperature: temp,
       });
 
-      const drafts = extractJsonArray<any>(response);
+      const drafts = sanitizeAiValue(extractJsonArray(response));
       const parsed = draftsSchema.safeParse(drafts);
       if (!parsed.success) {
         const issues = parsed.error.issues
@@ -164,7 +165,7 @@ export class DraftsAiService {
         temperature: temp,
       });
 
-      const drafts = extractJsonArray<any>(response);
+      const drafts = sanitizeAiValue(extractJsonArray(response));
       const parsed = draftsSchema.safeParse(drafts);
       if (!parsed.success) {
         const issues = parsed.error.issues
@@ -235,7 +236,7 @@ export class DraftsAiService {
         temperature: temp,
       });
 
-      const outlines = extractJsonArray<any>(response);
+      const outlines = sanitizeAiValue(extractJsonArray(response));
       const parsed = draftOutlinesSchema.safeParse(outlines);
       if (!parsed.success) {
         const issues = parsed.error.issues
@@ -306,7 +307,7 @@ export class DraftsAiService {
         temperature: temp,
       });
 
-      const outlines = extractJsonArray<any>(response);
+      const outlines = sanitizeAiValue(extractJsonArray(response));
       const parsed = draftOutlinesSchema.safeParse(outlines);
       if (!parsed.success) {
         const issues = parsed.error.issues
@@ -371,7 +372,7 @@ export class DraftsAiService {
       temperature,
     });
 
-    const details = extractJsonObject<unknown>(response);
+    const details = sanitizeAiValue(extractJsonObject(response));
     const parsed = draftDetailsSchema.safeParse(details);
     if (!parsed.success) {
       const issues = parsed.error.issues
@@ -406,7 +407,7 @@ export class DraftsAiService {
       temperature,
     });
 
-    const detailsList = extractJsonArray<any>(response);
+    const detailsList: unknown = sanitizeAiValue(extractJsonArray(response));
     if (!Array.isArray(detailsList)) {
       throw new Error('Details batch inválido: não retornou array JSON');
     }

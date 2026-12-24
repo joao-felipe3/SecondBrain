@@ -29,7 +29,9 @@ module.exports = {
         '(Fase 7, B-03). O que é regra de projeto mora em projects/; texto puro comum, em shared/.',
       from: { path: '^src/ai/' },
       to: {
-        path: '^src/(projects|tasks|traceability|gamification|player|pomodoro|settings|templates)/',
+        // tudo o que não é infraestrutura: a IA devolve texto conferido, e quem grava é o domínio (ADR-033)
+        path: '^src/',
+        pathNot: '^src/(ai|shared|common|config)/',
       },
     },
     {

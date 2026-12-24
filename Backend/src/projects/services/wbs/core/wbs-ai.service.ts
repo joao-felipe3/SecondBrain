@@ -8,7 +8,8 @@ import {
   buildWbsThemeMapPrompt,
 } from '../../../../ai/prompts';
 import { extractJsonArray, extractJsonObject } from '../../../../ai/guardrails/json-output';
-import { generateValidated } from '../../../../ai/guardrails/validated-generation';
+import { sanitizeAiText } from '../../../../ai/guardrails/sanitize-output';
+import { generateValidated, requireAiValue } from '../../../../ai/guardrails/validated-generation';
 import {
   AuditAction,
   AuditDiagnosis,
@@ -63,9 +64,7 @@ export class WbsAiService {
       });
 
       try {
-        const nodes = extractJsonArray<Record<string, unknown>>(response);
-        if (nodes.length === 0) throw new Error('Resposta da IA sem nós de WBS');
-        return nodes;
+        return requireAiValue('projects.wbs-generation', extractJsonArray(response));
       } catch (error) {
         lastParseError = error;
         console.warn(
@@ -86,9 +85,10 @@ export class WbsAiService {
   }): Promise<string> {
     const prompt = buildWbsDecompositionPrompt(node);
     try {
-      return await this.geminiExecutor.generateContent(prompt, {
+      const answer = await this.geminiExecutor.generateContent(prompt, {
         promptId: 'projects.wbs-decomposition',
       });
+      return sanitizeAiText(answer, 20_000);
     } catch (error) {
       console.error('[WbsAiService] Erro ao gerar sugestão de decomposição:', error);
       throw new Error('Não foi possível gerar sugestão de decomposição');
@@ -100,29 +100,18 @@ export class WbsAiService {
     params: AuditLeafDiscrepancyAiInput,
   ): Promise<AuditLeafDiscrepancyAiResult> {
     const prompt = buildAuditPrompt(params);
-    const attemptCall = async (maxOutputTokens: number, temperature: number): Promise<string> => {
-      return this.geminiExecutor.generateContent(prompt, {
+    const attemptCall = async (maxOutputTokens: number, temperature: number) => {
+      const response = await this.geminiExecutor.generateContent(prompt, {
         model: params.modelOverride,
         responseMimeType: 'application/json',
         maxOutputTokens,
         temperature,
         promptId: 'projects.wbs-audit',
       });
+      return requireAiValue('projects.wbs-audit', extractJsonObject(response));
     };
 
-    let response: string;
-    try {
-      response = await attemptCall(2048, 0.2);
-    } catch {
-      response = await attemptCall(4096, 0.1);
-    }
-
-    const parsed = extractJsonObject<{
-      diagnosis?: string;
-      suggestedAction?: string;
-      rationale?: string;
-      suggestedEstimatedHours?: unknown;
-    }>(response);
+    const parsed = await attemptCall(2048, 0.2).catch(() => attemptCall(4096, 0.1));
 
     const diagnosisRaw = String(parsed?.diagnosis || '').trim();
     const knownDiagnoses: AuditDiagnosis[] = ['gold_plating', 'mixed', 'overestimated', 'incomplete'];
@@ -164,7 +153,7 @@ export class WbsAiService {
       // falha da chamada em si não (o executor já repetiu)
       let parsed: Record<string, unknown>[];
       try {
-        parsed = extractJsonArray<Record<string, unknown>>(response);
+        parsed = requireAiValue('projects.fix-monotony', extractJsonArray(response));
       } catch (error) {
         throw new AiOutputInvalidError(tag, (error as Error)?.message ?? String(error));
       }

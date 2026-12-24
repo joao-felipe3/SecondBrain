@@ -2,11 +2,11 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ModuleRef } from '@nestjs/core';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { JOB_TUNING, JobQueue } from '../jobs/job-queue.service';
 import { EventFailure } from './event-failure.schema';
 import {
   domainListeners,
   setListenerFailureSink,
-  type DomainListenerEntry,
   type ListenerFailure,
 } from './on-domain-event.decorator';
 
@@ -21,6 +21,10 @@ export interface ReplaySummary {
   /** Falhas de um ouvinte que não existe mais (renomeado ou removido): ficam como estão. */
   unknownListener: number;
 }
+
+const RETRY_JOB = 'event.retry';
+
+type Outcome = 'resolved' | 'failed' | 'gaveUp' | 'unknownListener';
 
 const errorInfo = (error: unknown) =>
   error instanceof Error ? { message: error.message, stack: error.stack } : { message: String(error) };
@@ -42,9 +46,11 @@ export class EventFailuresService implements OnModuleInit, OnModuleDestroy {
   constructor(
     @InjectModel(EventFailure.name) private readonly failures: Model<EventFailure>,
     private readonly moduleRef: ModuleRef,
+    private readonly queue: JobQueue,
   ) {}
 
   onModuleInit(): void {
+    this.queue.register(RETRY_JOB, (payload) => this.retry(payload));
     setListenerFailureSink((failure) => this.record(failure));
   }
 
@@ -73,6 +79,25 @@ export class EventFailuresService implements OnModuleInit, OnModuleDestroy {
       // sem os padrões do schema: o `attempts` padrão brigaria com o `$inc`
       { upsert: true, setDefaultsOnInsert: false },
     );
+    if (failure.retry) {
+      await this.queue.add(
+        RETRY_JOB,
+        `${eventId}:${failure.listenerId}`,
+        { eventId, listener: failure.listenerId },
+        new Date(now.getTime() + JOB_TUNING.retryBaseMs),
+      );
+    }
+  }
+
+  /** A nova tentativa da fila. Lança se falhar: é a fila que decide quando tentar outra vez. */
+  private async retry({ eventId, listener }: Record<string, unknown>): Promise<void> {
+    const failure = await this.failures
+      .findOne({ eventId: String(eventId), listener: String(listener), status: 'pending' })
+      .lean();
+    // já resolvida pelo `npm run events:replay`
+    if (!failure) return;
+    const outcome = await this.replayOne(failure, MAX_REPLAY_ATTEMPTS);
+    if (outcome !== 'resolved') throw new Error(`${failure.listener} falhou de novo`);
   }
 
   pending(limit = 100) {
@@ -86,45 +111,45 @@ export class EventFailuresService implements OnModuleInit, OnModuleDestroy {
   async replayPending(options: { limit?: number; maxAttempts?: number } = {}): Promise<ReplaySummary> {
     const maxAttempts = options.maxAttempts ?? MAX_REPLAY_ATTEMPTS;
     const summary: ReplaySummary = { tried: 0, resolved: 0, failed: 0, gaveUp: 0, unknownListener: 0 };
-    const byId = new Map<string, DomainListenerEntry>(
-      domainListeners().map((entry) => [entry.listenerId, entry]),
-    );
-
     for (const failure of await this.pending(options.limit)) {
-      const entry = byId.get(failure.listener);
-      if (!entry) {
-        summary.unknownListener += 1;
-        continue;
-      }
-      summary.tried += 1;
-      const now = new Date();
-      try {
-        const instance: unknown = this.moduleRef.get(entry.listenerClass as never, { strict: false });
-        await entry.handler.call(instance, failure.payload);
-        await this.failures.updateOne(
-          { _id: failure._id },
-          { $set: { status: 'resolved', resolvedAt: now, lastAttemptAt: now } },
-        );
-        summary.resolved += 1;
-      } catch (error) {
-        const attempts = (failure.attempts ?? 1) + 1;
-        const gaveUp = attempts >= maxAttempts;
-        await this.failures.updateOne(
-          { _id: failure._id },
-          {
-            $set: {
-              attempts,
-              lastError: errorInfo(error),
-              lastAttemptAt: now,
-              ...(gaveUp ? { status: 'gave_up' } : {}),
-            },
-          },
-        );
-        if (gaveUp) summary.gaveUp += 1;
-        else summary.failed += 1;
-        this.logger.warn(`Reprocessar ${failure.listener} (${failure.eventName}) falhou de novo`);
-      }
+      const outcome = await this.replayOne(failure, maxAttempts);
+      summary[outcome] += 1;
+      if (outcome !== 'unknownListener') summary.tried += 1;
     }
     return summary;
+  }
+
+  private async replayOne(
+    failure: Pick<EventFailure, 'listener' | 'eventName' | 'payload' | 'attempts'> & { _id: unknown },
+    maxAttempts: number,
+  ): Promise<Outcome> {
+    const entry = domainListeners().find(({ listenerId }) => listenerId === failure.listener);
+    if (!entry) return 'unknownListener';
+    const now = new Date();
+    try {
+      const instance: unknown = this.moduleRef.get(entry.listenerClass as never, { strict: false });
+      await entry.handler.call(instance, failure.payload);
+      await this.failures.updateOne(
+        { _id: failure._id },
+        { $set: { status: 'resolved', resolvedAt: now, lastAttemptAt: now } },
+      );
+      return 'resolved';
+    } catch (error) {
+      const attempts = (failure.attempts ?? 1) + 1;
+      const gaveUp = attempts >= maxAttempts;
+      await this.failures.updateOne(
+        { _id: failure._id },
+        {
+          $set: {
+            attempts,
+            lastError: errorInfo(error),
+            lastAttemptAt: now,
+            ...(gaveUp ? { status: 'gave_up' } : {}),
+          },
+        },
+      );
+      this.logger.warn(`Reprocessar ${failure.listener} (${failure.eventName}) falhou de novo`);
+      return gaveUp ? 'gaveUp' : 'failed';
+    }
   }
 }

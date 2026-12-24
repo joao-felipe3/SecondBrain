@@ -84,6 +84,25 @@ describe('registro de prompts (Fase 7, Onda D, item 9)', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('todo arquivo que chama a IA confere a resposta antes de usar (Fase 16, item 24)', () => {
+    const gates =
+      /\b(generateValidated|checkAiValue|requireAiValue|keepValidItems|parseAiOutput|sanitizeAi(?:Value|Text))\(/;
+    const exempt = new Set([
+      path.join(SRC, 'ai/services/core/gemini-executor.service.ts'),
+      path.join(SRC, 'ai/services/core/gemini.service.ts'),
+      // consulta de quem desenvolve: devolve o texto como veio, e nenhuma tela usa
+      path.join(SRC, 'ai/services/wiki/ai-wiki.service.ts'),
+    ]);
+    const offenders = walk(SRC)
+      .filter((file) => !exempt.has(file))
+      .filter((file) => {
+        const text = fs.readFileSync(file, 'utf8');
+        return /\.(generateContent|searchGrounded|searchDeepResearch)\(/.test(text) && !gates.test(text);
+      })
+      .map((file) => path.relative(SRC, file));
+    expect(offenders).toEqual([]);
+  });
+
   it('a etiqueta é id@versão e o id desconhecido é recusado', () => {
     expect(promptTag('tasks.split-steps')).toBe('tasks.split-steps@v1');
     expect(isPromptId('tasks.split-steps')).toBe(true);

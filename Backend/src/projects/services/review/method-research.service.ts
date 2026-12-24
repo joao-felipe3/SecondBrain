@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { sanitizeAiText } from '../../../ai/guardrails/sanitize-output';
 import { GeminiExecutorService } from '../../../ai/services/core/gemini-executor.service';
 import {
   buildCalibrationResearchPrompt,
@@ -245,7 +246,7 @@ export class MethodResearchService {
               promptId: `projects.${kind}-research`,
               maxOutputTokens: kind === 'curriculum' ? 2500 : undefined,
             });
-        const method = found.text.trim();
+        const method = sanitizeAiText(found.text, 20_000).trim();
         if (!method) {
           this.logger.warn(`[method-research] pesquisa sem texto para ${kind}`);
           continue;

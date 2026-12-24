@@ -1,3 +1,4 @@
+import { keepValidItems } from '../../guardrails/validated-generation';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
@@ -185,7 +186,7 @@ export class ChecklistAiService {
         temperature: 0.3,
       });
 
-      const parsed = this.parseChecklistResponse(response);
+      const parsed = keepValidItems('tasks.checklist', this.parseChecklistResponse(response));
       const finalChecklist = parsed.length >= 3 ? parsed : this.getChecklistFallback(microTaskType);
       await this.setChecklistCache(key, finalChecklist);
       return finalChecklist;
@@ -216,7 +217,10 @@ export class ChecklistAiService {
         temperature: 0.3,
       });
 
-      const parsed = this.parseChecklistResponse(response);
+      const parsed = keepValidItems(
+        'tasks.checklist-with-history',
+        this.parseChecklistResponse(response),
+      );
       const finalChecklist = parsed.length >= 3 ? parsed : this.getChecklistFallback(microTaskType);
       await this.setChecklistCache(key, finalChecklist);
       return finalChecklist;

@@ -24,6 +24,9 @@ export const aiInt = (min: number, max: number) =>
     return value;
   }, z.number().int().min(min).max(max));
 
+/** Número que a funcionalidade sabe viver sem: o que não dá para ler ("8h", nulo) vira ausente, e não derruba o resto. */
+export const aiOptionalNumber = aiNumber.optional().catch(undefined);
+
 /** Texto com teto de tamanho. */
 export const aiText = (max: number) => z.string().max(max);
 

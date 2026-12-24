@@ -2,6 +2,7 @@ import { BadRequestException, HttpException, HttpStatus, Injectable, Logger } fr
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ContextWindowManager, shortenText } from '../../ai/context/context-window';
+import { sanitizeAiText } from '../../ai/guardrails/sanitize-output';
 import { AiOutputInvalidError, generateValidated } from '../../ai/guardrails/validated-generation';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../../ai/prompts';
 import { GeminiExecutorService } from '../../ai/services/core/gemini-executor.service';
@@ -146,7 +147,7 @@ export class ProjectChatService {
 
   private async askWeb(prompt: string): Promise<Reply> {
     const found = await this.executor.searchGrounded(prompt, { promptId: 'projects.chat-web' });
-    const answer = found.text.trim();
+    const answer = sanitizeAiText(found.text).trim();
     if (!answer) throw new BadRequestException('A pesquisa não devolveu nada. Tente de novo.');
     return { answer, basis: ['web'], sources: [], links: found.sources };
   }
