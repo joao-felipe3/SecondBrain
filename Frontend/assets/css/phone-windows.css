@@ -163,23 +163,42 @@ html.is-phone .wr-link {
 }
 
 /* ---- minhas recompensas ---- */
-html.is-phone .rm-field {
-  flex: 1 1 40%;
+html.is-phone .rm-name {
+  font-family: var(--font-guild-title);
+  font-size: 1.15rem;
+}
+
+html.is-phone .rm-line .coin-unit {
+  display: none;
+}
+
+html.is-phone :is(.rm-grow, .rm-short) {
+  flex: 1 1 100%;
   width: auto;
 }
 
-html.is-phone .rm-grow {
+html.is-phone .rm-field input {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+html.is-phone .rewards-manager-dialog-content .rm-btn {
+  min-height: 48px;
+}
+
+html.is-phone .rewards-manager-dialog-content .scroll-footer {
+  flex-wrap: wrap;
+}
+
+html.is-phone .rewards-manager-dialog-content .scroll-footer .rm-btn {
+  flex: 1 1 auto;
+}
+
+html.is-phone .rm-problem {
   flex-basis: 100%;
 }
 
-html.is-phone .rm-btn {
-  flex: 1 1 auto;
-  min-height: 48px;
-  font: 600 0.94rem/1.2 var(--font-guild-body);
-}
-
-html.is-phone .rm-toggle {
-  flex: 1 1 40%;
+html.is-phone :is(.rm-toggle, .rm-danger) {
   min-height: 48px;
 }
 

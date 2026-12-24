@@ -156,61 +156,105 @@ describe('RewardsManager (cadastro)', () => {
   const stubs = {
     'v-dialog': { template: '<div><slot /></div>' },
     ScrollPanel: {
-      template: '<section><slot /><slot name="footer" /></section>',
+      template: '<section><h2>{{ title }}</h2><slot /><slot name="footer" /></section>',
       props: ['title', 'subtitle'],
     },
   };
-
-  it('só cadastra com nome, preço e limite válidos, e limpa o rascunho', async () => {
-    http.get.mockResolvedValue([]);
-    http.post.mockResolvedValue(reward({ id: 'n', name: 'Pausa longa', price: 30 }));
+  const open = async (list: Reward[]) => {
+    http.get.mockResolvedValue(list);
     const w = mount(RewardsManager, { props: { modelValue: true }, global: { stubs } });
     await flushPromises();
-    const vm = w.vm as any;
-    expect(vm.canAdd).toBe(false);
-    vm.draft.name = 'Pausa longa';
-    vm.draft.price = 0;
-    expect(vm.canAdd).toBe(false);
-    vm.draft.price = 30;
-    vm.draft.weeklyLimit = 51;
-    expect(vm.canAdd).toBe(false);
-    vm.draft.weeklyLimit = 2;
-    expect(vm.canAdd).toBe(true);
-    await vm.add();
+    return w;
+  };
+  type Panel = Awaited<ReturnType<typeof open>>;
+  const click = async (w: Panel, text: string) => {
+    await w
+      .findAll('button')
+      .find((b) => b.text() === text)!
+      .trigger('click');
+    await flushPromises();
+  };
+  const submit = async (w: Panel) => {
+    await w.get('form').trigger('submit');
+    await flushPromises();
+  };
+
+  it('mostra o cardápio para ler, sem campos abertos', async () => {
+    const w = await open([
+      reward({ price: 25, weeklyLimit: 8, boughtThisWeek: 2 }),
+      reward({ id: 'r2', name: 'Doce', active: false }),
+    ]);
+    expect(w.find('input').exists()).toBe(false);
+    const [first, second] = w.findAll('.rm-entry').map((e) => e.text());
+    expect(first).toContain('25moedas');
+    expect(first).toContain('Fora da tela · 2 de 8 nesta semana');
+    expect(first).toContain('Vale cerca de 2 tarefas médias e 3 focos.');
+    expect(second).toContain('sem limite por semana');
+    expect(second).toContain('Fora da loja');
+  });
+
+  it('diz o que falta, só cadastra com tudo válido e volta para a lista', async () => {
+    const w = await open([]);
+    http.post.mockResolvedValue(reward({ id: 'n', name: 'Pausa longa', price: 30 }));
+    await click(w, 'Nova recompensa');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    await submit(w);
+    expect(w.get('[role="alert"]').text()).toBe('Dê um nome à recompensa.');
+    await w.get('[name="name"]').setValue('Pausa longa');
+    await w.get('[name="price"]').setValue(0);
+    expect(w.get('[role="alert"]').text()).toContain('O preço');
+    await w.get('[name="price"]').setValue(30);
+    await w.get('[name="weeklyLimit"]').setValue(51);
+    expect(w.get('[role="alert"]').text()).toContain('até 50 vezes');
+    await submit(w);
+    expect(http.post).not.toHaveBeenCalled();
+    await w.get('[name="weeklyLimit"]').setValue('');
+    await submit(w);
     expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/^\/rewards\//), {
       name: 'Pausa longa',
       price: 30,
-      weeklyLimit: 2,
+      weeklyLimit: 0,
     });
-    expect(vm.draft).toEqual({ name: '', price: 20, weeklyLimit: 0, sources: '', minutes: 30 });
-    expect(w.text()).toContain('Na loja');
+    expect(w.get('.rm-entry').text()).toContain('Pausa longa');
+
+    await click(w, 'Nova recompensa');
+    expect((w.get('[name="name"]').element as HTMLInputElement).value).toBe('');
+  });
+
+  it('se o servidor recusar, a ficha continua aberta com o que foi escrito', async () => {
+    const w = await open([]);
+    http.post.mockRejectedValue({ data: { message: 'No máximo 50 recompensas.' } });
+    await click(w, 'Nova recompensa');
+    await w.get('[name="name"]').setValue('Doce');
+    await submit(w);
+    expect(notice.notify).toHaveBeenCalledWith('No máximo 50 recompensas.', 'error');
+    expect((w.get('[name="name"]').element as HTMLInputElement).value).toBe('Doce');
   });
 
   it('sugere o preço depois de perguntar se é para manter ou diminuir, e não salva a resposta', async () => {
-    http.get.mockResolvedValue([]);
+    const w = await open([]);
     http.post.mockResolvedValue(reward({ id: 'n', name: 'Mangá', price: 25 }));
-    const w = mount(RewardsManager, { props: { modelValue: true }, global: { stubs } });
-    await flushPromises();
-    const vm = w.vm as any;
+    await click(w, 'Nova recompensa');
     expect(w.find('.rm-goal').exists()).toBe(false);
-    Object.assign(vm.draft, { name: 'Mangá', sources: 'manga.com', minutes: 20 });
-    await flushPromises();
+    await w.get('[name="name"]').setValue('Mangá');
+    await w.get('input[value="screen"]').setValue();
+    await submit(w);
+    expect(w.get('[role="alert"]').text()).toContain('qual site ou programa');
+    await w.get('[name="sources"]').setValue('manga.com');
+    await w.get('[name="minutes"]').setValue(20);
     expect(w.get('.rm-goal').text()).not.toContain('Preço sugerido');
 
     await w.get('input[value="keep"]').setValue();
     expect(w.get('.rm-goal').text()).toContain('Preço sugerido: 20 moedas');
     await w.get('input[value="reduce"]').setValue();
-    expect(w.get('.rm-goal').text()).toContain('25 moedas, cerca de 2 tarefas médias e 3 focos');
-    expect(vm.draft.price).toBe(20);
-    await w.get('.rm-goal .rm-link').trigger('click');
-    expect(vm.draft.price).toBe(25);
-
-    vm.draft.minutes = '';
-    await flushPromises();
+    expect(w.get('.rm-goal').text()).toContain('Preço sugerido: 25 moedas');
+    await w.get('[name="minutes"]').setValue('');
     expect(w.get('.rm-goal').text()).not.toContain('Preço sugerido');
-    vm.draft.minutes = 20;
+    await w.get('[name="minutes"]').setValue(20);
+    await click(w, 'Usar este preço');
+    expect(w.text()).toContain('Vale cerca de 2 tarefas médias e 3 focos.');
 
-    await vm.add();
+    await submit(w);
     expect(http.post.mock.calls[0]![1]).toEqual({
       name: 'Mangá',
       price: 25,
@@ -218,24 +262,45 @@ describe('RewardsManager (cadastro)', () => {
       sources: [{ matchType: 'domain', pattern: 'manga.com' }],
       minutes: 20,
     });
-    expect(vm.goal).toBeNull();
   });
 
-  it('ignora edições inválidas e só apaga depois de confirmar', async () => {
-    http.get.mockResolvedValue([reward()]);
-    const w = mount(RewardsManager, { props: { modelValue: true }, global: { stubs } });
-    await flushPromises();
-    const vm = w.vm as any;
-    await vm.save(reward(), { price: 0 });
-    await vm.save(reward(), { name: '  ' });
-    await vm.save(reward(), { weeklyLimit: 1.5 });
+  it('ao editar, envia só o que mudou e nada se nada mudou', async () => {
+    const w = await open([reward()]);
+    await click(w, 'Editar');
+    await submit(w);
     expect(http.patch).not.toHaveBeenCalled();
 
+    http.patch.mockResolvedValue(reward({ name: 'Filme' }));
+    await click(w, 'Editar');
+    await w.get('[name="name"]').setValue('  ');
+    await submit(w);
+    expect(http.patch).not.toHaveBeenCalled();
+    await w.get('[name="name"]').setValue('Filme');
+    await submit(w);
+    expect(http.patch.mock.calls[0]![1]).toEqual({ name: 'Filme' });
+    expect(w.get('.rm-entry').text()).toContain('Filme');
+
+    http.patch.mockResolvedValue(reward({ active: false }));
+    await click(w, 'Editar');
+    await w.get('[name="active"]').setValue(false);
+    await submit(w);
+    expect(http.patch.mock.calls[1]![1]).toEqual({
+      price: 50,
+      weeklyLimit: 0,
+      active: false,
+      sources: [],
+    });
+  });
+
+  it('só apaga depois de confirmar', async () => {
+    const w = await open([reward()]);
     confirm.askConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     http.remove.mockResolvedValue({ deleted: true });
-    await vm.removeReward(reward());
+    await click(w, 'Editar');
+    await click(w, 'Apagar recompensa');
     expect(http.remove).not.toHaveBeenCalled();
-    await vm.removeReward(reward());
+    await click(w, 'Apagar recompensa');
     expect(http.remove).toHaveBeenCalledTimes(1);
+    expect(w.text()).toContain('Nenhuma recompensa ainda');
   });
 });

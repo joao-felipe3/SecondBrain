@@ -222,9 +222,12 @@ describe('cadastro da recompensa', () => {
   };
 
   it('cadastra com fontes e minutos, e avisa do YouTube inteiro', async () => {
-    const form = (await manager()).get('.rm-new');
-    await form.get('input[placeholder^="Ex.: um"]').setValue('Vídeos');
-    await form.get('input[placeholder^="Ex.: mangadex"]').setValue('youtube.com');
+    const wrapper = await manager();
+    await wrapper.get('[data-reward="new"]').trigger('click');
+    const form = wrapper.get('form');
+    await form.get('[name="name"]').setValue('Vídeos');
+    await form.get('input[value="screen"]').setValue();
+    await form.get('[name="sources"]').setValue('youtube.com');
     expect(form.text()).toContain('O YouTube fecha inteiro');
     await form.get('input[value="keep"]').setValue();
     await form.get('.rm-link').trigger('click');
@@ -244,8 +247,24 @@ describe('cadastro da recompensa', () => {
     const wrapper = await manager();
     http.remove.mockResolvedValue({ deleted: false, fromDay: '2026-12-24' });
     http.get.mockResolvedValue([{ ...manga, pending: { fromDay: '2026-12-24', remove: true } }]);
-    await wrapper.get('.rm-btn--danger').trigger('click');
+    await wrapper.get('[data-reward="r1"]').trigger('click');
+    await wrapper.get('.rm-danger').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Sai da loja em 24/12');
+  });
+
+  it('a nova edição parte do que já está marcado para amanhã, para não o perder', async () => {
+    const terms = { price: 10, weeklyLimit: 8, active: true, sources: manga.sources, minutes: 30 };
+    http.get.mockResolvedValue([{ ...manga, pending: { fromDay: '2026-12-24', ...terms } }]);
+    const wrapper = await manager();
+    expect(wrapper.text()).toContain(
+      'Muda em 24/12: 10 moedas, abre manga.com por 30 min, 8 por semana.',
+    );
+    await wrapper.get('[data-reward="r1"]').trigger('click');
+    http.patch.mockResolvedValue(manga);
+    await wrapper.get('[name="minutes"]').setValue(40);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(http.patch.mock.calls[0]![1]).toEqual({ ...terms, minutes: 40 });
   });
 });
