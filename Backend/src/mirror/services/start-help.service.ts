@@ -1,34 +1,82 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { EnergyReaderService } from '../../gamification/services/energy-reader.service';
+import { isMuted } from '../../settings/muted-suggestions';
+import { SettingsService } from '../../settings/settings.service';
+import type { TaskRecord } from '../../tasks/domain/task.types';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { AVOIDANCE_WAYS, type Way } from '../rules/debrief.util';
 import { startHelpView, type StartHelpChoice, type StartHelpView } from '../rules/start-help.util';
+import {
+  START_LEARNING,
+  beatsFixed,
+  leaderOf,
+  orderWays,
+  pickWay,
+  scoresOf,
+  startSituation,
+  type StartAnswer,
+  type StartPick,
+  type WayScore,
+} from '../rules/start-learning.util';
 import { StartHelp } from '../schemas/start-help.schema';
 
-export type StartHelpItem = StartHelpView & { taskId: string };
+const DAY_MS = 86_400_000;
 
-/** Ajuda para começar uma tarefa que vem sendo adiada (item 18). */
+/** Na oferta vão os jeitos já em ordem, com o placar de cada um e o destaque, se houver. */
+export type StartHelpFullView =
+  | Exclude<StartHelpView, { status: 'hidden' | 'offer' }>
+  | { status: 'hidden' }
+  | { status: 'offer'; ways: WayScore[]; pick: StartPick | null };
+export type StartHelpItem = StartHelpFullView & { taskId: string };
+
+export interface StartScoreView {
+  /** `off`: desligado; `learning`: ainda sem o que afirmar; `leading`: um se destaca; `fixed`: não superou a ordem fixa. */
+  status: 'off' | 'learning' | 'leading' | 'fixed';
+  answers: number;
+  /** Quantas respostas faltam para poder dizer qual ajuda mais. */
+  missing: number;
+  leader: Way | null;
+  ways: WayScore[];
+}
+
+type HelpRow = Pick<StartHelp, '_id' | 'taskId' | 'way' | 'helped' | 'postponeCount'>;
+
+interface Learned {
+  on: boolean;
+  ways: Way[];
+  answers: StartAnswer[];
+  energy: number | null;
+  now: Date;
+}
+
+/** Ajuda para começar uma tarefa que vem sendo adiada (Fase 15B, item 18), e o que ela aprende (Fase 16, item 19). */
 @Injectable()
 export class StartHelpService {
   constructor(
     @InjectModel(StartHelp.name) private readonly helps: Model<StartHelp>,
     private readonly tasks: TaskRepository,
+    private readonly settings: SettingsService,
+    private readonly energy: EnergyReaderService,
   ) {}
 
   /** As tarefas do mural que mostram a ajuda: uma leitura só, em vez de uma por folha. */
-  async list(userId: string): Promise<StartHelpItem[]> {
+  async list(userId: string, now: Date = new Date()): Promise<StartHelpItem[]> {
     const open = await this.tasks.find({ concluded: false, shelved: false });
     const stuck = open.filter((task) => startHelpView(task, null).status === 'offer');
     if (!stuck.length) return [];
-    const helps = await this.helps
-      .find({ userId: { $eq: userId }, taskId: { $in: stuck.map((task) => task.id) } })
-      .sort({ chosenAt: 1, _id: 1 })
-      .lean();
-    // em ordem de data: a última escolha de cada tarefa é a que fica
-    const last = new Map(helps.map((help) => [help.taskId, help]));
+    const [helps, learned] = await Promise.all([
+      this.helps
+        .find({ userId: { $eq: userId }, taskId: { $in: stuck.map((task) => task.id) } })
+        .sort({ chosenAt: 1, _id: 1 })
+        .lean(),
+      this.learned(userId, now),
+    ]);
+    const byTask = new Map<string, HelpRow[]>();
+    for (const help of helps) byTask.set(help.taskId, [...(byTask.get(help.taskId) ?? []), help]);
     return stuck
-      .map((task) => ({ taskId: task.id, ...startHelpView(task, last.get(task.id) ?? null) }))
+      .map((task) => ({ taskId: task.id, ...this.viewOf(task, byTask.get(task.id) ?? [], learned) }))
       .filter((item) => item.status !== 'hidden');
   }
 
@@ -37,8 +85,10 @@ export class StartHelpService {
     taskId: string,
     choice: StartHelpChoice,
     now: Date = new Date(),
-  ): Promise<StartHelpView> {
-    const { view, last, postponeCount } = await this.read(userId, taskId);
+  ): Promise<StartHelpFullView> {
+    const { task, rows, learned } = await this.read(userId, taskId, now);
+    const last = rows.at(-1);
+    const view = startHelpView(task, last ?? null);
     if (view.status === 'hidden') throw new ConflictException('Esta tarefa não está pedindo ajuda.');
     const answer = choice === 'helped' || choice === 'not-helped';
     if (answer && view.status !== 'asking') {
@@ -51,22 +101,131 @@ export class StartHelpService {
       const way: Way | null = AVOIDANCE_WAYS.find((known) => known === choice) ?? null;
       // trocar de ideia antes de responder substitui a escolha; o que já teve resposta fica guardado
       const pending = view.status === 'asking' ? last!._id : null;
-      const next = { way, helped: null, postponeCount, chosenAt: now };
+      const next = {
+        way,
+        helped: null,
+        postponeCount: task.postponeCount ?? 0,
+        chosenAt: now,
+        situation: startSituation(task, learned.energy),
+        suggested: this.pickFor(task, rows, learned)?.way ?? null,
+        version: START_LEARNING.version,
+      };
       if (pending) await this.helps.updateOne({ _id: pending }, { $set: next });
       else await this.helps.create({ userId, taskId, ...next });
     }
-    return (await this.read(userId, taskId)).view;
+    const after = await this.read(userId, taskId, now);
+    return this.viewOf(after.task, after.rows, after.learned);
   }
 
-  private async read(userId: string, taskId: string) {
-    const [task, last] = await Promise.all([
+  async score(userId: string, now: Date = new Date()): Promise<StartScoreView> {
+    const [settings, answers] = await Promise.all([
+      this.settings.getSettings(userId),
+      this.answers(userId, now),
+    ]);
+    const ways = waysFor(settings);
+    const total = scoresOf(answers, ways).reduce((sum, score) => sum + score.total, 0);
+    const leader = leaderOf(answers, ways, now);
+    let status: StartScoreView['status'] = leader ? 'leading' : 'learning';
+    if (!beatsFixed(answers, ways, now)) status = 'fixed';
+    if (!isLearningOn(settings)) status = 'off';
+    return {
+      status,
+      answers: total,
+      missing: Math.max(0, START_LEARNING.minAnswers - total),
+      leader,
+      ways: scoresOf(answers, ways),
+    };
+  }
+
+  /** O aprendizado recomeça; o que ajudou continua contado no Espelho. */
+  async forget(userId: string, now: Date = new Date()): Promise<StartScoreView> {
+    // uma escolha ainda sem resposta não ensinou nada: ela conta quando for respondida
+    await this.helps.updateMany(
+      { userId: { $eq: userId }, helped: { $ne: null } },
+      { $set: { forgotten: true } },
+    );
+    return this.score(userId, now);
+  }
+
+  private viewOf(task: TaskRecord, rows: readonly HelpRow[], learned: Learned): StartHelpFullView {
+    const view = startHelpView(task, rows.at(-1) ?? null);
+    if (view.status === 'asking') return view;
+    if (view.status === 'hidden') return { status: 'hidden' };
+    const pick = this.pickFor(task, rows, learned);
+    const ways = orderWays(learned.ways, triedNow(task, rows), pick);
+    return { status: 'offer', ways: scoresOf(learned.answers, ways), pick };
+  }
+
+  private pickFor(task: TaskRecord, rows: readonly HelpRow[], learned: Learned): StartPick | null {
+    if (!learned.on) return null;
+    const { answers, ways, energy, now } = learned;
+    const tried = triedNow(task, rows);
+    return pickWay({
+      answers,
+      ways,
+      tried,
+      situation: startSituation(task, energy),
+      // o destaque só muda quando a tarefa é adiada de novo ou um jeito não ajudou
+      seed: `${task.id}:${task.postponeCount ?? 0}:${tried.length}`,
+      now,
+    });
+  }
+
+  private async learned(userId: string, now: Date): Promise<Learned> {
+    const settings = await this.settings.getSettings(userId);
+    const on = isLearningOn(settings);
+    const [answers, energy] = await Promise.all([
+      on ? this.answers(userId, now) : [],
+      this.energy.read(userId, now),
+    ]);
+    return {
+      on,
+      ways: waysFor(settings),
+      answers,
+      energy: energy.fallback ? null : energy.level,
+      now,
+    };
+  }
+
+  private async answers(userId: string, now: Date): Promise<StartAnswer[]> {
+    const rows = await this.helps
+      .find({
+        userId: { $eq: userId },
+        helped: { $ne: null },
+        forgotten: { $ne: true },
+        chosenAt: { $gte: new Date(now.getTime() - START_LEARNING.windowDays * DAY_MS) },
+      })
+      .select('way helped situation chosenAt')
+      .lean();
+    return rows.flatMap(({ way, helped, situation, chosenAt }) =>
+      way && helped !== null ? [{ way, helped, situation: situation ?? 'usual', at: chosenAt }] : [],
+    );
+  }
+
+  private async read(userId: string, taskId: string, now: Date) {
+    const [task, rows, learned] = await Promise.all([
       this.tasks.findById(taskId),
       this.helps
-        .findOne({ userId: { $eq: userId }, taskId: { $eq: taskId } })
-        .sort({ chosenAt: -1, _id: -1 })
+        .find({ userId: { $eq: userId }, taskId: { $eq: taskId } })
+        .sort({ chosenAt: 1, _id: 1 })
         .lean(),
+      this.learned(userId, now),
     ]);
     if (!task) throw new NotFoundException('Tarefa não encontrada.');
-    return { view: startHelpView(task, last), last, postponeCount: task.postponeCount ?? 0 };
+    return { task, rows, learned };
   }
 }
+
+type AppSettings = Awaited<ReturnType<SettingsService['getSettings']>>;
+
+const isLearningOn = (settings: AppSettings) =>
+  !isMuted(settings, 'start-help') && !isMuted(settings, 'start-help-learning');
+
+const waysFor = (settings: AppSettings): Way[] =>
+  AVOIDANCE_WAYS.filter((way) => way !== 'woop' || settings.enabledModules?.woop !== false);
+
+/** O que já não ajudou desde o último adiamento. */
+const triedNow = (task: TaskRecord, rows: readonly HelpRow[]): Way[] =>
+  rows.flatMap(({ way, helped, postponeCount }) =>
+    way && helped === false && postponeCount === (task.postponeCount ?? 0) ? [way] : [],
+  );

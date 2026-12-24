@@ -125,6 +125,18 @@ export class MirrorController {
     return this.startHelp.list(userId);
   }
 
+  @Get('start-help/score')
+  @ApiOperation({ summary: 'Quantas vezes cada jeito de começar ajudou, e o que isso já permite dizer' })
+  startScore(@CurrentUser() userId: string) {
+    return this.startHelp.score(userId);
+  }
+
+  @Delete('start-help/score')
+  @ApiOperation({ summary: 'Zerar o placar: o aprendizado recomeça' })
+  forgetStartScore(@CurrentUser() userId: string) {
+    return this.startHelp.forget(userId);
+  }
+
   @Post('start-help/:taskId')
   @ApiOperation({ summary: 'Escolher um jeito de começar, dizer se ajudou ou dispensar' })
   chooseStartHelp(
