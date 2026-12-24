@@ -73,7 +73,8 @@ Também precisa de histórico: a carga crônica olha cerca de 6 semanas para tr�
 - [ ] Semanas pesadas e médias, e dias de recuperação, junto dos Blocos Maker e das Quests de Recuperação (22).
 - [x] Tipo de trabalho por projeto, com troca na tarefa, e o tempo por tipo no painel ([ADR-026](adr/026-work-types-from-projects.md)).
 - [x] Um ou dois projetos em foco e os outros em manutenção ([ADR-031](adr/031-cycle-plan.md)) (23).
-- [ ] Ajuste do plano quando a semana não sai como esperado, com o motivo e a opção de ignorar (24).
+- [x] Ajuste do plano quando a semana não cabe, com o motivo e a opção de ignorar
+      ([ADR-032](adr/032-week-adjustments.md)) (24).
 
 ## Fatia 5: plano pessoal
 

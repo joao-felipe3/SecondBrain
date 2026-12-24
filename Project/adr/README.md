@@ -35,6 +35,7 @@
 | **ADR-029** | Ajuda para começar a tarefa adiada, pelo mural (Fase 15B)                               | Backend e Frontend                  |  ✅ Aceito  | [029-start-help-on-stuck-tasks.md](029-start-help-on-stuck-tasks.md)                                                     |
 | **ADR-030** | Diagnóstico inicial com três perguntas opcionais (Fase 15B)                             | Backend e Frontend                  |  ✅ Aceito  | [030-self-reported-baseline.md](030-self-reported-baseline.md)                                                           |
 | **ADR-031** | Plano de 4 a 8 semanas com um projeto principal (Fase 15B)                              | Backend e Frontend                  |  ✅ Aceito  | [031-cycle-plan.md](031-cycle-plan.md)                                                                                   |
+| **ADR-032** | Ajustar a semana que não cabe, uma proposta por vez (Fase 15B)                          | Backend e Frontend                  |  ✅ Aceito  | [032-week-adjustments.md](032-week-adjustments.md)                                                                       |
 
 ---
 
