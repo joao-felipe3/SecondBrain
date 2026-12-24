@@ -1,6 +1,7 @@
 import {
   IsArray,
   IsBoolean,
+  IsDateString,
   IsIn,
   IsISO8601,
   IsNumber,
@@ -37,6 +38,11 @@ export class ConvertBrainDumpDto {
   @IsOptional()
   @IsString()
   projectId?: string;
+
+  /** Prazo da tarefa; sem ele, amanhã. */
+  @IsOptional()
+  @IsDateString()
+  deadline?: string;
 }
 
 export class GenerateWoopDto {
