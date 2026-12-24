@@ -523,38 +523,9 @@ html.is-phone .late :is(.btn, .link) {
   padding: 0 16px;
 }
 
-/* ---- diário, flow e viés ---- */
-html.is-phone .did-drawer {
-  width: 100%;
-  box-sizing: border-box;
-  border-left: 0;
-}
-
-html.is-phone :is(.did-drawer, .did-tab, .did-btn, .did-drawer h4) {
-  font-family: var(--font-guild-body);
-}
-
-html.is-phone .did-head h3 {
-  font: 400 1.25rem/1.25 var(--font-guild-title);
-}
-
-html.is-phone
-  :is(
-    .did-tab,
-    .did-btn,
-    .did-close,
-    .did-drawer .link,
-    .did-drawer .more,
-    .did-drawer .btn,
-    .debrief .option,
-    .debrief .link
-  ) {
+html.is-phone .debrief :is(.option, .link) {
   min-width: 44px;
   min-height: 44px;
-}
-
-html.is-phone .did-drawer :is(.did-item-sub, .did-metric span, .did-btn) {
-  font-size: 0.82rem;
 }
 
 /* a nota de 1 a 5 da sessão, no diário e no cartão */

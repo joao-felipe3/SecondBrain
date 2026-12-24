@@ -1,60 +1,64 @@
 <template>
-  <section class="log" aria-label="Sessões">
-    <p v-if="!days.length && loading" class="hint">Lendo as sessões…</p>
-    <p v-else-if="!days.length && !failed" class="hint">
-      Nenhuma sessão ainda. As de foco e o trabalho que você confirmar no “Encerrar o dia” aparecem aqui.
-    </p>
-    <section v-for="day in days" :key="day.day" class="day">
-      <h4>{{ dayTitle(day.day) }}</h4>
-      <p class="hint">{{ dayTotal(day) }}</p>
-      <ul>
-        <li
-          v-for="entry in day.entries"
-          :key="entry.id"
-          class="entry"
-          :class="{ 'is-confirmed': !entry.timed }"
-        >
-          <strong>{{ entry.task?.name ?? 'Sem tarefa' }}</strong>
-          <span class="hint">{{ entryText(entry) }}</span>
-          <span v-for="line in noteLines(entry)" :key="line" class="note">{{ line }}</span>
-          <div class="tools">
-            <QualityScale
-              v-if="entry.ratable"
-              :value="entry.quality"
-              :label="`Qualidade da sessão: ${entry.task?.name ?? 'sem tarefa'}`"
-              :disabled="saving === entry.id"
-              @rate="rate(entry, $event)"
-            />
-            <button
-              v-if="entry.task"
-              type="button"
-              class="link"
-              :aria-expanded="opened === entry.id"
-              @click="toggleStory(entry)"
-            >
-              História da tarefa
-            </button>
-          </div>
-          <ul v-if="opened === entry.id && story" class="story">
-            <li v-for="line in storyLines(story)" :key="line">{{ line }}</li>
-          </ul>
-        </li>
-      </ul>
-    </section>
-    <p v-if="failed" class="hint" role="status">
-      Não foi possível ler ou guardar agora.
-      <button type="button" class="link" @click="load(next)">Tentar de novo</button>
-    </p>
-    <button v-else-if="next" type="button" class="more" :disabled="loading" @click="load(next)">
-      Ver semanas anteriores
-    </button>
-  </section>
+  <EvolutionPanel title="O que eu fiz?" state="ready">
+    <div class="log">
+      <p v-if="!days.length && loading" class="hint">Lendo as sessões…</p>
+      <p v-else-if="!days.length && !failed" class="hint">
+        Nenhuma sessão ainda. As de foco e o trabalho que você confirmar no “Encerrar o dia” aparecem
+        aqui.
+      </p>
+      <section v-for="day in days" :key="day.day" class="day">
+        <h4>{{ dayTitle(day.day) }}</h4>
+        <p class="hint">{{ dayTotal(day) }}</p>
+        <ul>
+          <li
+            v-for="entry in day.entries"
+            :key="entry.id"
+            class="entry"
+            :class="{ 'is-confirmed': !entry.timed }"
+          >
+            <strong>{{ entry.task?.name ?? 'Sem tarefa' }}</strong>
+            <span class="hint">{{ entryText(entry) }}</span>
+            <span v-for="line in noteLines(entry)" :key="line" class="note">{{ line }}</span>
+            <div class="tools">
+              <QualityScale
+                v-if="entry.ratable"
+                :value="entry.quality"
+                :label="`Qualidade da sessão: ${entry.task?.name ?? 'sem tarefa'}`"
+                :disabled="saving === entry.id"
+                @rate="rate(entry, $event)"
+              />
+              <button
+                v-if="entry.task"
+                type="button"
+                class="link"
+                :aria-expanded="opened === entry.id"
+                @click="toggleStory(entry)"
+              >
+                História da tarefa
+              </button>
+            </div>
+            <ul v-if="opened === entry.id && story" class="story">
+              <li v-for="line in storyLines(story)" :key="line">{{ line }}</li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+      <p v-if="failed" class="hint" role="status">
+        Não foi possível ler ou guardar agora.
+        <button type="button" class="link" @click="load(next)">Tentar de novo</button>
+      </p>
+      <button v-else-if="next" type="button" class="more" :disabled="loading" @click="load(next)">
+        Ver semanas anteriores
+      </button>
+    </div>
+  </EvolutionPanel>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import QualityScale from './QualityScale.vue';
 import { useApi } from '~/composables/api/useApi';
+import EvolutionPanel from '~/features/evolution/components/EvolutionPanel.vue';
 import {
   byDay,
   dayTotal,
@@ -119,31 +123,39 @@ onMounted(() => load(null));
 </script>
 
 <style scoped>
-.log,
+/* no computador, um dia ao lado do outro */
+.log {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+  margin-top: 0.4rem;
+}
+.log > :is(.hint, .more) {
+  grid-column: 1 / -1;
+}
+html.is-phone .log {
+  grid-template-columns: minmax(0, 1fr);
+}
 .day {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-}
-.log {
-  gap: 1rem;
-  font-family: 'Poppins', sans-serif; /* a fonte antiga desenha o 1 como um i */
+  gap: 0.5rem;
 }
 h4 {
   margin: 0;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1rem;
-  color: #3f220a;
+  color: #f0d9a4;
+  font: 400 1.2rem/1.25 var(--font-guild-title);
 }
 .hint {
   margin: 0;
-  color: #5c3a1e;
-  font-size: 0.82rem;
+  color: #c9bfb6;
+  font-size: 0.875rem;
 }
 ul {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -152,18 +164,18 @@ ul {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid rgba(36, 16, 2, 0.22);
-  border-left: 4px solid #5f7a3a;
-  border-radius: 8px;
-  background: rgba(255, 249, 232, 0.72);
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #4d444c;
+  border-left: 4px solid #7fae5b;
+  border-radius: 6px;
+  background: #2b2428;
   overflow-wrap: anywhere;
 }
 .entry.is-confirmed {
-  border-left: 4px dashed #8a6a3a;
+  border-left: 4px dashed #b98a55;
 }
 .note {
-  font-size: 0.86rem;
+  font-size: 0.94rem;
 }
 .tools {
   display: flex;
@@ -171,26 +183,42 @@ ul {
   align-items: center;
   gap: 0.3rem 0.9rem;
 }
+.tools :deep(.step) {
+  border-color: #6b5f58;
+  background: #171214;
+  color: #f5ecd6;
+}
+.tools :deep(.step:hover:not(:disabled)) {
+  background: #4d444c;
+}
+.tools :deep(.step.is-on) {
+  border-color: #ffe19a;
+  background: #e8d2a2;
+  color: #2a1a0e;
+}
+.tools :deep(.step:focus-visible) {
+  outline-color: #ffe19a;
+}
 .story {
   gap: 0.15rem;
   padding: 0.35rem 0 0;
-  border-top: 1px solid rgba(36, 16, 2, 0.18);
-  font-size: 0.86rem;
+  border-top: 1px solid #4d444c;
+  font-size: 0.94rem;
 }
 .link,
 .more {
-  min-height: 2rem;
+  min-height: 44px;
   border: 0;
   background: none;
-  color: #6e1a0c;
+  color: #ffe19a;
   font: inherit;
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   text-decoration: underline;
   cursor: pointer;
 }
 .link:focus-visible,
 .more:focus-visible {
-  outline: 2px solid #8b2615;
+  outline: 2px solid #ffe19a;
   outline-offset: 2px;
 }
 </style>

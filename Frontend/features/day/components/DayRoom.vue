@@ -71,7 +71,7 @@
           :can-reschedule="hasPlaced"
           @reschedule="reschedule"
           @close-day="closing.show(day.date.value)"
-          @open-plan="openInsights('plan')"
+          @open-plan="openPlan"
         />
         <template v-else>
           <DayTimeline
@@ -187,10 +187,10 @@
         <button type="button" class="plaque" @click="closing.show(day.date.value)">
           <span class="plaque-text">Encerrar o dia</span>
         </button>
-        <button type="button" class="plaque" @click="openInsights()">
-          <span class="plaque-text">📜 Diário &amp; Viés</span>
+        <button type="button" class="plaque" @click="openEvolution">
+          <span class="plaque-text">⚗️ Evolução</span>
         </button>
-        <button v-if="freshStartEnabled" type="button" class="plaque" @click="freshStartOpen = true">
+        <button v-if="freshStartDue" type="button" class="plaque" @click="freshStartOpen = true">
           <span class="plaque-text">🌅 Recomeço</span>
         </button>
         <button
@@ -230,8 +230,8 @@
       "
       @close-day="closing.show(day.date.value)"
       @open-anchor="anchorPanel.show"
-      @open-insights="openInsights()"
-      @open-plan="openInsights('plan')"
+      @open-evolution="openEvolution"
+      @open-plan="openPlan"
       @edit-routine="routine.show()"
     >
       <NightPlanCard
@@ -299,18 +299,13 @@
       :remaining="maker.cooldownRemaining.value"
       @submit="maker.finishCooldown($event)"
     />
-    <DayInsightsDrawer :open="insightsOpen" :start="insightsTab" @close="insightsOpen = false" />
-    <FreshStartModal
-      :open="freshStartOpen"
-      @close="freshStartOpen = false"
-      @applied="say('Marco de Recomeço aplicado com sucesso!')"
-    />
+    <FreshStartModal :open="freshStartOpen" @close="freshStartOpen = false" @applied="onFreshStart" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { offline } from '~/composables/offline/connection';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
@@ -344,7 +339,6 @@ import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
 import DayGears from '~/features/day/components/DayGears.vue';
 import DayDrawer from '~/features/day/components/DayDrawer.vue';
-import DayInsightsDrawer from '~/features/day/components/DayInsightsDrawer.vue';
 import FreshStartModal from '~/features/cognitive/components/FreshStartModal.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useSettings } from '~/composables/useSettings';
@@ -361,17 +355,20 @@ import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import { useDurability } from '~/composables/useDurability';
-import { cyclePlanRequested } from '~/composables/useCyclePlan';
 import { useHelpOffer } from '~/composables/useHelpOffer';
 
-const insightsOpen = ref(false);
-/** Em que aba a gaveta abre; sem escolha, na última usada. */
-const insightsTab = ref<'plan' | undefined>();
-function openInsights(tab?: 'plan') {
-  insightsTab.value = tab;
-  insightsOpen.value = true;
-}
+const router = useRouter();
+/** Olhar para trás tem sala própria (ADR-038): daqui só se vai até ela. */
+const openEvolution = () => void router.push('/evolution');
+const openPlan = () => void router.push('/evolution?tab=rhythm');
+
 const freshStartOpen = ref(false);
+/** Hoje é um marco (segunda, começo do mês…): só então o recomeço ganha uma placa. */
+const freshStartDue = ref(false);
+function onFreshStart() {
+  freshStartDue.value = false;
+  say('Marco de Recomeço aplicado com sucesso!');
+}
 const { effective: daySettings } = useSettings();
 const freshStartEnabled = computed(() => daySettings.value.enabledModules?.freshStart !== false);
 const { get: apiGet } = useApiFetch();
@@ -669,16 +666,7 @@ watch(
   { immediate: true },
 );
 
-// a revisão semanal abre o plano por aqui, esteja a sala já aberta ou não
-function openRequestedPlan() {
-  if (!cyclePlanRequested.value) return;
-  cyclePlanRequested.value = false;
-  openInsights('plan');
-}
-watch(cyclePlanRequested, openRequestedPlan);
-
 onMounted(() => {
-  openRequestedPlan();
   uiGuild.setActiveRoom('day');
   startClock();
   void night.load();
@@ -689,6 +677,7 @@ onMounted(() => {
     )
       .then(async (res) => {
         if (!res?.detected) return;
+        freshStartDue.value = true;
         // sem o personagem ainda não dá para saber se há outra ajuda na vez
         await ensureCharacter().catch(() => undefined);
         if (!help.value) {

@@ -1,4 +1,5 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useApi } from '~/composables/api/useApi';
 import type {
   EvolutionPeriod,
@@ -9,7 +10,34 @@ import type { EvolutionFocusView } from '~/features/evolution/utils/focus';
 import type { EvolutionTasksView } from '~/features/evolution/utils/tasks';
 
 export type LoadState = 'loading' | 'failed' | 'ready';
-export type EvolutionTab = 'time' | 'focus' | 'tasks';
+
+export const EVOLUTION_TABS = [
+  { value: 'time', label: 'Tempo' },
+  { value: 'focus', label: 'Foco' },
+  { value: 'tasks', label: 'Tarefas' },
+  { value: 'rhythm', label: 'Ritmo' },
+  { value: 'me', label: 'Sobre mim' },
+  { value: 'log', label: 'Sessões' },
+] as const;
+export type EvolutionTab = (typeof EVOLUTION_TABS)[number]['value'];
+
+const tabOf = (value: unknown): EvolutionTab | null =>
+  EVOLUTION_TABS.find((option) => option.value === value)?.value ?? null;
+
+/** A visão aberta fica no endereço (`?tab=rhythm`): outra tela pode abrir direto nela, e recarregar não a perde. */
+function useTab() {
+  const route = useRoute();
+  const router = useRouter();
+  const asked = () => tabOf(route?.query?.tab);
+  const tab = ref<EvolutionTab>(asked() ?? 'time');
+  watch(asked, (next) => {
+    if (next) tab.value = next;
+  });
+  watch(tab, (next) => {
+    if (next !== asked()) void router?.replace({ query: { ...route?.query, tab: next } });
+  });
+  return tab;
+}
 
 /** Uma leitura da tela. `isValid` recusa uma resposta que não tem o formato esperado. */
 function useReading<T>(path: () => string, isValid: (data: T) => boolean) {
@@ -38,7 +66,7 @@ function useReading<T>(path: () => string, isValid: (data: T) => boolean) {
 
 /** Os dados da tela Evolução. Cada aba lê os seus quando abre; o andamento dos projetos é sempre o de hoje. */
 export function useEvolution() {
-  const tab = ref<EvolutionTab>('time');
+  const tab = useTab();
   const period = ref<EvolutionPeriod>(12);
   const time = useReading<EvolutionTimeView>(
     () => `/evolution/time?weeks=${period.value}`,
@@ -58,7 +86,15 @@ export function useEvolution() {
     ({ stuck }) => Array.isArray(stuck),
   );
 
-  const readings = { time: [time, projects], focus: [focus], tasks: [tasks] };
+  // as visões sem leitura aqui são painéis que leem o que é deles
+  const readings = {
+    time: [time, projects],
+    focus: [focus],
+    tasks: [tasks],
+    rhythm: [],
+    me: [tasks],
+    log: [],
+  };
   const loadTab = () => Promise.all(readings[tab.value].map((reading) => reading.ensure()));
   watch([tab, period], loadTab);
   onMounted(loadTab);

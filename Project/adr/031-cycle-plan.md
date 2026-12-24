@@ -21,7 +21,7 @@ semanas com métricas. Os tipos de trabalho ([ADR-026](026-work-types-from-proje
   desligado em "Por que o app sugeriu isso?".
 - **Semana ruim não gera cobrança** nem recomeça o plano. Na semana leve, a meta cai junto.
 - No fim, um resumo e três opções: repetir, mudar ou parar. O plano não dá XP nem moeda.
-- Mora numa aba da gaveta do Gabinete do Dia. Uma linha no Gabinete e um bloco na revisão semanal levam até lá, e só o bloco da
+- Mora na visão "Ritmo" da Evolução (até o [ADR-038](038-rooms-by-purpose.md), numa aba da gaveta do Gabinete do Dia). Uma linha no Gabinete e um bloco na revisão semanal levam até lá, e só o bloco da
   revisão aparece para quem não tem plano.
 
 ## Onde no código

@@ -188,7 +188,7 @@ onMounted(load);
 <style scoped>
 /* vence o espaço menor de .card */
 .card.form {
-  gap: 0.7rem;
+  gap: 0.8rem;
 }
 label,
 .weeks {
@@ -196,50 +196,14 @@ label,
   flex-direction: column;
   gap: 0.25rem;
 }
-input,
-select {
-  width: 100%;
-  min-height: 2.1rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid rgba(74, 42, 12, 0.5);
-  border-radius: 6px;
-  background: rgba(255, 250, 232, 0.9);
-  color: #3f220a;
-  font: inherit;
-  font-size: 0.95rem;
-}
 select {
   appearance: auto;
 }
 .problem {
-  color: #8e1408;
-  font-size: 0.85rem;
+  color: #ffb4a0;
   font-weight: 600;
 }
 .weeks .actions {
   gap: 0.4rem;
-}
-.chip {
-  min-height: 2.1rem;
-  padding: 0.2rem 0.6rem;
-  border: 1px solid rgba(74, 42, 12, 0.5);
-  border-radius: 999px;
-  background: rgba(255, 250, 232, 0.9);
-  color: #3f220a;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-.chip[aria-pressed='true'] {
-  border-color: #3f0c05;
-  background: #7a1d10;
-  color: #f8e3b4;
-}
-:is(.chip, input, select):focus-visible {
-  outline: 2px solid #8b2615;
-  outline-offset: 2px;
-}
-html.is-phone :is(.chip, input, select) {
-  min-height: 44px;
 }
 </style>
