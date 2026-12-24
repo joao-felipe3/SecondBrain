@@ -39,6 +39,11 @@ export interface PushTestResult {
 const PUSH_TEST_TAG = 'push-test';
 const DELIVERY_TIMEOUT_MS = 10_000;
 
+export interface SendPushOptions {
+  /** A própria pessoa escolheu a hora: sai também no horário de silêncio, e o celular não o segura para depois. */
+  chosenTime?: boolean;
+}
+
 export interface SendPushResult {
   sent: number;
   deferred: boolean;
@@ -115,6 +120,7 @@ export class PushService {
     userId: string = DEFAULT_USER_ID,
     payload: PushPayload,
     now: Date = new Date(),
+    { chosenTime = false }: SendPushOptions = {},
   ): Promise<SendPushResult> {
     const settings = await this.settingsService.getSettings(userId).catch(() => null);
     if (!settings?.pushNotificationsEnabled) {
@@ -124,7 +130,7 @@ export class PushService {
       return { sent: 0, deferred: false, reason: 'silenced' };
     }
 
-    if (await this.isQuietNow(userId, settings, now)) {
+    if (!chosenTime && (await this.isQuietNow(userId, settings, now))) {
       return { sent: 0, deferred: true, reason: 'quiet-hours' };
     }
 
@@ -147,7 +153,7 @@ export class PushService {
     let sent = 0;
     let failure: PushFailure | undefined;
     for (const sub of subs) {
-      const problem = await this.deliver(webPush, sub, body);
+      const problem = await this.deliver(webPush, sub, body, chosenTime ? { urgency: 'high' } : {});
       if (problem) failure ??= problem;
       else sent += 1;
     }

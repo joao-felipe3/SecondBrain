@@ -108,11 +108,13 @@ describe('SettingsDialog: seção Jogo', () => {
       global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
     }).vm as any;
     expect(vm.localSettings).toMatchObject({
-      penaltiesEnabled: true,
+      penaltiesEnabled: false,
       gentleMode: false,
       hpGraceHours: 48,
       hpLossPerDay: 5,
     });
+    expect(vm.penaltiesActive).toBe(false);
+    vm.localSettings.penaltiesEnabled = true;
     expect(vm.penaltiesActive).toBe(true);
     vm.localSettings.gentleMode = true;
     expect(vm.penaltiesActive).toBe(false);

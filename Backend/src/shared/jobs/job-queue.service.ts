@@ -91,6 +91,11 @@ export class JobQueue implements OnApplicationBootstrap, OnModuleDestroy {
     return done;
   }
 
+  /** Confere a fila já, sem esperar a próxima volta. */
+  wake(): void {
+    if (this.timer) this.tick();
+  }
+
   private tick(): void {
     if (this.running) return;
     this.running = this.runDue()

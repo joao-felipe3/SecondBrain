@@ -21,6 +21,7 @@ import { MonitoringModule } from './monitoring/monitoring.module';
 import { CognitiveModule } from './cognitive/cognitive.module';
 import { RecoveryModule } from './recovery/recovery.module';
 import { DataExportModule } from './data-export/data-export.module';
+import { RemindersModule } from './reminders/reminders.module';
 import { WellbeingModule } from './wellbeing/wellbeing.module';
 import { VitalAlertsModule } from './vital-alerts/vital-alerts.module';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -123,6 +124,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     RecoveryModule,
     WellbeingModule,
     DataExportModule,
+    RemindersModule,
   ],
   controllers: [HealthController],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)

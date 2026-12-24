@@ -177,8 +177,8 @@ export const SETTINGS_DEFAULTS = {
   // Fase 6: gamificação ligada por padrão (opt-out e pausa a qualquer hora, item 1).
   gamificationEnabled: true,
   gamificationPaused: false,
-  /** Penalidades leves ligadas por padrão (decisão de 04/12/2026); o modo Gentil e este interruptor as desligam. */
-  penaltiesEnabled: true,
+  /** Penalidades leves desligadas até a pessoa ligar (24/12/2026). Quem já tinha a escolha salva continua com ela. */
+  penaltiesEnabled: false,
   gentleMode: false,
   hpGraceHours: 48,
   hpLossPerDay: 5,

@@ -41,6 +41,12 @@ export interface TaskCriteria {
   shelf?: 'parked' | 'archived';
   /** Presa a esta âncora neste dia (Fase 9). */
   anchoredTo?: { blockId: string; day: string };
+  /** Com aviso marcado até esta hora e ainda não avisado. */
+  reminderDue?: Date;
+  /** Com o aviso marcado exatamente para esta hora. */
+  reminderAt?: Date;
+  /** Hábito com lembrete próprio ligado. */
+  ownReminder?: boolean;
   /** Aberta e "desafiadora": dificuldade ≥ `difficult` ou pomodoros planejados ≥ `pomodorosPlanned`. */
   challenging?: { difficult: number; pomodorosPlanned: number };
 }

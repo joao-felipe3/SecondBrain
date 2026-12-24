@@ -23,6 +23,7 @@ const PUBLIC = [
   'get /health', // só diz se funciona
   'post /auth/login',
   'post /auth/logout',
+  'post /reminders/actions', // vale a chave de uso único do aviso
   'post /webhooks/github', // confere a própria assinatura
 ];
 

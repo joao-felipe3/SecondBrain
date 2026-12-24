@@ -90,7 +90,8 @@
             />
             <p class="cfg-note">
               Notificações do navegador: <strong>{{ permissionLabel }}</strong
-              >. Os avisos só aparecem com o app aberto; sem permissão, saem em pergaminho dentro do app.
+              >. Com o app aberto e sem permissão, os avisos saem em pergaminho. Com o app fechado, só
+              chegam com as Notificações Web Push, na seção Jogo.
             </p>
             <button
               v-if="permission === 'default'"
@@ -596,7 +597,7 @@ const localSettings = reactive({
   planWeightDependencies: 100,
   gamificationEnabled: true,
   gamificationPaused: false,
-  penaltiesEnabled: true,
+  penaltiesEnabled: false,
   gentleMode: false,
   hpGraceHours: 48,
   hpLossPerDay: 5,

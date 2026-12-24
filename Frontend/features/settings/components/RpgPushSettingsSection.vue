@@ -32,7 +32,7 @@
       v-if="pushNotificationsEnabled"
       v-model="quietHoursUseRoutineSleep"
       label="Respeitar bloco de Sono da Rotina (Quiet Hours)"
-      hint="Suprime alertas Web Push durante o seu horário de sono cadastrado na Rotina."
+      hint="Suprime alertas Web Push durante o seu horário de sono cadastrado na Rotina. O lembrete que você marca para uma hora toca mesmo assim."
       persistent-hint
       :color="accent"
     />

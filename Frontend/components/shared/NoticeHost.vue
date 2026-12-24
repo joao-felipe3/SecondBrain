@@ -24,6 +24,14 @@
           <button v-if="notice.action" type="button" class="notice-action" @click="notice.action.run()">
             {{ notice.action.label }}
           </button>
+          <button
+            v-if="notice.secondAction"
+            type="button"
+            class="notice-action"
+            @click="notice.secondAction.run()"
+          >
+            {{ notice.secondAction.label }}
+          </button>
         </div>
         <button type="button" class="notice-close" aria-label="Fechar aviso" @click="dismiss(notice.id)">
           ✕
@@ -163,6 +171,10 @@ onMounted(() => (host.value?.$el as HTMLElement | undefined)?.showPopover?.());
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
+}
+
+.notice-action + .notice-action {
+  margin-left: 0.6rem;
 }
 
 .notice-text {

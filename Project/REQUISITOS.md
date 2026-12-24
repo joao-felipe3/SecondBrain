@@ -1703,8 +1703,8 @@
 >
 > 1. Qual é o app de notas atual e em que formato ele exporta (item 14).
 > 2. Onde as notas ficam. Sugestão: na Sala de Arquivos, ao lado dos projetos, sem criar sala nova.
-> 3. Penalidades leves desligadas por padrão, depois do item 1. Muda a decisão de 04/12/2026. Hoje o único aviso de prazo com o app
->    fechado depende delas.
+> 3. ~~Penalidades leves desligadas por padrão.~~ Decidido em 24/12/2026: sim, no lugar da decisão de 04/12/2026. Quem já tem a escolha
+>    salva continua como está.
 > 4. A tarefa vencida há mais de 2 dias tira 5 de HP todo dia, mesmo com trabalho feito. Limitar a uma perda por tarefa?
 >
 > **Ordem sugerida:** (1) itens 1, 2 e 4; (2) itens 22 e 23; (3) itens 6, 14 e 15, para já largar o outro app; (4) itens 3, 5, 7 e 24; (5)

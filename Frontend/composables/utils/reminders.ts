@@ -23,8 +23,8 @@ const isReminderTask = (task: any) =>
  * Tarefas a avisar agora: abertas, cujo dia de aviso (prazo menos `leadDays`) é hoje, e só a partir de `hour`.
  * Antes da hora, depois do dia e tarefas sem prazo não entram.
  *
- * Um hábito com lembrete próprio (`habitReminder`) ignora o geral: avisa no dia, na hora dele, ou não avisa. Com o aviso
- * geral desligado (`generalOn` falso), só esses entram.
+ * Um hábito com lembrete próprio (`habitReminder`) fica de fora: ou não avisa, ou avisa na hora dele, que o servidor marca
+ * (`taskReminder.ts`).
  */
 export function dueReminders(
   tasks: any[],
@@ -32,18 +32,13 @@ export function dueReminders(
   currentHour: number,
   hour: number,
   leadDays: number,
-  generalOn = true,
 ): DeadlineReminder[] {
   const result: DeadlineReminder[] = [];
   for (const task of tasks || []) {
-    if (!isReminderTask(task)) continue;
-    const own = task.habitReminder;
-    if (own ? !own.enabled : !generalOn) continue;
-    if (currentHour < (own?.hour ?? hour)) continue;
-    const lead = own ? 0 : leadDays;
+    if (!isReminderTask(task) || task.habitReminder || currentHour < hour) continue;
     const deadlineDay = taskDayKey(task);
-    if (!deadlineDay || addDays(deadlineDay, -lead) !== today) continue;
-    result.push({ task, deadlineDay, when: lead > 0 ? 'tomorrow' : 'today' });
+    if (!deadlineDay || addDays(deadlineDay, -leadDays) !== today) continue;
+    result.push({ task, deadlineDay, when: leadDays > 0 ? 'tomorrow' : 'today' });
   }
   return result;
 }
