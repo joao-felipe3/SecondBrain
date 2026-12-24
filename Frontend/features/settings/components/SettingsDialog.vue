@@ -447,6 +447,7 @@
               :accent="ACCENT"
             />
             <GuardianDevices :active="dialog && section === 'vigilia'" />
+            <MemorySettings :active="dialog && section === 'vigilia'" />
             <ProgressSourcesSection
               v-model:sources="localSettings.progressSources"
               :active="dialog && section === 'vigilia'"
@@ -503,6 +504,7 @@ import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettin
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
 import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
+import MemorySettings from '~/features/settings/components/MemorySettings.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
 import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
@@ -719,13 +721,15 @@ const openDialog = () => {
   dialog.value = true;
 };
 
-const { requested: openRequested, active: settingsActive } = useSettingsDialog();
+const { requested: openRequested, requestedSection, active: settingsActive } = useSettingsDialog();
 watch(dialog, (value) => {
   if (props.global) settingsActive.value = value;
 });
 watch(openRequested, (value) => {
   if (!value || !props.global) return;
   openRequested.value = false;
+  if (requestedSection.value) section.value = requestedSection.value;
+  requestedSection.value = '';
   openDialog();
 });
 
