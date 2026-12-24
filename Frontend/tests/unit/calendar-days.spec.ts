@@ -244,6 +244,21 @@ describe('marcas dos dias', () => {
   });
 });
 
+describe('taskItems', () => {
+  it('deixa de fora a tarefa guardada ou arquivada', () => {
+    const deadline = '2026-12-10T12:00:00.000Z';
+    const items = taskItems(
+      [
+        { _id: 'a', deadline },
+        { _id: 'b', deadline, shelf: 'parked' },
+        { _id: 'c', deadline, shelf: 'archived' },
+      ],
+      [],
+    );
+    expect(items.map((i) => i.id)).toEqual(['a']);
+  });
+});
+
 describe('todayKey', () => {
   it('é o dia local', () => {
     expect(todayKey(new Date(2026, 11, 3, 23, 59))).toBe('2026-12-03');

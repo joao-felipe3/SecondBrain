@@ -132,6 +132,16 @@ describe('searchEntities', () => {
     expect(searchEntities('tarefa', tasks, [], 3)).toHaveLength(3);
   });
 
+  it('não mostra tarefa guardada ou arquivada, só a que já foi cumprida', () => {
+    const tasks = [
+      { _id: 'a', name: 'Mesa', shelf: 'parked' },
+      { _id: 'b', name: 'Mesa', shelf: 'archived' },
+      { _id: 'c', name: 'Mesa', shelf: 'archived', isConcluded: true },
+      { _id: 'd', name: 'Mesa', shelf: 'paused' },
+    ];
+    expect(ids(searchEntities('mesa', tasks, [])).sort()).toEqual(['task:c', 'task:d']);
+  });
+
   it('listas ausentes não quebram', () => {
     expect(searchEntities('a', undefined as any, undefined as any)).toEqual([]);
   });

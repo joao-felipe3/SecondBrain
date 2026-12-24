@@ -26,8 +26,9 @@ export const MINIMAL_TODAY_MAX = 7;
 export const TOP_LIMIT = 5;
 export const MAX_BLOCKS = 3;
 
+// guardada, arquivada ou pausada não entra no plano, como no servidor
 const isOpen = (task: any) =>
-  Boolean(task?._id ?? task?.id) && !isTaskDone(task) && !isRecurringTemplate(task);
+  Boolean(task?._id ?? task?.id) && !isTaskDone(task) && !task?.shelf && !isRecurringTemplate(task);
 const isRecurringTemplate = (task: any) =>
   Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId;
 

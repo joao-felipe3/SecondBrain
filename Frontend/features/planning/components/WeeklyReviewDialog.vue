@@ -328,7 +328,7 @@ watch(isOpen, (open) => {
 });
 async function bringBack(item: ShelfItem) {
   const ok = await shelf.bringBack(item.id);
-  if (ok) void taskStore.loadTasks();
+  if (ok) void taskStore.loadTasks(true);
   notify(
     ok ? `“${item.name}” voltou para o jogo.` : 'Não foi possível trazer de volta.',
     ok ? 'success' : 'error',

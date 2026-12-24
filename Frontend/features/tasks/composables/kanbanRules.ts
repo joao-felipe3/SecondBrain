@@ -1,5 +1,6 @@
 // Regras do quadro de missões, sem tela: em que coluna cada tarefa cai, quando uma cumprida some,
 // se uma troca de coluna é permitida e o "tremor" fixo da pilha de cartões. Usado por `KanbanBoard.vue`.
+import { isPutAway } from '~/composables/utils/taskShelf';
 import type { Task } from '~/models/Task';
 
 export type KanbanColumnStatus = 'todo' | 'doing' | 'done';
@@ -130,19 +131,19 @@ export function archivedProjectIds(
 }
 
 /**
- * Tira do quadro as tarefas abertas de projeto arquivado; as cumpridas seguem a regra normal. As tarefas não mudam:
- * desarquivar o projeto (ou reabrir o ciclo) as traz de volta.
+ * Tira do quadro as tarefas abertas guardadas, arquivadas ou de projeto arquivado; as cumpridas seguem a regra normal. As
+ * tarefas não mudam: voltar da Estante ou desarquivar o projeto (ou reabrir o ciclo) as traz de volta.
  */
-export function withoutArchivedOpenTasks<T extends { project?: unknown; isConcluded?: boolean }>(
-  tasks: T[],
-  archived: Set<string>,
-): T[] {
-  if (archived.size === 0) return tasks;
+export function withoutArchivedOpenTasks<
+  T extends { project?: unknown; isConcluded?: boolean; shelf?: string | null },
+>(tasks: T[], archived: Set<string>): T[] {
   const projectId = (project: unknown) =>
     project && typeof project === 'object'
       ? String((project as { _id?: unknown })._id ?? '')
       : String(project ?? '');
-  return tasks.filter((task) => task.isConcluded === true || !archived.has(projectId(task.project)));
+  return tasks.filter(
+    (task) => task.isConcluded === true || (!isPutAway(task) && !archived.has(projectId(task.project))),
+  );
 }
 
 /** Quantas missões há em cada situação, pela conta do mural: sem os modelos de hábito e as cumpridas antigas. */
