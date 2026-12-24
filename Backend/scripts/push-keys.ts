@@ -5,7 +5,7 @@
  *
  * A chave privada não aparece na tela. Se já houver chaves, nada muda: trocá-las cancelaria os aparelhos já ativados.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { open, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import * as webPush from 'web-push';
@@ -13,8 +13,34 @@ import { contactOf, envValue, withEnvValues } from './push/env-keys';
 
 const ENV_FILE = resolve(__dirname, '../.env');
 
+const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
+
+async function currentEnv(): Promise<string> {
+  try {
+    return await readFile(ENV_FILE, 'utf8');
+  } catch (error) {
+    if (isMissing(error)) return '';
+    throw error;
+  }
+}
+
+/** Lê e grava com o mesmo arquivo aberto: o que mudou nele enquanto a pessoa digitava o contato continua lá. */
+async function saveInEnv(values: Record<string, string>): Promise<void> {
+  const file = await open(ENV_FILE, 'r+').catch((error: unknown) => {
+    if (isMissing(error)) return open(ENV_FILE, 'wx+');
+    throw error;
+  });
+  try {
+    const next = withEnvValues(await file.readFile('utf8'), values);
+    await file.truncate(0);
+    await file.write(next, 0, 'utf8');
+  } finally {
+    await file.close();
+  }
+}
+
 async function main(): Promise<void> {
-  const text = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : '';
+  const text = await currentEnv();
   const existing = [envValue(text, 'VAPID_PUBLIC_KEY'), envValue(text, 'VAPID_PRIVATE_KEY')];
   if (existing.every(Boolean)) {
     console.log(`As chaves já estão em ${ENV_FILE}. Nada mudou.`);
@@ -36,14 +62,11 @@ async function main(): Promise<void> {
   }
 
   const { publicKey, privateKey } = webPush.generateVAPIDKeys();
-  writeFileSync(
-    ENV_FILE,
-    withEnvValues(text, {
-      VAPID_PUBLIC_KEY: publicKey,
-      VAPID_PRIVATE_KEY: privateKey,
-      VAPID_SUBJECT: contact,
-    }),
-  );
+  await saveInEnv({
+    VAPID_PUBLIC_KEY: publicKey,
+    VAPID_PRIVATE_KEY: privateKey,
+    VAPID_SUBJECT: contact,
+  });
   console.log(`Chaves gravadas em ${ENV_FILE}.`);
   console.log('Reinicie o Backend e ative os avisos em Configurações, Jogo.');
 }
