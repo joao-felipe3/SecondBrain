@@ -37,6 +37,7 @@ import { isTaskLate } from '~/features/tasks/composables/cardAccents';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import { dueText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
 import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
+import { shortRepeatLabel } from '~/composables/utils/repeat';
 import { streakUnit } from '~/composables/utils/habitRule';
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { isTaskDone } from '~/composables/utils/taskDates';
@@ -67,6 +68,7 @@ const sealClass = computed(() => {
 
 const details = computed(() => {
   const parts: string[] = [];
+  if (props.task.repeat) parts.push(shortRepeatLabel(props.task.repeat));
   const minutes = minutesText(props.task.pertExpectedMinutes);
   if (minutes) parts.push(minutes);
   const steps = Array.isArray(props.task.checklist) ? props.task.checklist : [];

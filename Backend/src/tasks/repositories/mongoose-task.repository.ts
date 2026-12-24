@@ -5,6 +5,7 @@ import { dataChanges } from '../../shared/live/change-feed';
 import { TaskDocument } from '../schemas/task.schema';
 import { TRASH_DAYS, type TaskTrashDoc, type TrashedLink } from '../schemas/task-trash.schema';
 import { TaskDraft, TaskPatch, TaskRecord } from '../domain/task.types';
+import { sortTasks } from '../domain/task-order';
 import { toTaskInsert, toTaskRecord, toTaskUpdate } from '../domain/task-record.mapper';
 import {
   TaskCriteria,
@@ -62,6 +63,10 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
     if (!isId(criteria.recurringSeriesOf)) return NOTHING;
     const id = new Types.ObjectId(criteria.recurringSeriesOf);
     and.push({ $or: [{ _id: id }, { parentRecurringId: id }] });
+  }
+  if (criteria.repeatedFrom !== undefined) {
+    if (!isId(criteria.repeatedFrom)) return NOTHING;
+    filter['repeat.previousId'] = new Types.ObjectId(criteria.repeatedFrom);
   }
   if (criteria.habit) {
     and.push({ $or: [{ microTaskType: 'habit' }, { recurringRule: { $exists: true, $ne: null } }] });
@@ -138,6 +143,15 @@ export class MongooseTaskRepository extends TaskRepository {
   }
 
   async find(criteria: TaskCriteria = {}, options?: TaskFindOptions): Promise<TaskRecord[]> {
+    // o Mongo põe quem não tem prazo na frente: com limite, as tarefas sem prazo tomariam a lista
+    if (options?.sort?.some(([field]) => field === 'deadline')) {
+      const docs = await this.model.find(toTaskFilter(criteria)).lean().exec();
+      const sorted = sortTasks(
+        docs.map((doc) => toTaskRecord(doc)),
+        options.sort,
+      );
+      return options.limit ? sorted.slice(0, options.limit) : sorted;
+    }
     let query = this.model.find(toTaskFilter(criteria));
     const sort = toSort(options);
     if (sort) query = query.sort(sort);

@@ -72,6 +72,15 @@ describe('web-source-fetch.util', () => {
     expect(result.text).not.toContain('ignore()');
   });
 
+  it('decodes entities once and survives an invalid character code', async () => {
+    const html = `<p>&amp;lt;b&amp;gt; &lt;i&gt; &#38;lt; &#65;&#x42; &#9999999999; &nbsp;${'Texto útil '.repeat(20)}</p>`;
+    const result = await fetchWebPageText('https://example.org/guide', {
+      lookup: async () => PUBLIC,
+      request: async () => ({ status: 200, contentType: 'text/html', body: page(html) }),
+    });
+    expect(result.text).toContain('&lt;b&gt; <i> &lt; AB \uFFFD');
+  });
+
   it('validates each redirect and blocks a redirect into loopback', async () => {
     const request = jest.fn(async () => ({
       status: 302,

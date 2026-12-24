@@ -9,6 +9,7 @@
       <span v-if="habitFrequencyLabel" class="badge-pill badge-habit">
         🔄 Hábito {{ habitFrequencyLabel }}
       </span>
+      <span v-if="task?.repeat" class="badge-pill badge-habit">🔁 {{ repeatLabel(task.repeat) }}</span>
       <span v-if="task?.prevention" class="badge-pill badge-prevention"> 🛡️ Prevenção </span>
     </div>
 
@@ -93,6 +94,7 @@ import TaskLinksPanel from '~/features/progress/components/TaskLinksPanel.vue';
 import LineageTab from '~/features/tasks/components/tabs/LineageTab.vue';
 import ValueContributionIndicator from '~/features/tasks/components/ui/ValueContributionIndicator.vue';
 import { valueContribution } from '~/composables/utils/taskValue';
+import { repeatLabel } from '~/composables/utils/repeat';
 import type { Task } from '~/models/Task';
 import { useTaskStore } from '~/stores/task';
 
@@ -127,7 +129,8 @@ interface ContextTask {
   pomodorosPlanned?: number;
   pomodorosDid?: number;
   checklist?: ChecklistEntry[];
-  deadline?: string | Date;
+  deadline?: string | Date | null;
+  repeat?: Task['repeat'];
   late?: boolean;
   postponeCount?: number;
   successCriteria?: string;

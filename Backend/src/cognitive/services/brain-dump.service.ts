@@ -92,6 +92,13 @@ export class BrainDumpService {
     return { deleted };
   }
 
+  private async projectFor(projectId?: string): Promise<string> {
+    if (!projectId) return (await ensureRoutineProject(this.projects)).id;
+    const found = Types.ObjectId.isValid(projectId) && (await this.projects.exists(projectId));
+    if (!found) throw new NotFoundException('Este projeto não existe mais. Escolha outro.');
+    return projectId;
+  }
+
   async convert(userId: string, id: string, dto: ConvertBrainDumpDto) {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID de captura inválido.');
@@ -119,12 +126,17 @@ export class BrainDumpService {
 
     if (dto.target === 'task') {
       // sem projeto pedido, vai para o Cotidiano, como a tarefa avulsa criada no mural
-      const project = dto.projectId?.trim() || (await ensureRoutineProject(this.projects)).id;
+      const project = await this.projectFor(dto.projectId?.trim());
       const createdTask = await this.tasks.create({
         userId,
         name: existing.text.slice(0, 140),
         description: existing.text.length > 140 ? existing.text : undefined,
-        deadline: new Date(Date.now() + 86_400_000),
+        deadline:
+          dto.deadline === null
+            ? null
+            : dto.deadline
+              ? new Date(dto.deadline)
+              : new Date(Date.now() + 86_400_000),
         pomodorosPlanned: 1,
         difficult: 2,
         priority: 2,

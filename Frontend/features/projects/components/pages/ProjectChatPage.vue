@@ -9,8 +9,8 @@
         <div ref="log" class="chat-log" aria-live="polite" data-testid="chat-log">
           <div v-if="!chat.messages.value.length && !chat.pending.value" class="chat-empty">
             <p>
-              Pergunte o que quiser sobre este projeto. Eu leio o objetivo, a EAP, o ritmo, os riscos e
-              os materiais enviados.
+              Pergunte o que quiser sobre este projeto. Eu leio o objetivo, a EAP, o ritmo, os riscos, os
+              materiais enviados e as tarefas e os projetos ligados a ele.
             </p>
             <button
               v-for="example in EXAMPLES"
@@ -34,6 +34,9 @@
               <p v-if="message.sources.length" class="chat-tags">
                 <span v-for="(s, j) in message.sources" :key="j">{{ s.material }}, p.{{ s.page }}</span>
               </p>
+              <ul v-if="message.linked?.length" class="chat-links" data-testid="chat-linked">
+                <li v-for="(item, j) in message.linked" :key="j">{{ linkedText(item) }}</li>
+              </ul>
               <ul v-if="message.memories?.length" class="chat-links" data-testid="chat-memories">
                 <li v-for="(memory, j) in message.memories" :key="j">{{ memoryText(memory) }}</li>
               </ul>
@@ -113,6 +116,7 @@ import ResearchText from '~/features/projects/components/ResearchText.vue';
 import { webLinks } from '~/features/projects/composables/usePlanResearch';
 import {
   BASIS_LABELS,
+  linkedText,
   memoryText,
   useProjectChat,
 } from '~/features/projects/composables/useProjectChat';

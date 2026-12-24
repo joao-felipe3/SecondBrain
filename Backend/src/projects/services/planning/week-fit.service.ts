@@ -187,7 +187,7 @@ export class WeekFitService implements OnModuleInit {
     { tzOffsetMinutes = 0 }: WeekFitQueryDto,
   ): Promise<Applied> {
     const task = await this.tasks.findById(taskId);
-    if (!task || task.isConcluded) throw new ConflictException(CHANGED);
+    if (!task?.deadline || task.isConcluded) throw new ConflictException(CHANGED);
     // como o resto do app grava os prazos
     const next = noonOf({ date: to, tzOffsetMinutes });
     await this.writer.update(taskId, { deadline: next }, { advised: true });
@@ -212,7 +212,7 @@ export class WeekFitService implements OnModuleInit {
     const today = localDayKey(now, applied.tzOffsetMinutes);
     if (applied.kind === 'move') {
       const task = await this.tasks.findById(applied.taskId);
-      if (!task || new Date(task.deadline).getTime() !== applied.to.getTime()) {
+      if (!task?.deadline || new Date(task.deadline).getTime() !== applied.to.getTime()) {
         throw new ConflictException('A tarefa já mudou de novo.');
       }
       await this.writer.update(applied.taskId, { deadline: applied.from }, { advised: true });

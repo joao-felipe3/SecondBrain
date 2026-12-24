@@ -140,7 +140,7 @@ export class MethodResearchService {
       const docs = await this.reviews
         .find({
           projectId: new Types.ObjectId(projectId),
-          kind,
+          kind: String(kind) as ResearchKind,
           method: { $ne: '' },
           createdAt: { $gte: since },
         })
@@ -171,7 +171,7 @@ export class MethodResearchService {
     const doc = await this.reviews
       .findOne({
         projectId: new Types.ObjectId(projectId),
-        kind,
+        kind: String(kind) as ResearchKind,
         method: { $ne: '' },
         createdAt: { $gte: since },
       })
@@ -233,7 +233,7 @@ export class MethodResearchService {
     const searchesToday = await this.reviews.countDocuments({
       projectId: new Types.ObjectId(projectId),
       fresh: true,
-      kind,
+      kind: String(kind) as ResearchKind,
       createdAt: { $gte: startOfDay },
     });
     const dailyLimit =
@@ -386,7 +386,7 @@ export class MethodResearchService {
     const latest = await this.reviews
       .findOne({
         projectId: new Types.ObjectId(projectId),
-        kind,
+        kind: String(kind) as ResearchKind,
         method: { $ne: '' },
       })
       .sort({ createdAt: -1 })

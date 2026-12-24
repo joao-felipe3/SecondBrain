@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { REPEAT_MODES, type TaskRepeat } from '../../domain/task.types';
 import { WORK_TYPES, type WorkType } from '../../../shared/domain/work-type';
 
 export class ChecklistItemDto {
@@ -84,6 +85,20 @@ export class HabitReminderDto {
   @Min(0)
   @Max(23)
   hour?: number;
+}
+
+/** Repetição comum: todo ano, ou alguns dias depois de concluir. Não é hábito. */
+export class TaskRepeatDto {
+  @ApiProperty({ enum: REPEAT_MODES })
+  @IsIn([...REPEAT_MODES])
+  mode!: TaskRepeat['mode'];
+
+  @ApiPropertyOptional({ description: 'Em quantos dias a tarefa volta (só em `after-done`)' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  days?: number;
 }
 
 export class CreateTaskDto {
@@ -192,11 +207,21 @@ export class CreateTaskDto {
   @IsString()
   evmAlert?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: Date, nullable: true, description: 'Prazo; null deixa sem prazo' })
   @IsOptional()
   @Type(() => Date)
   @IsDate()
-  deadline?: Date;
+  deadline?: Date | null;
+
+  @ApiPropertyOptional({
+    type: TaskRepeatDto,
+    nullable: true,
+    description: 'Repetição comum; null deixa de repetir',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => TaskRepeatDto)
+  repeat?: TaskRepeat | null;
 
   @ApiPropertyOptional()
   @IsOptional()

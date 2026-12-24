@@ -95,5 +95,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     });
     setInterval(tick, RETRY_MS);
     void deliver();
+    void useTaskStore().sendLeftBehind();
   });
 });

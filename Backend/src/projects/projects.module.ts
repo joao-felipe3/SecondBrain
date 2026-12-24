@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MemoryModule } from '../memory/memory.module';
+import { TaskLink, TaskLinkSchema } from '../progress/schemas/task-link.schema';
 import { AppChangesModule } from '../shared/app-changes/app-changes.module';
 import { JobsModule } from '../shared/jobs/jobs.module';
 import { ProjectStoreModule } from './repositories/project-store.module';
@@ -57,6 +58,7 @@ import { ProjectMaterialsController } from './controllers/project-materials.cont
 import { ProjectMaterialsService } from './services/materials/project-materials.service';
 import { MaterialTopicsService } from './services/materials/material-topics.service';
 import { ProjectChatController } from './chat/project-chat.controller';
+import { LinkedContextService } from './chat/linked-context.service';
 import { ProjectChatService } from './chat/project-chat.service';
 import { ProjectSourcesController } from './controllers/project-sources.controller';
 import { ProjectChatMessage, ProjectChatMessageSchema } from './schemas/project-chat-message.schema';
@@ -138,6 +140,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: AgentRun.name, schema: AgentRunSchema },
   { name: WeekAdjustment.name, schema: WeekAdjustmentSchema },
   { name: NightPlan.name, schema: NightPlanSchema },
+  // os lugares de trabalho são do ProgressModule; a conversa do projeto só os lê
+  { name: TaskLink.name, schema: TaskLinkSchema },
 ]);
 
 @Module({
@@ -187,6 +191,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WbsAiService,
     ProjectMaterialsService,
     MaterialTopicsService,
+    LinkedContextService,
     ProjectChatService,
     AgentQuestionsService,
     ObserverService,

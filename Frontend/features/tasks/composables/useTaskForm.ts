@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { useSettings } from '~/composables/useSettings';
+import { REPEAT_DEFAULT_DAYS, type RepeatMode } from '~/composables/utils/repeat';
 import { WORK_TYPES, inheritedWorkType } from '~/composables/utils/workType';
 
 interface TaskFormProps {
@@ -171,6 +172,22 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     }
   }
 
+  /** Repetição comum; o hábito tem a dele. `null` desliga também no servidor. */
+  const repeatMode = computed({
+    get: (): RepeatMode | null => props.task.repeat?.mode ?? null,
+    set: (mode) => {
+      if (mode === 'after-done') {
+        props.task.repeat = { mode, days: props.task.repeat?.days ?? REPEAT_DEFAULT_DAYS };
+      } else props.task.repeat = mode ? { mode } : null;
+    },
+  });
+  const repeatDays = computed({
+    get: () => props.task.repeat?.days ?? REPEAT_DEFAULT_DAYS,
+    set: (days: number) => {
+      props.task.repeat = { mode: 'after-done', days };
+    },
+  });
+
   // Quest (padrão) vs Upkeep (manutenção de pilar, sem XP nem moedas)
   const pillarOptions = [
     { title: 'Sono', value: 'sleep' },
@@ -242,6 +259,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     props.task.microTaskType = value === 'None' ? undefined : value;
 
     if (value === 'habit') {
+      props.task.repeat = null;
       if (!props.task.recurringRule) {
         props.task.recurringRule = { frequency: 'daily', interval: 1 };
       } else if (!props.task.recurringRule.interval) {
@@ -317,7 +335,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   const isFormValid = computed(() => {
     return (
       props.task.name?.trim() !== '' &&
-      isValidDate(localDeadline.value) &&
+      (!localDeadline.value || isValidDate(localDeadline.value)) &&
       props.task.pomodorosPlanned > 0
     );
   });
@@ -343,6 +361,8 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     isSeries,
     isHabitLocal,
     toggleHabit,
+    repeatMode,
+    repeatDays,
     pillarOptions,
     taskKind,
     taskPillar,

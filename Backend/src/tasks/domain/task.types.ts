@@ -32,6 +32,20 @@ export interface TaskRecurrenceRule {
   exceptions?: Array<Date | { date: Date; reason?: string }>;
 }
 
+/** Repetição comum, sem sequência nem lembrete: todo ano, ou alguns dias depois de concluir. */
+export const REPEAT_MODES = ['yearly', 'after-done'] as const;
+export interface TaskRepeat {
+  mode: (typeof REPEAT_MODES)[number];
+  /** `after-done`: em quantos dias a tarefa volta. */
+  days?: number;
+  /** `yearly`: a data deste ano. O prazo pode ser adiado sem mudar a dos próximos. */
+  date?: Date;
+  /** `yearly` de 29 de fevereiro: volta ao dia 29 nos anos que o têm. */
+  leapDay?: boolean;
+  /** A tarefa concluída que deu origem a esta. */
+  previousId?: string;
+}
+
 /** Lembrete próprio do hábito; sem ele, valem as configurações gerais. */
 export interface HabitReminder {
   enabled: boolean;
@@ -49,7 +63,9 @@ export interface TaskCoreContext {
   definitionOfDone?: string;
   successCriteria?: string;
   checklist?: Array<string | TaskChecklistEntry>;
-  deadline: Date;
+  /** Ausente: tarefa sem prazo. */
+  deadline?: Date;
+  repeat?: TaskRepeat;
   notification?: Date;
   priority?: number;
   difficult?: number;
@@ -167,4 +183,8 @@ export type TaskWritableFields = Omit<TaskRecord, 'id' | '_id'>;
 export type TaskPatch = { [K in keyof TaskWritableFields]?: TaskWritableFields[K] | null };
 
 /** Dados de uma tarefa nova. Só o nome é obrigatório aqui; o schema completa o resto com os padrões. */
-export type TaskDraft = Partial<TaskWritableFields> & { name: string };
+export type TaskDraft = Partial<Omit<TaskWritableFields, 'deadline'>> & {
+  name: string;
+  /** `null`: sem prazo. Ausente: hoje. */
+  deadline?: Date | null;
+};

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { commitAll } from '~/composables/ui/useUndo';
 import { nextTick } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -401,8 +402,11 @@ describe('CalendarRoom', () => {
     await wrapper.find('.card .btn.primary').trigger('click');
     await flushPromises();
 
-    expect(api.patch).toHaveBeenCalledWith('/tasks/t1/conclude', undefined);
     expect(wrapper.find('.card').exists()).toBe(false);
+    // o servidor só fica sabendo quando o prazo do "Desfazer" acaba
+    expect(api.patch).not.toHaveBeenCalled();
+    await commitAll();
+    expect(api.patch).toHaveBeenCalledWith('/tasks/t1/conclude', {});
   });
 
   it('mudar o prazo no cartão grava o novo dia ao meio-dia', async () => {

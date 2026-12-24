@@ -21,6 +21,17 @@ export interface HabitReminder {
   hour?: number;
 }
 
+/** Repetição comum, sem sequência nem lembrete (o hábito tem a `recurringRule`). */
+export interface TaskRepeat {
+  mode: 'yearly' | 'after-done';
+  /** Em quantos dias volta, no `after-done`. */
+  days?: number;
+  /** A data deste ano, no `yearly`. Só o servidor escreve, como a de baixo. */
+  date?: string;
+  /** A tarefa concluída que deu origem a esta. */
+  previousId?: string;
+}
+
 export interface Task {
   _id: string;
   id?: string;
@@ -45,7 +56,9 @@ export interface Task {
   evmEarnedValueMinutes?: number;
   evmSchedulePerformanceIndex?: number;
   evmAlert?: string;
-  deadline: string | Date;
+  /** Ausente ou `null`: sem prazo. */
+  deadline?: string | Date | null;
+  repeat?: TaskRepeat | null;
   /** Quantas vezes o prazo foi empurrado para frente (contado no servidor). */
   postponeCount?: number;
   priority?: number;

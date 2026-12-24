@@ -17,6 +17,8 @@ import {
 import { MethodResearchService } from '../services/review/method-research.service';
 import { PaceService } from '../services/strategy/pace.service';
 import { WBSService } from '../services/wbs/core/wbs.service';
+import { LinkedContextService } from './linked-context.service';
+import type { LinkedItem } from './linked-context.util';
 import { describeProject } from './project-context.util';
 
 export const MAX_CHAT_PER_DAY = 30;
@@ -35,6 +37,7 @@ export interface ChatMessage {
   basis: string[];
   sources: { material: string; page: number }[];
   memories: { kind: MemoryHit['kind']; title: string; at: Date }[];
+  linked: Pick<LinkedItem, 'kind' | 'title' | 'why'>[];
   links: { title: string; url: string }[];
   createdAt?: Date;
 }
@@ -44,7 +47,7 @@ export interface ChatLimits {
   webLeft: number;
 }
 
-type Reply = Pick<ChatMessage, 'answer' | 'basis' | 'sources' | 'memories' | 'links'>;
+type Reply = Pick<ChatMessage, 'answer' | 'basis' | 'sources' | 'memories' | 'linked' | 'links'>;
 
 /** Uma lembrança para o prompt. O marcador de fim do bloco não pode vir de dentro do texto. */
 const describeMemory = ({ kind, title, text, at, project }: MemoryHit): string => {
@@ -53,6 +56,10 @@ const describeMemory = ({ kind, title, text, at, project }: MemoryHit): string =
   const body = kind === 'task' ? `${title}\n${text}` : text;
   return `${what} em ${at.toISOString().slice(0, 10)}${where}:\n${body}`.trim().replace(/>>>|<<</g, '');
 };
+
+/** Os itens que a IA disse ter usado, pelo número. O que não existe ou se repete fica de fora. */
+const chosen = <T>(items: readonly T[], numbers: readonly number[] = []): T[] =>
+  [...new Set(numbers)].flatMap((n) => items[n - 1] ?? []);
 
 /**
  * Conversa sobre o projeto. Cada mensagem é uma chamada de IA que recebe o estado do projeto, trechos dos materiais e
@@ -71,6 +78,7 @@ export class ProjectChatService {
     private readonly materials: ProjectMaterialsService,
     private readonly executor: GeminiExecutorService,
     private readonly memory: MemoryService,
+    private readonly linkedContext: LinkedContextService,
     @InjectModel(ProjectChatMessage.name)
     private readonly messages: Model<ProjectChatMessageDocument>,
   ) {}
@@ -101,16 +109,19 @@ export class ProjectChatService {
     }
 
     const text = question.trim();
-    const [context, snippets, memories, past] = await Promise.all([
+    const [context, snippets, memories, linked, past] = await Promise.all([
       this.context(projectId),
       this.snippetsFor(projectId, text),
-      // a pergunta com web vira pesquisa no Google: o que a pessoa anotou não vai junto
-      web ? [] : this.memoriesFor(userId, projectId, text),
+      // a pergunta com web vira pesquisa no Google: o que a pessoa anotou e os outros projetos não vão junto
+      web ? [] : this.optional('a memória', this.memory.search(userId, text, { projectId })),
+      web
+        ? ([] as LinkedItem[])
+        : this.optional('as ligações', this.linkedContext.forQuestion(userId, projectId, text, now)),
       this.recent(projectId, REMEMBERED),
     ]);
     const { prompt } = await ContextWindowManager.fitHistory({
       promptId: web ? 'projects.chat-web' : 'projects.chat',
-      history: (web ? past.filter((m) => !m.memories.length) : past).map(
+      history: (web ? past.filter((m) => !m.memories.length && !m.linked.length) : past).map(
         (m) => `Pessoa: ${m.question}\nVocê: ${m.answer}`,
       ),
       build: (history) =>
@@ -118,6 +129,7 @@ export class ProjectChatService {
           context,
           snippets: snippets.map((s) => s.text.slice(0, SNIPPET_CHARS)),
           memories: memories.map(describeMemory),
+          linked: linked.map((item) => item.text),
           history,
           question: text,
           today: now.toISOString().slice(0, 10),
@@ -125,7 +137,9 @@ export class ProjectChatService {
       shorten: shortenText,
     });
 
-    const reply = web ? await this.askWeb(prompt) : await this.askModel(prompt, snippets, memories);
+    const reply = web
+      ? await this.askWeb(prompt)
+      : await this.askModel(prompt, snippets, memories, linked);
     const message = { question: text, web, ...reply };
     await this.messages.create({ projectId: new Types.ObjectId(projectId), ...message });
     const left = limits.left - 1;
@@ -140,8 +154,15 @@ export class ProjectChatService {
     prompt: string,
     snippets: MaterialSnippet[],
     memories: MemoryHit[],
+    linked: LinkedItem[],
   ): Promise<Reply> {
-    let result: { answer: string; basis?: string[]; used?: number[]; remembered?: number[] };
+    let result: {
+      answer: string;
+      basis?: string[];
+      used?: number[];
+      remembered?: number[];
+      linked?: number[];
+    };
     try {
       result = await generateValidated(this.executor, 'projects.chat', prompt, {
         responseMimeType: 'application/json',
@@ -163,26 +184,37 @@ export class ProjectChatService {
       return [{ material: snippet.materialName, page: snippet.page }];
     });
     const basis = [...new Set(result.basis ?? [])].filter((b) => BASIS.includes(b));
-    const remembered = [...new Set(result.remembered ?? [])]
-      .flatMap((n) => memories[n - 1] ?? [])
-      .map(({ kind, title, at }) => ({ kind, title, at }));
+    const remembered = chosen(memories, result.remembered).map(({ kind, title, at }) => ({
+      kind,
+      title,
+      at,
+    }));
+    const related = chosen(linked, result.linked).map(({ kind, title, why }) => ({ kind, title, why }));
     if (remembered.length) basis.push('memoria');
-    return { answer: result.answer.trim(), basis, sources, memories: remembered, links: [] };
+    if (related.length) basis.push('ligacoes');
+    return {
+      answer: result.answer.trim(),
+      basis,
+      sources,
+      memories: remembered,
+      linked: related,
+      links: [],
+    };
   }
 
   private async askWeb(prompt: string): Promise<Reply> {
     const found = await this.executor.searchGrounded(prompt, { promptId: 'projects.chat-web' });
     const answer = sanitizeAiText(found.text).trim();
     if (!answer) throw new BadRequestException('A pesquisa não devolveu nada. Tente de novo.');
-    return { answer, basis: ['web'], sources: [], memories: [], links: found.sources };
+    return { answer, basis: ['web'], sources: [], memories: [], linked: [], links: found.sources };
   }
 
-  /** A memória ajuda, mas não é preciso dela para responder. */
-  private async memoriesFor(userId: string, projectId: string, question: string) {
+  /** Ajuda, mas não é preciso disto para responder. */
+  private async optional<T>(what: string, reading: Promise<T[]>): Promise<T[]> {
     try {
-      return await this.memory.search(userId, question, { projectId });
+      return await reading;
     } catch (error) {
-      this.logger.warn(`Conversa sem a memória: ${error instanceof Error ? error.message : ''}`);
+      this.logger.warn(`Conversa sem ${what}: ${error instanceof Error ? error.message : ''}`);
       return [];
     }
   }
@@ -231,6 +263,7 @@ export class ProjectChatService {
       basis: d.basis ?? [],
       sources: d.sources ?? [],
       memories: d.memories ?? [],
+      linked: d.linked ?? [],
       links: d.links ?? [],
       createdAt: (d as { createdAt?: Date }).createdAt,
     }));

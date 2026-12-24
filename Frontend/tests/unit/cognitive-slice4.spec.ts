@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
+import { useNotices } from '~/composables/ui/useNotice';
+import { commitAll } from '~/composables/ui/useUndo';
+import { useBrainDump } from '~/composables/useBrainDump';
+import { addDays, dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
+import { useProjectStore } from '~/stores/project';
 import BrainDumpDrawer from '~/features/cognitive/components/BrainDumpDrawer.vue';
 import WoopCard from '~/features/cognitive/components/WoopCard.vue';
 import FreshStartModal from '~/features/cognitive/components/FreshStartModal.vue';
@@ -55,6 +61,21 @@ vi.mock('~/composables/useSettings', async () => {
   };
 });
 
+const oneInbox = { inbox: 1, parkingLot: 0, converted: 0 };
+const thought = (_id: string) => ({
+  _id,
+  text: 'Ligar para o banco',
+  source: 'manual',
+  status: 'inbox',
+});
+async function openDrawer() {
+  useBrainDump().toggleOpen(false);
+  const w = mount(BrainDumpDrawer);
+  await w.find('.bd-pill').trigger('click');
+  await flushPromises();
+  return w;
+}
+
 describe('Fase 12 Fatia 4: BrainDumpDrawer, WoopCard e FreshStartModal', () => {
   beforeEach(() => {
     apiMocks.get.mockReset();
@@ -64,7 +85,8 @@ describe('Fase 12 Fatia 4: BrainDumpDrawer, WoopCard e FreshStartModal', () => {
     apiMocks.loadTasks.mockReset();
   });
 
-  it('BrainDumpDrawer captura pensamento e converte para tarefa em 1 clique', async () => {
+  it('BrainDumpDrawer captura pensamento e vira tarefa, com amanhã e Cotidiano já escolhidos', async () => {
+    setActivePinia(createPinia());
     apiMocks.get.mockResolvedValue({
       items: [],
       counts: { inbox: 0, parkingLot: 0, converted: 0 },
@@ -98,11 +120,64 @@ describe('Fase 12 Fatia 4: BrainDumpDrawer, WoopCard e FreshStartModal', () => {
     const toTaskBtn = w.findAll('.bd-btn').find((b) => b.text().includes('Virar Tarefa'))!;
     await toTaskBtn.trigger('click');
     await flushPromises();
+    const tomorrow = addDays(todayKey(), 1);
+    expect((w.find('.bd-task input').element as HTMLInputElement).value).toBe(tomorrow);
+    await w.find('.bd-task').trigger('submit');
+    await flushPromises();
 
     expect(apiMocks.post).toHaveBeenCalledWith(expect.stringContaining('/brain-dump/bd1/convert'), {
       target: 'task',
+      deadline: dayToDeadline(tomorrow),
     });
     expect(apiMocks.loadTasks).toHaveBeenCalledWith(true);
+    expect(w.find('.bd-task').exists()).toBe(false);
+  });
+
+  it('Virar Tarefa manda o prazo e o projeto escolhidos, e só oferece projetos abertos', async () => {
+    setActivePinia(createPinia());
+    useProjectStore().projects = [
+      { _id: 'p1', name: 'Tese' },
+      { _id: 'p2', name: 'Antigo', status: 'archived' },
+      { _id: 'p3', name: 'Cotidiano', kind: 'routine' },
+    ] as any;
+    useProjectStore().lastLoadedAt = Date.now();
+    apiMocks.get.mockResolvedValue({ items: [thought('bd2')], counts: oneInbox });
+    apiMocks.post.mockResolvedValue({});
+    const w = await openDrawer();
+
+    await w.findAll('.bd-btn')[0]!.trigger('click');
+    await flushPromises();
+    expect(w.findAll('option').map((o) => o.text())).toEqual(['Cotidiano', 'Tese']);
+    await w.find('.bd-task input').setValue('2099-05-10');
+    await w.find('.bd-task select').setValue('p1');
+    await w.find('.bd-task').trigger('submit');
+    await flushPromises();
+
+    expect(apiMocks.post).toHaveBeenCalledWith(expect.stringContaining('/bd2/convert'), {
+      target: 'task',
+      deadline: dayToDeadline('2099-05-10'),
+      projectId: 'p1',
+    });
+  });
+
+  it('apagar um pensamento dá para desfazer; sem desfazer, o servidor apaga depois', async () => {
+    setActivePinia(createPinia());
+    apiMocks.get.mockResolvedValue({ items: [thought('bd3')], counts: oneInbox });
+    const w = await openDrawer();
+
+    await w.find('.bd-btn--del').trigger('click');
+    expect(w.find('.bd-item').exists()).toBe(false);
+    expect(w.text()).toContain('Entrada (0)');
+    useNotices().notices.value.at(-1)!.action!.run();
+    await flushPromises();
+    expect(w.find('.bd-item').exists()).toBe(true);
+    expect(w.text()).toContain('Entrada (1)');
+    await commitAll();
+    expect(apiMocks.remove).not.toHaveBeenCalled();
+
+    await w.find('.bd-btn--del').trigger('click');
+    await commitAll();
+    expect(apiMocks.remove).toHaveBeenCalledWith(expect.stringContaining('/brain-dump/bd3'));
   });
 
   it('WoopCard começa fechado quando collapsible, gera plano com IA e salva como Regra Se-Então', async () => {

@@ -29,7 +29,8 @@
           </div>
         </v-card-title>
 
-        <v-card-text class="modal-content">
+        <!-- mexer no painel é seguir adiante: acaba o prazo do "Desfazer", e a pergunta do esforço já pode vir -->
+        <v-card-text class="modal-content" @pointerdown="goAhead" @keydown="goAhead">
           <!-- Validation Summary Section -->
           <section v-if="feedback.validation" class="section validation-summary">
             <div class="section-header">
@@ -202,6 +203,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { commitHeld } from '~/stores/task.held';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { useSettings } from '~/composables/useSettings';
 import { useSuggestions } from '~/composables/useSuggestions';
@@ -516,6 +518,10 @@ function selectImpediment(index: number) {
   const opt = impedimentOptions.value[index];
   if (!opt) return;
   impedimentsAnswer.value = opt.text || '';
+}
+
+function goAhead() {
+  if (panelTask.value) void commitHeld(panelTask.value);
 }
 
 function handleClose() {

@@ -2,6 +2,7 @@
 // versão rápida da manhã abrem o mesmo painel). O servidor monta a lista; aqui só se escolhe o destino de cada coisa.
 import { computed, ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
+import { offerRestore } from '~/composables/useTaskArchive';
 import { getUserId } from '~/composables/utils/userId';
 import { addDays, todayKey } from '~/composables/utils/dayKeys';
 import { cachedLayout } from '~/features/day/composables/dayLayout';
@@ -139,6 +140,17 @@ export function useDayClosing() {
     if (view.value.closed) markClosedHere(day.value);
   }
 
+  function offerArchiveUndo({ items, alreadyClosed }: ClosingResult) {
+    const archived = alreadyClosed ? [] : (items ?? []).filter((item) => item.destination === 'archive');
+    if (!archived.length) return;
+    offerRestore(
+      archived.length === 1
+        ? `“${archived[0]!.name}” foi arquivada.`
+        : `${archived.length} tarefas arquivadas.`,
+      archived.map((item) => item.taskId),
+    );
+  }
+
   async function close(): Promise<ClosingResult | null> {
     if (!view.value || saving.value) return null;
     saving.value = true;
@@ -160,6 +172,7 @@ export function useDayClosing() {
     if (error || !data) return null;
     markClosedHere(day.value);
     result.value = data as ClosingResult;
+    offerArchiveUndo(result.value);
     return result.value;
   }
 

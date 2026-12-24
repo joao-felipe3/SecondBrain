@@ -11,6 +11,9 @@
       <span v-if="task.pertExpectedMinutes" class="meta-sep">·</span>
       <span v-if="task.pertExpectedMinutes" class="meta-time">{{ task.pertExpectedMinutes }}min</span>
     </div>
+    <div v-if="task.repeat" class="meta-line" :title="repeatLabel(task.repeat)">
+      {{ shortRepeatLabel(task.repeat) }}
+    </div>
 
     <div v-if="!isDone && hasThreat" class="badge-row">
       <TaskThreatBadge
@@ -79,6 +82,7 @@ import TaskThreatBadge from '~/features/rpg/components/TaskThreatBadge.vue';
 import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
 import { useRpgEntities } from '~/composables/useRpgEntities';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
+import { repeatLabel, shortRepeatLabel } from '~/composables/utils/repeat';
 import { playTask } from '~/composables/usePlayTask';
 
 const { task } = defineProps({

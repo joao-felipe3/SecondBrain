@@ -27,6 +27,11 @@ export function cleanPayload<T>(value: T): T {
   return value;
 }
 
+/** `null` diz ao servidor "sem prazo"; o `cleanPayload` o tiraria, e a tarefa nasceria com a data de hoje. */
+export function keepUndated(task: Partial<Task>, payload: { deadline?: unknown }): void {
+  if (task.deadline === null) payload.deadline = null;
+}
+
 export const isRequestAborted = (error: unknown) => isAbortError(error);
 
 export const taskKey = (task: Partial<Task>) => String(task?._id ?? task?.id ?? '');

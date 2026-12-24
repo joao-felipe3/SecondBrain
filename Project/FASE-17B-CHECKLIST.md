@@ -1,0 +1,149 @@
+# Fase 17B: organização pessoal
+
+Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
+
+## Feito
+
+- **2, captura com data e projeto.** "Virar Tarefa", na Caixa de Descarga, abre um formulário com o prazo (amanhã) e o projeto
+  (Cotidiano) já preenchidos: basta confirmar, ou trocar antes. Só aparecem projetos abertos. Também dá para deixar sem
+  prazo.
+- **4, desfazer.** O aviso traz "Desfazer" por alguns segundos, acima de qualquer painel.
+  - **Concluir (6 s):** a tarefa aparece concluída na hora, e o servidor só fica sabendo quando o aviso sai. Concluir rende XP,
+    cria a próxima ocorrência do hábito, derrota o monstro e soma horas no projeto, e nada disso tem volta. Por isso o XP chega uns
+    segundos depois. Mexer no painel de conclusão, fechar o dia, trocar de aba ou fechar a página confirma na hora.
+  - **Apagar (8 s):** traz a tarefa de volta da lixeira.
+  - **Arquivar (8 s):** vale para "Encerrar o dia", o recomeço e a Estante. No recomeço, desfazer só traz as arquivadas de volta;
+    as tarefas em foco continuam como ficaram.
+  - **Pensamento da Descarga (8 s):** também dá para desfazer, embora não tenha lixeira.
+  - Projeto apagado continua sem volta, porque a lixeira só guarda tarefas.
+- **5, tarefa sem prazo.** O prazo deixou de ser obrigatório na ficha: contrato novo sem data nasce sem prazo (antes virava hoje).
+  Dá para tirar o prazo de uma tarefa que já tem. As sem prazo ficam no fim das listas e continuam na etapa "Sem prazo" da Revisão da
+  semana. Hábito ainda precisa de data.
+- **5, repetição comum.** O campo "Repetição" da ficha oferece "Todo ano" e "Dias depois de concluir". Ao concluir, nasce uma cópia
+  com a próxima data, os passos desmarcados e o mesmo projeto, e um aviso diz quando ela volta. Não há sequência, lembrete nem
+  "Pular", e ela não entra no painel de hábitos.
+  - **Todo ano:** conta da data do contrato, mesmo que ele seja concluído atrasado ou adiado. Tarefa sem prazo conta do dia em que foi
+    concluída. 29 de fevereiro cai em 28 nos anos comuns.
+  - Para parar de repetir, escolha "Não repete" antes de concluir, ou apague a próxima.
+  - A próxima aparece no mural na hora, com a data dela, mesmo que falte um ano. Esconder até perto do dia é uma decisão em aberto.
+
+## QA
+
+- [ ] Capturar um pensamento, tocar em "Virar Tarefa" e confirmar direto: a tarefa nasce para amanhã, no Cotidiano
+- [ ] O mesmo, com outro prazo e outro projeto
+- [ ] Concluir no mural e desfazer: o painel fecha, a tarefa volta à coluna e não entra XP
+- [ ] Concluir e não desfazer: o XP chega em alguns segundos
+- [ ] Marcar um hábito como feito e desfazer: não aparece a ocorrência de amanhã
+- [ ] Concluir no foco e pelo calendário, e desfazer
+- [ ] Excluir uma tarefa e desfazer: ela volta como estava
+- [ ] Arquivar pela Estante, na Revisão da semana, e desfazer
+- [ ] No celular: concluir, trocar de app antes de 6 s e voltar: a tarefa está concluída
+- [ ] Criar um contrato sem prazo, e tirar o prazo de outro: os dois mostram "Sem prazo" e ficam no fim da lista
+- [ ] Capturar um pensamento e tocar em "Deixar sem prazo" antes de criar
+- [ ] Contrato que volta 30 dias depois de concluir: concluir e conferir a data do próximo e os passos desmarcados
+- [ ] Contrato de todo ano: concluir e conferir a data do ano que vem
+- [ ] Trocar para "Não repete" e concluir: nada volta
+- [ ] As mesmas opções no celular
+
+## O que falta
+
+Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum) já está feito, e
+por isso não aparece nas fatias.
+
+**Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
+([ADR-025](adr/025-single-owner-session.md)).
+
+### Decisões que faltam
+
+| #   | Pergunta                                                 | Recomendação                                                                                                      | Trava   |
+| --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
+| 1   | Qual é o app de notas atual, e em que formato exporta?   | Só a pessoa sabe. Um arquivo exportado, mesmo com poucas notas, já basta                                          | Fatia 3 |
+| 2   | Onde as notas ficam?                                     | Na Biblioteca, ao lado dos projetos, sem criar sala nova                                                          | Fatia 3 |
+| 3   | Penalidades leves desligadas por padrão?                 | Sim, depois do lembrete (1). Quem já escolheu continua como está. Muda a decisão de 04/12/2026                    | Fatia 1 |
+| 4   | Tarefa vencida tira 5 de HP todo dia, ou uma vez só?     | Uma vez por tarefa: perder de novo pelo mesmo atraso não ajuda a resolver                                         | Fatia 2 |
+| 5   | Quais são as áreas da vida?                              | Começar com 5 (saúde, casa, carreira, estudos, pessoas), que dá para renomear e apagar                            | Fatia 7 |
+| 6   | Uma chave que só cria itens na Descarga, e outra do MCP? | Sim, separadas da do Guardião, cada uma com a sua lista curta de rotas. É decisão de segurança, a confirmar antes | Fatia 8 |
+
+### O que já existe e será reaproveitado
+
+| O que                          | Onde está                                                            | Para que serve aqui                                                                   |
+| ------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Fila com hora marcada          | `shared/jobs`, confere a cada 30 s                                   | Entregar o lembrete na hora e não perder nenhum se o servidor cair (1, 9)             |
+| Push, silêncio e modo privado  | `notifications-push` e `Frontend/public/sw.js`                       | Faltam os botões no aviso (1)                                                         |
+| Lixeira de 30 dias             | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                                                 |
+| Blocos da rotina e tempo livre | `routine_blocks`                                                     | São semanais. Compromisso de data única é outro cadastro, somado no mesmo cálculo (3) |
+| Jogo e série em pausa          | `gamificationPaused` e `seriesStatus: 'paused'`                      | O modo ausência liga e desliga por período (22)                                       |
+| Recomeço                       | `fresh-start` e `FreshStartModal.vue`                                | O tipo `comeback` existe e nada o dispara (23)                                        |
+| Fila sem internet              | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                                                       |
+| Memória                        | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19)                         |
+| Chave por aparelho             | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                                                  |
+
+### Fatia 1: lembrete com hora
+
+- [ ] Data e hora de aviso na tarefa e no hábito, separadas do prazo (1).
+- [ ] Envio pela fila, uma vez só. Lembrete atrasado porque o servidor estava desligado chega dizendo a hora que era (1).
+- [ ] "Concluir" e "Adiar" no aviso, com chave de uso único. Onde o aparelho não mostra botões, tocar abre a tarefa com os dois (1).
+- [ ] Mudar, concluir, apagar ou guardar a tarefa cancela o aviso (1).
+- [ ] Lembrete marcado pela pessoa no horário de silêncio: decidir se toca ou espera, e dizer isso ao marcar (1).
+- [ ] Penalidades leves desligadas por padrão, se a decisão 3 for "sim".
+
+**Limite:** até a hospedagem, só chega com o Backend ligado. No celular, só depois do https.
+
+### Fatia 2: ausência e volta
+
+- [ ] Um período ("de tal dia a tal dia") que toda regra consulta: jogo, hábitos, rotina, avisos, plano do dia e da noite (22).
+- [ ] Prazos dentro do período não vencem, e a tela mostra o que venceria. Os prazos gravados não mudam (22).
+- [ ] Período que já passou: refazer a vida e a sequência daqueles dias, com registro na lista do que o app mudou (22).
+- [ ] Depois de 3 dias sem uso, uma tela curta para reagendar, escolher de 1 a 3 focos e recuperar a sequência (23).
+- [ ] Limitar a perda de HP por tarefa vencida, conforme a decisão 4 (23).
+
+### Fatia 3: notas, para largar o outro app
+
+- [ ] ADR das notas: onde ficam, o formato do texto e o que vai para a IA.
+- [ ] Coleção própria. Criar, editar, apagar e buscar, com título e texto formatado limpo contra código malicioso (6).
+- [ ] "Particular", lixeira e backup desde o começo: depois, as notas já teriam passado pela IA (19).
+- [ ] Nota nova em até 2 toques de qualquer tela, salva sozinha, também sem internet e no celular (15).
+- [ ] Mudança em dois aparelhos guarda as duas versões (15).
+- [ ] Importar com prévia, mantendo títulos e datas. Repetir não duplica (14).
+- [ ] As notas que nasceram na Descarga passam para o lugar novo e saem das Crônicas sem se perder (18).
+
+**Parada:** usar por uma semana antes de apagar o outro app.
+
+### Fatia 4: compromissos, espera e exportação
+
+- [ ] Compromisso com data e hora, no calendário e fora do tempo livre do dia e do plano da noite (3).
+- [ ] Tarefa "Aguardando", com quem ou o quê e a data de cobrar. Não vence, não pune e não entra no plano (24).
+- [ ] "Exportar tudo" num arquivo aberto, por um botão. Sem senhas, chaves ou sessões (7).
+
+### Fatia 5: notas ligadas ao resto
+
+- [ ] Ligar a nota a projeto, tarefa e outra nota, e mostrar a volta em cada um. A área entra na Fatia 7 (16).
+- [ ] Fixadas, recentes, etiquetas e notas na busca do app, que hoje só acha tarefas e projetos (17).
+- [ ] Um trecho vira tarefa com 1 toque e fica ligado (18).
+- [ ] Notas na memória da conversa do projeto, menos as particulares. Fecha a pendência da [Fase 16](FASE-16-CHECKLIST.md) (19).
+
+### Fatia 6: simplificar e revisar
+
+- [ ] Um só "guardar para depois", sem perder o que está na Descarga, no Parking Lot, na Estante e nas arquivadas (20).
+- [ ] Revisão semanal: esvaziar a Descarga e escolher até 3 prioridades, à vista no plano de cada dia (11).
+- [ ] A revisão mostra a lista "Aguardando" (24).
+- [ ] Modo simples: com o jogo desligado, Taverna, Crônicas e nível somem da navegação, e o trabalho fica (21).
+- [ ] Resumo do mês, sem nota nem cobrança. Por projeto agora, por área depois da Fatia 7 (26).
+
+### Fatia 7: áreas, vencimentos e metas da semana
+
+- [ ] Áreas da vida em projetos, hábitos e notas (8, 16).
+- [ ] Registro com vencimento, repetição e antecedência do aviso, usando o lembrete da Fatia 1 (9).
+- [ ] Hábito "3 vezes por semana", sem falha nos dias livres (10).
+
+### Fatia 8: entradas de fora
+
+- [ ] Google Agenda só para leitura. Avaliar o endereço secreto da agenda (iCal), que dispensa login do Google (12).
+- [ ] Compartilhar do celular, atalho no Windows e voz, com a chave que só cria itens na Descarga (13).
+- [ ] Servidor MCP para consultar e criar, sem apagar nada e sem ver nota particular (25).
+
+### Fechamento
+
+- [ ] Testes, tipos, lint e build do `Backend` e do `Frontend`.
+- [ ] Telas em 1920×940, 1440×900, 1280×1000 e no celular a partir de 360px.
+- [ ] Tabela da Fase 17B em `REQUISITOS.md` atualizada a cada fatia.

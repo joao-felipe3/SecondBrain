@@ -38,4 +38,5 @@ sentido e por palavras, no MongoDB Atlas Vector Search. Os textos são pessoais,
 - As respostas antigas da conversa continuam no histórico depois de apagar a memória.
 - Cada pergunta lê todos os vetores. Se passar de uns 5 mil textos, vale trocar pelo índice do Atlas; os dados já estão no banco.
 - A qualidade da busca com textos reais ainda não foi medida.
-- As notas livres entram quando a Fase 17B existir. O item 25 (ligações entre projetos e tarefas) continua em aberto.
+- As notas livres entram quando a Fase 17B existir. As ligações entre projetos e tarefas (item 25)
+  ficaram no [ADR-037](037-linked-context.md).

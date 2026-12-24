@@ -17,7 +17,13 @@ const snippet = (materialId: string, materialName: string, page: number) => ({
 });
 
 function setup(
-  options: { today?: number; webToday?: number; past?: unknown[]; memories?: unknown[] } = {},
+  options: {
+    today?: number;
+    webToday?: number;
+    past?: unknown[];
+    memories?: unknown[];
+    linked?: unknown[];
+  } = {},
 ) {
   const projects = {
     findById: jest.fn().mockResolvedValue({
@@ -44,6 +50,7 @@ function setup(
     basis: ['projeto', 'geral', 'x'],
     used: [1, 1, 9],
     remembered: [2, 2, 9],
+    linked: [2, 2, 9],
   };
   const executor = {
     generateContent: jest.fn().mockResolvedValue(JSON.stringify(reply)),
@@ -65,6 +72,7 @@ function setup(
     search: jest.fn().mockResolvedValue(options.memories ?? []),
     isOn: jest.fn().mockResolvedValue(Boolean(options.memories)),
   };
+  const linkedContext = { forQuestion: jest.fn().mockResolvedValue(options.linked ?? []) };
   const service = new ProjectChatService(
     projects as never,
     wbs as never,
@@ -74,9 +82,10 @@ function setup(
     materials as never,
     executor as never,
     memory as never,
+    linkedContext as never,
     messages as never,
   );
-  return { service, executor, messages, memory };
+  return { service, executor, messages, memory, linkedContext };
 }
 
 describe('ProjectChatService', () => {
@@ -133,6 +142,33 @@ describe('ProjectChatService', () => {
     const out = await service.send('u1', pid, 'Quanto tempo leva?');
     expect(executor.generateContent.mock.calls[0][0]).not.toMatch(/lembran|remembered/i);
     expect(out.message.memories).toEqual([]);
+  });
+
+  it('leva as ligações, e mostra só as que apoiaram a resposta', async () => {
+    const item = (title: string) => ({ kind: 'task', title, why: 'a fazer', text: `Tarefa "${title}"` });
+    const { service, executor, linkedContext } = setup({ linked: [item('Outra'), item('Publicar')] });
+    const out = await service.send('u1', pid, 'O que priorizar?');
+    const prompt = executor.generateContent.mock.calls[0][0] as string;
+    expect(linkedContext.forQuestion.mock.calls[0].slice(0, 3)).toEqual(['u1', pid, 'O que priorizar?']);
+    expect(prompt).toContain('[Ligação 2]\nTarefa "Publicar"\nLIGACOES>>>');
+    expect(out.message.linked).toEqual([{ kind: 'task', title: 'Publicar', why: 'a fazer' }]);
+    expect(out.message.basis).toContain('ligacoes');
+  });
+
+  it('sem ligações o pedido não fala delas, e uma falha ao lê-las não impede a resposta', async () => {
+    const { service, executor, linkedContext } = setup();
+    linkedContext.forQuestion.mockRejectedValue(new Error('fora do ar'));
+    const out = await service.send('u1', pid, 'Quanto tempo leva?');
+    expect(executor.generateContent.mock.calls[0][0]).not.toMatch(/LIGACOES|"linked"/);
+    expect(out.message.linked).toEqual([]);
+  });
+
+  it('a pergunta com web não leva os outros projetos nem as respostas que falaram deles', async () => {
+    const used = { question: 'E o site?', answer: 'Espera o Inglês', linked: [{ title: 'x' }] };
+    const { service, executor, linkedContext } = setup({ past: [used] });
+    await service.send('u1', pid, 'Pesquise', true);
+    expect(linkedContext.forQuestion).not.toHaveBeenCalled();
+    expect(executor.searchGrounded.mock.calls[0][0]).not.toContain('Espera o Inglês');
   });
 
   it('a pergunta com web não leva o que a pessoa guardou', async () => {

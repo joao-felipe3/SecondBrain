@@ -149,6 +149,55 @@
   font-weight: 700;
   cursor: pointer;
 }
+.bd-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.bd-btn--plain {
+  background: transparent;
+  color: #e9d9ba;
+}
+.bd-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+.bd-task .bd-actions {
+  flex-basis: 100%;
+}
+.bd-field {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.76rem;
+  color: #e9d9ba;
+}
+.bd-field .bd-input {
+  width: 100%;
+  min-height: 34px;
+  color-scheme: dark;
+}
+.bd-undated {
+  align-self: flex-start;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  color: #e9d9ba;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bd-field select {
+  /* o tema geral tira a seta que mostra que é uma lista */
+  appearance: auto;
+}
+.bd-field option {
+  background: #1e140f;
+  color: #fff6e3;
+}
 .bd-btn--del {
   margin-left: auto;
   background: rgba(142, 20, 8, 0.35);

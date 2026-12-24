@@ -224,6 +224,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { Task } from '~/models/Task';
 import TaskPaper from '~/features/tasks/components/board/Paper.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
+import { lastUndone } from '~/stores/task.held';
 import PhoneContractSheet from '~/features/tasks/components/phone/PhoneContractSheet.vue';
 import PhoneTaskRow from '~/features/tasks/components/phone/PhoneTaskRow.vue';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
@@ -553,6 +554,10 @@ const {
       toStatus,
     });
   },
+});
+
+watch(lastUndone, (undone) => {
+  if (undone && undone.id === getTaskId(completionModalTask.value)) completionModalOpen.value = false;
 });
 
 function handleFeedbackConfirmed(feedbackData: any) {

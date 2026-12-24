@@ -221,7 +221,7 @@
                 <span class="wr-name">{{ item.name }}</span>
                 <span v-if="item.shelvedDay" class="wr-chip">desde {{ shortDay(item.shelvedDay) }}</span>
                 <button type="button" class="wr-btn" @click="bringBack(item)">Trazer de volta</button>
-                <button type="button" class="wr-link" @click="archiveShelved(item)">Arquivar</button>
+                <button type="button" class="wr-link" @click="shelf.archive(item)">Arquivar</button>
               </li>
             </ul>
           </template>
@@ -337,10 +337,6 @@ async function bringBack(item: ShelfItem) {
     ok ? `“${item.name}” voltou para o jogo.` : 'Não foi possível trazer de volta.',
     ok ? 'success' : 'error',
   );
-}
-async function archiveShelved(item: ShelfItem) {
-  const ok = await shelf.archive(item.id);
-  notify(ok ? `“${item.name}” foi arquivada.` : 'Não foi possível arquivar.', ok ? 'success' : 'error');
 }
 const emptyRetro: Retrospective = {
   from: '',

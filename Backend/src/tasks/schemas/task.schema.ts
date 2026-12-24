@@ -12,6 +12,7 @@ import {
   TaskRecurrence,
   TaskChecklistContext,
 } from '../interfaces/task-contexts.interface';
+import { REPEAT_MODES } from '../domain/task.types';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { trackChanges } from '../../shared/live/change-feed';
 
@@ -40,8 +41,8 @@ export const TaskSchema = new Schema<TaskDocument>({
   description: { type: String },
   definitionOfDone: { type: String },
   checklist: { type: [Schema.Types.Mixed] },
-  // Required, but we provide a default to support AI-generated tasks that omit it.
-  deadline: { type: Date, required: true, default: Date.now },
+  // ausente = sem prazo; quem cria sem dizer nada recebe a data de hoje no mapeador (`toTaskInsert`)
+  deadline: { type: Date },
   pomodorosPlanned: { type: Number, required: true },
   pomodorosDid: { type: Number, default: 0 },
   pertOptimisticMinutes: { type: Number },
@@ -115,6 +116,18 @@ export const TaskSchema = new Schema<TaskDocument>({
       },
     },
     _id: false,
+  },
+  // repetição comum, que não é hábito (`domain/task.types.ts`)
+  repeat: {
+    type: {
+      mode: { type: String, enum: REPEAT_MODES },
+      days: { type: Number },
+      date: { type: Date },
+      leapDay: { type: Boolean },
+      previousId: { type: Schema.Types.ObjectId, ref: 'Task' },
+    },
+    _id: false,
+    default: undefined,
   },
   // data que a regra deu à ocorrência (o prazo pode ser adiado) e quantas datas ficaram em branco antes dela
   recurringDate: { type: Date },

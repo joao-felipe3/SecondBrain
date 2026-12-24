@@ -13,14 +13,20 @@ export const DEFAULT_SANITIZE_LIMITS: SanitizeLimits = {
 
 /** Blocos que somem com o conteúdo: o texto de dentro não é para ninguém ler. */
 const DANGEROUS_BLOCKS =
-  /<(script|style|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+  /<(script|style|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>/gi;
+
+/**
+ * Sem par, estas saem em qualquer caixa (o navegador lê `<SCRIPT>` como `<script>`), e mesmo sem o `>`: o que vem
+ * depois na tela poderia fechar a etiqueta.
+ */
+const LONE_ACTIVE_TAG = /<\/?(?:script|iframe)\b(?:[^<>]*>)?/gi;
 
 /**
  * Etiquetas de HTML conhecidas, em minúsculas. Só elas saem: um texto como "criar o componente <Header>" ou
  * "a < b > c" continua igual.
  */
 const HTML_TAG =
-  /<\/?(?:a|abbr|b|blockquote|body|br|button|code|div|em|embed|font|form|h[1-6]|head|hr|html|i|iframe|img|input|label|li|link|meta|noscript|object|ol|p|pre|s|script|section|select|small|span|strong|style|sub|sup|svg|table|tbody|td|template|textarea|th|thead|tr|u|ul)\b[^<>]*>/g;
+  /<\/?(?:a|abbr|b|blockquote|body|br|button|code|div|em|embed|font|form|h[1-6]|head|hr|html|i|img|input|label|li|link|meta|noscript|object|ol|p|pre|s|section|select|small|span|strong|style|sub|sup|svg|table|tbody|td|template|textarea|th|thead|tr|u|ul)\b[^<>]*>/g;
 
 /** Controle invisível, menos quebra de linha e tabulação. */
 // eslint-disable-next-line no-control-regex
@@ -28,11 +34,31 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+/** Tira o padrão até não sobrar nenhum: tirar um pedaço pode juntar os dois lados de outro (`<scr<b>ipt>`). */
+function removeAll(text: string, pattern: RegExp): string {
+  let clean = text;
+  let before: string;
+  do {
+    before = clean;
+    clean = clean.replace(pattern, '');
+  } while (clean !== before);
+  return clean;
+}
+
 export function sanitizeAiText(
   text: string,
   maxLength = DEFAULT_SANITIZE_LIMITS.maxStringLength,
 ): string {
-  const clean = text.replace(DANGEROUS_BLOCKS, '').replace(HTML_TAG, '').replace(CONTROL_CHARS, '');
+  // os invisíveis saem primeiro: no meio de uma etiqueta, eles a escondiam das regras seguintes
+  let clean = text.replace(CONTROL_CHARS, '');
+  let before: string;
+  // o que um padrão tira também pode formar o de outro
+  do {
+    before = clean;
+    for (const pattern of [DANGEROUS_BLOCKS, LONE_ACTIVE_TAG, HTML_TAG]) {
+      clean = removeAll(clean, pattern);
+    }
+  } while (clean !== before);
   return clean.length > maxLength ? clean.slice(0, maxLength) : clean;
 }
 

@@ -46,6 +46,7 @@ export function isPendingOfDay(task: TaskRecord, day: string, tzOffsetMinutes = 
   if (task.isConcluded || task.status === 'done' || task.shelf) return false;
   if (task.anchorDay === day) return true;
   if (task.status === 'doing') return true;
+  if (!task.deadline) return false;
   const start = dayStartMs(day, tzOffsetMinutes);
   const due = new Date(task.deadline).getTime();
   return due >= start && due < start + 86_400_000;

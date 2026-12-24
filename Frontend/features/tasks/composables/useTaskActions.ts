@@ -1,4 +1,5 @@
 import { confirmTaskDeletion } from '~/composables/useTaskImpact';
+import { offerRestore } from '~/composables/useTaskArchive';
 import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
@@ -104,6 +105,7 @@ export function useTaskActions(params: {
       return false;
     }
     onDeleted?.();
+    offerRestore(`“${task?.name ?? 'Tarefa'}” foi para a lixeira.`, [id]);
     await zoomOutTask();
     emit('remove-last-task', id);
     createFallAnimation(id);

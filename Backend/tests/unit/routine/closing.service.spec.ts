@@ -175,7 +175,7 @@ describe('ClosingService.close', () => {
     expect(result.prepared[0]).toMatchObject({ anchored: false });
     const created = [...tasks.rows.values()].find((t) => t.name === 'Separar o material');
     expect(created?.anchorBlockId).toBeUndefined();
-    expect(new Date(created!.deadline).toISOString().startsWith(THU)).toBe(true);
+    expect(created!.deadline!.toISOString().startsWith(THU)).toBe(true);
   });
 
   it('quebra em micro-passos: os passos entram no checklist e a tarefa fica guardada', async () => {
