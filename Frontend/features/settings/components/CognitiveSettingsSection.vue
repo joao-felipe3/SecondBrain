@@ -38,22 +38,6 @@
       />
     </div>
 
-    <div class="cfg-field">
-      <label class="cfg-label">Visualização padrão de tarefas</label>
-      <div class="cog-views">
-        <button
-          v-for="opt in VIEW_OPTIONS"
-          :key="opt.value"
-          type="button"
-          class="cog-view-btn"
-          :class="{ 'is-active': defaultTasksView === opt.value }"
-          @click="emit('update:defaultTasksView', opt.value)"
-        >
-          {{ opt.label }}
-        </button>
-      </div>
-    </div>
-
     <v-checkbox
       :model-value="microCelebrationEnabled"
       label="Selo de cera ao concluir missões"
@@ -88,7 +72,6 @@
 import LearnedPreferencesCard from '~/features/settings/components/LearnedPreferencesCard.vue';
 import type {
   CognitiveModuleKey,
-  DefaultTasksView,
   EnabledModulesMap,
   LearnedPreferences,
 } from '~/composables/useSettings';
@@ -96,7 +79,6 @@ import type {
 const props = defineProps<{
   visibleLimit: number;
   chunkingThreshold: number;
-  defaultTasksView: DefaultTasksView;
   microCelebrationEnabled: boolean;
   enabledModules: EnabledModulesMap;
   learnedPreferences?: LearnedPreferences;
@@ -105,17 +87,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:visibleLimit', val: number): void;
   (e: 'update:chunkingThreshold', val: number): void;
-  (e: 'update:defaultTasksView', val: DefaultTasksView): void;
   (e: 'update:microCelebrationEnabled', val: boolean): void;
   (e: 'update:enabledModules', val: EnabledModulesMap): void;
   (e: 'update:learnedPreferences', val: LearnedPreferences): void;
 }>();
-
-const VIEW_OPTIONS: Array<{ value: DefaultTasksView; label: string }> = [
-  { value: 'mural', label: 'Mural (/tasks)' },
-  { value: 'day', label: 'Gabinete do Dia (/day)' },
-  { value: 'list', label: 'Lista compacta' },
-];
 
 const MODULE_LABELS: Array<{ key: CognitiveModuleKey; label: string }> = [
   { key: 'woop', label: 'Template WOOP (Desejo → Plano Se-Então)' },
@@ -135,25 +110,6 @@ function toggleModule(key: CognitiveModuleKey, checked: boolean) {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-.cog-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.3rem;
-}
-.cog-view-btn {
-  padding: 0.35rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid rgba(139, 69, 19, 0.35);
-  background: rgba(255, 255, 255, 0.4);
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-.cog-view-btn.is-active {
-  background: #8b4513;
-  color: #fff8e8;
-  border-color: #8b4513;
 }
 .cog-modules {
   display: flex;

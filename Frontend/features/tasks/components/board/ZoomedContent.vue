@@ -47,10 +47,14 @@
       <div class="sticky-actions">
         <v-row dense>
           <v-col cols="6" class="py-0 px-2">
-            <Button label="Delete" @click="$emit('delete')" :disabled="false" />
+            <Button label="Excluir" @click="$emit('delete')" :disabled="false" />
           </v-col>
           <v-col cols="6" class="py-0 px-2">
-            <Button :label="props.createOrEdit" @click="$emit('edit')" :disabled="!isFormValid" />
+            <Button
+              :label="props.createOrEdit === 'Create' ? 'Criar' : 'Salvar'"
+              @click="$emit('edit')"
+              :disabled="!isFormValid"
+            />
           </v-col>
         </v-row>
       </div>
@@ -113,19 +117,19 @@ const isHabit = computed(() => {
 const taskTabs: TabConfig[] = [
   { id: 'editar', label: 'Geral', icon: '✏️', component: EditarTab },
   { id: 'checklist', label: 'Checklist', icon: '✓', component: ChecklistTab },
-  { id: 'pert', label: 'Tempo & PERT', icon: '⏱️', component: PertTab },
+  { id: 'pert', label: 'Tempo estimado', icon: '⏱️', component: PertTab },
   { id: 'contexto', label: 'Contexto', icon: '🧭', component: ContextTab },
-  { id: 'historico-foco', label: 'Histórico & Foco', icon: '🕐', component: HistoryFocusTab },
+  { id: 'historico-foco', label: 'Feedback & WOOP', icon: '💬', component: HistoryFocusTab },
 ];
 
 // Configuração das abas para habits
 const habitTabs: TabConfig[] = [
   { id: 'editar', label: 'Geral', icon: '✏️', component: EditarTab },
   { id: 'checklist', label: 'Checklist', icon: '✓', component: ChecklistTab },
-  { id: 'pert', label: 'Tempo & PERT', icon: '⏱️', component: PertTab },
-  { id: 'timeline', label: 'Timeline', icon: '📅', component: HabitTimelineTab },
+  { id: 'pert', label: 'Tempo estimado', icon: '⏱️', component: PertTab },
+  { id: 'timeline', label: 'Linha do tempo', icon: '📅', component: HabitTimelineTab },
   { id: 'stats', label: 'Estatísticas', icon: '📊', component: HabitStatsTab },
-  { id: 'historico-foco', label: 'Histórico & Foco', icon: '🕐', component: HistoryFocusTab },
+  { id: 'historico-foco', label: 'Feedback & WOOP', icon: '💬', component: HistoryFocusTab },
 ];
 
 // Só na tarefa que vem sendo adiada. Depois da resposta ela continua até a folha fechar, para não sumir da mão da pessoa.

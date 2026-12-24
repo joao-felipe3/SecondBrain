@@ -145,7 +145,7 @@ const tabs = computed<ContractTab[]>(() => [
         { id: 'stats', label: 'Estatísticas', component: HabitStatsTab },
       ]
     : [{ id: 'context', label: 'Contexto', component: ContextTab }]),
-  { id: 'history', label: 'Histórico e foco', component: HistoryFocusTab },
+  { id: 'history', label: 'Feedback e WOOP', component: HistoryFocusTab },
 ]);
 
 const sheet = ref<InstanceType<typeof PhoneSheet> | null>(null);

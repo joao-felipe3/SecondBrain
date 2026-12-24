@@ -16,7 +16,7 @@ import { ref, watch, computed } from 'vue';
 
 const props = defineProps({
   modelValue: [String, Number, null],
-  label: { type: String, default: 'Select an option' },
+  label: { type: String, default: 'Escolha uma opção' },
   items: { type: Array, required: true },
   required: { type: Boolean, default: false },
 });

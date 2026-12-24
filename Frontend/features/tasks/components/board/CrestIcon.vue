@@ -20,7 +20,7 @@ const props = defineProps<{
 }>();
 
 const crestMap: Record<'quest' | 'boss' | 'habit' | 'upkeep', { src: string; alt: string }> = {
-  quest: { src: '/imagens/mural/crest-quest.png', alt: 'Brasão de Quest' },
+  quest: { src: '/imagens/mural/crest-quest.png', alt: 'Brasão de Missão' },
   boss: { src: '/imagens/mural/crest-boss.png', alt: 'Brasão de Chefe de Fase' },
   habit: { src: '/imagens/mural/crest-habit.png', alt: 'Brasão de Hábito' },
   upkeep: { src: '/imagens/mural/crest-upkeep.png', alt: 'Brasão de Manutenção' },

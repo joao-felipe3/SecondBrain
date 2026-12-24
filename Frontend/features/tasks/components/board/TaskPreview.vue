@@ -113,15 +113,15 @@ const isBoss = computed(() => {
 const emblemMeta = computed(() => {
   if (isBoss.value) return { key: 'boss', label: 'Chefe de Fase', cls: 'is-boss' };
   if (isHabit.value) return { key: 'habit', label: 'Hábito recorrente', cls: 'is-habit' };
-  if (isUpkeep.value) return { key: 'upkeep', label: 'Upkeep', cls: 'is-upkeep' };
-  return { key: 'quest', label: 'Quest', cls: 'is-quest' };
+  if (isUpkeep.value) return { key: 'upkeep', label: 'Manutenção', cls: 'is-upkeep' };
+  return { key: 'quest', label: 'Missão', cls: 'is-quest' };
 });
 
 const statsLabel = computed(() => {
   const parts = [];
   const diff = Number(task.difficult);
   const prio = Number(task.priority);
-  if (Number.isFinite(diff) && diff > 0) parts.push(`Lv.${diff}`);
+  if (Number.isFinite(diff) && diff > 0) parts.push(`Nv.${diff}`);
   if (Number.isFinite(prio) && prio > 0) parts.push(`P${prio}`);
   return parts.join(' · ');
 });
