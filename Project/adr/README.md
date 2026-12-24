@@ -38,6 +38,7 @@
 | **ADR-032** | Ajustar a semana que não cabe, uma proposta por vez (Fase 15B)                                  | Backend e Frontend                  |  ✅ Aceito  | [032-week-adjustments.md](032-week-adjustments.md)                                                                       |
 | **ADR-033** | Base da IA autônoma: fila no MongoDB, registro do que o app mudou e conferência da IA (Fase 16) | Backend e Frontend                  |  ✅ Aceito  | [033-background-jobs-and-app-changes.md](033-background-jobs-and-app-changes.md)                                         |
 | **ADR-034** | Aprender o que ajuda quando você trava, com as respostas de "Ajudou a começar?" (Fase 16)       | Backend e Frontend                  |  ✅ Aceito  | [034-learning-what-helps-to-start.md](034-learning-what-helps-to-start.md)                                               |
+| **ADR-035** | Memória das tarefas concluídas e da Descarga na conversa do projeto (Fase 16)                   | Backend e Frontend                  |  ✅ Aceito  | [035-memory-of-what-was-done.md](035-memory-of-what-was-done.md)                                                         |
 
 ---
 

@@ -34,6 +34,9 @@
               <p v-if="message.sources.length" class="chat-tags">
                 <span v-for="(s, j) in message.sources" :key="j">{{ s.material }}, p.{{ s.page }}</span>
               </p>
+              <ul v-if="message.memories?.length" class="chat-links" data-testid="chat-memories">
+                <li v-for="(memory, j) in message.memories" :key="j">{{ memoryText(memory) }}</li>
+              </ul>
               <ul v-if="webLinks(message.links).length" class="chat-links">
                 <li v-for="link in webLinks(message.links)" :key="link.url">
                   <a :href="link.url" target="_blank" rel="noopener noreferrer">{{
@@ -84,6 +87,17 @@
             🌐 Pesquisar na web nesta pergunta
             <template v-if="chat.webLeft.value !== null">({{ chat.webLeft.value }} hoje)</template>
           </label>
+          <span v-if="chat.memory.value" data-testid="chat-memory-on">🧠 Com a sua memória</span>
+          <button
+            v-else-if="chat.memory.value === false"
+            type="button"
+            class="chat-memory"
+            title="Para a conversa lembrar das tarefas que você já concluiu"
+            data-testid="chat-memory-off"
+            @click="openSettings('vigilia', 'memory')"
+          >
+            🧠 Ligar a memória
+          </button>
           <span v-if="chat.left.value !== null" data-testid="chat-left">
             Restam {{ chat.left.value }} mensagens hoje. Cada uma gasta IA.
           </span>
@@ -97,7 +111,12 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import ResearchText from '~/features/projects/components/ResearchText.vue';
 import { webLinks } from '~/features/projects/composables/usePlanResearch';
-import { BASIS_LABELS, useProjectChat } from '~/features/projects/composables/useProjectChat';
+import {
+  BASIS_LABELS,
+  memoryText,
+  useProjectChat,
+} from '~/features/projects/composables/useProjectChat';
+import { openSettings, useSettingsDialog } from '~/composables/ui/useSettingsDialog';
 
 const EXAMPLES = [
   'O que devo priorizar esta semana?',
@@ -123,6 +142,11 @@ watch(
   },
   { immediate: true },
 );
+
+// a memória pode ter mudado nas configurações
+watch(useSettingsDialog().active, (open) => {
+  if (!open) void chat.load();
+});
 
 // a conversa sempre mostra o fim
 watch(
@@ -268,6 +292,10 @@ watch(
   display: flex;
   align-items: center;
   gap: 0.35rem;
+}
+.chat-memory {
+  text-decoration: underline;
+  cursor: pointer;
 }
 .chat-hint {
   margin: 0;

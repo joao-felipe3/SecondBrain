@@ -12,7 +12,7 @@ import {
 import { chunkPages } from './chunker.util';
 import { fixFileName } from './file-name.util';
 import { extractMaterialText, MaterialExtractError } from './pdf-extract.util';
-import { rankByBm25 } from './lexical-search.util';
+import { rankByBm25 } from '../../../shared/text/lexical-search';
 
 export const MAX_MATERIAL_BYTES = 15 * 1024 * 1024;
 export const MAX_MATERIALS_PER_PROJECT = 10;

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { MongooseModule } from '@nestjs/mongoose';
+import { MemoryModule } from '../memory/memory.module';
 import { AppChangesModule } from '../shared/app-changes/app-changes.module';
 import { ProjectStoreModule } from './repositories/project-store.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
@@ -138,6 +139,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
 @Module({
   imports: [
     AppChangesModule,
+    MemoryModule,
     TasksModule,
     TaskStoreModule,
     ProjectStoreModule,

@@ -346,6 +346,36 @@ export class GeminiExecutorService {
   }
 
   /**
+   * Vetor de um texto para a memória (Fase 16), já normalizado e do tamanho pedido. Diferente de `generateEmbedding`,
+   * a falha sobe: a fila tenta de novo mais tarde.
+   */
+  async embedText(text: string, options: { model: string; dimensions: number }): Promise<number[]> {
+    if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
+    const { model, dimensions } = options;
+    const usage = { model, inputTokens: estimateTokens(text) };
+    const charge = await this.spend.reserve(usage);
+    try {
+      const { GoogleGenAI } = await import('@google/genai');
+      const client = new GoogleGenAI({
+        apiKey: this.apiKey,
+        httpOptions: { apiVersion: 'v1beta', timeout: 15_000 },
+      });
+      const response = await client.models.embedContent({
+        model,
+        contents: text,
+        config: { outputDimensionality: dimensions },
+      });
+      await charge.settle(usage);
+      const values = response.embeddings?.[0]?.values ?? [];
+      if (values.length !== dimensions) throw new Error(`Vetor com ${values.length} números`);
+      return values;
+    } catch (error) {
+      charge.release();
+      throw error;
+    }
+  }
+
+  /**
    * Uma pergunta com busca na web (grounding do Google), pelo SDK `@google/genai`: só ele tem `googleSearch`. Devolve o
    * texto e as fontes que a própria busca registrou (título e URL), não as que o modelo escreveria. Não passa pelo
    * JSON mode (a busca não combina com ele): quem chama converte o texto depois.

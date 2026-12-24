@@ -1,4 +1,4 @@
-import { rankByBm25 } from '../../services/materials/lexical-search.util';
+import { rankByBm25 } from '../../../shared/text/lexical-search';
 
 export const MIN_RECOMMENDED_SOURCES = 3;
 export const MAX_RECOMMENDED_SOURCES = 5;

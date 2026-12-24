@@ -5,11 +5,11 @@ serviço em Python por um aprendizado simples (itens 15, 19 e 20), vale aqui.
 
 ## Decisões
 
-| Pergunta                            | Decisão                                                                           | Situação               |
-| ----------------------------------- | --------------------------------------------------------------------------------- | ---------------------- |
-| Onde rodam os trabalhos em 2º plano | No MongoDB, sem Redis ([ADR-033](adr/033-background-jobs-and-app-changes.md))     | Decidida em 24/12/2026 |
-| O que entra na memória              | Sugestão: tarefas concluídas e Descarga, desligada até a pessoa ligar, sem diário | Em aberto              |
-| O plano da noite aplica ou propõe   | Sugestão: só propõe, e a pessoa aceita de manhã                                   | Em aberto              |
+| Pergunta                            | Decisão                                                                                                     | Situação               |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Onde rodam os trabalhos em 2º plano | No MongoDB, sem Redis ([ADR-033](adr/033-background-jobs-and-app-changes.md))                               | Decidida em 24/12/2026 |
+| O que entra na memória              | Tarefas concluídas e Descarga, desligada até a pessoa ligar ([ADR-035](adr/035-memory-of-what-was-done.md)) | Decidida em 24/12/2026 |
+| O plano da noite aplica ou propõe   | Sugestão: só propõe, e a pessoa aceita de manhã                                                             | Em aberto              |
 
 ## 1. Base segura
 
@@ -31,7 +31,7 @@ Decisão em [ADR-034](adr/034-learning-what-helps-to-start.md).
 
 ## 3. Plano da noite
 
-Depende do item 42 da Fase 17: hoje a distribuição do dia fica salva só no navegador.
+O item 42 da Fase 17, de que esta parte dependia, entrou em 24/12/2026: a distribuição do dia já fica no servidor.
 
 - [ ] Montar o dia seguinte em segundo plano, com no máximo 3 focos e o motivo de cada um (1, 2, 5).
 - [ ] Contexto mínimo para a IA e o registro do que ela recebeu (23).
@@ -39,8 +39,10 @@ Depende do item 42 da Fase 17: hoje a distribuição do dia fica salva só no na
 
 ## 4. Memória
 
-- [ ] Indexar tarefas concluídas e a Descarga pela fila, e refazer quando o modelo mudar (8, 9, 13).
-- [ ] Busca por sentido e por palavras, e uso no chat do projeto com poucos trechos (10, 11, 12).
+Decisão em [ADR-035](adr/035-memory-of-what-was-done.md).
+
+- [x] Indexar tarefas concluídas e a Descarga pela fila, e refazer quando o modelo mudar (8, 9, 13).
+- [x] Busca por sentido e por palavras, e uso no chat do projeto com poucos trechos (10, 11, 12).
 - [ ] Ligações entre projetos e tarefas no contexto (25).
 - [ ] Notas livres, quando a Fase 17B existir.
 

@@ -27,7 +27,7 @@
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 19/21       | 19/21      | 18/20      | 0/21       | 🟡 Fatia 5  |
 | Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 28/30       | 28/30      | 28/30      | 0/30       | 🟡 93%      |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 11/27       | 11/27      | 11/27      | 0/27       | 🟡 41%      |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 17/27       | 17/27      | 17/27      | 0/27       | 🟡 63%      |
 | Fase 17 - Polimento, Segurança e Mobile           | 45    | 0/45        | 0/45       | 0/45       | 0/45       | ⬜ 0%       |
 | Fase 17A - A Cidade                               | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
 | Fase 17B - Organização Pessoal                    | 26    | 0/26        | 0/26       | 0/26       | 0/26       | ⬜ 0%       |
@@ -1419,7 +1419,8 @@
 > **Decisão (23/12/2026):** os itens 15, 19 e 20 pediam um serviço em Python com DQN/PPO. Saíram porque esses métodos precisam de muito mais
 > dados do que uma pessoa gera. No lugar entra um método que aprende com dezenas ou centenas de respostas, desde que faça poucas perguntas.
 >
-> **Andamento (24/12/2026):** a fila (item 3) ficou no próprio MongoDB, sem Redis ([ADR-033](adr/033-background-jobs-and-app-changes.md)). O
+> **Andamento (24/12/2026):** a fila (item 3) ficou no próprio MongoDB, sem Redis ([ADR-033](adr/033-background-jobs-and-app-changes.md)), e a
+> memória, no próprio Backend, sem o índice do Atlas ([ADR-035](adr/035-memory-of-what-was-done.md)). O
 > que falta e a ordem estão em [FASE-16-CHECKLIST.md](FASE-16-CHECKLIST.md).
 
 ### O “Cérebro”: Agentes Autônomos de Planejamento (Agentic Workflows)
@@ -1438,12 +1439,12 @@
 
 | #   | Requisito                                                                                           | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 8   | Gerar embeddings ao salvar anotações e ao concluir tarefas (via fila para não bloquear requisições) | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Armazenar embeddings e metadados no MongoDB Atlas Vector Search (documento transacional + vetor)    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Implementar busca híbrida (vetorial k-NN + keyword/BM25 + filtros por metadata)                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Pipeline RAG: recuperar contexto relevante e injetar no prompt do LLM antes de responder            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Política de “perda no meio”: limitar e ranquear trechos, priorizando recentes e de alta relevância  | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 13  | Versionamento de embeddings: reindexar quando modelo/scheme mudar e permitir _backfill_ controlado  | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 8   | Gerar embeddings ao salvar anotações e ao concluir tarefas (via fila para não bloquear requisições) | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | Armazenar embeddings e metadados no MongoDB, com a busca no Backend em vez do Atlas Vector Search   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 10  | Implementar busca híbrida (vetorial k-NN + keyword/BM25 + filtros por metadata)                     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 11  | Pipeline RAG: recuperar contexto relevante e injetar no prompt do LLM antes de responder            | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 12  | Política de “perda no meio”: limitar e ranquear trechos, priorizando recentes e de alta relevância  | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 13  | Versionamento de embeddings: reindexar quando modelo/scheme mudar e permitir _backfill_ controlado  | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### RLHF Pessoal: “Game Master” Adaptativo (Personalização por Recompensa)
 
@@ -1964,6 +1965,7 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 24/12/2026 | Fase 16: memória na conversa do projeto (itens 8 a 13, [ADR-035](adr/035-memory-of-what-was-done.md)), com as tarefas concluídas e a Descarga, desligada até a pessoa ligar. A busca roda no Backend, sem o Atlas Vector Search.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 24/12/2026 | Fase 16 começou: base segura (itens 3, 4, 6, 7, 22 e 24, [ADR-033](adr/033-background-jobs-and-app-changes.md)) e o aprendizado de "o que ajuda quando você trava?" (itens 14, 15, 17, 19 e 20, [ADR-034](adr/034-learning-what-helps-to-start.md)).                                                                                                                                                                                                                                                                                                                                                                                   |
 | 23/12/2026 | Nova Fase 17B "Organização Pessoal" (26 itens: lembrete com hora, modo ausência, compromissos, notas, áreas, registro com vencimento e simplificação) e seis correções antes da nuvem na Fase 17 (itens 42 a 47), vindas da análise do app comparado com outros de gestão pessoal.                                                                                                                                                                                                                                                                                                                                                     |
 | 23/12/2026 | Fase 16: os itens 15, 19 e 20 trocam o serviço de RL em Python por um aprendizado simples dentro do Backend, que começa pela pergunta "o que ajuda quando você trava?". Total inalterado.                                                                                                                                                                                                                                                                                                                                                                                                                                              |

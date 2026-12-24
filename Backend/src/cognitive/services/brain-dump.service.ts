@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ChroniclesService } from '../../chronicles/chronicles.service';
 import { ensureRoutineProject } from '../../projects/domain/routine-project';
+import { BrainDumpChangedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { ConvertBrainDumpDto, CreateBrainDumpDto } from '../dto/cognitive.dto';
@@ -18,7 +19,12 @@ export class BrainDumpService {
     private readonly tasks: TaskRepository,
     private readonly chronicles: ChroniclesService,
     private readonly projects: ProjectRepository,
+    private readonly events: DomainEventBus,
   ) {}
+
+  private changed(userId: string, id: string, deleted = false) {
+    this.events.publish(DomainEvents.BrainDumpChanged, new BrainDumpChangedEvent(userId, id, deleted));
+  }
 
   async list(userId: string, status?: string) {
     const query: Record<string, unknown> = { userId };
@@ -62,7 +68,9 @@ export class BrainDumpService {
       ...(captured < Date.now() ? { createdAt: new Date(captured) } : {}),
     };
     try {
-      return (await this.dumpModel.create(entry)).toObject();
+      const created = (await this.dumpModel.create(entry)).toObject();
+      this.changed(userId, String(created._id));
+      return created;
     } catch (error) {
       // o mesmo pensamento reenviado porque a resposta se perdeu
       const repeated =
@@ -79,7 +87,9 @@ export class BrainDumpService {
       throw new BadRequestException('ID de captura inválido.');
     }
     const res = await this.dumpModel.deleteOne({ _id: id, userId }).exec();
-    return { deleted: (res.deletedCount ?? 0) > 0 };
+    const deleted = (res.deletedCount ?? 0) > 0;
+    if (deleted) this.changed(userId, id, true);
+    return { deleted };
   }
 
   async convert(userId: string, id: string, dto: ConvertBrainDumpDto) {
@@ -158,6 +168,7 @@ export class BrainDumpService {
       )
       .lean()
       .exec();
+    this.changed(userId, id);
 
     return {
       item: updated,

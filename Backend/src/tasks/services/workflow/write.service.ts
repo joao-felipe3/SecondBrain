@@ -162,11 +162,10 @@ export class TasksWriteService {
 
     const task = await this.getTaskOrThrow(id);
 
-    const projectId = task?.project;
     const result = await this.tasks.delete(id);
 
-    if (result && projectId) {
-      this.events.publish(DomainEvents.TaskDeleted, new TaskDeletedEvent(id, projectId));
+    if (result) {
+      this.events.publish(DomainEvents.TaskDeleted, new TaskDeletedEvent(id, task?.project));
     }
 
     return result !== null;

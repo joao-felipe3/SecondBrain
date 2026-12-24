@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
+import { useSettingsDialog } from '~/composables/ui/useSettingsDialog';
 import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPage.vue';
 
 const api = vi.hoisted(() => ({ request: vi.fn() }));
@@ -84,6 +85,45 @@ describe('capítulo Conversa', () => {
     expect(wrapper.find('[data-testid="chat-error"]').exists()).toBe(true);
     const input = wrapper.get('[data-testid="chat-input"]').element as HTMLTextAreaElement;
     expect(input.value).toBe('Mais uma?');
+  });
+
+  it('mostra de qual tarefa ou anotação a resposta saiu', async () => {
+    api.request.mockResolvedValue({
+      messages: [
+        {
+          ...message,
+          basis: ['memoria'],
+          memories: [
+            { kind: 'task', title: 'Renovar o certificado', at: '2026-11-20T12:00:00Z' },
+            { kind: 'dump', title: 'Trocar de servidor', at: '2026-11-21T12:00:00Z' },
+          ],
+        },
+      ],
+      left: 30,
+      webLeft: 5,
+      memory: true,
+    });
+    const wrapper = await open();
+    const memories = wrapper.get('[data-testid="chat-memories"]').text();
+    expect(memories).toContain('Tarefa: Renovar o certificado, concluída em 20/11/2026');
+    expect(memories).toContain('Descarga de 21/11/2026: Trocar de servidor');
+    expect(wrapper.find('[data-testid="chat-memory-on"]').exists()).toBe(true);
+  });
+
+  it('com a memória desligada, o atalho abre as configurações na categoria certa', async () => {
+    const { requested, requestedSection, active } = useSettingsDialog();
+    api.request.mockResolvedValue({ messages: [], left: 30, webLeft: 5, memory: false });
+    const wrapper = await open();
+    await wrapper.get('[data-testid="chat-memory-off"]').trigger('click');
+    expect([requested.value, requestedSection.value]).toEqual([true, 'vigilia']);
+
+    // ligou lá e voltou
+    api.request.mockResolvedValue({ messages: [], left: 30, webLeft: 5, memory: true });
+    active.value = true;
+    await flushPromises();
+    active.value = false;
+    await flushPromises();
+    expect(wrapper.find('[data-testid="chat-memory-off"]').exists()).toBe(false);
   });
 
   it('projeto ainda não salvo não chama o servidor', async () => {
