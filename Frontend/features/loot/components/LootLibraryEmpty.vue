@@ -87,10 +87,6 @@
         <span class="ll-way-mark" aria-hidden="true">★★★</span>
         Concluir uma tarefa de dificuldade {{ LOOT_MIN_DIFFICULTY }} ou mais
       </li>
-      <li>
-        <span class="ll-way-mark" aria-hidden="true">⚑</span>
-        Concluir uma tarefa de marco de um projeto
-      </li>
     </ul>
   </div>
 </template>

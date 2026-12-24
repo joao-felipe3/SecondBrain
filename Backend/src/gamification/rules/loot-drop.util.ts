@@ -45,7 +45,11 @@ export interface LootDrop {
   xp?: number;
 }
 
-/** A conclusão desta tarefa rende butim? Difícil (3+), de um marco do projeto ou ação de mitigação de um risco. */
+/**
+ * A conclusão desta tarefa rende butim? Difícil (3+), de um marco do projeto ou ação de mitigação de um risco.
+ * Hoje nenhuma tela liga uma tarefa a um marco, e os textos do app não prometem esse prêmio. Antes de criar essa ligação,
+ * rever a raridade mínima: até uma tarefa trivial de marco renderia 80 XP.
+ */
 export function deservesLootDrop(difficulty: unknown, milestone: boolean, prevention = false): boolean {
   return Number(difficulty ?? 0) >= LOOT_TUNING.minDifficulty || milestone || prevention;
 }

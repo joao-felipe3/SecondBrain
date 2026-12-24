@@ -40,8 +40,8 @@
       O butim está desligado. Para voltar a ganhar, ligue em Configurações → Jogo.
     </p>
     <p v-else-if="!drops.length" class="lc-note">
-      Nenhum butim ainda. Conclua uma missão de dificuldade 3 ou mais, ou de marco, para ganhar o
-      primeiro.
+      Nenhum butim ainda. Conclua uma missão de dificuldade 3 ou mais, ou a prevenção de um risco, para
+      ganhar o primeiro.
     </p>
     <ul v-if="drops.length" class="lc-list">
       <li v-for="drop in drops" :key="drop.id" class="lc-drop" :class="`is-${drop.rarity}`">

@@ -350,7 +350,7 @@ describe('LootLibrary', () => {
     await flushPromises();
     expect(w.text()).toContain('O baú está vazio');
     expect(w.text()).toContain(`dificuldade ${LOOT_MIN_DIFFICULTY} ou mais`);
-    expect(w.text()).toContain('marco');
+    expect(w.text()).not.toContain('marco');
   });
 
   it('cada loot vira um item com raridade e emblema; os passos longos se recolhem', async () => {

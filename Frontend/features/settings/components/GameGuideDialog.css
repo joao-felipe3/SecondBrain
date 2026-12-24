@@ -132,6 +132,8 @@
 }
 
 .gg-drive-count {
+  flex-wrap: wrap;
+  justify-content: center;
   display: flex;
   min-height: 0.9rem;
   align-items: center;

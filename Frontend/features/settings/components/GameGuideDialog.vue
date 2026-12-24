@@ -244,7 +244,7 @@ const ruleRows = computed(() => {
   add('XP a mais por pomodoro feito na tarefa', t.xpPerPomodoroDone);
   if (typeof t.keyTaskBonus === 'number') {
     rows.push({
-      label: 'Bônus de tarefa-chave (marco ou onda)',
+      label: 'Bônus de tarefa-chave (de uma onda do projeto)',
       value: `+${Math.round(t.keyTaskBonus * 100)}%`,
     });
   }

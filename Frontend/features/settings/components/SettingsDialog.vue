@@ -376,7 +376,7 @@
             <v-checkbox
               v-model="localSettings.lootDropsEnabled"
               label="Butim das missões difíceis"
-              hint="Prêmio sorteado (item do herói ou XP) ao concluir tarefa difícil, de marco ou de prevenção. Desligado, fica só o XP e as moedas de sempre."
+              hint="Prêmio sorteado (item do herói ou XP) ao concluir tarefa difícil ou de prevenção de risco. Desligado, fica só o XP e as moedas de sempre."
               persistent-hint
               :color="ACCENT"
               :disabled="!localSettings.gamificationEnabled"
@@ -990,6 +990,7 @@ const saveSettings = async () => {
 
 .cfg-section :deep(.v-messages__message) {
   font-size: 0.8rem;
+  line-height: 1.4;
   color: var(--ink-soft);
 }
 
