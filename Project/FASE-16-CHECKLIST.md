@@ -10,6 +10,7 @@ serviço em Python por um aprendizado simples (itens 15, 19 e 20), vale aqui.
 | Onde rodam os trabalhos em 2º plano | No MongoDB, sem Redis ([ADR-033](adr/033-background-jobs-and-app-changes.md))                               | Decidida em 24/12/2026 |
 | O que entra na memória              | Tarefas concluídas e Descarga, desligada até a pessoa ligar ([ADR-035](adr/035-memory-of-what-was-done.md)) | Decidida em 24/12/2026 |
 | O plano da noite aplica ou propõe   | Só propõe, e a pessoa aceita de manhã ([ADR-036](adr/036-night-plan.md))                                    | Decidida em 24/12/2026 |
+| De onde vêm as ligações             | Do que já está registrado, sem grafo à parte ([ADR-037](adr/037-linked-context.md))                         | Decidida em 24/12/2026 |
 
 ## 1. Base segura
 
@@ -44,7 +45,7 @@ Decisão em [ADR-035](adr/035-memory-of-what-was-done.md).
 
 - [x] Indexar tarefas concluídas e a Descarga pela fila, e refazer quando o modelo mudar (8, 9, 13).
 - [x] Busca por sentido e por palavras, e uso no chat do projeto com poucos trechos (10, 11, 12).
-- [ ] Ligações entre projetos e tarefas no contexto (25).
+- [x] Ligações entre projetos e tarefas no contexto (25), em [ADR-037](adr/037-linked-context.md).
 - [ ] Notas livres, quando a Fase 17B existir.
 
 ## 5. Dificuldade na medida
