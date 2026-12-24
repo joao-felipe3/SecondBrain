@@ -6,6 +6,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import type { Connection } from 'mongoose';
 import { addDays, localDayKey } from '@src/gamification/rules/game-days.util';
 import type { CyclePlanView } from '@src/mirror/services/cycle-plan.service';
+import type { AppChangeView } from '@src/shared/app-changes/app-changes.service';
 import type { WeekFitView } from '@src/projects/services/planning/week-fit.service';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
@@ -48,6 +49,7 @@ describe('Ajustar a semana (Fase 15B)', () => {
       'light_weeks',
       'settings',
       'week_adjustments',
+      'app_changes',
     ]) {
       await conn.collection(name).deleteMany({});
     }
@@ -79,6 +81,7 @@ describe('Ajustar a semana (Fase 15B)', () => {
       .post('/day-plan/week')
       .send({ ...query, choice, key, to: String(to) })
       .expect(status);
+  const changes = async () => (await http.get('/app-changes').expect(200)).body as AppChangeView[];
   const stored = async (name: string) => (await conn.collection('tasks').findOne({ name }))!;
 
   it('aceitar leva a tarefa sem contar adiamento, e desfazer devolve o prazo exato', async () => {
@@ -118,6 +121,60 @@ describe('Ajustar a semana (Fase 15B)', () => {
     expect((after.deadline as Date).toISOString()).toBe(chosen);
     // mudar por conta própria continua contando
     expect(after.postponeCount).toBe(1);
+  });
+
+  it('o que foi aceito fica na lista do que o app mudou, e dá para desfazer por lá uma vez', async () => {
+    await task('Relatório', 0, 4, { priority: 4 });
+    const { _id } = await task('Leitura', 0, 4);
+    const before = (await stored('Leitura')).deadline as Date;
+    const [{ key, to }] = (await week()).proposals;
+    expect(await changes()).toEqual([]);
+    await decide('accept', key, to);
+
+    const [change, ...others] = await changes();
+    expect(others).toEqual([]);
+    const label = (day: string) => `${day.slice(8)}/${day.slice(5, 7)}`;
+    expect(change).toMatchObject({
+      source: 'week-adjust',
+      title: `“Leitura” foi de ${label(TODAY)} para ${label(String(to))}`,
+      undone: false,
+      canUndo: true,
+    });
+    expect(change.reason).toContain('Você aceitou.');
+    const saved = await conn.collection('app_changes').findOne({});
+    expect(saved).toMatchObject({ version: 1, basis: { free: 120 } });
+
+    // se a pessoa mexeu depois, a mudança dela vale, e a lista não diz que desfez
+    const own = { deadline: `${addDays(TODAY, 5)}T15:00:00.000Z` };
+    await http.patch(`/tasks/${_id}`).send(own).expect(200);
+    await http.post(`/app-changes/${change.id}/undo`).expect(409);
+    expect((await changes())[0]).toMatchObject({ undone: false });
+
+    await conn
+      .collection('tasks')
+      .updateOne({ name: 'Leitura' }, { $set: { deadline: saved!.data.to as Date } });
+    const { body } = await http.post(`/app-changes/${change.id}/undo`).expect(200);
+    expect(body[0]).toMatchObject({ undone: true, canUndo: false });
+    expect((await stored('Leitura')).deadline).toEqual(before);
+    expect((await week()).proposals.map((p) => p.key)).not.toContain(key);
+    await http.post(`/app-changes/${change.id}/undo`).expect(409);
+    await decide('undo', key, to, 409);
+  });
+
+  it('mudança antiga ou de outra pessoa não se desfaz', async () => {
+    await task('Relatório', 0, 4, { priority: 4 });
+    await task('Leitura', 0, 4);
+    const [{ key, to }] = (await week()).proposals;
+    await decide('accept', key, to);
+    const [{ id }] = await changes();
+    const set = (fields: object) => conn.collection('app_changes').updateOne({}, { $set: fields });
+    await set({ at: new Date(Date.now() - 8 * 86_400_000) });
+    expect((await changes())[0]).toMatchObject({ canUndo: false, undone: false });
+    await http.post(`/app-changes/${id}/undo`).expect(409);
+    await set({ userId: 'outra', at: new Date() });
+    expect(await changes()).toEqual([]);
+    await http.post(`/app-changes/${id}/undo`).expect(404);
+    await http.post('/app-changes/nada/undo').expect(400);
   });
 
   it('ignorar vale por uma semana, e desligar a sugestão cala tudo', async () => {

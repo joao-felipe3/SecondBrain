@@ -1,17 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
-import { idText } from '../../shared/events';
 import { GameLedgerService } from './game-ledger.service';
+import { tasksOnBoard } from './tasks-on-board';
 import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
 import { activeModifiers } from '../rules/active-modifiers';
 import { applyModifiers } from '../rules/reward-modifiers';
 import { addDays, deadlineDay, localDayKey, noonOf, normalizeTzOffset } from '../rules/game-days.util';
 import { dayPenalty, daysToSettle, lastActionUntil } from '../rules/hp-rules.util';
-
-const isRecurringTemplate = (task: Record<string, unknown>) =>
-  Boolean(task.recurringRule) && task.isRecurringInstance === false && !task.parentRecurringId;
 
 /**
  * Acerto do HP (item 4), sob demanda: a cada leitura do snapshot, os dias fechados ainda não acertados são avaliados e
@@ -113,13 +110,8 @@ export class HpService {
       },
     })) as unknown as Array<Record<string, unknown>>;
 
-    // o que a pessoa guardou, arquivou ou pausou, e o que ficou num projeto encerrado, não cobra prazo
-    const onBoard = rows.filter((task) => !isRecurringTemplate(task) && !task.shelf);
-    const archived = await this.archivedProjects(onBoard);
-
     const map = new Map<string, string[]>();
-    for (const task of onBoard) {
-      if (archived.has(idText(task.project))) continue;
+    for (const task of await tasksOnBoard(rows, this.projects)) {
       const due = deadlineDay(task.deadline, tz);
       if (!due) continue;
       const closedOn = task.isConcluded ? localDayKey(task.statusUpdatedAt as Date, tz) : null;
@@ -130,13 +122,5 @@ export class HpService {
       }
     }
     return map;
-  }
-
-  /** Os projetos arquivados entre os destas tarefas. */
-  private async archivedProjects(tasks: Array<Record<string, unknown>>): Promise<Set<string>> {
-    const ids = [...new Set(tasks.map((task) => idText(task.project)).filter(Boolean))];
-    if (!ids.length) return new Set();
-    const projects = await this.projects.find({ ids });
-    return new Set(projects.filter((p) => p.status === 'archived').map((p) => p.id));
   }
 }

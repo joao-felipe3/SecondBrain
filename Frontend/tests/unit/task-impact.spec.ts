@@ -56,7 +56,7 @@ describe('Excluir: pergunta com o impacto', () => {
 
   it('sem impacto, só confirma; cancelar devolve não', async () => {
     const { answer, message } = await ask();
-    expect(message).toBe('“Ler o edital” será excluída. Não dá para desfazer.');
+    expect(message).toBe('“Ler o edital” vai para a lixeira. Dá para restaurar por 30 dias.');
     answerConfirm(false);
     await expect(answer).resolves.toBe(false);
   });

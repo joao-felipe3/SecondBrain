@@ -21,7 +21,7 @@
     <template v-if="tab === 'diary' || tab === 'memories'">
       <article v-for="entry in shown" :key="entry._id" class="ph-paper chronicle-entry">
         <p class="entry-kind">
-          {{ KIND_LABEL[entry.kind] ?? 'Registro' }}
+          {{ kindLabel(entry) }}
           <template v-if="entry.createdAt"> · {{ dateText(entry.createdAt) }}</template>
           <template v-if="entry.generationSource === 'ai'"> · escrito por IA</template>
         </p>
@@ -71,7 +71,7 @@ import { computed, ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import MentorSheet from '~/features/chronicles/components/MentorSheet.vue';
 import WaxSealButton from '~/features/chronicles/components/WaxSealButton.vue';
-import { BARD_VERSE, KIND_LABEL, useChronicles } from '~/features/chronicles/composables/useChronicles';
+import { BARD_VERSE, kindLabel, useChronicles } from '~/features/chronicles/composables/useChronicles';
 
 const TABS = [
   { id: 'diary', label: 'Diário' },

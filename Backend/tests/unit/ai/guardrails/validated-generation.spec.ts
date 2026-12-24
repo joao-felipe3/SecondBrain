@@ -1,7 +1,10 @@
 import {
   AiOutputInvalidError,
+  checkAiValue,
   generateValidated,
+  keepValidItems,
   parseAiOutput,
+  requireAiValue,
   withValidationFeedback,
 } from '@src/ai/guardrails/validated-generation';
 import { sanitizeAiText, sanitizeAiValue } from '@src/ai/guardrails/sanitize-output';
@@ -167,6 +170,32 @@ describe('guardrails da saída da IA (Fase 7, Onda D, item 10)', () => {
       const text = withValidationFeedback('P', 'likely: obrigatório');
       expect(text).toContain('P\n\nATENÇÃO');
       expect(text).toContain('Problema encontrado: likely: obrigatório');
+    });
+  });
+
+  describe('resposta lida por um parser próprio', () => {
+    it('passa pelo mesmo saneamento e esquema', () => {
+      const good = checkAiValue('tasks.completion-review', { celebration: 'Muito <b>bem</b>' });
+      expect(good).toEqual({ ok: true, value: { celebration: 'Muito bem' } });
+      expect(checkAiValue('tasks.completion-review', null).ok).toBe(false);
+      expect(() => requireAiValue('projects.wbs-generation', [])).toThrow(AiOutputInvalidError);
+    });
+
+    it('o item torto sai sozinho da lista', () => {
+      const items = [{ name: 'Ler' }, { name: '' }, 'solto', { name: 'Escrever', pomodoros: 2 }];
+      expect(keepValidItems('tasks.suggestions', items)).toEqual([
+        { name: 'Ler' },
+        { name: 'Escrever', pomodoros: 2 },
+      ]);
+    });
+
+    it('campo opcional ilegível não derruba o pacote da EAP inteiro', () => {
+      const nodes = [
+        { name: 'Fase 1', children: [{ name: 'A', estimatedHours: '8h', children: null }] },
+      ];
+      expect(requireAiValue('projects.wbs-generation', nodes)[0]).toMatchObject({
+        children: [{ name: 'A' }],
+      });
     });
   });
 });

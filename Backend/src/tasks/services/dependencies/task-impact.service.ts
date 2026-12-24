@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { TaskRecord } from '../../domain/task.types';
 import { TaskRepository } from '../../repositories/task.repository';
 import { TaskDependency, TaskDependencyDocument } from '../../schemas/task-dependency.schema';
+import type { TrashedLink } from '../../schemas/task-trash.schema';
 
 export interface ImpactedTask {
   id: string;
@@ -48,9 +49,50 @@ export class TaskImpactService {
     };
   }
 
-  /** Apaga as dependências que citam a tarefa excluída; senão ficariam apontando para nada. */
+  /**
+   * Apaga as dependências que citam a tarefa excluída; senão ficariam apontando para nada. Elas vão para a lixeira com a
+   * tarefa. Repetir não muda nada: na segunda vez não há o que guardar.
+   */
   async removeLinksOf(taskId: string): Promise<void> {
-    await this.dependencyModel.deleteMany({ $or: [{ taskId }, { dependsOnTaskId: taskId }] }).exec();
+    const filter = { $or: [{ taskId }, { dependsOnTaskId: taskId }] };
+    const links = (await this.dependencyModel.find(filter).lean().exec()) as unknown as TrashedLink[];
+    if (links.length === 0) return;
+    await this.tasks.keepTrashedLinks(taskId, links);
+    await this.dependencyModel.deleteMany(filter).exec();
+  }
+
+  /**
+   * Refaz as dependências da tarefa que voltou da lixeira. Se a outra ponta também está apagada, o vínculo espera por
+   * ela; se nesse meio-tempo surgiu o caminho contrário, ele não volta, porque fecharia um ciclo.
+   */
+  async restoreLinksOf(taskId: string, links: TrashedLink[]): Promise<void> {
+    for (const link of links) {
+      const otherId = link.taskId === taskId ? link.dependsOnTaskId : link.taskId;
+      if (!(await this.tasks.findById(otherId))) {
+        await this.tasks.keepTrashedLinks(otherId, [link]);
+        continue;
+      }
+      if (await this.dependsOn(link.dependsOnTaskId, link.taskId)) continue;
+      const { taskId: from, dependsOnTaskId } = link;
+      const exists = await this.dependencyModel.exists({ taskId: from, dependsOnTaskId }).exec();
+      if (!exists) await this.dependencyModel.create(link);
+    }
+  }
+
+  /** `from` depende de `target`, direta ou indiretamente? */
+  private async dependsOn(from: string, target: string): Promise<boolean> {
+    const seen = new Set<string>();
+    let level = [from];
+    while (level.length > 0) {
+      if (level.includes(target)) return true;
+      for (const id of level) seen.add(id);
+      const links = await this.dependencyModel
+        .find({ taskId: { $in: level } })
+        .lean()
+        .exec();
+      level = links.map((link) => String(link.dependsOnTaskId)).filter((id) => !seen.has(id));
+    }
+    return false;
   }
 
   /**

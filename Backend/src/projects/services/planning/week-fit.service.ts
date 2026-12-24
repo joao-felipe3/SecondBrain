@@ -1,15 +1,19 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { localDayKey } from '../../../gamification/rules/game-days.util';
+import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
 import { inLightWeek } from '../../../mirror/rules/light-week.util';
 import { CyclePlanService } from '../../../mirror/services/cycle-plan.service';
 import { RoutineService } from '../../../routine/routine.service';
 import { isMuted } from '../../../settings/muted-suggestions';
 import { SettingsService } from '../../../settings/settings.service';
+import { AppChangesService } from '../../../shared/app-changes/app-changes.service';
+import { durationText, shortDay } from '../../../shared/text/labels';
 import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { TasksWriteService } from '../../../tasks/services/workflow/write.service';
 import type { WeekAdjustmentDto, WeekFitQueryDto } from '../../dto/day-plan.dto';
-import { WeekAdjustment, type LastAdjustment } from '../../schemas/week-adjustment.schema';
+import { WeekAdjustment } from '../../schemas/week-adjustment.schema';
 import { DayPlanService } from './day-plan.service';
 import { addDays, type PlanContext } from './day-plan.util';
 import {
@@ -26,6 +30,23 @@ export interface WeekFitView extends WeekFit {
   undo: string | null;
 }
 
+/** O que é preciso guardar para desfazer. Os campos de `Date` voltam do Mongo como `Date`. */
+type Applied = { key: string; tzOffsetMinutes: number } & (
+  | { kind: 'move'; taskId: string; from: Date; to: Date }
+  | {
+      kind: 'goal';
+      role: PlanRole;
+      projectId: string;
+      from: number | null;
+      to: number;
+      /** O último dia da semana do plano: depois dele, a meta menor já não vale. */
+      until: string;
+    }
+);
+
+/** Mudou a conta das propostas? Suba: o registro de mudanças guarda qual versão decidiu. */
+const RULE_VERSION = 1;
+
 const NOTHING: WeekFit = { tight: false, proposals: [], undated: 0, overdue: 0 };
 const CHANGED = 'A semana mudou. Veja as propostas de novo.';
 
@@ -33,9 +54,19 @@ const CHANGED = 'A semana mudou. Veja as propostas de novo.';
 const noonOf = ({ date, tzOffsetMinutes = 0 }: Pick<WeekFitQueryDto, 'date' | 'tzOffsetMinutes'>) =>
   new Date(Date.parse(`${date}T12:00:00.000Z`) + tzOffsetMinutes * 60_000);
 
+const changeKey = (date: string, key: string) => `week-adjust:${date}:${key}`;
+
+const titleOf = (item: WeekProposal): string =>
+  item.kind === 'move'
+    ? `“${item.name}” foi de ${shortDay(item.from)} para ${shortDay(item.to)}`
+    : `Meta de ${item.name}, só naquela semana: de ${durationText(item.from)} para ${durationText(item.to)}`;
+
+const reasonOf = ({ until, work, free }: WeekProposal): string =>
+  `Você aceitou. Até ${shortDay(until)} havia ${durationText(work)} de trabalho para ${durationText(free)} de tempo livre.`;
+
 /** Ajustar a semana quando ela não cabe (Fase 15B, item 24, ADR-032). Nada muda sem a pessoa aceitar. */
 @Injectable()
-export class WeekFitService {
+export class WeekFitService implements OnModuleInit {
   constructor(
     @InjectModel(WeekAdjustment.name) private readonly answers: Model<WeekAdjustment>,
     private readonly dayPlan: DayPlanService,
@@ -44,7 +75,15 @@ export class WeekFitService {
     private readonly settings: SettingsService,
     private readonly tasks: TaskRepository,
     private readonly writer: TasksWriteService,
+    private readonly changes: AppChangesService,
   ) {}
+
+  onModuleInit(): void {
+    this.changes.register('week-adjust', {
+      days: WEEK_FIT_TUNING.days,
+      undo: (userId, data, now) => this.revert(userId, data as unknown as Applied, now),
+    });
+  }
 
   async view(userId: string, query: WeekFitQueryDto): Promise<WeekFitView> {
     return { ...(await this.fit(userId, query)), undo: null };
@@ -52,7 +91,12 @@ export class WeekFitService {
 
   /** As propostas são refeitas aqui: só vale aceitar o que ainda faz sentido e é igual ao que a pessoa leu. */
   async decide(userId: string, body: WeekAdjustmentDto): Promise<WeekFitView> {
-    if (body.choice === 'undo') return this.undo(userId, body);
+    if (body.choice === 'undo') {
+      const change = await this.changes.standing(userId, changeKey(body.date, body.key));
+      if (!change) throw new ConflictException(CHANGED);
+      await this.changes.undo(userId, String(change._id));
+      return this.view(userId, body);
+    }
     const { proposals } = await this.fit(userId, body);
     const proposal = proposals.find(({ key }) => key === body.key);
     if (!proposal || String(proposal.to) !== body.to) throw new ConflictException(CHANGED);
@@ -60,12 +104,21 @@ export class WeekFitService {
       await this.ignore(userId, proposal.key, body.date);
       return this.view(userId, body);
     }
-    const last =
+    const data =
       proposal.kind === 'move'
         ? await this.move(proposal, body)
-        : await this.ease(userId, proposal, noonOf(body));
-    await this.answers.updateOne({ userId: { $eq: userId } }, { $set: { last } }, { upsert: true });
-    return { ...(await this.fit(userId, body)), undo: last.key };
+        : await this.ease(userId, proposal, body);
+    const { until, work, free } = proposal;
+    await this.changes.record(userId, {
+      source: 'week-adjust',
+      key: changeKey(body.date, proposal.key),
+      title: titleOf(proposal),
+      reason: reasonOf(proposal),
+      version: RULE_VERSION,
+      basis: { until, work, free },
+      data,
+    });
+    return { ...(await this.fit(userId, body)), undo: proposal.key };
   }
 
   private async fit(userId: string, query: WeekFitQueryDto): Promise<WeekFit> {
@@ -131,44 +184,46 @@ export class WeekFitService {
   /** Mudar de dia por sugestão do app não conta como adiamento. */
   private async move(
     { key, taskId, to }: Extract<WeekProposal, { kind: 'move' }>,
-    { tzOffsetMinutes }: WeekFitQueryDto,
-  ): Promise<LastAdjustment> {
+    { tzOffsetMinutes = 0 }: WeekFitQueryDto,
+  ): Promise<Applied> {
     const task = await this.tasks.findById(taskId);
     if (!task || task.isConcluded) throw new ConflictException(CHANGED);
     // como o resto do app grava os prazos
     const next = noonOf({ date: to, tzOffsetMinutes });
     await this.writer.update(taskId, { deadline: next }, { advised: true });
-    return { key, kind: 'move', taskId, from: new Date(task.deadline), to: next };
+    return { key, tzOffsetMinutes, kind: 'move', taskId, from: new Date(task.deadline), to: next };
   }
 
   private async ease(
     userId: string,
     { key, role, projectId, to }: Extract<WeekProposal, { kind: 'goal' }>,
-    now: Date,
-  ): Promise<LastAdjustment> {
-    const from = await this.cyclePlans.easeWeek(userId, role, projectId, to, now);
-    if (from === undefined) throw new ConflictException(CHANGED);
-    return { key, kind: 'goal', role, projectId, from, to };
+    query: WeekFitQueryDto,
+  ): Promise<Applied> {
+    const now = noonOf(query);
+    const goal = (await this.goals(userId, now)).find((item) => item.role === role);
+    const from = goal && (await this.cyclePlans.easeWeek(userId, role, projectId, to, now));
+    if (!goal || from === undefined) throw new ConflictException(CHANGED);
+    const { tzOffsetMinutes = 0 } = query;
+    return { key, tzOffsetMinutes, kind: 'goal', role, projectId, from, to, until: goal.until };
   }
 
   /** Só desfaz se nada mudou depois; o que foi desfeito conta como ignorado. */
-  private async undo(userId: string, body: WeekAdjustmentDto): Promise<WeekFitView> {
-    const last = (await this.answers.findOne({ userId: { $eq: userId } }).lean())?.last;
-    if (!last || last.key !== body.key) throw new ConflictException(CHANGED);
-    if (last.kind === 'move') {
-      const task = await this.tasks.findById(last.taskId);
-      if (!task || new Date(task.deadline).getTime() !== new Date(last.to).getTime()) {
+  private async revert(userId: string, applied: Applied, now: Date): Promise<void> {
+    const today = localDayKey(now, applied.tzOffsetMinutes);
+    if (applied.kind === 'move') {
+      const task = await this.tasks.findById(applied.taskId);
+      if (!task || new Date(task.deadline).getTime() !== applied.to.getTime()) {
         throw new ConflictException('A tarefa já mudou de novo.');
       }
-      await this.writer.update(last.taskId, { deadline: new Date(last.from) }, { advised: true });
-    } else if (
-      (await this.cyclePlans.easeWeek(userId, last.role, last.projectId, last.from, noonOf(body))) ===
-      undefined
-    ) {
-      throw new ConflictException('O plano já mudou.');
+      await this.writer.update(applied.taskId, { deadline: applied.from }, { advised: true });
+    } else {
+      const { role, projectId, from, until } = applied;
+      if (today > until) throw new ConflictException('A semana deste ajuste já passou.');
+      if ((await this.cyclePlans.easeWeek(userId, role, projectId, from, now)) === undefined) {
+        throw new ConflictException('O plano já mudou.');
+      }
     }
-    await this.ignore(userId, last.key, body.date);
-    return this.view(userId, body);
+    await this.ignore(userId, applied.key, today);
   }
 
   private async ignore(userId: string, key: string, today: string): Promise<void> {
@@ -177,7 +232,7 @@ export class WeekFitService {
     const until = addDays(today, WEEK_FIT_TUNING.days - 1);
     await this.answers.updateOne(
       { userId: { $eq: userId } },
-      { $set: { ignored: [...kept, { key, until }], last: null } },
+      { $set: { ignored: [...kept, { key, until }] } },
       { upsert: true },
     );
   }

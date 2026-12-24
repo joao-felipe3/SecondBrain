@@ -19,6 +19,7 @@ export interface ListenerFailure {
   readonly listenerId: string;
   readonly event: unknown;
   readonly error: unknown;
+  readonly retry: boolean;
 }
 
 export type ListenerFailureSink = (failure: ListenerFailure) => Promise<void>;
@@ -54,6 +55,11 @@ export interface OnDomainEventOptions {
    * quando a resposta HTTP depende do efeito, como a próxima ocorrência do hábito).
    */
   async?: boolean;
+  /**
+   * `true`: a falha é tentada de novo sozinha, pela fila em segundo plano (ADR-033). Só para quem pode repetir sem somar
+   * duas vezes e ainda faz sentido algumas horas depois. Sem isto, a falha espera o `npm run events:replay`.
+   */
+  retry?: boolean;
 }
 
 /**
@@ -81,7 +87,7 @@ export function OnDomainEvent<K extends DomainEventName>(
       try {
         await original.call(this, event);
       } catch (error) {
-        await reportFailure({ eventName, listenerId, event, error });
+        await reportFailure({ eventName, listenerId, event, error, retry: options.retry === true });
       }
     };
     Object.defineProperty(guarded, 'name', { value: String(key) });

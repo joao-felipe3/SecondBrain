@@ -5,6 +5,7 @@ import {
   aiInt,
   aiLooseObject,
   aiNumber,
+  aiOptionalNumber,
   aiRequiredText,
   aiText,
   aiTextList,
@@ -99,11 +100,11 @@ import { buildWikiAnswerPrompt } from '../prompts/wiki/wiki.prompts';
 const wbsNode: z.ZodType<Record<string, unknown>> = z.lazy(() =>
   aiLooseObject({
     name: aiRequiredText(300),
-    description: aiText(4000).optional(),
-    estimatedHours: aiNumber.optional(),
-    children: z.array(wbsNode).optional(),
+    description: aiText(4000).nullish(),
+    estimatedHours: aiOptionalNumber,
+    children: z.array(wbsNode).nullish(),
     // de onde vem o pacote, quando há materiais: "nome do arquivo, p.N"
-    sources: z.array(aiRequiredText(300)).max(6).optional(),
+    sources: z.array(aiRequiredText(300)).max(6).optional().catch(undefined),
   }),
 );
 
@@ -111,8 +112,8 @@ const microTaskOutlineItem = aiLooseObject({ name: aiRequiredText(300) });
 
 const microTaskDraft = aiLooseObject({
   name: aiRequiredText(300),
-  checklist: z.array(z.string()).optional(),
-  definitionOfDone: aiText(2000).optional(),
+  checklist: z.array(z.string()).nullish(),
+  definitionOfDone: aiText(2000).nullish(),
 });
 
 const dependencyEdge = z.union([
@@ -652,9 +653,9 @@ export const PROMPT_CATALOG = {
     build: buildAuditPrompt,
     output: aiLooseObject({
       diagnosis: aiText(100),
-      rationale: aiText(4000).optional(),
-      suggestedAction: aiText(100).optional(),
-      suggestedEstimatedHours: aiNumber.optional(),
+      rationale: aiText(4000).nullish(),
+      suggestedAction: aiText(100).nullish(),
+      suggestedEstimatedHours: z.union([aiNumber, aiText(100)]).nullish(),
     }),
     budget: { maxPromptTokens: 8000 },
   }),
@@ -831,7 +832,7 @@ export const PROMPT_CATALOG = {
       aiLooseObject({
         deliverableId: z.string().min(1),
         name: aiRequiredText(300),
-        estimatedHours: aiNumber.optional(),
+        estimatedHours: aiOptionalNumber,
         itemIds: z.array(z.string()).optional(),
       }),
     ),

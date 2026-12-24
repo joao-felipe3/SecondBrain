@@ -78,6 +78,7 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
 
       const scanner = new ThreatScannerService(
         tasks as never,
+        { find: async () => [] } as never,
         ledger as never,
         settingsService as never,
         push as never,
@@ -122,6 +123,7 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
             },
           ],
         } as never,
+        { find: async () => [] } as never,
         {
           getState: async () => ({ tzOffsetMinutes: 0, extra: { sanity: 100, classId } }),
           setExtra,
@@ -133,6 +135,39 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
 
       expect((await scanner.scanNow('default-user', now)).drainedSanity).toBe(expected);
       expect(setExtra).toHaveBeenCalledWith('default-user', { sanity: 100 - expected });
+    });
+
+    it('não cobra a tarefa guardada, arquivada, pausada ou de projeto encerrado', async () => {
+      const late = { kind: 'quest', status: 'todo', deadline: new Date('2026-12-08T12:00:00Z') };
+      const sendPush = jest.fn(async () => ({ sent: 1, deferred: false }));
+      const scanner = new ThreatScannerService(
+        {
+          find: async () => [
+            { _id: 'aberta', name: 'Aberta', project: 'p-ativo', ...late },
+            { _id: 'guardada', name: 'Guardada', shelf: 'parked', ...late },
+            { _id: 'arquivada', name: 'Arquivada', shelf: 'archived', ...late },
+            { _id: 'pausada', name: 'Pausada', shelf: 'paused', ...late },
+            { _id: 'encerrada', name: 'Encerrada', project: 'p-encerrado', ...late },
+          ],
+        } as never,
+        {
+          find: async () => [
+            { id: 'p-ativo', status: 'active' },
+            { id: 'p-encerrado', status: 'archived' },
+          ],
+        } as never,
+        {
+          getState: async () => ({ tzOffsetMinutes: 0, extra: { sanity: 100 } }),
+          setExtra: async () => undefined,
+          record: async () => ({ totals: {} }),
+        } as never,
+        { getSettings: async () => ({ penaltiesEnabled: true }) } as never,
+        { sendPush } as never,
+      );
+
+      const scan = await scanner.scanNow('default-user', new Date('2026-12-10T12:00:00Z'));
+      expect(scan.furiousTasks.map((t) => t.taskId)).toEqual(['aberta']);
+      expect(sendPush).toHaveBeenCalledTimes(1);
     });
   });
 

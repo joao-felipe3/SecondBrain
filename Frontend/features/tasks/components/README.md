@@ -50,7 +50,6 @@ tasks/
 │   ├── PertTab.vue          # Aba de estimativas PERT (O, M, P, E, σ)
 │   ├── ValueTab.vue         # Aba de indicador de valor de contribuição
 │   ├── LineageTab.vue       # Aba de linhagem (ancestrais + filhos)
-│   ├── HistoryTab.vue       # Aba de histórico de edições
 │   ├── FeedbackTab.vue      # Aba de feedback de conclusão
 │   ├── HabitTimelineTab.vue # Aba de timeline visual para hábitos
 │   └── HabitStatsTab.vue    # Aba de estatísticas de hábitos
@@ -74,8 +73,8 @@ tasks/
 
 **Features:**
 
-- 7 abas para tasks regulares (Editar, Checklist, PERT, Valor, Lineage, Histórico, Feedback)
-- 5 abas para hábitos (Editar, Timeline, Estatísticas, Histórico, Feedback)
+- 5 abas para tarefas (Geral, Checklist, Tempo estimado, Contexto, Feedback e WOOP)
+- 6 abas para hábitos (Geral, Checklist, Tempo estimado, Linha do tempo, Estatísticas, Feedback e WOOP)
 - Navegação com teclado (Arrow Left/Right para mudar abas)
 - Transições suaves com animação diegética (cubic-bezier)
 - Responsivo para mobile (≤480px oculta peek labels)

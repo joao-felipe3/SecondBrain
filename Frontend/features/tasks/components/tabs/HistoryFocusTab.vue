@@ -1,6 +1,6 @@
 <template>
   <div class="unified-tab">
-    <div class="subtab-bar" role="tablist" aria-label="Histórico e foco">
+    <div class="subtab-bar" role="tablist" aria-label="Feedback e WOOP">
       <button
         type="button"
         class="subtab-pill"
@@ -17,20 +17,11 @@
       >
         🧠 WOOP
       </button>
-      <button
-        type="button"
-        class="subtab-pill"
-        :class="{ 'is-active': section === 'historico' }"
-        @click="section = 'historico'"
-      >
-        🕐 Histórico
-      </button>
     </div>
 
     <div class="subtab-body">
       <FeedbackTab v-if="section === 'feedback'" :task="props.task" :projects="props.projects" />
-      <WoopTab v-else-if="section === 'woop'" :task="props.task" :projects="props.projects" />
-      <HistoryTab v-else :task="props.task" :projects="props.projects" />
+      <WoopTab v-else :task="props.task" :projects="props.projects" />
     </div>
   </div>
 </template>
@@ -39,7 +30,6 @@
 import { ref } from 'vue';
 import FeedbackTab from '~/features/tasks/components/tabs/FeedbackTab.vue';
 import WoopTab from '~/features/tasks/components/tabs/WoopTab.vue';
-import HistoryTab from '~/features/tasks/components/tabs/HistoryTab.vue';
 
 interface Props {
   task?: any;
@@ -51,7 +41,7 @@ const props = withDefaults(defineProps<Props>(), {
   projects: () => [],
 });
 
-const section = ref<'feedback' | 'woop' | 'historico'>('feedback');
+const section = ref<'feedback' | 'woop'>('feedback');
 </script>
 
 <style scoped>
@@ -83,7 +73,9 @@ const section = ref<'feedback' | 'woop' | 'historico'>('feedback');
   font-family: 'Irish Grover', cursive;
   font-size: 0.82rem;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .subtab-pill.is-active {

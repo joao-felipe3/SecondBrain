@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { requireAiValue } from '../ai/guardrails/validated-generation';
 import { Model } from 'mongoose';
 import { PROMPT_CATALOG } from '../ai/registry/prompt-catalog';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
@@ -142,7 +143,8 @@ export class MentorService {
     const [stats, recent] = await Promise.all([
       this.weekStats(userId, now),
       this.entryModel
-        .find({ userId, kind: 'mentor-note' })
+        // a nota da Caixa de Descarga tem o mesmo tipo, mas não é uma conversa com o Mestre
+        .find({ userId, kind: 'mentor-note', 'metadata.brainDumpId': { $exists: false } })
         .sort({ createdAt: -1 })
         .limit(2)
         .lean()
@@ -325,7 +327,7 @@ export class MentorService {
           }),
           { promptId: 'chronicles.mentor-counsel', responseMimeType: 'application/json' },
         );
-        const parsed = def.output.parse(JSON.parse(raw));
+        const parsed = requireAiValue('chronicles.mentor-counsel', JSON.parse(raw));
         return {
           text: parsed.counsel,
           suggestion: parsed.suggestion,

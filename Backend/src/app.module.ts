@@ -33,6 +33,8 @@ import { EvolutionModule } from './evolution/evolution.module';
 import { ProgressModule } from './progress/progress.module';
 import { AuthModule } from './shared/auth/auth.module';
 import { CacheModule } from './shared/cache/cache.module';
+import { JobsModule } from './shared/jobs/jobs.module';
+import { AppChangesModule } from './shared/app-changes/app-changes.module';
 import { LiveUpdatesModule } from './shared/live/live-updates.module';
 
 function assertLocalMongoUriInTest(uri: string | undefined): void {
@@ -87,6 +89,9 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     }),
     // barramento de eventos de domínio e registro de falhas dos ouvintes (Fase 7, item 1)
     DomainEventsModule,
+    // trabalhos em segundo plano e o registro do que o app mudou (Fase 16, ADR-033)
+    JobsModule,
+    AppChangesModule,
     // cache das leituras e avisos ao vivo (Fase 7, Onda C)
     CacheModule,
     LiveUpdatesModule,

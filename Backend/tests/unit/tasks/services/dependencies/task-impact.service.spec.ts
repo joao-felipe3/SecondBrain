@@ -17,6 +17,7 @@ describe('TaskImpactService (Fase 2, requisito 12)', () => {
   let links: Array<{ taskId: string; dependsOnTaskId: string }>;
   let model: { find: jest.Mock; deleteMany: jest.Mock };
   let service: TaskImpactService;
+  let keepTrashedLinks: jest.Mock;
 
   beforeEach(() => {
     rows = [
@@ -31,7 +32,9 @@ describe('TaskImpactService (Fase 2, requisito 12)', () => {
       { taskId: 'c', dependsOnTaskId: 'b' },
       { taskId: 'd', dependsOnTaskId: 'c' },
     ];
+    keepTrashedLinks = jest.fn(() => Promise.resolve(true));
     const repository = {
+      keepTrashedLinks,
       findById: (id: string) => Promise.resolve(rows.find((r) => r.id === id) ?? null),
       find: ({ ids, parentTaskId }: { ids?: string[]; parentTaskId?: string }) =>
         Promise.resolve(
@@ -82,10 +85,12 @@ describe('TaskImpactService (Fase 2, requisito 12)', () => {
     await expect(service.describe('x')).rejects.toThrow(NotFoundException);
   });
 
-  it('ao excluir, as dependências que citam a tarefa saem junto', async () => {
+  it('ao excluir, as dependências que citam a tarefa vão com ela para a lixeira', async () => {
+    model.find.mockReturnValue({ lean: () => ({ exec: () => Promise.resolve(links.slice(0, 2)) }) });
     await new DependencyCleanupListener(service).onTaskDeleted(new TaskDeletedEvent('b', 'p1'));
     expect(model.deleteMany).toHaveBeenCalledWith({
       $or: [{ taskId: 'b' }, { dependsOnTaskId: 'b' }],
     });
+    expect(keepTrashedLinks).toHaveBeenCalledWith('b', links.slice(0, 2));
   });
 });

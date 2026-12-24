@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { sanitizeAiText } from '../../../ai/guardrails/sanitize-output';
 import { classifyAiFailure } from '../../../ai/services/core/ai-failure.util';
 import { BudgetExceededError } from '../../../ai/services/core/call-budget';
 import {
@@ -47,6 +48,8 @@ export const METHOD_CACHE_DAYS = 30;
 const CONTEXT_CHARS = 3500;
 /** Foco gravado no dossiê da pesquisa profunda. */
 export const DEEP_RESEARCH_FOCUS = 'deep-research';
+/** O pedido é de até 2500 palavras; a folga cobre um relatório que passe disso. */
+const MAX_DOSSIER_CHARS = 40_000;
 /** Falhas seguidas que encerram as buscas do dia: insistir só repete o erro. */
 const MAX_SEARCH_FAILURES = 3;
 
@@ -276,7 +279,7 @@ export class MethodResearchService {
           maxOutputTokens: kind === 'curriculum' ? 2500 : undefined,
         });
         failures = 0;
-        const method = found.text.trim();
+        const method = sanitizeAiText(found.text, 20_000).trim();
         if (!method) {
           this.logger.warn(`[method-research] pesquisa sem texto para ${kind}`);
           continue;
@@ -359,12 +362,13 @@ export class MethodResearchService {
     }
     try {
       const found = await this.deepResearch.wait(pending.deepTask as DeepResearchTask);
+      const method = sanitizeAiText(found.text, MAX_DOSSIER_CHARS).trim();
       await this.reviews.updateOne(
         { _id: pending._id },
-        { $set: { method: found.text, sources: found.sources }, $unset: { deepTask: 1 } },
+        { $set: { method, sources: found.sources }, $unset: { deepTask: 1 } },
       );
       const combined = await this.latest(projectId, 'curriculum', now);
-      return { ...(combined ?? { method: found.text, sources: found.sources }), cached: false };
+      return { ...(combined ?? { method, sources: found.sources }), cached: false };
     } catch (error) {
       // terminou sem resultado: esquece o identificador, para a próxima vez começar outra
       if (error instanceof DeepResearchFailedError)

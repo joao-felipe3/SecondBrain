@@ -363,6 +363,7 @@ import CompletionFeedbackModal from '~/features/tasks/components/modals/Completi
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { vibrate } from '~/composables/ui/useHaptics';
 import { useSettings } from '~/composables/useSettings';
+import { isPutAway } from '~/composables/utils/taskShelf';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { useNextStep } from '~/features/pomodoro/composables/useNextStep';
 import { sessionMode } from '~/features/pomodoro/makerMode';
@@ -496,7 +497,9 @@ const switchTaskId = ref('');
 const switchReason = ref<SwitchReason | ''>('');
 
 const openTasks = computed(() =>
-  (taskStore.tasks as any[]).filter((t) => t?._id && !t.isConcluded && getEffectiveStatus(t) !== 'done'),
+  (taskStore.tasks as any[]).filter(
+    (t) => t?._id && !t.isConcluded && !isPutAway(t) && getEffectiveStatus(t) !== 'done',
+  ),
 );
 /** Em andamento primeiro: é nelas que se foca. */
 const candidates = computed(() =>

@@ -222,8 +222,18 @@ describe('projeto arquivado fora do quadro (P-05)', () => {
     ]);
   });
 
-  it('sem projeto arquivado, devolve a mesma lista', () => {
-    const tasks = [{ project: 'p2' }];
-    expect(withoutArchivedOpenTasks(tasks, new Set())).toBe(tasks);
+  it('tira as guardadas e arquivadas, mesmo sem projeto arquivado, e deixa o hábito pausado', () => {
+    const tasks = [
+      { name: 'normal', project: 'p2' },
+      { name: 'guardada', shelf: 'parked' },
+      { name: 'arquivada', shelf: 'archived' },
+      { name: 'arquivada e cumprida', shelf: 'archived', isConcluded: true },
+      { name: 'hábito pausado', shelf: 'paused' },
+    ];
+    expect(withoutArchivedOpenTasks(tasks, new Set()).map((t) => t.name)).toEqual([
+      'normal',
+      'arquivada e cumprida',
+      'hábito pausado',
+    ]);
   });
 });

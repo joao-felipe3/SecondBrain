@@ -128,10 +128,18 @@ describe('Cena com o Mestre: contas e fala local', () => {
 
 function buildMentor(opts: { notes?: Array<Record<string, unknown>>; gemini?: string | Error } = {}) {
   const notes = [...(opts.notes ?? [])];
+  const fromMentor = (note: Record<string, unknown>) =>
+    !(note.metadata as { brainDumpId?: string } | undefined)?.brainDumpId;
   const created: Array<Record<string, unknown>> = [];
   const chain = <T>(value: () => T) => ({ exec: async () => value() });
   const entryModel = {
-    find: jest.fn(() => ({ sort: () => ({ limit: () => ({ lean: () => chain(() => notes) }) }) })),
+    find: jest.fn((q: Record<string, unknown>) => ({
+      sort: () => ({
+        limit: () => ({
+          lean: () => chain(() => (q['metadata.brainDumpId'] ? notes.filter(fromMentor) : notes)),
+        }),
+      }),
+    })),
     findOne: jest.fn((q: { _id: string }) => ({
       lean: () => chain(() => [...created, ...notes].find((n) => n._id === q._id) ?? null),
     })),
@@ -203,6 +211,13 @@ describe('Cena com o Mestre: serviço', () => {
 
   afterEach(() => {
     delete process.env.MENTOR_AI_ENABLED;
+  });
+
+  it('uma nota da Caixa de Descarga não conta como a conversa da semana', async () => {
+    const dump = { ...oldNote, _id: 'dump', createdAt: daysAgo(1), metadata: { brainDumpId: 'b1' } };
+    const week = await buildMentor({ notes: [dump, oldNote] }).service.getWeek('u1', NOW);
+    expect(week.current).toBeNull();
+    expect(week.previous?.adjustment).toBe('Menos reuniões');
   });
 
   it('a folha mostra a semana e pergunta pelo ajuste da conversa anterior', async () => {

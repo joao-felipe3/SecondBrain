@@ -19,10 +19,10 @@ export interface ChronicleEntryItem {
   createdAt?: string;
   periodEnd?: string;
   /** crônica do Bardo: o canto (letra com os tempos) e quantas vezes o Backend pediu ao Lyria */
-  metadata?: { song?: { lines: BardSongLine[] }; songAttempts?: number };
+  metadata?: { song?: { lines: BardSongLine[] }; songAttempts?: number; brainDumpId?: string };
 }
 
-export const KIND_LABEL: Record<string, string> = {
+const KIND_LABEL: Record<string, string> = {
   victory: 'Vitória',
   epilogue: 'Epílogo',
   relic: 'Relíquia',
@@ -30,6 +30,10 @@ export const KIND_LABEL: Record<string, string> = {
   'mentor-note': 'Conselho do Mestre',
   milestone: 'Memória',
 };
+
+/** De que é o registro. A nota que nasce da Caixa de Descarga usa o tipo do Mestre no servidor, mas é da pessoa. */
+export const kindLabel = (entry: ChronicleEntryItem): string =>
+  entry.metadata?.brainDumpId ? 'Sua nota' : (KIND_LABEL[entry.kind] ?? 'Registro');
 
 export const BARD_VERSE =
   'O Bardo canta a sua semana: os reinos, as batalhas vencidas e a chama que você manteve.';

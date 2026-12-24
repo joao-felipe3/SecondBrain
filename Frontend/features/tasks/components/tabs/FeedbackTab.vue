@@ -2,17 +2,17 @@
   <div class="feedback-tab">
     <div v-if="!task?.isConcluded" class="feedback-section">
       <div class="feedback-header">
-        <h1>Feedback de Conclusao</h1>
+        <h1>Feedback de Conclusão</h1>
         <span class="feedback-badge badge-disabled">Bloqueado</span>
       </div>
       <div class="feedback-empty">
-        <p>Tarefa deve estar concluida para gerar feedback</p>
+        <p>A tarefa precisa estar concluída para gerar feedback</p>
       </div>
     </div>
 
     <div v-else-if="feedback?.feedback" class="feedback-section">
       <div class="feedback-header">
-        <h1>Feedback de Conclusao</h1>
+        <h1>Feedback de Conclusão</h1>
         <span class="feedback-badge">Gerado</span>
       </div>
 
@@ -48,7 +48,7 @@
 
     <div v-else class="feedback-section">
       <div class="feedback-header">
-        <h1>Feedback de Conclusao</h1>
+        <h1>Feedback de Conclusão</h1>
         <span class="feedback-badge badge-pending">Pendente</span>
       </div>
       <div class="feedback-empty">

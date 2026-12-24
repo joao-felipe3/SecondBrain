@@ -88,22 +88,6 @@
               persistent-hint
               :color="ACCENT"
             />
-            <div class="cfg-field">
-              <label class="cfg-label">
-                Notificar <strong>{{ localSettings.notificationTimeBeforeDueMinutes }}</strong> minutos
-                antes do prazo
-              </label>
-              <v-slider
-                v-model="localSettings.notificationTimeBeforeDueMinutes"
-                :min="0"
-                :max="1440"
-                :step="10"
-                :color="ACCENT"
-                hide-details
-                :disabled="localSettings.silenceNotifications"
-                @update:model-value="onSettingsChange"
-              />
-            </div>
             <p class="cfg-note">
               Notificações do navegador: <strong>{{ permissionLabel }}</strong
               >. Os avisos só aparecem com o app aberto; sem permissão, saem em pergaminho dentro do app.
@@ -117,7 +101,7 @@
               Permitir notificações do navegador
             </button>
             <button type="button" class="cfg-link" @click="openWhy()">
-              Ver por que o app sugere cada coisa e desligar
+              Ver por que o app sugere cada coisa e o que ele mudou
             </button>
             <InstallAppSettings />
           </section>
@@ -480,13 +464,11 @@
             <CognitiveSettingsSection
               v-model:visible-limit="localSettings.cognitiveVisibleLimit"
               v-model:chunking-threshold="localSettings.chunkingThreshold"
-              v-model:default-tasks-view="localSettings.defaultTasksView"
               v-model:micro-celebration-enabled="localSettings.microCelebrationEnabled"
               v-model:enabled-modules="localSettings.enabledModules"
               v-model:learned-preferences="localSettings.learnedPreferences"
               @update:visible-limit="onSettingsChange"
               @update:chunking-threshold="onSettingsChange"
-              @update:default-tasks-view="onSettingsChange"
               @update:micro-celebration-enabled="onSettingsChange"
               @update:enabled-modules="onSettingsChange"
               @update:learned-preferences="onSettingsChange"

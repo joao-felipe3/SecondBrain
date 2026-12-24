@@ -1,7 +1,9 @@
 <template>
   <div class="task-form" v-bind="$attrs">
     <div class="title-row">
-      <h1 class="form-title text-center">{{ createOrEdit }} Task</h1>
+      <h1 class="form-title text-center">
+        {{ createOrEdit === 'Create' ? 'Novo contrato' : 'Editar contrato' }}
+      </h1>
       <button
         v-if="canEnrichWithAi"
         type="button"
@@ -14,7 +16,7 @@
       </button>
     </div>
 
-    <CommonTextField v-model="task.name" label="Quest Title" :required="true" />
+    <CommonTextField v-model="task.name" label="Título" :required="true" />
     <CommonDescriptionField v-model="task.description" class="grow-field mb-3" />
     <div ref="criteria">
       <CommonTextField
@@ -39,7 +41,7 @@
           :class="{ 'is-active': taskKind === 'quest' }"
           @click="taskKind = 'quest'"
         >
-          ⚔️ Quest
+          ⚔️ Missão
         </button>
         <button
           type="button"
@@ -47,7 +49,7 @@
           :class="{ 'is-active': taskKind === 'upkeep' }"
           @click="taskKind = 'upkeep'"
         >
-          🔨 Upkeep
+          🔨 Manutenção
         </button>
       </div>
 
@@ -70,37 +72,29 @@
     </v-row>
 
     <v-row dense class="mt-n2">
-      <v-col cols="6"><CommonSlider v-model="task.difficult" label="Difficulty" /></v-col>
-      <v-col cols="6"><CommonSlider v-model="task.priority" label="Priority" /></v-col>
+      <v-col cols="6"><CommonSlider v-model="task.difficult" label="Dificuldade" /></v-col>
+      <v-col cols="6"><CommonSlider v-model="task.priority" label="Prioridade" /></v-col>
     </v-row>
 
     <v-row dense>
       <v-col cols="6"
         ><CommonDatePickerField
-          label="Deadline"
+          label="Prazo"
           v-model="localDeadline"
           :formatted="formattedDeadline"
           :minDate="getYesterday()"
           :required="true"
       /></v-col>
-      <v-col cols="6"
-        ><CommonDatePickerField
-          label="Notification"
-          v-model="localNotification"
-          :formatted="formattedNotification"
-          placeholder="Selecione a data"
-          :minDate="getYesterday()"
-      /></v-col>
+      <v-col cols="6">
+        <CommonSelect v-model="task.project" label="Projeto" :items="projectNames" :required="true" />
+      </v-col>
     </v-row>
 
     <v-row dense class="mt-n3 mb-n4">
-      <v-col cols="6">
-        <CommonSelect v-model="task.project" label="Project" :items="projectNames" :required="true" />
-      </v-col>
-      <v-col cols="6">
+      <v-col :cols="isHabitLocal ? 6 : 12">
         <CommonSelect v-model="workType" label="Tipo de trabalho" :items="workTypeOptions" />
       </v-col>
-      <v-col v-if="isHabitLocal" cols="12">
+      <v-col v-if="isHabitLocal" cols="6">
         <CommonSelect
           v-model="task.recurringRule.frequency"
           label="Frequência"
@@ -149,7 +143,6 @@ const props = defineProps({
     default: () => [],
   },
   deadline: [String, Date],
-  notification: [String, Date],
   createOrEdit: {
     type: String,
     default: 'Create',
@@ -167,9 +160,7 @@ const criteria = ref(null);
 const {
   projectNames,
   localDeadline,
-  localNotification,
   formattedDeadline,
-  formattedNotification,
   getYesterday,
   canEnrichWithAi,
   enriching,
@@ -187,7 +178,7 @@ const {
 } = useTaskForm(props, {
   isHabit: props.isHabit,
   onValid: (valid) => emit('update:is-valid', valid),
-  saveLabel: () => (props.createOrEdit === 'Create' ? 'Create' : 'Edit'),
+  saveLabel: () => (props.createOrEdit === 'Create' ? 'Criar' : 'Salvar'),
 });
 </script>
 

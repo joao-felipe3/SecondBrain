@@ -113,6 +113,110 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
 
   const getProject = async (id: string) => (await http.get(`/projects/${id}`).expect(200)).body;
 
+  describe('lixeira e arquivadas (Fase 17, item 43)', () => {
+    const archive = async () => (await http.get('/task-archive').expect(200)).body;
+    const restore = (id: string) => http.post(`/task-archive/${id}/restore`);
+    const names = (items: Array<{ name: string }>) => items.map((item) => item.name).sort();
+
+    it('a apagada some das listas, fica na lixeira e volta com o mesmo id', async () => {
+      const project = await createProject();
+      const task = await createTask({ name: 'Escrever', project });
+      const before = (await http.get(`/tasks/${task._id}`).expect(200)).body;
+      await http.delete(`/tasks/item/${task._id}`).expect(200);
+
+      expect((await http.get('/tasks').expect(200)).body).toEqual([]);
+      const { trashed, archived } = await archive();
+      expect(archived).toEqual([]);
+      expect(trashed).toEqual([
+        expect.objectContaining({ id: task._id, name: 'Escrever', projectId: project, daysLeft: 30 }),
+      ]);
+
+      await restore(task._id).expect(200);
+      expect((await http.get(`/tasks/${task._id}`).expect(200)).body).toEqual(before);
+      expect(names((await http.get('/tasks').expect(200)).body)).toEqual(['Escrever']);
+      expect((await archive()).trashed).toEqual([]);
+      await restore(new Types.ObjectId().toHexString()).expect(404);
+    });
+
+    it('os vínculos voltam, mesmo com as duas pontas apagadas', async () => {
+      const project = await createProject();
+      const a = await createTask({ name: 'A', project });
+      const b = await createTask({ name: 'B', project });
+      const links = () => conn.collection('taskdependencies').find().toArray();
+      await conn.collection('taskdependencies').insertOne({
+        taskId: b._id,
+        dependsOnTaskId: a._id,
+        projectId: project,
+        relationship: 'finish-to-start',
+      });
+
+      await http.delete(`/tasks/item/${a._id}`).expect(200);
+      expect(await eventually(links, (l) => l.length === 0)).toEqual([]);
+      await http.delete(`/tasks/item/${b._id}`).expect(200);
+      await settle();
+
+      await restore(a._id).expect(200);
+      expect(await links()).toEqual([]);
+      await restore(b._id).expect(200);
+      expect(await links()).toEqual([
+        expect.objectContaining({ taskId: b._id, dependsOnTaskId: a._id }),
+      ]);
+    });
+
+    it('sem o projeto, a tarefa volta sem projeto', async () => {
+      const project = await createProject();
+      const task = await createTask({ name: 'Órfã', project });
+      await http.delete(`/projects/${project}?deleteTasks=true`).expect(200);
+      expect(names((await archive()).trashed)).toEqual(['Órfã']);
+
+      expect((await restore(task._id).expect(200)).body.project ?? null).toBeNull();
+    });
+
+    it('a arquivada aparece na lista e volta ao mural', async () => {
+      const task = await createTask({ name: 'Antiga' });
+      await http
+        .post(`/closing/${USER}/shelf/${task._id}/archive`)
+        .send({ day: '2026-12-20' })
+        .expect(201);
+      expect((await archive()).archived).toEqual([
+        expect.objectContaining({ id: task._id, name: 'Antiga', since: '2026-12-20' }),
+      ]);
+
+      expect((await restore(task._id).expect(200)).body.shelf ?? null).toBeNull();
+      expect((await archive()).archived).toEqual([]);
+    });
+
+    it('hábito: o modelo volta junto, e não entram duas ocorrências abertas', async () => {
+      const habit = { name: 'Beber água', microTaskType: 'habit', deadline: dayOffset(0) };
+      const recurringRule = { frequency: 'daily', interval: 1 };
+      const template = await createTask({ ...habit, recurringRule });
+      const occurrence = (n: number) => ({
+        ...habit,
+        parentRecurringId: template._id,
+        isRecurringInstance: true,
+        deadline: dayOffset(n),
+      });
+      const [first, second] = [await createTask(occurrence(0)), await createTask(occurrence(1))];
+      await conn.collection('tasks').updateMany(
+        { _id: { $in: [first, second].map((t) => new Types.ObjectId(String(t._id))) } },
+        {
+          $set: {
+            parentRecurringId: new Types.ObjectId(String(template._id)),
+            isRecurringInstance: true,
+          },
+        },
+      );
+      for (const t of [first, second, template]) await http.delete(`/tasks/item/${t._id}`).expect(200);
+      expect((await archive()).trashed).toHaveLength(2);
+
+      await restore(second._id).expect(200);
+      expect((await http.get('/tasks').expect(200)).body).toHaveLength(2);
+      const refused = await restore(first._id).expect(409);
+      expect(refused.body.message).toContain('já tem uma ocorrência aberta');
+      expect(names((await archive()).trashed)).toEqual(['Beber água']);
+    });
+  });
+
   // ---------------------------------------------------------------------------------------------------------------
   describe('criar tarefa', () => {
     it('grava prioridade e dificuldade sem prêmio nem experiência, e liga a tarefa ao projeto', async () => {

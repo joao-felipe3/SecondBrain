@@ -36,6 +36,7 @@ import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedall
 import HeroVitalsHud from '~/features/hero/components/HeroVitalsHud.vue';
 import { currentCharacter } from '~/composables/useCharacter';
 import { useTaskStore } from '~/stores/task';
+import { isPutAway } from '~/composables/utils/taskShelf';
 
 const character = currentCharacter;
 const taskStore = useTaskStore();
@@ -44,13 +45,13 @@ const { hasNewChronicle } = useNewChronicle();
 const streakDays = computed(() => Number(character.value?.streak?.current ?? 0));
 const furiousCount = computed(() => {
   const now = Date.now();
-  return (taskStore.tasks as Array<{ deadline?: string; status?: string; kind?: string }>).filter(
-    (t) => {
-      if (!t.deadline || t.status === 'done' || t.kind === 'upkeep') return false;
-      const hours = (new Date(t.deadline).getTime() - now) / 3_600_000;
-      return hours < 24;
-    },
-  ).length;
+  return (
+    taskStore.tasks as Array<{ deadline?: string; status?: string; kind?: string; shelf?: string }>
+  ).filter((t) => {
+    if (!t.deadline || t.status === 'done' || t.kind === 'upkeep' || isPutAway(t)) return false;
+    const hours = (new Date(t.deadline).getTime() - now) / 3_600_000;
+    return hours < 24;
+  }).length;
 });
 
 defineProps<{

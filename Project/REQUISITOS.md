@@ -28,8 +28,9 @@
 | Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 28/30       | 28/30      | 28/30      | 0/30       | 🟡 93%      |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
-| Fase 17 - Polimento, Segurança e Mobile           | 39    | 0/39        | 0/39       | 0/39       | 0/39       | ⬜ 0%       |
+| Fase 17 - Polimento, Segurança e Mobile           | 45    | 0/45        | 0/45       | 0/45       | 0/45       | ⬜ 0%       |
 | Fase 17A - A Cidade                               | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
+| Fase 17B - Organização Pessoal                    | 26    | 0/26        | 0/26       | 0/26       | 0/26       | ⬜ 0%       |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
 | Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%       |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46       | 0/46       | ⬜ 0%       |
@@ -1413,7 +1414,10 @@
 
 > **Objetivo:** Evoluir o SecondBrain de “app com IA” para um **sistema agentivo** com memória (RAG) e automação segura, capaz de planejar, lembrar contexto e adaptar-se ao usuário — com controle, privacidade e _feature flags_.
 >
-> **Origem:** estes requisitos vieram da Fase 13 antiga (18/12/2026) e ficaram numa fase própria na divisão da Fase 15 (19/12/2026). Pedem infraestrutura nova: fila e worker, busca vetorial e um microserviço de RL. Vir depois das Fases 14 e 15 é de propósito: o nivelamento e o RL usam a Energia, o RPE e o progresso que elas passam a medir.
+> **Origem:** estes requisitos vieram da Fase 13 antiga (18/12/2026) e ficaram numa fase própria na divisão da Fase 15 (19/12/2026). Pedem infraestrutura nova: fila e worker e busca vetorial. Vir depois das Fases 14 e 15 é de propósito: o nivelamento e o aprendizado usam a Energia, o RPE e o progresso que elas passam a medir.
+>
+> **Decisão (23/12/2026):** os itens 15, 19 e 20 pediam um serviço em Python com DQN/PPO. Saíram porque esses métodos precisam de muito mais
+> dados do que uma pessoa gera. No lugar entra um método que aprende com dezenas ou centenas de respostas, desde que faça poucas perguntas.
 
 ### O “Cérebro”: Agentes Autônomos de Planejamento (Agentic Workflows)
 
@@ -1440,21 +1444,21 @@
 
 ### RLHF Pessoal: “Game Master” Adaptativo (Personalização por Recompensa)
 
-| #   | Requisito                                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 14  | Coletar sinais de experiência (Estado, Ação, Recompensa, Próximo Estado) a partir de ações do usuário    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Microserviço Python (FastAPI) para treinar/servir política (ex.: PPO/RLlib) consumindo eventos do NestJS | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Função de recompensa configurável (ex.: concluir no dia, adiar, ignorar notificação) com _feature flags_ | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Segurança operacional: modo “somente sugestão”, rollback de modelo e métricas de regressão/engajamento   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                                                 | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 14  | Coletar sinais de experiência (Estado, Ação, Recompensa, Próximo Estado) a partir de ações do usuário                                                                                                                                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | **Aprender o que funciona para você** (_bandit_ contextual, com Thompson sampling): em cada pergunta, o app tem de 2 a 4 opções, testa todas e passa a destacar a que mais ajudou. Roda no próprio Backend, sem Python nem servidor extra | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 16  | Função de recompensa configurável (ex.: concluir no dia, adiar, ignorar notificação) com _feature flags_                                                                                                                                  | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 17  | Segurança operacional: modo “somente sugestão”, rollback de modelo e métricas de regressão/engajamento                                                                                                                                    | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ### Novos requisitos propostos (RL e nivelamento dinâmico de metas)
 
-| #   | Requisito                                                                                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 18  | **Nivelamento dinâmico para Flow**: manter desafio adaptativo (nem tédio, nem ansiedade) calibrando dificuldade/meta por tarefa e por dia                                                                                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | **Definir o agente de RL**: modelar espaço de estado (fadiga inferida, complexidade, prazo, histórico), ações (decompor, reduzir/elevar desafio, sugerir apoio, mudar prazo) e recompensa (engajamento + conclusão com qualidade) | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | **Treino/serving de política com segurança**: registrar eventos, treinar política (ex.: DQN/multi-objetivo) com limites e rollback; operar inicialmente em modo “somente sugestão”                                                | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | **Auditoria e transparência do nivelamento**: UI “Por que sugeriu isso?” mostra qual sinal/heurística/política influenciou (com toggles por módulo) e permite o usuário corrigir (“isso foi fácil/difícil”)                       | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                                                                                    | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 18  | **Nivelamento dinâmico para Flow**: manter desafio adaptativo (nem tédio, nem ansiedade) calibrando dificuldade/meta por tarefa e por dia                                                                                                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 19  | **Primeira pergunta: o que ajuda quando você trava?** O app destaca passo pequeno, prévia de 2 min ou WOOP e aprende com o "Ajudou?" da Fase 15 (item 18). Você pode escolher outra. Só abre a segunda pergunta depois de avaliar esta, e no máximo 3 situações por pergunta | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 20  | **Aprendizado que dá para conferir**: mostrar o placar ("passo pequeno ajudou 9 de 12 vezes"), não afirmar preferência com poucas respostas, dar menos peso ao que é antigo e poder zerar. Se não superar a escolha fixa, a pergunta é desligada                             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | **Auditoria e transparência do nivelamento**: UI “Por que sugeriu isso?” mostra qual sinal/heurística/política influenciou (com toggles por módulo) e permite o usuário corrigir (“isso foi fácil/difícil”)                                                                  | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ### Novos requisitos propostos (Relatório analítico: state-driven generation, knowledge graph e agendamento procedural)
 
@@ -1559,6 +1563,20 @@
 | 40  | Segredos fora do repositório, limite de requisições e **teto de gasto com IA** por dia                                                                                                        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 41  | Aviso quando o app cair ou começar a dar erro, e log sem texto pessoal                                                                                                                        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
+### Correções antes da nuvem
+
+> **Origem (23/12/2026):** análise do app comparado com outros de gestão pessoal, feita pela leitura do código. São pontos em que a tela
+> promete algo que não acontece, ou em que dados e escolhas se perdem. Entram antes de publicar.
+
+| #   | Requisito                                                                                                                                                                                     | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 42  | **Plano do dia igual em todo aparelho**: a distribuição das tarefas nas janelas, hoje salva só no navegador (`useDay.ts`), passa para o servidor, junto com peso e exercício                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 43  | **Lixeira e arquivadas**: o apagado fica guardado por 30 dias, e uma lista mostra apagadas e arquivadas com "Restaurar". Hoje apagar é definitivo e nenhuma tela lista as arquivadas          | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 44  | **Controles sem efeito**: esconder "Lembrar em", "Notificar X minutos antes do prazo", "Visualização padrão de tarefas" e a aba "Histórico" da tarefa até funcionarem                         | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 45  | **Push que dá para conferir**: configurar as chaves, mostrar o motivo quando a ativação falha e ter um botão "Enviar teste"                                                                   | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 46  | **Guardadas e arquivadas fora do caminho**: não aparecem no mural, no calendário nem na busca e não geram o aviso do Golem. Visto só na leitura do código: confirmar no app antes de corrigir | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 47  | **Textos que confundem**: a nota da pessoa não aparece mais como "Conselho do Mestre", e a ficha da tarefa no PC fica toda em português                                                       | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
 ---
 
 ## 🏙️ Fase 17A - A Cidade
@@ -1613,6 +1631,82 @@
 > número das fases que ADRs e comentários no código já citam. Andamento em [FASE-17A-CHECKLIST.md](FASE-17A-CHECKLIST.md).
 >
 > **Em aberto:** o nome da cidade (a campanha já usa Orvalho para a vila da floresta). Nenhuma sala da Guilda muda de lugar.
+
+---
+
+## 🗃️ Fase 17B - Organização Pessoal
+
+> **Objetivo:** Completar o básico de um app de gestão pessoal: lembrar na hora certa, guardar compromissos, desfazer erros e ter as notas
+> no mesmo lugar das tarefas. Nada aqui dá XP nem pede preenchimento diário.
+>
+> **Ordem:** depois do release da Fase 17, porque o lembrete precisa de um servidor sempre ligado, e antes da Fase 18. Não depende da
+> 17A: as duas podem trocar de ordem. A busca por significado (Fase 16, item 8) e as datas de pessoas (Fase 20) usam o que nasce aqui.
+
+### Essenciais do dia a dia
+
+| #   | Requisito                                                                                                                                                                                    | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 1   | **Lembrete com data e hora** por tarefa e hábito, que chega com o app fechado, com "Concluir" e "Adiar" no próprio aviso. Não depende do jogo nem das penalidades, e respeita o modo privado | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 2   | **Captura com data e projeto**: "Virar Tarefa", na Caixa de Descarga, oferece os dois, sem obrigar. Hoje toda tarefa nasce com prazo de 24 h e no Cotidiano                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | **Compromisso com hora**: evento de data única ("dentista, terça às 14h"), visível no calendário e descontado do tempo livre do dia                                                          | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | **Desfazer** por alguns segundos depois de apagar, concluir ou arquivar, usando a lixeira (Fase 17, item 43)                                                                                 | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | **Tarefa sem prazo** e **repetição comum** (por ano ou "N dias depois de concluir") sem precisar virar hábito                                                                                | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | **Notas**: criar, editar, apagar e buscar notas livres, com título e texto formatado. Hoje só existe a nota que nasce da Descarga, sem edição nem busca                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | **Exportar tudo** (tarefas, projetos, hábitos e notas) num arquivo aberto, por um botão                                                                                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Gestão pessoal e entradas externas
+
+| #   | Requisito                                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 8   | **Áreas da vida**: lista curta (saúde, casa, carreira…) que agrupa projetos, hábitos e notas                                                                                     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | **Registro com vencimento**: um só cadastro para documentos, contas, assinaturas, casa e carro, com tipo, vencimento, repetição e antecedência do aviso. Sem controle financeiro | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | **Hábito por meta semanal**: "3 vezes por semana" em qualquer dia, sem marcar falha nos dias livres                                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | **Revisão semanal completa**: esvaziar a Caixa de Descarga e escolher até três prioridades da semana, que ficam à vista no plano de cada dia                                     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | **Google Agenda, só leitura**: os compromissos de fora entram no cálculo do tempo livre                                                                                          | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | **Entrada externa na Descarga**: compartilhar do celular, atalho no Windows e voz, por uma chave que só cria itens na Caixa                                                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Notas: centralizar no app
+
+> **Decisão (23/12/2026):** as notas saem do outro app e passam a viver aqui. Estes itens completam o item 6.
+
+| #   | Requisito                                                                                                                                                                                                     | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 14  | **Trazer as notas do app atual**: importar o arquivo exportado por ele, com prévia, mantendo títulos e datas e sem duplicar ao repetir                                                                        | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | **Escrever sem atrito**: nota nova em até 2 toques de qualquer tela, salva sozinha, boa no celular e sem internet, na fila da Fase 17 (item 15). A mesma nota mudada em dois aparelhos guarda as duas versões | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 16  | **Ligar as notas ao resto**: a nota pode apontar para projeto, tarefa, área e outra nota, e cada um mostra as notas que apontam para ele                                                                      | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 17  | **Achar rápido**: notas fixadas, recentes e por etiqueta, e notas também na busca do app                                                                                                                      | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 18  | **Da nota para a ação**: um trecho vira tarefa com 1 toque e fica ligado à nota. As notas já criadas pela Descarga passam para o lugar novo                                                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 19  | **Privacidade**: nota pode ser marcada como particular e, assim, fica fora da IA e da busca por significado. Notas entram na lixeira, no backup e na exportação                                               | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Simplificar
+
+| #   | Requisito                                                                                                                                                              | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 20  | **Um só "guardar para depois"**: juntar Entrada da Descarga, Parking Lot, Estante e Arquivada em uma caixa de entrada e um "um dia", sem perder o que já está guardado | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | **Modo simples**: com o jogo desligado, Taverna, Crônicas e nível do herói saem da navegação, e nada do que é trabalho some                                            | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Ausência, espera e acompanhamento
+
+| #   | Requisito                                                                                                                                                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 22  | **Modo ausência**: escolher "de tal dia a tal dia" (férias, doença, viagem) pausa junto jogo, hábitos, rotina, prazos e avisos, e tudo volta sozinho no fim. Vale também para dias que já passaram. Hoje 10 dias parado, com uma tarefa vencida, tiram 40 de HP e zeram a sequência | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 23  | **Volta depois de sumir**: após 3 dias sem uso, uma tela curta para reagendar o que venceu, escolher de 1 a 3 focos e recuperar a sequência, sem tirar vida pelo atraso acumulado. Aciona o recomeço `comeback`, que existe no código (Fase 12, item 24) e nada dispara             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 24  | **Lista "Aguardando"**: marcar que a tarefa depende de alguém ou de algo, com a data de cobrar. Enquanto espera, não vence, não pune e não entra no plano do dia. A revisão semanal mostra a lista                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 25  | **Falar com o app pelo Claude**: servidor MCP para consultar e criar tarefas, notas e itens da Descarga, com credencial própria que pode ser revogada, como a do Guardião. Não apaga nada, e nota particular fica de fora                                                           | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 26  | **Resumo do mês**: o que foi concluído, horas de foco por projeto ou área e a comparação com o mês anterior, sem nota nem cobrança                                                                                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+> **Em aberto:**
+>
+> 1. Qual é o app de notas atual e em que formato ele exporta (item 14).
+> 2. Onde as notas ficam. Sugestão: na Sala de Arquivos, ao lado dos projetos, sem criar sala nova.
+> 3. Penalidades leves desligadas por padrão, depois do item 1. Muda a decisão de 04/12/2026. Hoje o único aviso de prazo com o app
+>    fechado depende delas.
+> 4. A tarefa vencida há mais de 2 dias tira 5 de HP todo dia, mesmo com trabalho feito. Limitar a uma perda por tarefa?
+>
+> **Ordem sugerida:** (1) itens 1, 2 e 4; (2) itens 22 e 23; (3) itens 6, 14 e 15, para já largar o outro app; (4) itens 3, 5, 7 e 24; (5)
+> itens 16 a 19; (6) itens 11, 20, 21 e 26; (7) itens 8 a 10; (8) itens 12, 13 e 25.
+>
+> **Fica de fora:** conta bancária conectada, senhas, agenda em dois sentidos e recursos sociais.
 
 ---
 
@@ -1867,6 +1961,8 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 23/12/2026 | Nova Fase 17B "Organização Pessoal" (26 itens: lembrete com hora, modo ausência, compromissos, notas, áreas, registro com vencimento e simplificação) e seis correções antes da nuvem na Fase 17 (itens 42 a 47), vindas da análise do app comparado com outros de gestão pessoal.                                                                                                                                                                                                                                                                                                                                                     |
+| 23/12/2026 | Fase 16: os itens 15, 19 e 20 trocam o serviço de RL em Python por um aprendizado simples dentro do Backend, que começa pela pergunta "o que ajuda quando você trava?". Total inalterado.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 23/12/2026 | Fase 6 conferida nas telas e na velocidade dos níveis (simulação: nível 17 em 6 meses no ritmo regular). Os textos do butim deixaram de prometer prêmio por tarefa de marco, que nenhuma tela cria.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 23/12/2026 | Fase 17: tema dark/light (item 1) retirado. As cenas já são escuras, e a versão testada, com papéis escuros, não agradou.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 23/12/2026 | Recompensas com mais merecimento: o cadastro pergunta se o hábito é para manter ou diminuir e sugere 1 ou 1,25 moeda por minuto (era 0,5), e a Taverna mostra o preço em tarefas e focos. As recompensas já cadastradas não mudam.                                                                                                                                                                                                                                                                                                                                                                                                     |

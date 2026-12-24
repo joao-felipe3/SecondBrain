@@ -82,7 +82,7 @@
         </div>
 
         <div class="output-row recommended">
-          <span class="output-label">Deadline Sugerido:</span>
+          <span class="output-label">Prazo sugerido:</span>
           <span class="output-value">{{ suggestedDeadline }}</span>
         </div>
       </div>
@@ -219,7 +219,7 @@ const pertStdDev = computed(() => {
 });
 
 const suggestedDeadline = computed(() => {
-  if (!task.value?.deadline) return 'N/A';
+  if (!task.value?.deadline) return 'Sem prazo';
   try {
     const deadline = new Date(task.value.deadline);
     const teNdays = Math.ceil(pertExpected.value / 480); // Assuming 8h = 480min work day

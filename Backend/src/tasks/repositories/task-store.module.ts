@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { TaskSchema } from '../schemas/task.schema';
+import { TaskTrashSchema } from '../schemas/task-trash.schema';
 import { MongooseTaskRepository } from './mongoose-task.repository';
 import { TaskRepository } from './task.repository';
 
@@ -9,7 +10,12 @@ import { TaskRepository } from './task.repository';
  * importa este módulo e recebe o `TaskRepository`. Não depende de nenhum outro módulo, então não cria ciclo.
  */
 @Module({
-  imports: [MongooseModule.forFeature([{ name: 'Task', schema: TaskSchema }])],
+  imports: [
+    MongooseModule.forFeature([
+      { name: 'Task', schema: TaskSchema },
+      { name: 'TaskTrash', schema: TaskTrashSchema },
+    ]),
+  ],
   providers: [{ provide: TaskRepository, useClass: MongooseTaskRepository }],
   exports: [TaskRepository],
 })

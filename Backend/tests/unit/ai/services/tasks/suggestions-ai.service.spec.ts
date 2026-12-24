@@ -172,8 +172,9 @@ describe('SuggestionsAiService', () => {
       // Array with missing/invalid fields
       mockGeminiService.generateContent.mockResolvedValueOnce(
         JSON.stringify([
+          { name: null, deadline: '2026-12-30' },
           {
-            name: null,
+            name: 'Ler',
             deadline: '2026-12-31',
             pomodoros: 'invalid',
             priority: 'invalid',
@@ -185,7 +186,9 @@ describe('SuggestionsAiService', () => {
 
       const resParsed = await service.getTaskSuggestions({ projectName: 'Custom Proj' });
       expect(resParsed.isFallback).toBe(false);
-      expect(resParsed.suggestions[0].name).toBe('');
+      // a sugestão sem nome não entra (Fase 16, item 24)
+      expect(resParsed.suggestions).toHaveLength(1);
+      expect(resParsed.suggestions[0].name).toBe('Ler');
       expect(resParsed.suggestions[0].deadline).toBe('2026-12-31');
       expect(resParsed.suggestions[0].pomodoros).toBe(0);
       expect(resParsed.suggestions[0].selected).toBe(true);

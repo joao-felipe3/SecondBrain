@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiService } from '../../ai/services/core/gemini.service';
 import { RequirementType, JourneyKind } from '../schemas/requirement.schema';
+import { sanitizeAiValue } from '../../ai/guardrails/sanitize-output';
 import { parseJsonArray } from './utils/rtm.utils';
 import { buildGenerateRequirementsPrompt, normalizeGeneratedItems } from './utils/rtm-ai.utils';
 
@@ -67,7 +68,7 @@ export class RTMJourneyService {
       return [];
     }
 
-    const deduped = normalizeGeneratedItems(parsed);
+    const deduped = normalizeGeneratedItems(sanitizeAiValue(parsed) as unknown[]);
 
     this.logger.log(`${deduped.length} itens de jornada extraídos com sucesso`);
     return deduped.map((item) => ({
