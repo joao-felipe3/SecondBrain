@@ -23,6 +23,7 @@ export const STATUS_OPTIONS: FilterOption[] = [
   { title: 'A fazer', value: 'todo' },
   { title: 'Em andamento', value: 'doing' },
   { title: 'Em revisão', value: 'review' },
+  { title: 'Aguardando', value: 'waiting' },
   { title: 'Concluída', value: 'done' },
 ];
 export const DIFFICULTY_OPTIONS: FilterOption[] = [

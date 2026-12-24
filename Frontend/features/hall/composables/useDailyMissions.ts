@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
-import { isPutAway } from '~/composables/utils/taskShelf';
+import { isOutOfPlay } from '~/composables/utils/waiting';
 import { isStatus } from '~/composables/utils/taskStatus';
 import type { Task } from '~/models/Task';
 
@@ -12,7 +12,7 @@ export function useDailyMissions(limit = 3) {
 
   const missions = computed(() =>
     taskStore.tasks
-      .filter((t) => isStatus(t, 'todo', 'doing', 'pending') && !isPutAway(t))
+      .filter((t) => isStatus(t, 'todo', 'doing', 'pending') && !isOutOfPlay(t))
       .slice(0, limit),
   );
 

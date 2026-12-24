@@ -42,7 +42,13 @@
             {{ option.label }}
           </button>
         </div>
-        <button v-if="status === 'doing'" type="button" class="ph-btn is-wood" @click="playTask(task)">
+        <TaskWaitingBox :task="task" />
+        <button
+          v-if="status === 'doing' && !isWaiting(task)"
+          type="button"
+          class="ph-btn is-wood"
+          @click="playTask(task)"
+        >
           ▶ Começar foco nesta missão
         </button>
       </div>
@@ -90,6 +96,7 @@ import PhoneSheet from '~/components/phone/PhoneSheet.vue';
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
+import TaskWaitingBox from '~/features/tasks/components/panels/TaskWaitingBox.vue';
 import ChecklistTab from '~/features/tasks/components/tabs/ChecklistTab.vue';
 import ContextTab from '~/features/tasks/components/tabs/ContextTab.vue';
 import HabitStatsTab from '~/features/tasks/components/tabs/HabitStatsTab.vue';
@@ -103,6 +110,7 @@ import {
 } from '~/features/tasks/composables/kanbanRules';
 import { playTask } from '~/composables/usePlayTask';
 import { priorityBucket } from '~/composables/utils/taskFilters';
+import { isWaiting } from '~/composables/utils/waiting';
 
 const props = defineProps<{
   task: any;
@@ -220,6 +228,10 @@ async function onMove(next: KanbanColumnStatus) {
   gap: 10px;
   max-width: 690px;
   margin: 0 auto;
+}
+
+.contract-status :deep(.waiting-box button) {
+  min-height: 44px;
 }
 
 /* as folhas do computador rolavam por dentro do papel; aqui quem rola é a tela */

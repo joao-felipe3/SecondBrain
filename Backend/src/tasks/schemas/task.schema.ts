@@ -78,8 +78,18 @@ export const TaskSchema = new Schema<TaskDocument>({
   anchorBlockId: { type: String },
   anchorDay: { type: String },
   // Fase 9 (Encerrar o dia): estante das pendências — guardada sem aviso ou arquivada — e o dia em que foi guardada
-  shelf: { type: String, enum: ['parked', 'archived', 'paused'] },
+  shelf: { type: String, enum: ['parked', 'archived', 'paused', 'waiting'] },
   shelvedDay: { type: String },
+  // Fase 17B: de quem ou do quê a tarefa depende, com o dia de cobrar (só com `shelf: 'waiting'`)
+  waiting: {
+    type: {
+      for: { type: String, required: true },
+      since: { type: String, required: true },
+      followUpOn: { type: String },
+    },
+    default: undefined,
+    _id: false,
+  },
   // Fase 9 (Bloco Maker): kit opcional de equipamento para Quests profundas
   kit: {
     type: [

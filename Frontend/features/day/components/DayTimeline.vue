@@ -17,7 +17,11 @@
     <!-- a agenda, como num caderno: horas à esquerda, a linha do dia e as entradas -->
     <div ref="agendaEl" class="agenda">
       <template v-for="(entry, at) in agenda" :key="entry.key">
-        <div v-if="entry.type === 'fixed'" class="row fixed-row" :class="`kind-${entry.kind}`">
+        <div
+          v-if="entry.type === 'fixed'"
+          class="row fixed-row"
+          :class="entry.commitment ? 'is-commitment' : `kind-${entry.kind}`"
+        >
           <time class="when">{{ clock(entry.start) }}</time>
           <span class="what">{{ entry.name }}</span>
           <span class="len">{{ entry.minutes }} min</span>
@@ -285,7 +289,15 @@ const doneAt = computed(() =>
 /** Rotina e janelas na ordem do relógio. */
 const agenda = computed(() => {
   const list: Array<
-    | { type: 'fixed'; key: string; start: number; name: string; kind: string; minutes: number }
+    | {
+        type: 'fixed';
+        key: string;
+        start: number;
+        name: string;
+        kind: string;
+        commitment: boolean;
+        minutes: number;
+      }
     | {
         type: 'window';
         key: string;
@@ -303,6 +315,7 @@ const agenda = computed(() => {
       start: f.start,
       name: f.name,
       kind: f.kind,
+      commitment: Boolean(f.isCommitment),
       minutes: f.end - f.start,
     });
   }
@@ -483,6 +496,9 @@ const anchorTitle = (anchor: AnchorDayItem) =>
 }
 .fixed-row.kind-meal {
   background: rgba(190, 140, 50, 0.2);
+}
+.fixed-row.is-commitment {
+  background: rgba(91, 58, 134, 0.18);
 }
 .fixed-row .what {
   grid-column: 2;
@@ -784,6 +800,9 @@ const anchorTitle = (anchor: AnchorDayItem) =>
 }
 .is-wide .fixed-row.kind-meal {
   background: linear-gradient(180deg, #9a6a24, #74490f);
+}
+.is-wide .fixed-row.is-commitment {
+  background: linear-gradient(180deg, #6a4a96, #41265f);
 }
 .is-wide .fixed-row.kind-sleep {
   background: linear-gradient(180deg, #4a4f86, #2d3160);

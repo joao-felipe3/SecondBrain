@@ -262,4 +262,14 @@ describe('MemoryService', () => {
     expect(await kept()).toEqual([]);
     expect(tasks.size).toBe(1);
   });
+
+  it('a resposta de apagar não conta o que uma gravação deixou no meio do caminho', async () => {
+    tasks.set('1', task('1'));
+    await memory.turn(USER, true);
+    // a gravação entra entre apagar e contar
+    jest.spyOn(items, 'deleteMany').mockImplementationOnce((async () => {
+      await items.create({ userId: USER, kind: 'task', sourceId: '1', title: 'x', hash: 'x', at });
+    }) as never);
+    expect(await memory.erase(USER)).toMatchObject({ enabled: false, tasks: 0, waiting: 0 });
+  });
 });

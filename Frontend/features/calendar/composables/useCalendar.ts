@@ -2,17 +2,20 @@
 // (tarefas, hábitos, prazos de projetos e ondas) e o reagendamento por arrastar.
 import { computed, markRaw, ref, watch } from 'vue';
 import { useCalendarFilters } from '~/features/calendar/composables/useCalendarFilters';
+import { useCommitments } from '~/features/calendar/composables/useCommitments';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useApi } from '~/composables/api/useApi';
 import { notify } from '~/composables/ui/useNotice';
 import { vibrate } from '~/composables/ui/useHaptics';
+import { isWaiting, type TaskWaiting } from '~/composables/utils/waiting';
 import { useSettings } from '~/composables/useSettings';
 import {
   addDays,
   agendaDays,
   buildMonthGrid,
   buildWeek,
+  commitmentItems,
   dayKey,
   dayToDeadline,
   deadlineDay,
@@ -66,7 +69,11 @@ export function useCalendar() {
   // o Cotidiano não tem prazo de verdade: só os projetos com meta viram marca no calendário
   const goalProjectsList = computed(() => projectsList.value.filter((p) => p.kind !== 'routine'));
 
+  const { commitments, loadCommitments, saveCommitment, removeCommitment } = useCommitments();
+
   const items = computed<CalendarItem[]>(() => [
+    // sem projeto: com um escolhido no filtro, saem da tela
+    ...(calendarFilters.matchesProject(undefined) ? commitmentItems(commitments.value) : []),
     ...taskItems(calendarFilters.filterTasks(taskStore.tasks ?? [], todayKey.value), projectsList.value),
     ...projectDeadlineItems(goalProjectsList.value).filter((item) =>
       calendarFilters.matchesProject(item.projectId),
@@ -125,10 +132,24 @@ export function useCalendar() {
     }
     waves.value = Array.isArray(data) ? data : [];
   }
-  watch([cursor, view], () => void loadWaves());
+  /** O período na tela e os próximos dias, que a agenda lista. */
+  async function loadDated() {
+    const { from, to } = visibleRange(cursor.value, view.value, todayKey.value);
+    const last = agendaDays(todayKey.value).at(-1)!;
+    await loadCommitments(from < todayKey.value ? from : todayKey.value, to > last ? to : last);
+  }
+  watch([cursor, view], () => {
+    void loadWaves();
+    void loadDated();
+  });
 
   async function load() {
-    await Promise.all([taskStore.loadTasks?.(), projectStore.loadProjects?.(), loadWaves()]);
+    await Promise.all([
+      taskStore.loadTasks?.(),
+      projectStore.loadProjects?.(),
+      loadWaves(),
+      loadDated(),
+    ]);
   }
 
   function stamp(id: string) {
@@ -140,6 +161,20 @@ export function useCalendar() {
   const taskById = (id: string) =>
     (taskStore.tasks ?? []).find((t: any) => String(t._id ?? t.id) === id);
 
+  /** A que espera por alguém não tem prazo correndo: o que muda de lugar é o dia de cobrar. */
+  async function moveFollowUp(taskId: string, waiting: TaskWaiting, toDay: DayKey): Promise<boolean> {
+    if (waiting.followUpOn === toDay) return false;
+    try {
+      await taskStore.startWaiting(taskId, { for: waiting.for, followUpOn: toDay });
+    } catch {
+      notify('Não foi possível mudar o dia de cobrar. Tente de novo.', 'error');
+      return false;
+    }
+    notify(`Cobrar ${longDayLabel(toDay).toLowerCase()}.`, 'success');
+    stamp(taskId);
+    return true;
+  }
+
   /** Muda o prazo de uma tarefa para outro dia, com volta atrás se o servidor recusar. */
   async function reschedule(taskId: string, toDay: DayKey): Promise<boolean> {
     const task = taskById(taskId);
@@ -148,6 +183,7 @@ export function useCalendar() {
       notify('Missões concluídas não mudam de prazo.', 'info');
       return false;
     }
+    if (isWaiting(task)) return moveFollowUp(taskId, task.waiting!, toDay);
     if (deadlineDay(task.deadline) === toDay) return false;
 
     const previousDeadline = task.deadline;
@@ -192,6 +228,9 @@ export function useCalendar() {
     selectedLabel,
     upcoming,
     waves,
+    commitments,
+    saveCommitment,
+    removeCommitment,
     previous,
     next,
     goToday,

@@ -7,7 +7,7 @@
       <span class="ph-card-text">
         <span class="ph-card-title">{{ task.name }}</span>
         <span class="ph-card-meta">
-          <span :class="{ 'is-late': late }">{{ paused ? 'Em pausa' : dueText(task) }}</span>
+          <span :class="{ 'is-late': late }">{{ paused ? 'Em pausa' : stateText(task) }}</span>
           <template v-for="part in details" :key="part"> · {{ part }}</template>
         </span>
       </span>
@@ -23,7 +23,10 @@
         <button type="button" class="row-btn" :disabled="isLoading" @click="skip">Pular</button>
       </template>
     </div>
-    <div v-if="startHelp" class="row-actions">
+    <div v-if="waiting" class="row-actions">
+      <button type="button" class="row-btn" @click="arrived">Chegou</button>
+    </div>
+    <div v-else-if="startHelp" class="row-actions">
       <button type="button" class="row-btn" @click="openStart">
         {{ startHelp.status === 'asking' ? 'Ajudou a começar?' : 'Difícil começar?' }}
       </button>
@@ -35,11 +38,13 @@
 import { computed } from 'vue';
 import { isTaskLate } from '~/features/tasks/composables/cardAccents';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
-import { dueText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
+import { stateText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
 import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
 import { shortRepeatLabel } from '~/composables/utils/repeat';
 import { streakUnit } from '~/composables/utils/habitRule';
 import { priorityBucket } from '~/composables/utils/taskFilters';
+import { notify } from '~/composables/ui/useNotice';
+import { isWaiting } from '~/composables/utils/waiting';
 import { isTaskDone } from '~/composables/utils/taskDates';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { useTaskStore } from '~/stores/task';
@@ -58,6 +63,15 @@ const taskStore = useTaskStore();
 const done = computed(() => isTaskDone(props.task));
 const habit = computed(() => isHabitTask(props.task));
 const paused = computed(() => habit.value && props.task.shelf === 'paused' && !done.value);
+const waiting = computed(() => isWaiting(props.task));
+async function arrived() {
+  try {
+    await taskStore.endWaiting(id());
+    notify('De volta ao mural, valendo de novo.', 'success');
+  } catch {
+    notify('Não foi possível tirar da espera agora. Tente de novo.', 'error');
+  }
+}
 const late = computed(() => !paused.value && isTaskLate(props.task));
 
 const seal = computed(() => (done.value ? '✓' : `P${Number(props.task.priority) || 1}`));

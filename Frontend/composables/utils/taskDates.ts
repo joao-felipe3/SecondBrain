@@ -3,6 +3,7 @@
 // instantes ou datas em UTC. O "hoje" é sempre um argumento (um `DayKey`), para os testes e para o `date` que o
 // cliente manda aos endpoints. Quando houver horário (Fase 9), muda-se `dueMoment`.
 import { addDays, dayToDate, deadlineDay, type DayKey } from '~/composables/utils/dayKeys';
+import { isWaiting } from '~/composables/utils/waiting';
 
 /** Dia (local) do prazo da tarefa, ou `null` sem prazo ou com prazo inválido. */
 export function taskDayKey(task: any): DayKey | null {
@@ -30,9 +31,9 @@ export function isTaskDone(task: any): boolean {
   return Boolean(task?.isConcluded) || task?.status === 'done';
 }
 
-/** Atrasada: o dia do prazo já passou (o próprio dia do prazo ainda não conta) e a tarefa não foi concluída. */
+/** Atrasada: o dia do prazo já passou (o próprio dia do prazo ainda não conta) e a tarefa não foi concluída nem espera por alguém. */
 export function isOverdue(task: any, today: DayKey): boolean {
-  if (!task || isTaskDone(task)) return false;
+  if (!task || isTaskDone(task) || isWaiting(task)) return false;
   const days = daysUntilDue(task, today);
   return days !== null && days < 0;
 }

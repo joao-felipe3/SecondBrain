@@ -135,10 +135,19 @@ export type TaskPillar = 'sleep' | 'food' | 'order';
 
 /**
  * Onde uma pendência do "Encerrar o dia" fica guardada. Sem o campo, a tarefa está no jogo. `paused` é a ocorrência
- * aberta de um hábito pausado: também fica fora do jogo, mas volta ao retomar o hábito, não pela estante.
+ * aberta de um hábito pausado: também fica fora do jogo, mas volta ao retomar o hábito, não pela estante. `waiting` é a
+ * que depende de alguém ou de algo (`TaskWaiting`).
  */
-export type TaskShelf = 'parked' | 'archived' | 'paused';
-export const TASK_SHELVES: readonly TaskShelf[] = ['parked', 'archived', 'paused'];
+export type TaskShelf = 'parked' | 'archived' | 'paused' | 'waiting';
+export const TASK_SHELVES: readonly TaskShelf[] = ['parked', 'archived', 'paused', 'waiting'];
+
+/** De quem ou do quê a tarefa depende (Fase 17B, item 24). Os dias são AAAA-MM-DD, no relógio da pessoa. */
+export interface TaskWaiting {
+  for: string;
+  since: string;
+  /** Dia de cobrar. */
+  followUpOn?: string;
+}
 
 export const TASK_KINDS: readonly TaskKind[] = ['quest', 'upkeep'];
 export const TASK_PILLARS: readonly TaskPillar[] = ['sleep', 'food', 'order'];
@@ -158,6 +167,8 @@ export interface TaskClassificationContext {
   shelf?: TaskShelf;
   /** Dia (AAAA-MM-DD) em que foi para a estante. */
   shelvedDay?: string;
+  /** Só com `shelf: 'waiting'`. */
+  waiting?: TaskWaiting;
 }
 
 /** Rastreabilidade (RTM): de quais requisitos e itens de jornada a tarefa vem, e o risco apontado. */

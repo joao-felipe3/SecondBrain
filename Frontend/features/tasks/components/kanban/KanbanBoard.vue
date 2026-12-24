@@ -15,7 +15,7 @@
           {{ tab.label }}
           {{
             tab.status === 'doing'
-              ? wipCounterLabel(tasksByStatus.doing.length, wipLimit)
+              ? wipCounterLabel(doingCount, wipLimit)
               : tasksByStatus[tab.status].length
           }}
         </button>
@@ -88,14 +88,14 @@
           <span
             class="kanban-count"
             :class="{
-              'is-over': col.status === 'doing' && wipLimit > 0 && tasksByStatus.doing.length > wipLimit,
+              'is-over': col.status === 'doing' && wipLimit > 0 && doingCount > wipLimit,
             }"
             :title="
               col.status === 'doing' && wipLimit > 0 ? `Limite de andamento: ${wipLimit}` : undefined
             "
             >{{
               col.status === 'doing'
-                ? wipCounterLabel(tasksByStatus.doing.length, wipLimit)
+                ? wipCounterLabel(doingCount, wipLimit)
                 : tasksByStatus[col.status].length
             }}</span
           >
@@ -251,6 +251,7 @@ import {
 import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
 import { useKanbanColumns } from '~/features/tasks/composables/useKanbanColumns';
 import { useSettings } from '~/composables/useSettings';
+import { isWaiting } from '~/composables/utils/waiting';
 
 interface Props {
   tasks: Task[];
@@ -509,6 +510,11 @@ const tasksByStatus = computed<Record<KanbanColumnStatus, Task[]>>(() => {
   }
 
   return grouped;
+});
+/** Com o limite ligado, a que espera por alguém não ocupa lugar. */
+const doingCount = computed(() => {
+  const doing = tasksByStatus.value.doing;
+  return wipLimit.value > 0 ? doing.filter((task) => !isWaiting(task)).length : doing.length;
 });
 
 // Colunas: lote visível com rolagem infinita e tamanho das folhas pela largura de cada painel

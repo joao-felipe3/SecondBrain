@@ -14,7 +14,7 @@
     <span class="pin" aria-hidden="true" />
     <span class="seal" aria-hidden="true" />
     <span class="text">
-      <span class="title">{{ item.title }}</span>
+      <span class="title">{{ item.commitment?.name ?? item.title }}</span>
       <span v-if="subtitle" class="subtitle">{{ subtitle }}</span>
     </span>
   </component>
@@ -22,18 +22,22 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { CalendarItem } from '~/features/calendar/composables/calendarDays';
+import {
+  commitmentHours,
+  opensCard,
+  type CalendarItem,
+} from '~/features/calendar/composables/calendarDays';
 
 const props = defineProps<{ item: CalendarItem; tilt: number; stamped?: boolean }>();
 const emit = defineEmits<{ (e: 'open'): void }>();
 
-/** só missões e hábitos abrem o cartão; prazos de projeto e ondas apenas informam */
-const clickable = computed(() => props.item.kind === 'task' || props.item.kind === 'habit');
+const clickable = computed(() => opensCard(props.item));
 
 const PRIORITY_LABEL = { high: 'Prioridade alta', medium: 'Prioridade média', low: 'Prioridade baixa' };
 
 const subtitle = computed(() => {
   const { item } = props;
+  if (item.commitment) return commitmentHours(item.commitment);
   if (item.kind === 'task' || item.kind === 'habit') {
     const kind = item.kind === 'habit' ? 'Hábito' : PRIORITY_LABEL[item.priority ?? 'low'];
     return item.projectName ? `${item.projectName} · ${kind}` : kind;
@@ -173,6 +177,17 @@ button.note:focus-visible {
 .note.is-habit .seal {
   border-radius: 0.12cqw;
   transform: rotate(45deg) scale(0.82);
+}
+
+/* compromisso: selo quadrado, roxo */
+.note.kind-commitment {
+  --wax: #5b3a86;
+  --wax-light: #a98ad0;
+  --wax-dark: #2f1a4c;
+}
+
+.note.kind-commitment .seal {
+  border-radius: 0.12cqw;
 }
 
 /* prazo de projeto e ondas: flâmula na cor do projeto, no lugar do selo */

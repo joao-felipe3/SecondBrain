@@ -62,6 +62,7 @@ describe('O plano da noite (Fase 16)', () => {
       'background_jobs',
       'app_changes',
       'character_states',
+      'commitments',
     ]) {
       await conn.collection(name).deleteMany({});
     }
@@ -167,6 +168,20 @@ describe('O plano da noite (Fase 16)', () => {
       sent: tasks,
       failure: '',
     });
+  });
+
+  it('fica fora do compromisso, também do que foi marcado depois de o plano ficar pronto', async () => {
+    const [a] = await fourTasks();
+    const commit = (startMinute: number, durationMinutes: number) =>
+      http
+        .post('/commitments')
+        .send({ name: 'Dentista', date: TODAY, startMinute, durationMinutes })
+        .expect(201);
+    await commit(420, 180);
+    await night.build(USER, TODAY);
+    expect((await view()).focuses[0]).toMatchObject({ id: a, start: 600, end: 1380 });
+    await commit(600, 120);
+    expect((await view()).focuses[0]).toMatchObject({ id: a, start: 720, end: 1380 });
   });
 
   it('com a IA do plano desligada, nada sai para o Gemini', async () => {

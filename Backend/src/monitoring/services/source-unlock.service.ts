@@ -92,7 +92,7 @@ export class SourceUnlockService {
     const { windows, sources, passes, freeAvailable } = await this.view(userId, now);
     if (!windows.length) return null;
     const [doing] = await this.tasks.find(
-      { status: 'doing', concluded: false },
+      { status: 'doing', concluded: false, shelved: false },
       { sort: [['statusUpdatedAt', -1]], limit: 1 },
     );
     return { windows, sources, passes, freeAvailable, task: doing?.name ?? null };

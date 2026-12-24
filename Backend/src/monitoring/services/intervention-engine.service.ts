@@ -127,7 +127,10 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
 
   /** Verifica se há combate/foco ativo para perguntar gentilmente antes de interromper. */
   async hasActiveFocus(userId: string): Promise<boolean> {
-    const doing = await this.tasks.find({ status: 'doing', concluded: false }, { limit: 10 });
+    const doing = await this.tasks.find(
+      { status: 'doing', concluded: false, shelved: false },
+      { limit: 10 },
+    );
     return doing.some((t) => (t.userId ?? DEFAULT_USER_ID) === userId);
   }
 

@@ -9,10 +9,11 @@
  * (`taskDates.ts`), com o "hoje" como argumento.
  */
 import { dayKey, type DayKey } from '~/composables/utils/dayKeys';
+import { isWaiting } from '~/composables/utils/waiting';
 import { daysUntilDue, dueWithin, isOverdue, isTaskDone } from '~/composables/utils/taskDates';
 
 export type PriorityFilter = '' | 'high' | 'medium' | 'low';
-export type StatusFilter = '' | 'todo' | 'doing' | 'review' | 'done';
+export type StatusFilter = '' | 'todo' | 'doing' | 'review' | 'waiting' | 'done';
 export type DifficultyFilter = '' | 'easy' | 'medium' | 'hard';
 /** Faixa de prazo: atrasadas, vencem hoje, vencem nos próximos 7 dias (hoje incluído) ou sem prazo. */
 export type DueFilter = '' | 'overdue' | 'today' | 'week' | 'none';
@@ -46,7 +47,7 @@ export function priorityBucket(priority: unknown): Exclude<PriorityFilter, ''> {
 }
 
 /** Status de exibição da tarefa: concluída conta como `done`, sem status conta como `todo`. */
-export function taskStatusOf(task: any): Exclude<StatusFilter, ''> {
+export function taskStatusOf(task: any): Exclude<StatusFilter, '' | 'waiting'> {
   if (isTaskDone(task)) return 'done';
   const status = task?.status;
   return status === 'doing' || status === 'review' ? status : 'todo';
@@ -72,12 +73,21 @@ export function matchesTaskFilters(
 
   if (filters.priorityFilter && priorityBucket(task?.priority) !== filters.priorityFilter) return false;
 
-  if (filters.statusFilter && taskStatusOf(task) !== filters.statusFilter) return false;
+  // a que espera continua na coluna dela: aparece no filtro da coluna e no "Aguardando"
+  if (filters.statusFilter === 'waiting' && !isWaiting(task)) return false;
+  if (
+    filters.statusFilter &&
+    filters.statusFilter !== 'waiting' &&
+    taskStatusOf(task) !== filters.statusFilter
+  )
+    return false;
 
   if (filters.difficultyFilter && difficultyBucket(task?.difficult) !== filters.difficultyFilter)
     return false;
 
   if (filters.dueFilter) {
+    // enquanto espera, não vence
+    if (filters.dueFilter !== 'none' && isWaiting(task)) return false;
     switch (filters.dueFilter) {
       case 'overdue':
         if (!isOverdue(task, today)) return false;
