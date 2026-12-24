@@ -2,8 +2,8 @@
 
 Gráficos do que você já registrou, comparados só com o seu próprio passado. Sem nota, moeda, sequência nem IA.
 
-Abre pelo **Gabinete do Dia → Diário & Viés → Progresso & Diário → Ver os gráficos da minha evolução**. No celular, também por
-**Mais → Evolução**. As outras telas do computador não mudaram, fora esse botão.
+Desde o [ADR-038](adr/038-rooms-by-purpose.md) é uma sala: abre pela barra de salas (Alt+8), pela placa **Evolução** do Gabinete do
+Dia ou, no celular, por **Mais → Evolução**.
 
 Testado em 23/12/2026 no Chrome (1440, 1920, 390 e 360 px de largura, e celular deitado), com um banco em memória. **Não** foi
 testado num celular de verdade nem com os seus dados.
@@ -14,7 +14,14 @@ testado num celular de verdade nem com os seus dados.
 | ---------- | ------------------------------------------------------------------------------------- | -------- |
 | 1. Tempo   | Horas por semana, para onde foi o tempo (projeto ou tipo) e quanto cada projeto andou | Pronta   |
 | 2. Foco    | O que mais atrapalha, em que horários, que duração funciona, energia do dia           | Pronta   |
-| 3. Tarefas | Se você prevê melhor, onde as tarefas travam e o que ajuda a destravar                | Pronta   |
+| 3. Tarefas | Se você prevê melhor, onde as tarefas travam e quais estão fora da medida             | Pronta   |
+
+As visões que vieram da gaveta "Diário, Flow & Viés" do Gabinete:
+
+- **Ritmo**: "Estou seguindo o meu plano?" e "Estou me cobrando demais?"
+- **Sobre mim**: o que se repete, as suas técnicas, o que ajuda a destravar e o que o app já sabe
+- **Sessões**: o que você fez, com a nota de cada sessão, e o que já ficou pronto
+- Em **Tarefas**: "Onde eu mais erro a previsão?" e "Que tarefas estão fora da medida?"
 
 ## Como os números são feitos
 
@@ -48,18 +55,22 @@ Cada gráfico tem um mínimo. Abaixo dele aparece "Ainda não sei" e o que falta
 - Uma tarefa em que você trabalhou sem o relógio, ou antes de 03/12/2026, parece mais rápida do que foi.
 - **Onde travam**: respostas da conversa curta do "Encerrar o dia". Mínimo: 6.
 - **O que ajuda**: o que você disse que ajudou, nessas conversas e na ajuda para começar uma tarefa adiada, como no Espelho.
-  Mínimo: 6. O que você só quer tentar na próxima não conta.
+  Mínimo: 6. O que você só quer tentar na próxima não conta. Fica em "Sobre mim", nas mesmas semanas escolhidas em Tempo.
 
 ## QA
 
-- [ ] Abrir pela gaveta do Diário: a gaveta fecha e a tela aparece com os seus dados
+- [ ] Abrir pela barra de salas e pela placa Evolução do Gabinete: a oficina aparece com os seus dados
+- [ ] As cores da sala combinam com as das outras
+- [ ] Tocar na linha do plano, no Gabinete: abre direto na visão Ritmo
+- [ ] Dar nota a uma sessão, aplicar uma correção de previsão e escrever uma técnica: continuam lá ao voltar
+- [ ] A placa Recomeço só aparece no Gabinete em dia de marco
 - [ ] Trocar entre 4 semanas, 12 semanas e 1 ano: o tempo muda e os frascos continuam os mesmos
-- [ ] Conferir uma semana com a aba Sessões do Diário: as horas batem
+- [ ] Conferir uma semana com a visão Sessões: as horas batem
 - [ ] Conferir um frasco com a página Ritmo & Prazo do mesmo projeto
 - [ ] Passar o mouse ou tocar numa coluna, espada e frasco: a dica aparece inteira na tela
 - [ ] Abrir a aba Foco: os quatro gráficos aparecem, ou dizem o que falta
 - [ ] Trocar Interrupções/Telas e Foco/Distração: o gráfico e a frase mudam juntos
 - [ ] Conferir se "Em que horários?" bate com a sua rotina
-- [ ] Abrir a aba Tarefas: os três gráficos aparecem, ou dizem o que falta
+- [ ] Abrir a aba Tarefas: os dois gráficos e as duas listas aparecem, ou dizem o que falta
 - [ ] Conferir uma tarefa terminada: o previsto e o real da semana dela fazem sentido
 - [ ] No celular, abrir por Mais → Evolução e rolar até o fim sem nada cortado

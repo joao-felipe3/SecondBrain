@@ -45,18 +45,17 @@ no plano.
 
 Um plano por vez, criado só pela pessoa: um projeto principal com meta de horas por semana, um de apoio e um hábito opcionais
 ([ADR-031](adr/031-cycle-plan.md)). As tarefas dele sobem um pouco no Plano do dia, abaixo de qualquer prazo, e dá para desligar.
-O plano fica na aba "Plano" da gaveta, com uma linha no Gabinete do Dia e um bloco na revisão semanal.
+O plano fica na visão "Ritmo" da Evolução, com uma linha no Gabinete do Dia e um bloco na revisão semanal.
 
 ## Escolhas de tela a confirmar
 
 Foram feitas para as fatias poderem ser usadas, e são fáceis de mudar.
 
-- "Padrões" e "Carga" são duas abas novas na gaveta "Diário, Flow & Viés" do Gabinete do Dia.
-- As técnicas e "O que o app já sabe de você" ficam no fim da aba "Padrões".
+- Os padrões, as técnicas e "O que o app já sabe de mim?" ficam na visão "Sobre mim" da Evolução, e a carga, na "Ritmo".
 - Na ficha da tarefa, as técnicas que combinam aparecem na aba WOOP, no máximo duas. Sem técnica que combine, nada aparece.
 - "Deixar pra lá" esconde um padrão por 30 dias. O de falta de clareza, escondido, também desliga o aviso de tarefa vaga.
 - O tipo de trabalho fica ao lado do projeto no formulário da tarefa e nos dados do projeto, na primeira página do livro.
-- O tempo por tipo aparece na aba "Carga", dos últimos 7 dias, mesmo antes de haver histórico para comparar.
+- O tempo por tipo aparece na visão "Tempo" da Evolução.
 
 ## Números provisórios
 

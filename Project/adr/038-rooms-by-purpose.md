@@ -1,6 +1,6 @@
 # ADR-038: Cada sala responde a uma pergunta
 
-- **Status**: 📝 Proposto (24/12/2026)
+- **Status**: 📝 Proposto (24/12/2026). Etapa 1 programada; etapas 2 e 3 esperam um desenho de tela
 - **Domínio**: Frontend
 
 ## Contexto
@@ -34,12 +34,12 @@ Mural, Biblioteca e Saguão não mudam.
 
 A Evolução passa de 3 para 6 visões. As três novas são **Ritmo**, **Sobre mim** e **Sessões**.
 
-| Aba de hoje        | Destino                                                                                                   |
+| Aba da gaveta      | Destino                                                                                                   |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
 | Sessões            | Visão "Sessões"                                                                                           |
 | Plano              | Visão "Ritmo", aberta também pela linha do Gabinete e pela Revisão da semana                              |
 | Carga              | Visão "Ritmo", com a semana leve. O tempo por tipo sai, porque a visão "Tempo" já mostra                  |
-| Padrões            | Visão "Sobre mim", com as técnicas, o placar da ajuda para começar e o que o app já sabe                  |
+| Padrões            | Visão "Sobre mim", com as técnicas, o que ajuda a destravar e o que o app já sabe                         |
 | Flow & Viés        | Visão "Tarefas", junto de "Estou prevendo melhor?"                                                        |
 | Progresso & Diário | A linha do tempo vai para Crônicas. O resto já existe: projetos na Evolução e sequência na ficha do herói |
 
@@ -47,7 +47,17 @@ O período (4 semanas, 12 semanas, 1 ano) só aparece nas visões que o usam: Te
 
 ### Recomeço
 
-Sai da bancada e aparece só quando há um marco, como uma segunda-feira ou o começo do mês, no aviso que já existe.
+A placa da bancada só aparece quando há um marco, como uma segunda-feira ou o começo do mês, e some depois de aplicado. O aviso que
+já existe continua, mas ele some da tela: sem a placa, não haveria como voltar ao ritual no mesmo dia.
+
+### A sala
+
+A Evolução era a única tela sem uma sala pintada. Ganhou a **Oficina do Alquimista**: o título na placa, as visões na viga da
+moldura e o conteúdo escrito na lousa, que é a única parte que rola. No celular fica a mesa da oficina no topo, e os painéis
+continuam de pedra e ferro.
+
+A arte foi gerada pela pessoa e teve as cores acertadas por material (pedra, madeira, tecido, lousa) para combinar com as outras
+salas, sem um filtro por cima de tudo. `Frontend/scripts/evolution-scene/build_evolution.py` prepara os arquivos.
 
 ### Regras
 
@@ -73,13 +83,13 @@ Sai da bancada e aparece só quando há um marco, como uma segunda-feira ou o co
    desenho de tela antes.
 3. **Descanso na Taverna.** Também depende de achar lugar na cena pintada.
 
-Cada etapa funciona sozinha, e dá para parar em qualquer uma. Os arquivos do Gabinete estão em mudança em outra branch (Fase 17B), e
-por isso o código começa depois que ela entrar na `main`.
+Cada etapa funciona sozinha, e dá para parar em qualquer uma.
 
 ## Consequências
 
 - A barra passa a ter 8 salas. A Evolução entra no fim, com Alt+8, para nenhum atalho atual mudar.
-- As cores das abas foram feitas para a gaveta. Cada painel passa a usar a pedra e o ferro da Evolução, com botões de 44px.
+- As cores das abas foram feitas para a gaveta. Cada painel passou a usar as da Evolução, com botões de 44px.
+- Em janelas pequenas, os objetos pintados dos lados são cortados: quem não pode encolher é a lousa.
 - Seis visões não cabem numa linha no celular: viram duas fileiras de três.
 - Backend, rotas da API e dados não mudam. O endereço de cada sala também não.
 
@@ -92,8 +102,9 @@ por isso o código começa depois que ela entrar na `main`.
 
 ## Em aberto
 
-1. "O que me ajuda a destravar?" (Tarefas) e "Que ajuda para começar funciona?" (Sobre mim) são parecidas. Juntar as duas?
-2. A Torre de Vigília precisa de duas entradas no Gabinete, a gaveta da mesa e a placa da bancada?
+1. A Torre de Vigília precisa de duas entradas no Gabinete, a gaveta da mesa e a placa da bancada?
+
+Já decidido em 24/12/2026: "O que me ajuda a destravar?" e o placar da ajuda para começar viraram uma pergunta só, em "Sobre mim".
 
 ## Validação
 
