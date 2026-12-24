@@ -99,6 +99,19 @@ export async function look(browser, host, fetcher = fetch) {
   return reply ? (reply.block ?? null) : undefined;
 }
 
+/**
+ * As fontes trancadas que aparecem sem estar em uso, como um vídeo ao lado do editor. A aba em uso (`inUseId`) já é
+ * tratada por `send`. Só a trava entra: a tela da intenção é uma pergunta, e perguntar numa janela parada não ajuda.
+ */
+export async function lockedInView(windows, inUseId, ask) {
+  const tabs = windows
+    .filter((window) => window.state !== 'minimized')
+    .flatMap((window) => window.tabs ?? [])
+    .filter((tab) => tab.active && tab.id !== inUseId && hostOf(tab.url));
+  const found = await Promise.all(tabs.map(async (tab) => ({ tab, block: await ask(hostOf(tab.url)) })));
+  return found.filter(({ block }) => block?.phase === 'lock');
+}
+
 /** Começa um passe guardado (`{ passId }`) ou o grátis do dia (`{ rewardId }`). Volta o motivo, se não deu. */
 export async function startPass(pass, fetcher = fetch) {
   // o Guardião espera o servidor por até 10 s

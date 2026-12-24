@@ -1,5 +1,5 @@
 import { goHome } from './home.js';
-import { badgeOf, browserOf, hostOf, latestOnly, packBlock, send } from './lib.js';
+import { badgeOf, browserOf, hostOf, latestOnly, lockedInView, look, packBlock, send } from './lib.js';
 
 async function currentTab() {
   const window = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
@@ -16,6 +16,13 @@ async function cover(tab, block) {
   await chrome.tabs.update(tab.id, { url: `${page}#${packBlock(block, now.url)}` });
 }
 
+/** Cobre também a fonte trancada que está à vista numa janela que não está em uso. */
+async function coverInView(browser, inUseId) {
+  const windows = await chrome.windows.getAll({ populate: true, windowTypes: ['normal', 'popup'] });
+  const locked = await lockedInView(windows, inUseId, (host) => look(browser, host));
+  await Promise.all(locked.map(({ tab, block }) => cover(tab, block).catch(() => null)));
+}
+
 /** No fim do passe, confere na hora: a fonte volta a se cobrir com a aba onde estava. */
 async function wakeAt(pass) {
   if (!pass) return;
@@ -29,8 +36,9 @@ let asked = false;
 
 const report = latestOnly(async () => {
   const { tab, focused } = await currentTab();
+  const browser = browserOf(navigator.userAgent);
   const reply = await send({
-    browser: browserOf(navigator.userAgent),
+    browser,
     host: hostOf(tab?.url),
     focused,
     canBlock: true,
@@ -41,6 +49,7 @@ const report = latestOnly(async () => {
   await wakeAt(reply.pass).catch(() => null);
   if (reply.leave) await goHome(reply.leave).catch(() => null);
   if (reply.block) await cover(tab, reply.block).catch(() => null);
+  if (reply.state === 'watching') await coverInView(browser, focused ? tab?.id : null).catch(() => null);
   // uma vez só: a sessão pode ter começado agora, e o Guardião está conferindo
   if (reply.again && !asked) setTimeout(() => void report(), 1500);
   asked = reply.again && !asked;

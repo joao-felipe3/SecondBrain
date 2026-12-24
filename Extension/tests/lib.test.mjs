@@ -10,6 +10,7 @@ import {
   ENDPOINT,
   hostOf,
   latestOnly,
+  lockedInView,
   look,
   originOf,
   packBlock,
@@ -137,6 +138,33 @@ test('a trava: pergunta se ainda cobre, começa o passe e diz por que não deu',
     ['/pass', { rewardId: 'r1' }],
   ]);
   for (const path of ['"/look"', '"/pass"']) assert.ok(bridge.includes(path), path);
+});
+
+test('a trava alcança a página à vista numa janela que não está em uso', async () => {
+  const tab = (id, url, active = true) => ({ id, url, active });
+  const windows = [
+    { state: 'normal', tabs: [tab(1, 'https://manga.com/a'), tab(2, 'https://manga.com/b', false)] },
+    { state: 'maximized', tabs: [tab(3, 'https://www.manga.com/c')] },
+    { state: 'minimized', tabs: [tab(4, 'https://manga.com/d')] },
+    { state: 'normal', tabs: [tab(5, 'chrome-extension://x/blocked.html')] },
+    { state: 'normal', tabs: [tab(6, 'https://foco.com')] },
+    { state: 'normal', tabs: [tab(7, 'https://livre.com')] },
+    { state: 'normal' },
+  ];
+  const asked = [];
+  const ask = async (host) => {
+    asked.push(host);
+    return { 'manga.com': { phase: 'lock' }, 'foco.com': { phase: 'focus' }, 'livre.com': null }[host];
+  };
+  const ids = async (inUse) => (await lockedInView(windows, inUse, ask)).map(({ tab }) => tab.id);
+  assert.deepEqual(await ids(1), [3]);
+  assert.deepEqual(asked, ['manga.com', 'foco.com', 'livre.com']);
+  assert.deepEqual(await ids(null), [1, 3], 'com outro programa na frente');
+  assert.deepEqual(
+    await lockedInView(windows, null, async () => undefined),
+    [],
+    'Guardião sem resposta',
+  );
 });
 
 test('o ícone conta os minutos do passe e depois volta ao estado', () => {

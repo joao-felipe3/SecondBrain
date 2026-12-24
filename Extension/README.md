@@ -21,6 +21,8 @@ Edge, em JavaScript puro, sem build.
 - Num contrato de foco, a mesma página cobre o site e traz o botão de emergência, que encerra o contrato na hora.
 - Na trava das fontes, a página não tem "deixar passar": oferece os passes, o passe grátis, a Taverna e a emergência. Ela
   pergunta a cada 10 s em `/look` se um passe do app já abriu o site, e começa um passe em `/pass`.
+- A trava cobre também a página à vista numa janela que não está em uso, em até 30 s, menos se ela estiver minimizada.
+  Nessa janela, sessão de foco, pausa e contrato só cobrem quando a pessoa clica nela.
 - Com um passe correndo, o ícone conta os minutos. No fim, a aba à vista volta a ser coberta, com o endereço guardado.
 - Depois de "voltar para a tarefa", a resposta traz o endereço do SecondBrain, e ela vai para essa aba.
 - Se a extensão ficar 100 s sem dar sinal, a janela do Guardião avisa.

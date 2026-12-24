@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Guardião SecondBrain",
   "description": "Diz ao Guardião deste computador qual site está aberto. Nada sai daqui pela internet.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minimum_chrome_version": "120",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlobNEO9eVeHdCrVUytG83aBSPUPa7FERaRGV5B84l7CebK108jwhOGYLGePvFdBc6H0Xu25JbfRza02huXmdVXZOaL7ZWXZzMHHXRvaPPDyRM2iJatcBJ4B6HrF7zf0sY7e8Hsh/pKmmGNFlqsM7P5TZMx2QEBxxYY1QQZEBIieYX7DLA4bOOqN3tFxWq2Osh4U50Jo+rzeHhbIMlwdeB6WFpeSbzalQxjMqbC1hC/IRMcTg831FKBRyWj0Dohyc0As2Ns8ZIHuOCjEHBG8WD5OLi/snGUsUrVLu9rm3RIzcWFwS1aVL76J/obXUd9VQLq+t1norZwfg4TdDYWYE+QIDAQAB",
   "permissions": ["tabs", "alarms"],
