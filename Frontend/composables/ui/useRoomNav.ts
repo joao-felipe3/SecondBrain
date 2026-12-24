@@ -1,6 +1,6 @@
 // Salas da guilda e a navegação entre elas: a barra global (GuildRoomNav) e os atalhos de teclado usam esta lista.
 export interface GuildRoomLink {
-  id: 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop' | 'day' | 'chronicles';
+  id: 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop' | 'day' | 'chronicles' | 'evolution';
   path: string;
   label: string;
   icon: string;
@@ -14,6 +14,7 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   { id: 'shop', path: '/shop', label: 'Taverna', icon: '🍺' },
   { id: 'day', path: '/day', label: 'Gabinete do Dia', icon: '⏳' },
   { id: 'chronicles', path: '/chronicles', label: 'Salão de Crônicas', icon: '📖' },
+  { id: 'evolution', path: '/evolution', label: 'Evolução', icon: '⚗️' },
 ];
 
 function cleanPath(path: string): string {
@@ -27,13 +28,9 @@ export function roomOf(path: string): GuildRoomLink | null {
   return GUILD_ROOMS.find((room) => room.path === clean) ?? null;
 }
 
-/** Telas que não são salas, mas de onde também se navega: a Evolução abre pelo diário, e não pela barra. */
-const SIDE_PAGES: readonly string[] = ['/evolution'];
-
-/** O endereço limpo de uma tela com a navegação das salas; nulo para as outras. */
+/** O endereço limpo de uma sala; nulo para as outras telas. */
 export function guildPathOf(path: string): string | null {
-  const clean = cleanPath(path);
-  return roomOf(clean) || SIDE_PAGES.includes(clean) ? clean : null;
+  return roomOf(path)?.path ?? null;
 }
 
 /** Tecla H: abre o dia (sem Alt, Ctrl, Meta nem Shift e fora de campos de texto). */
@@ -49,7 +46,7 @@ export function isDayShortcut(
   return !(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable);
 }
 
-/** Atalho Alt+1..6: a sala da tecla (1 = saguão), ou nulo se não for um atalho. */
+/** Atalho Alt+1..8: a sala da tecla (1 = saguão), ou nulo se não for um atalho. */
 export function roomOfShortcut(
   event: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
 ) {

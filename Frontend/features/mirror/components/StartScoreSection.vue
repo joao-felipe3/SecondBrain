@@ -1,7 +1,7 @@
 <template>
   <!-- o placar da ajuda para começar (Fase 16, item 20); sem nenhuma resposta, não há o que mostrar -->
   <div v-if="view && (view.answers || cleared)" class="block">
-    <h4>O que ajuda quando você trava</h4>
+    <h4>Para começar uma tarefa adiada</h4>
     <p v-if="cleared && !view.answers" role="status">Placar zerado. O app recomeça a aprender.</p>
     <template v-else>
       <p>{{ scoreSummary(view) }}</p>
@@ -64,14 +64,3 @@ watch(() => isSuggestionOn(effective.value, 'start-help-learning'), load);
 </script>
 
 <style scoped src="./mirrorPanel.css"></style>
-<style scoped>
-.row {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.row span:last-child {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-</style>

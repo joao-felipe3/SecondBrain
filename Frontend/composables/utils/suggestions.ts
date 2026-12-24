@@ -86,7 +86,7 @@ const TELAS = {
   },
   techniques: {
     name: 'Suas técnicas na tarefa',
-    why: () => 'Uma técnica que você escreveu no Espelho combina com a situação desta tarefa.',
+    why: () => 'Uma técnica que você escreveu combina com a situação desta tarefa.',
   },
   'vague-task': {
     name: 'Tarefa sem critério de pronto',
@@ -100,7 +100,7 @@ const TELAS = {
   'start-help-learning': {
     name: 'Destacar o que ajuda você a começar',
     why: () =>
-      'Usa as suas respostas de “Ajudou a começar?” e a situação do momento. Às vezes destaca um jeito menos usado, para conhecer. O placar fica na aba Padrões do Espelho.',
+      'Usa as suas respostas de “Ajudou a começar?” e a situação do momento. Às vezes destaca um jeito menos usado, para conhecer. O placar fica na Evolução, em “Sobre mim”.',
   },
   'effort-forecast': {
     name: 'Quanto a missão deve gastar',

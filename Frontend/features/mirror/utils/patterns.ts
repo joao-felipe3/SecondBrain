@@ -1,5 +1,5 @@
 // Padrões do Espelho (Fase 15B, Fatia 3): tipos e textos, sem Vue.
-import { BOTTLENECK_LABELS, WAY_LABELS } from './debrief';
+import { BOTTLENECK_LABELS } from './debrief';
 
 export interface PatternView {
   key: string;
@@ -50,9 +50,3 @@ export const patternBasis = ({ topic, count, total, context }: PatternView): str
   topic === 'postponed'
     ? `${count} adiamentos em ${total} momentos parecidos`
     : `${count} de ${total} conversas${context.type === 'any' ? '' : ' nessa situação'}`;
-
-export const helpedText = (helped: PatternsView['helped']): string =>
-  helped
-    .slice(0, 3)
-    .map(({ way, count }) => `${WAY_LABELS[way] ?? way} (${count})`)
-    .join(' · ');

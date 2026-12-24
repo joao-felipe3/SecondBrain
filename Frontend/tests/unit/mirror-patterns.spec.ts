@@ -15,12 +15,7 @@ vi.mock('~/composables/useSettings', () => ({
 }));
 
 import PatternsPanel from '~/features/mirror/components/PatternsPanel.vue';
-import {
-  helpedText,
-  patternBasis,
-  patternTitle,
-  type PatternView,
-} from '~/features/mirror/utils/patterns';
+import { patternBasis, patternTitle, type PatternView } from '~/features/mirror/utils/patterns';
 
 const ok = (data: unknown) => Promise.resolve({ data, error: null });
 const pattern = (extra: Partial<PatternView> = {}): PatternView => ({
@@ -43,9 +38,7 @@ const view = (patterns: PatternView[], extra: object = {}) => ({
 });
 const open = async (data: unknown) => {
   http.get.mockImplementation(() => ok(data));
-  const wrapper = mount(PatternsPanel, {
-    global: { stubs: { TechniquesSection: true, PortraitSection: true } },
-  });
+  const wrapper = mount(PatternsPanel);
   await flushPromises();
   return wrapper;
 };
@@ -78,10 +71,6 @@ describe('textos dos padrões', () => {
     const project = pattern({ context: { type: 'tag', value: 'project:6b2b29415cd5' } });
     expect(patternTitle(project)).toBe('“Cansaço” aparece mais num mesmo projeto');
   });
-
-  it('lista o que ajudou, com a contagem', () => {
-    expect(helpedText([{ way: 'silence', count: 3 }])).toBe('Silenciar avisos (3)');
-  });
 });
 
 describe('PatternsPanel', () => {
@@ -103,7 +92,7 @@ describe('PatternsPanel', () => {
     const wrapper = await open(view([pattern({ ruleActive: true })]));
     await press(wrapper, 'Guardar como técnica');
     expect(http.post).toHaveBeenCalledWith('/mirror/patterns/technique', { key: 'fatigue@period:3' });
-    expect(wrapper.find('techniques-section-stub').attributes('refresh')).toBe('1');
+    expect(wrapper.emitted('kept')).toHaveLength(1);
   });
 
   it('deixar pra lá tira o padrão da lista; no erro, avisa e mantém', async () => {

@@ -1,7 +1,6 @@
 <template>
-  <section class="techniques" aria-label="Técnicas">
+  <EvolutionPanel title="O que faço quando travo?" state="ready">
     <div class="block">
-      <h4>Quando eu travo, eu faço</h4>
       <p class="hint">Suas técnicas. As que combinam com uma tarefa aparecem no WOOP dela.</p>
       <ul v-if="items.length">
         <li v-for="item in items" :key="item.id" class="card">
@@ -68,12 +67,13 @@
       </div>
       <p v-if="failed" class="hint" role="status">Não foi possível ler ou guardar agora.</p>
     </div>
-  </section>
+  </EvolutionPanel>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi, type ApiResult } from '~/composables/api/useApi';
+import EvolutionPanel from '~/features/evolution/components/EvolutionPanel.vue';
 import { STARTERS, techniqueText, type TechniqueView } from '~/features/mirror/utils/techniques';
 
 /** `refresh` muda quando um padrão vira técnica. */
@@ -147,22 +147,12 @@ watch(() => props.refresh, load);
 .form {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.6rem;
 }
 .form label {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  font-size: 0.82rem;
-}
-.form input {
-  min-height: 2.1rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid rgba(74, 42, 12, 0.5);
-  border-radius: 6px;
-  background: rgba(255, 250, 232, 0.9);
-  color: inherit;
-  font: inherit;
-  font-size: 0.95rem;
+  gap: 0.2rem;
+  font-size: 0.94rem;
 }
 </style>

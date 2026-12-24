@@ -1,4 +1,4 @@
-// Aba Tarefas da tela Evolução (Fase 17, item 3): previsão contra o real, onde trava e o que ajudou.
+// Aba Tarefas da tela Evolução (Fase 17, item 3): previsão contra o real e onde trava.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
@@ -122,15 +122,16 @@ describe('aba Tarefas', () => {
   });
   afterEach(() => wrapper.unmount());
 
-  it('lê a sua rota e mostra os três painéis, cada um com o seu mínimo', () => {
-    expect(get.mock.calls.at(-1)).toEqual(['/evolution/tasks?weeks=12']);
+  it('lê a sua rota e mostra os dois gráficos ao lado das correções', () => {
+    expect(get.mock.calls.flat()).toContain('/evolution/tasks?weeks=12');
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
       'Estou prevendo melhor?',
       'Onde minhas tarefas travam?',
-      'O que me ajuda a destravar?',
+      'Onde eu mais erro a previsão?',
+      'Que tarefas estão fora da medida?',
     ]);
-    // "o que ajudou" só tem 2 respostas
-    expect(wrapper.findAll('.evo-unknown')).toHaveLength(1);
+    // as correções não responderam: cada painel falha sozinho
+    expect(wrapper.findAll('.evo-retry')).toHaveLength(2);
     expect(wrapper.text()).toContain('até 20 de dezembro');
   });
 
