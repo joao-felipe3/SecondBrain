@@ -30,6 +30,7 @@ import {
   TASK_PILLARS,
   TASK_SHELVES,
   type TaskPillar,
+  type TaskReminder,
   type TaskShelf,
   type TaskWaiting,
 } from './task.types';
@@ -47,6 +48,7 @@ const CORE_FIELDS = [
   'deadline',
   'repeat',
   'notification',
+  'reminder',
   'priority',
   'difficult',
   'status',
@@ -168,7 +170,23 @@ function habitReminderOf(value: unknown): HabitReminder | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const reminder = value as Raw;
   if (typeof reminder.enabled !== 'boolean') return undefined;
-  return compact({ enabled: reminder.enabled, hour: numberOf(reminder.hour) });
+  return compact({
+    enabled: reminder.enabled,
+    hour: numberOf(reminder.hour),
+    minute: numberOf(reminder.minute),
+  });
+}
+
+function reminderOf(value: unknown): TaskReminder | undefined {
+  const reminder = (value ?? {}) as Raw;
+  const at = dateOf(reminder.at);
+  if (!at) return undefined;
+  return compact({
+    at,
+    chosenAt: dateOf(reminder.chosenAt),
+    firedAt: dateOf(reminder.firedAt),
+    sent: reminder.sent === true || undefined,
+  });
 }
 
 /** Lê o contexto principal. Documento antigo sem um campo recebe o mesmo padrão que o schema daria. */
@@ -190,6 +208,7 @@ export function toTaskCore(raw: Raw): TaskCoreContext {
     deadline: dateOf(raw.deadline),
     repeat: repeatOf(raw.repeat),
     notification: dateOf(raw.notification),
+    reminder: reminderOf(raw.reminder),
     priority: numberOf(raw.priority),
     difficult: numberOf(raw.difficult),
     status,

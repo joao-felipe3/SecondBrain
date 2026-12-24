@@ -106,6 +106,11 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
     filter.anchorBlockId = criteria.anchoredTo.blockId;
     filter.anchorDay = criteria.anchoredTo.day;
   }
+  if (criteria.reminderDue) {
+    and.push({ 'reminder.at': { $lte: criteria.reminderDue }, 'reminder.firedAt': null });
+  }
+  if (criteria.reminderAt) and.push({ 'reminder.at': criteria.reminderAt });
+  if (criteria.ownReminder) filter['habitReminder.enabled'] = true;
   if (criteria.challenging) {
     and.push({ isConcluded: { $ne: true } });
     and.push({

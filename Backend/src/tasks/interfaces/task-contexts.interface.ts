@@ -1,4 +1,4 @@
-import type { TaskRepeat } from '../domain/task.types';
+import type { TaskReminder, TaskRepeat } from '../domain/task.types';
 
 export interface TaskChecklistItem {
   item: string;
@@ -33,6 +33,7 @@ export interface TaskOperationalInfo {
   themeTag?: string[];
   kit?: Array<{ label: string; ready: boolean }>;
   notification: Date;
+  reminder?: TaskReminder;
   createdAt?: Date;
 }
 
@@ -97,7 +98,7 @@ export interface TaskRecurrence {
   recurringDate?: Date;
   recurringMissedBefore?: number;
   seriesStatus?: 'active' | 'paused' | 'ended';
-  habitReminder?: { enabled: boolean; hour?: number };
+  habitReminder?: { enabled: boolean; hour?: number; minute?: number };
 }
 
 export interface TaskChecklistContext {

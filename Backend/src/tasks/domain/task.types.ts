@@ -50,6 +50,18 @@ export interface TaskRepeat {
 export interface HabitReminder {
   enabled: boolean;
   hour?: number;
+  minute?: number;
+}
+
+/** Aviso com data e hora, separado do prazo (Fase 17B, item 1). No hábito, a hora vem do `HabitReminder`. */
+export interface TaskReminder {
+  at: Date;
+  /** A hora escolhida pela pessoa, quando `at` veio de um "Adiar". */
+  chosenAt?: Date;
+  /** Quando a hora chegou e o servidor tentou avisar. Sem isto, ainda vai avisar. */
+  firedAt?: Date;
+  /** Chegou a algum aparelho. */
+  sent?: boolean;
 }
 
 /** O que o usuário vê e mexe no mural: a tarefa em si, prazo, situação, recorrência e vínculos. */
@@ -67,6 +79,7 @@ export interface TaskCoreContext {
   deadline?: Date;
   repeat?: TaskRepeat;
   notification?: Date;
+  reminder?: TaskReminder;
   priority?: number;
   difficult?: number;
   status: TaskStatus;

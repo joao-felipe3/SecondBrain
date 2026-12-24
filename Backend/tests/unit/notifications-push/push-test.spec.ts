@@ -88,4 +88,17 @@ describe('PushService.sendTest', () => {
       reason: 'keys-refused',
     });
   });
+
+  it('no silêncio só sai o aviso que a pessoa marcou para aquela hora', async () => {
+    const { service } = setup({ settings: { pushNotificationsEnabled: true } });
+    const payload = { title: 'Oi', body: 'x' };
+    expect(await service.sendPush('u', payload, NIGHT)).toMatchObject({ reason: 'quiet-hours' });
+    expect(await service.sendPush('u', payload, NIGHT, { chosenTime: true })).toMatchObject({ sent: 1 });
+    expect(send.mock.calls[0][2]).toMatchObject({ urgency: 'high' });
+
+    const mute = setup({ settings: { pushNotificationsEnabled: true, silenceNotifications: true } });
+    expect(await mute.service.sendPush('u', payload, NIGHT, { chosenTime: true })).toMatchObject({
+      reason: 'silenced',
+    });
+  });
 });
