@@ -21,7 +21,7 @@ const KNOWN = {
   'src/combat/services/threat-scanner.service.ts': 36,
   'src/monitoring/services/monitoring-signals.service.ts': 36,
   'src/projects/services/wbs/core/monotony.service.ts': 36,
-  'src/tasks/repositories/mongoose-task.repository.ts': 36,
+  'src/tasks/repositories/mongoose-task.repository.ts': 32,
   'src/tasks/services/cognitive/estimation-bias.service.ts': 36,
   'src/cognitive/services/woop.service.ts': 35,
   'src/projects/services/wbs/core/wbs-draft.service.ts': 34,

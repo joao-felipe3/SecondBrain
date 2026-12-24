@@ -33,6 +33,17 @@ const SORT_FIELD: Record<TaskSortField, string> = {
   id: '_id',
 };
 
+/** A parte do filtro que fala da situação da tarefa: concluída, feita, pulada. */
+function addStateCriteria(criteria: TaskCriteria, filter: Filter, and: Filter[]): void {
+  if (criteria.concluded === true) filter.isConcluded = true;
+  if (criteria.concluded === false) filter.isConcluded = { $ne: true };
+  if (criteria.status !== undefined) filter.status = String(criteria.status);
+  if (criteria.done === false) and.push({ status: { $ne: 'done' } });
+  if (criteria.done === true) and.push({ status: 'done' });
+  if (criteria.skipped === false) filter.recurringState = { $ne: 'skipped' };
+  if (criteria.skipped === true) filter.recurringState = 'skipped';
+}
+
 /** Traduz o filtro do domínio para o do Mongo. Exportado para os testes. */
 export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
   const and: Filter[] = [];
@@ -71,13 +82,7 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
   if (criteria.habit) {
     and.push({ $or: [{ microTaskType: 'habit' }, { recurringRule: { $exists: true, $ne: null } }] });
   }
-  if (criteria.concluded === true) filter.isConcluded = true;
-  if (criteria.concluded === false) filter.isConcluded = { $ne: true };
-  if (criteria.status !== undefined) filter.status = String(criteria.status);
-  if (criteria.done === false) and.push({ status: { $ne: 'done' } });
-  if (criteria.done === true) and.push({ status: 'done' });
-  if (criteria.skipped === false) filter.recurringState = { $ne: 'skipped' };
-  if (criteria.skipped === true) filter.recurringState = 'skipped';
+  addStateCriteria(criteria, filter, and);
   if (criteria.microTaskType !== undefined) filter.microTaskType = String(criteria.microTaskType);
   if (criteria.createdSince) filter.createdAt = { $gte: criteria.createdSince };
   if (criteria.withChecklist) {
