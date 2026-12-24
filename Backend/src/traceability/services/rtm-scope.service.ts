@@ -6,6 +6,7 @@ import { WBSNodeDocument } from '../../projects/schemas/wbs-node.schema';
 import { GeminiService } from '../../ai/services/core/gemini.service';
 import { buildOrphanLinkPrompt, buildScopeCreatePrompt, buildScopeLinkPrompt } from '../../ai/prompts';
 import { RTMValidationService } from './rtm-validation.service';
+import { keepValidItems } from '../../ai/guardrails/validated-generation';
 import { normalizeKind, parseJsonArray } from './utils/rtm.utils';
 import { asText, type ScopePackage } from './utils/rtm-scope.util';
 
@@ -84,7 +85,7 @@ export class RTMScopeService {
         'traceability.scope-link',
         buildScopeLinkPrompt(this.describeItems(batch), this.describePackages(packages)),
       );
-      for (const entry of parseJsonArray(response) || []) {
+      for (const entry of keepValidItems('traceability.scope-link', parseJsonArray(response) || [])) {
         const e = entry as { itemId?: unknown; packageIds?: unknown };
         const itemId = asText(e.itemId);
         const ids = (Array.isArray(e.packageIds) ? e.packageIds : [])
@@ -131,7 +132,7 @@ export class RTMScopeService {
         'traceability.orphan-link',
         buildOrphanLinkPrompt(this.describePackages(batch), this.describeItems(items)),
       );
-      for (const entry of parseJsonArray(response) || []) {
+      for (const entry of keepValidItems('traceability.orphan-link', parseJsonArray(response) || [])) {
         const e = entry as { packageId?: unknown; itemId?: unknown };
         const packageId = asText(e.packageId);
         const itemId = asText(e.itemId);
@@ -208,7 +209,7 @@ export class RTMScopeService {
     const existingNames = new Set(packages.map((p) => p.name.trim().toLowerCase()));
     let created = 0;
     let linked = 0;
-    for (const entry of parseJsonArray(response) || []) {
+    for (const entry of keepValidItems('traceability.scope-create', parseJsonArray(response) || [])) {
       const e = entry as Record<string, unknown>;
       const parent = parentById.get(asText(e.deliverableId));
       const name = asText(e.name).trim();

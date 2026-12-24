@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { extractJsonObject } from '../../guardrails/json-output';
-import { generateValidated } from '../../guardrails/validated-generation';
+import { checkAiValue, generateValidated, keepValidItems } from '../../guardrails/validated-generation';
+import { sanitizeAiText, sanitizeAiValue } from '../../guardrails/sanitize-output';
 import {
   buildTaskSuggestionsPrompt,
   buildCompletionFeedbackPrompt,
@@ -49,7 +50,7 @@ export class SuggestionsAiService {
     const normalize = (value?: string | null): string => (value || '').replace(/\s+/g, ' ').trim();
 
     try {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const parsed = sanitizeAiValue(JSON.parse(raw)) as Record<string, unknown>;
       const payload = {
         praise: normalize(typeof parsed?.praise === 'string' ? parsed.praise : null),
         learning: normalize(typeof parsed?.learning === 'string' ? parsed.learning : null),
@@ -63,7 +64,7 @@ export class SuggestionsAiService {
         praise: '',
         learning: '',
         nextStep: '',
-        finalText: typeof raw === 'string' ? raw.trim() : '',
+        finalText: typeof raw === 'string' ? sanitizeAiText(raw.trim(), 2000) : '',
       });
     }
   }
@@ -81,7 +82,8 @@ export class SuggestionsAiService {
       maxOutputTokens: 400,
     });
 
-    const parsed = (this.safeParseJson(raw) as Record<string, unknown>) || {};
+    const checked = checkAiValue('tasks.completion-review', this.safeParseJson(raw));
+    const parsed: Record<string, unknown> = checked.ok ? checked.value : {};
     const getString = (val: unknown): string => (typeof val === 'string' ? val.trim() : '');
 
     return {
@@ -154,15 +156,16 @@ export class SuggestionsAiService {
         remainingHours: chunkHours,
       });
 
-      const parsed = this.safeParseJson(aiResponse);
-      if (!Array.isArray(parsed) || parsed.length === 0) {
+      const answer = this.safeParseJson(aiResponse);
+      const parsed = keepValidItems('tasks.suggestions', Array.isArray(answer) ? answer : []);
+      if (parsed.length === 0) {
         return {
           suggestions: this.generateMockSuggestions(projectName),
           isFallback: true,
         };
       }
 
-      const suggestions = (parsed as Array<Record<string, unknown>>).map((anyItem) => {
+      const suggestions = parsed.map((anyItem: Record<string, unknown>) => {
         return {
           name: typeof anyItem.name === 'string' ? anyItem.name : '',
           deadline: typeof anyItem.deadline === 'string' ? anyItem.deadline : undefined,

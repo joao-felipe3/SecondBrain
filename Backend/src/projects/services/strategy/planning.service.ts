@@ -1,3 +1,5 @@
+import { sanitizeAiText, sanitizeAiValue } from '../../../ai/guardrails/sanitize-output';
+import { checkAiValue, keepValidItems } from '../../../ai/guardrails/validated-generation';
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiService } from '../../../ai/services/core/gemini.service';
 import { ContextWindowManager, shortenText } from '../../../ai/context/context-window';
@@ -118,7 +120,7 @@ ${projectData.materialsContext}`
       if (!suggestion) {
         throw new Error('A IA não retornou uma sugestão');
       }
-      return suggestion;
+      return sanitizeAiText(suggestion, 4000);
     } catch (error) {
       this.logger.error(
         'Erro ao gerar sugestão de resposta:',
@@ -206,8 +208,9 @@ ${projectData.materialsContext}`
       const response = await this.geminiService.generateContent(prompt, {
         promptId: 'projects.effort-estimate',
       });
-      const parsed = this.extractJson(response) as Record<string, unknown> | null;
-      if (!parsed || Array.isArray(parsed)) return null;
+      const checked = checkAiValue('projects.effort-estimate', this.extractJson(response));
+      if (!checked.ok) return null;
+      const parsed = checked.value;
 
       const effort = normalizeEffortEstimate(parsed.effort);
       const weeklyHours = Number(parsed.weeklyHours);
@@ -350,7 +353,7 @@ ${projectData.materialsContext}`
 
       // Remove vazias e repetidas; limita o total para não cansar o usuário
       const questions = Array.from(
-        new Set(rawQuestions.map((question) => question.trim()).filter(Boolean)),
+        new Set(keepValidItems('projects.catchball-questions', rawQuestions)),
       ).slice(0, MAX_QUESTIONS);
 
       if (questions.length === 0) {
@@ -380,7 +383,7 @@ ${projectData.materialsContext}`
 
       cleanResponse = cleanResponse.trim();
 
-      const smartObj = JSON.parse(cleanResponse) as Record<string, unknown>;
+      const smartObj = sanitizeAiValue(JSON.parse(cleanResponse)) as Record<string, unknown>;
       const weeklyHours = Number(smartObj.weeklyHours);
 
       return {

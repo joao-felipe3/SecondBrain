@@ -54,10 +54,47 @@ export function parseAiOutput<T>(definition: PromptDefinition<any[], T>, raw: st
     return { ok: false, error: shorten(`JSON inválido: ${(error as Error)?.message ?? String(error)}`) };
   }
 
+  return check(definition, value);
+}
+
+function check<T>(definition: PromptDefinition<any[], T>, value: unknown): ParsedOutput<T> {
   const clean = sanitizeAiValue(value, definition.limits);
   const result = definition.output.safeParse(clean);
   if (result.success) return { ok: true, value: result.data };
   return { ok: false, error: shorten(z.prettifyError(result.error)) };
+}
+
+const definitionOf = <Id extends PromptId>(promptId: Id) =>
+  getPrompt(promptId) as unknown as PromptDefinition<any[], PromptOutput<Id>>;
+
+/**
+ * Para quem lê a resposta com um parser próprio, mais tolerante: o valor lido passa pelo mesmo saneamento e esquema.
+ * Toda saída da IA que vira dado ou tela passa por aqui ou por `generateValidated` (Fase 16, item 24, ADR-033).
+ */
+export function checkAiValue<Id extends PromptId>(
+  promptId: Id,
+  value: unknown,
+): ParsedOutput<PromptOutput<Id>> {
+  return check(definitionOf(promptId), value);
+}
+
+/** Como `checkAiValue`, mas lança `AiOutputInvalidError`: para quem já tem a própria nova tentativa. */
+export function requireAiValue<Id extends PromptId>(promptId: Id, value: unknown): PromptOutput<Id> {
+  const result = checkAiValue(promptId, value);
+  if (result.ok) return result.value;
+  throw new AiOutputInvalidError(promptTag(promptId), result.error);
+}
+
+/** Lista em que um item torto não estraga os outros: ele sai sozinho. */
+export function keepValidItems<Id extends PromptId>(
+  promptId: Id,
+  items: readonly unknown[],
+): PromptOutput<Id> extends Array<infer Item> ? Item[] : never {
+  const kept = items.flatMap((item) => {
+    const result = checkAiValue(promptId, [item]);
+    return result.ok ? result.value : [];
+  });
+  return kept as PromptOutput<Id> extends Array<infer Item> ? Item[] : never;
 }
 
 /**
@@ -83,7 +120,7 @@ export async function generateValidated<Id extends PromptId>(
   prompt: string,
   options: Omit<GenerateOptions, 'promptId'> = {},
 ): Promise<PromptOutput<Id>> {
-  const definition = getPrompt(promptId) as unknown as PromptDefinition<any[], PromptOutput<Id>>;
+  const definition = definitionOf(promptId);
   const callOptions: GenerateOptions = { ...options, promptId };
 
   const first = parseAiOutput(definition, await generator.generateContent(prompt, callOptions));

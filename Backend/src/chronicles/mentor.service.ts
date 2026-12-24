@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { requireAiValue } from '../ai/guardrails/validated-generation';
 import { Model } from 'mongoose';
 import { PROMPT_CATALOG } from '../ai/registry/prompt-catalog';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
@@ -325,7 +326,7 @@ export class MentorService {
           }),
           { promptId: 'chronicles.mentor-counsel', responseMimeType: 'application/json' },
         );
-        const parsed = def.output.parse(JSON.parse(raw));
+        const parsed = requireAiValue('chronicles.mentor-counsel', JSON.parse(raw));
         return {
           text: parsed.counsel,
           suggestion: parsed.suggestion,
