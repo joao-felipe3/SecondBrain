@@ -24,7 +24,7 @@ describe('DayPlanService', () => {
   let alerts: { createUnique: jest.Mock };
   let explainAi: { explain: jest.Mock };
   let settings: { getSettings: jest.Mock };
-  let routine: { capacityFor: jest.Mock };
+  let routine: { capacityFor: jest.Mock; commitmentMinutesFrom: jest.Mock };
   let dayEnergy: { factorFor: jest.Mock };
   let lightWeeks: { accepted: jest.Mock };
 
@@ -34,7 +34,11 @@ describe('DayPlanService', () => {
       explain: jest.fn().mockResolvedValue({ available: true, summary: 'ok', items: [], cached: false }),
     };
     settings = { getSettings: jest.fn().mockResolvedValue({ dayPlanAiEnabled: true }) };
-    routine = { capacityFor: jest.fn().mockResolvedValue(null) }; // sem rotina: vale a capacidade do pedido
+    // sem rotina e sem compromissos: vale a capacidade do pedido
+    routine = {
+      capacityFor: jest.fn().mockResolvedValue(null),
+      commitmentMinutesFrom: jest.fn().mockResolvedValue([0]),
+    };
     lightWeeks = { accepted: jest.fn().mockResolvedValue(null) };
     dayEnergy = { factorFor: jest.fn().mockResolvedValue(1) };
     // os repositórios em memória leem as listas do teste na hora da consulta (o teste as troca depois do build)
