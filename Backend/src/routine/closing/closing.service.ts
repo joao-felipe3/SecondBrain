@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { dueTimeOf } from '../../tasks/domain/task-order';
 import type { TaskRecord } from '../../tasks/domain/task.types';
 import { DayClosedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import { userIdOr } from '../../shared/user/default-user';
@@ -128,9 +129,7 @@ export class ClosingService {
     const pendingIds = new Set(pendingRows.map((t) => t.id));
     const suggestions = open
       .filter((t) => (t.kind ?? 'quest') === 'quest' && !pendingIds.has(t.id) && !t.anchorBlockId)
-      .sort(
-        (a, b) => (b.priority ?? 0) - (a.priority ?? 0) || +new Date(a.deadline) - +new Date(b.deadline),
-      )
+      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || dueTimeOf(a) - dueTimeOf(b))
       .slice(0, 8);
     return {
       day,

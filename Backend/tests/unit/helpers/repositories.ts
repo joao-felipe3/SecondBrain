@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { idOf } from '@src/shared/persistence/plain';
 import { toTaskRecord, toTaskUpdate, toTaskInsert } from '@src/tasks/domain/task-record.mapper';
+import { sortTasks } from '@src/tasks/domain/task-order';
 import type { TaskDraft, TaskPatch, TaskRecord } from '@src/tasks/domain/task.types';
 import {
   TaskRepository,
@@ -52,6 +53,7 @@ function matchesTask(task: TaskRecord, c: TaskCriteria): boolean {
   ) {
     return false;
   }
+  if (c.repeatedFrom !== undefined && task.repeat?.previousId !== c.repeatedFrom) return false;
   if (c.habit && task.microTaskType !== 'habit' && !task.recurringRule) return false;
   if (c.concluded === true && !task.isConcluded) return false;
   if (c.concluded === false && task.isConcluded) return false;
@@ -90,25 +92,6 @@ function matchesTask(task: TaskRecord, c: TaskCriteria): boolean {
   return true;
 }
 
-function sortTasks(tasks: TaskRecord[], options?: TaskFindOptions): TaskRecord[] {
-  if (!options?.sort?.length) return tasks;
-  const valueOf = (task: TaskRecord, field: string): number | string => {
-    const value = field === 'id' ? task.id : (task as unknown as Raw)[field];
-    if (value instanceof Date) return value.getTime();
-    if (typeof value === 'number' || typeof value === 'string') return value;
-    return -Infinity; // como no Mongo: ausente vem antes na ordem crescente
-  };
-  return [...tasks].sort((a, b) => {
-    for (const [field, order] of options.sort ?? []) {
-      const va = valueOf(a, field);
-      const vb = valueOf(b, field);
-      if (va < vb) return -order;
-      if (va > vb) return order;
-    }
-    return 0;
-  });
-}
-
 export class InMemoryTaskRepository extends TaskRepository {
   readonly rows = new Map<string, TaskRecord>();
   readonly trash = new Map<string, TrashedTask>();
@@ -136,10 +119,8 @@ export class InMemoryTaskRepository extends TaskRepository {
   }
 
   async find(criteria: TaskCriteria = {}, options?: TaskFindOptions): Promise<TaskRecord[]> {
-    const found = sortTasks(
-      this.all().filter((task) => matchesTask(task, criteria)),
-      options,
-    );
+    const matching = this.all().filter((task) => matchesTask(task, criteria));
+    const found = options?.sort?.length ? sortTasks(matching, options.sort) : matching;
     return options?.limit ? found.slice(0, options.limit) : found;
   }
 

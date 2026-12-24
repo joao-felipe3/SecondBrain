@@ -45,7 +45,7 @@ describe('catálogo de eventos de domínio (Fase 7, item 1)', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('o hábito e o ciclo são os únicos ouvintes que a resposta espera (async: false)', () => {
+  it('o hábito, a repetição e o ciclo são os únicos ouvintes que a resposta espera (async: false)', () => {
     // conferido pelo texto: o registro não guarda a opção
     const sync = files
       .filter((f) => fs.readFileSync(f, 'utf8').includes('{ async: false }'))
@@ -54,6 +54,7 @@ describe('catálogo de eventos de domínio (Fase 7, item 1)', () => {
     expect(sync).toEqual([
       'projects/listeners/cycle-events.listener.ts',
       'tasks/listeners/recurring-habit.listener.ts',
+      'tasks/listeners/repeat-task.listener.ts',
     ]);
   });
 

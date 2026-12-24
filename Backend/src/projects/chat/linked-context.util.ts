@@ -1,5 +1,6 @@
 // As tarefas e os projetos ligados que a conversa do projeto leva em conta (Fase 16, item 25). Regras puras.
 import { rankByBm25, tokenize } from '../../shared/text/lexical-search';
+import { dueTimeOf } from '../../tasks/domain/task-order';
 import type { TaskRecord } from '../../tasks/domain/task.types';
 import type { ProjectRecord } from '../domain/project.types';
 
@@ -74,7 +75,7 @@ function stateOf(task: TaskRecord): string {
 }
 
 const byDeadline = (a: TaskRecord, b: TaskRecord) =>
-  +new Date(a.deadline) - +new Date(b.deadline) || a.id.localeCompare(b.id);
+  dueTimeOf(a) - dueTimeOf(b) || a.id.localeCompare(b.id);
 
 const matching = (tasks: readonly TaskRecord[], question: string, limit: number): TaskRecord[] =>
   rankByBm25(

@@ -167,10 +167,10 @@ export class TasksCompletionService {
 
     // Check if task exists first
     const existing = await this.getTaskOrThrow(taskId);
-    const oldDate = new Date(existing.deadline);
-    const oldDay = Number.isNaN(oldDate.getTime()) ? '' : localCalendarDay(oldDate);
-    const nextDay = localCalendarDay(parsedDeadline);
-    const movedForward = !existing.isConcluded && Boolean(oldDay) && nextDay > oldDay;
+    const oldDeadline = existing.deadline;
+    const movedForward =
+      !existing.isConcluded &&
+      Boolean(oldDeadline && localCalendarDay(parsedDeadline) > localCalendarDay(oldDeadline));
 
     let updatedTask = await this.tasks.update(taskId, {
       deadline: parsedDeadline,
@@ -181,17 +181,12 @@ export class TasksCompletionService {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
 
-    if (movedForward) {
+    if (movedForward && oldDeadline) {
       const incremented = await this.tasks.incrementPostponeCount(taskId);
       if (incremented) updatedTask = incremented;
       await this.events.publishAndWait(
         DomainEvents.TaskPostponed,
-        new TaskPostponedEvent(
-          updatedTask,
-          updatedTask.postponeCount ?? 1,
-          existing.deadline,
-          parsedDeadline,
-        ),
+        new TaskPostponedEvent(updatedTask, updatedTask.postponeCount ?? 1, oldDeadline, parsedDeadline),
       );
     }
 
