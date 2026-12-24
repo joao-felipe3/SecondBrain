@@ -18,6 +18,7 @@ import { CreateManyTasksOptionsDto } from '../../dto/task/create-many-tasks-opti
 import { TasksInputService } from './input.service';
 import { isSeriesTemplate, seriesContentOf, syncLegacyTemplate } from './utils/habit-series.utils';
 import { normalizeRecurringRule, withSeriesDay } from './utils/recurring.utils';
+import { anchorRepeat, editedRepeat } from './utils/repeat.utils';
 import { ChecklistOperationsService } from '../intelligence/checklist-operations.service';
 
 /**
@@ -119,15 +120,18 @@ export class TasksWriteService {
     this.applyDerivedFieldsOnUpdate(updateTaskDto, oldTask);
 
     const sanitizedPayload = this.sanitizeUpdatePayload(updateTaskDto) as TaskPatch;
-    if (oldTask) await this.keepSeriesConsistent(oldTask, sanitizedPayload);
+    if (oldTask) {
+      this.keepRepeatConsistent(oldTask, sanitizedPayload);
+      await this.keepSeriesConsistent(oldTask, sanitizedPayload);
+    }
     let updatedTask = await this.tasks.update(String(id), sanitizedPayload);
 
     if (updatedTask && oldTask && !advised && !oldTask.isConcluded && updateTaskDto.deadline) {
-      const oldDate = new Date(oldTask.deadline);
-      const oldDay = Number.isNaN(oldDate.getTime()) ? '' : localCalendarDay(oldDate);
+      // de sem prazo para uma data não é adiar
+      const oldDay = oldTask.deadline ? localCalendarDay(new Date(oldTask.deadline)) : '';
       const nextDate = new Date(updateTaskDto.deadline);
       const nextDay = Number.isNaN(nextDate.getTime()) ? '' : localCalendarDay(nextDate);
-      if (nextDay && oldDay && nextDay > oldDay) {
+      if (nextDay && oldTask.deadline && nextDay > oldDay) {
         const incremented = await this.tasks.incrementPostponeCount(String(id));
         if (incremented) updatedTask = incremented;
         await this.events.publishAndWait(
@@ -197,9 +201,21 @@ export class TasksWriteService {
    * tarefa ficaram como campos antigos, sem uso, e o XP e as moedas saem só do jogo (P-06 da Fase 7).
    */
   private applyDerivedFields(dto: Partial<CreateTaskDto>): void {
+    if (dto.repeat) dto.repeat = dto.recurringRule ? null : anchorRepeat(dto.repeat, dto.deadline);
     this.metricsService.applyPertEstimates(dto);
     this.metricsService.applyRtmRisk(dto);
     this.metricsService.applyEvmMetrics(dto);
+  }
+
+  /** Hábito precisa de data e tem a regra dele: não fica sem prazo nem ganha a repetição comum. */
+  private keepRepeatConsistent(task: TaskRecord, patch: TaskPatch): void {
+    const wasHabit = Boolean(task.parentRecurringId || task.recurringRule);
+    if (wasHabit && patch.deadline === null) delete patch.deadline;
+    if (patch.deadline === null) patch.late = false;
+    const repeat = wasHabit || patch.recurringRule ? null : editedRepeat(task, patch);
+    if (repeat === undefined) return;
+    if (repeat || task.repeat) patch.repeat = repeat;
+    else delete patch.repeat;
   }
 
   /**
@@ -222,7 +238,8 @@ export class TasksWriteService {
       return;
     }
 
-    const scheduled = new Date(patch.deadline ?? task.deadline);
+    const scheduled = new Date(patch.deadline ?? task.deadline ?? new Date());
+    if (!task.deadline) patch.deadline = scheduled;
     const rule = withSeriesDay(normalizeRecurringRule(patch.recurringRule), scheduled);
     patch.recurringRule = rule;
     if (task.recurringRule) return;
@@ -319,6 +336,7 @@ export class TasksWriteService {
     'evmSchedulePerformanceIndex',
     'evmAlert',
     'deadline',
+    'repeat',
     'priority',
     'difficult',
     'kind',

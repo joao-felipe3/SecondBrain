@@ -19,10 +19,12 @@ import {
   TaskPlanningContext,
   TaskRecord,
   TaskRecurrenceRule,
+  TaskRepeat,
   TaskStatus,
   TaskTraceabilityContext,
   DEFAULT_UPKEEP_PILLAR,
   HabitReminder,
+  REPEAT_MODES,
   SERIES_STATUSES,
   SeriesStatus,
   TASK_PILLARS,
@@ -42,6 +44,7 @@ const CORE_FIELDS = [
   'successCriteria',
   'checklist',
   'deadline',
+  'repeat',
   'notification',
   'priority',
   'difficult',
@@ -145,6 +148,20 @@ function recurrenceRuleOf(value: unknown): TaskRecurrenceRule | undefined {
   });
 }
 
+function repeatOf(value: unknown): TaskRepeat | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const repeat = value as Raw;
+  const mode = REPEAT_MODES.find((known) => known === repeat.mode);
+  if (!mode) return undefined;
+  return compact({
+    mode,
+    days: numberOf(repeat.days),
+    date: dateOf(repeat.date),
+    leapDay: repeat.leapDay === true ? true : undefined,
+    previousId: idOf(repeat.previousId),
+  });
+}
+
 function habitReminderOf(value: unknown): HabitReminder | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const reminder = value as Raw;
@@ -168,7 +185,8 @@ export function toTaskCore(raw: Raw): TaskCoreContext {
     definitionOfDone: textOf(raw.definitionOfDone),
     successCriteria: textOf(raw.successCriteria),
     checklist: checklistOf(raw.checklist),
-    deadline: dateOf(raw.deadline) as Date,
+    deadline: dateOf(raw.deadline),
+    repeat: repeatOf(raw.repeat),
     notification: dateOf(raw.notification),
     priority: numberOf(raw.priority),
     difficult: numberOf(raw.difficult),
@@ -292,9 +310,13 @@ function writableOf(input: object): Raw {
   );
 }
 
-/** Dados de criação para o Mongoose. Campos fora dos contextos são descartados. */
+/**
+ * Dados de criação para o Mongoose. Campos fora dos contextos são descartados. `deadline: null` cria sem prazo; quem
+ * não diz nada (a IA esquece) recebe a data de hoje.
+ */
 export function toTaskInsert(draft: TaskDraft): Raw {
-  return Object.fromEntries(Object.entries(writableOf(draft)).filter(([, value]) => value !== null));
+  const input = { deadline: new Date(), ...writableOf(draft) };
+  return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== null));
 }
 
 /** Mudança parcial → `{ $set, $unset }`. `null` apaga o campo; campos fora dos contextos são descartados. */

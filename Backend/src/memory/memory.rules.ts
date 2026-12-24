@@ -35,12 +35,13 @@ export interface MemoryDraft {
 const DAY_MS = 86_400_000;
 const clip = (text: string, max: number) => text.trim().slice(0, max);
 
-/** Hábito e manutenção se repetem todo dia: encheriam a busca sem ensinar nada. */
+/** Hábito, manutenção e o que volta em alguns dias se repetem demais: encheriam a busca sem ensinar nada. */
 export function taskDraft(task: TaskRecord): MemoryDraft | null {
   const repeats =
     task.isRecurringInstance ||
     Boolean(task.parentRecurringId) ||
     Boolean(task.recurringRule) ||
+    task.repeat?.mode === 'after-done' ||
     task.kind === 'upkeep';
   if (!task.isConcluded || repeats || !task.name?.trim()) return null;
   const steps = (Array.isArray(task.checklist) ? task.checklist : [])
@@ -60,7 +61,7 @@ export function taskDraft(task: TaskRecord): MemoryDraft | null {
     title: clip(task.name, 200),
     text: clip(text, MEMORY_TUNING.textMax),
     projectId: task.project ?? null,
-    at: task.statusUpdatedAt ?? task.createdAt ?? task.deadline,
+    at: task.statusUpdatedAt ?? task.createdAt ?? new Date(),
   };
 }
 

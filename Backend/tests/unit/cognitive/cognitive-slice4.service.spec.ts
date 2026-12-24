@@ -91,6 +91,8 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
       }
       expect(tasks.create).toHaveBeenCalledTimes(2);
       expect(projects.findOrCreate).toHaveBeenCalledTimes(1);
+      await service.convert('u1', validId, { target: 'task', deadline: null });
+      expect(tasks.create.mock.calls[2][0].deadline).toBeNull();
 
       const resNote = await service.convert('u1', validId2, { target: 'note' });
       expect(resNote.createdId).toBe('note-77');

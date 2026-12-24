@@ -55,6 +55,8 @@ import { TaskArchiveController } from './controllers/task-archive.controller';
 import { TaskArchiveService } from './services/workflow/task-archive.service';
 import { TaskImpactService } from './services/dependencies/task-impact.service';
 import { RecurringHabitListener } from './listeners/recurring-habit.listener';
+import { RepeatTaskListener } from './listeners/repeat-task.listener';
+import { TasksRepeatService } from './services/workflow/repeat.service';
 
 const mongooseFeature = MongooseModule.forFeature([
   { name: TaskDependency.name, schema: TaskDependencySchema },
@@ -122,6 +124,8 @@ const mongooseFeature = MongooseModule.forFeature([
     DependencyCleanupListener,
     AiBudgetAlertListener,
     RecurringHabitListener,
+    TasksRepeatService,
+    RepeatTaskListener,
   ],
   exports: [
     mongooseFeature,

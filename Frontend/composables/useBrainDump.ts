@@ -95,7 +95,7 @@ export function useBrainDump() {
     id: string,
     target: 'task' | 'note' | 'parking-lot',
     /** Só para a tarefa: sem prazo, amanhã; sem projeto, o Cotidiano. */
-    choice: { deadline?: string; projectId?: string } = {},
+    choice: { deadline?: string | null; projectId?: string } = {},
   ) {
     try {
       await post(`/cognitive/${getUserId()}/brain-dump/${id}/convert`, { target, ...choice });

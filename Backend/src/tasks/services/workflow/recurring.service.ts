@@ -327,7 +327,7 @@ export class TasksRecurringService {
     const open = openOccurrences(series).at(-1);
     if (open) {
       await this.returnToGame(open);
-      if (toDateKey(open.deadline) < todayKey) {
+      if (!open.deadline || toDateKey(open.deadline) < todayKey) {
         const plan = planNextOccurrence(scheduledDateOf(open), template.recurringRule!, { todayKey });
         if (plan) {
           const moved: TaskPatch = { deadline: plan.date, recurringDate: plan.date, late: false };

@@ -309,8 +309,12 @@ function syncFromStore() {
   allTasks.value = onBoard;
   tasks.value = onBoard
     .filter((task) => task.isConcluded !== true)
-    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+    .sort((a, b) => dueTime(a) - dueTime(b));
 }
+
+/** Sem prazo vai para o fim. */
+const dueTime = (task: any) =>
+  task.deadline ? new Date(task.deadline).getTime() : Number.MAX_SAFE_INTEGER;
 
 function handleTaskMoved() {
   // Kanban updates the store; resync local refs so props passed down update immediately.

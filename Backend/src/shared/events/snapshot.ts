@@ -19,6 +19,7 @@ export interface TaskSnapshot {
   readonly milestoneId?: unknown;
   readonly waveId?: unknown;
   readonly recurringRule?: unknown;
+  readonly repeat?: unknown;
   readonly parentRecurringId?: unknown;
   readonly [field: string]: unknown;
 }

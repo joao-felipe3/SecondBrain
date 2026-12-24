@@ -131,7 +131,12 @@ export class BrainDumpService {
         userId,
         name: existing.text.slice(0, 140),
         description: existing.text.length > 140 ? existing.text : undefined,
-        deadline: dto.deadline ? new Date(dto.deadline) : new Date(Date.now() + 86_400_000),
+        deadline:
+          dto.deadline === null
+            ? null
+            : dto.deadline
+              ? new Date(dto.deadline)
+              : new Date(Date.now() + 86_400_000),
         pomodorosPlanned: 1,
         difficult: 2,
         priority: 2,

@@ -113,6 +113,100 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
 
   const getProject = async (id: string) => (await http.get(`/projects/${id}`).expect(200)).body;
 
+  describe('sem prazo e repetição comum (Fase 17B, item 5)', () => {
+    const all = async () => (await http.get('/tasks').expect(200)).body as Array<Record<string, any>>;
+    const edit = async (id: string, body: Record<string, unknown>) =>
+      (await http.patch(`/tasks/${id}`).send(body).expect(200)).body;
+    const conclude = (id: string) => http.patch(`/tasks/${id}/conclude`).send({}).expect(200);
+    const localDay = (days: number) => {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12).toISOString();
+    };
+
+    it('nasce sem prazo, ganha um sem contar adiamento e volta a ficar sem', async () => {
+      const task = await createTask({ name: 'Ler o manual', deadline: null });
+      expect(task.deadline).toBeUndefined();
+      expect((await http.get(`/tasks/${task._id}`).expect(200)).body.deadline).toBeUndefined();
+
+      const dated = await edit(task._id, { deadline: dayOffset(5) });
+      expect(dated).toMatchObject({ deadline: dayOffset(5), postponeCount: 0 });
+      expect((await edit(task._id, { deadline: null })).deadline).toBeUndefined();
+    });
+
+    it('quem não diz o prazo continua recebendo a data de hoje', async () => {
+      const { body } = await http
+        .post('/tasks')
+        .send({ name: 'Da IA', pomodorosPlanned: 1 })
+        .expect(201);
+      expect(new Date(body.deadline).getTime()).toBeLessThanOrEqual(Date.now());
+    });
+
+    it('sem prazo vai para o fim das listas por prazo e não quebra o dia, o jogo nem o encerramento', async () => {
+      const project = await createProject();
+      await createTask({ name: 'Sem', project, deadline: null });
+      await createTask({ name: 'Com', project });
+      const micro = (await http.get(`/projects/${project}/micro-tasks`).expect(200)).body;
+      expect(micro.map((t: { name: string }) => t.name)).toEqual(['Com', 'Sem']);
+
+      const day = dayOffset(0).slice(0, 10);
+      await http.get(`/day-plan?date=${day}`).expect(200);
+      await http.get(`/projects/${project}/gantt-data`).expect(200);
+      await http.get(`/projects/${project}/pace`).expect(200);
+      const closing = (await http.get(`/closing/${USER}/day?date=${day}`).expect(200)).body;
+      expect(closing.pending).toEqual([]);
+      expect(closing.suggestions).toHaveLength(2);
+    });
+
+    it('alguns dias depois de concluir, volta uma só vez, e concluir de novo não duplica', async () => {
+      const task = await createTask({
+        name: 'Trocar o filtro',
+        deadline: null,
+        repeat: { mode: 'after-done', days: 30 },
+        checklist: [{ item: 'Comprar', completed: true }],
+      });
+      expect(task.repeat).toEqual({ mode: 'after-done', days: 30 });
+      await conclude(task._id);
+      await conclude(task._id);
+
+      const open = (await all()).filter((t) => !t.isConcluded);
+      expect(open).toHaveLength(1);
+      expect(open[0]).toMatchObject({
+        name: 'Trocar o filtro',
+        status: 'todo',
+        deadline: localDay(30),
+        repeat: { mode: 'after-done', days: 30, previousId: task._id },
+        checklist: [{ item: 'Comprar', completed: false }],
+      });
+      expect(open[0].recurringRule).toBeUndefined();
+      expect((await http.get('/habits/dashboard').expect(200)).body.totalHabits).toBe(0);
+    });
+
+    it('todo ano, a data não anda quando esta vez é adiada; sem repetir, não volta', async () => {
+      const task = await createTask({ name: 'Renovar', repeat: { mode: 'yearly' } });
+      await edit(task._id, { deadline: dayOffset(9) });
+      await conclude(task._id);
+      const [next] = (await all()).filter((t) => !t.isConcluded);
+      const expected = new Date(dayOffset(3));
+      expected.setUTCFullYear(expected.getUTCFullYear() + 1);
+      expect(next.deadline).toBe(expected.toISOString());
+
+      expect((await edit(next._id, { repeat: null })).repeat).toBeUndefined();
+      await conclude(next._id);
+      expect((await all()).every((t) => t.isConcluded)).toBe(true);
+    });
+
+    it('dias inválidos são recusados, e virar hábito troca uma repetição pela outra', async () => {
+      const bad = { name: 'X', pomodorosPlanned: 1, repeat: { mode: 'after-done' } };
+      await http.post('/tasks').send(bad).expect(400);
+
+      const task = await createTask({ name: 'Alongar', deadline: null, repeat: { mode: 'yearly' } });
+      const habit = await edit(task._id, { recurringRule: { frequency: 'daily', interval: 1 } });
+      expect(habit.repeat).toBeUndefined();
+      expect(habit.deadline).toBeDefined();
+      expect((await edit(task._id, { deadline: null })).deadline).toBe(habit.deadline);
+    });
+  });
+
   describe('lixeira e arquivadas (Fase 17, item 43)', () => {
     const archive = async () => (await http.get('/task-archive').expect(200)).body;
     const restore = (id: string) => http.post(`/task-archive/${id}/restore`);

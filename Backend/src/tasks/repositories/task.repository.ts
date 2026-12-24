@@ -15,6 +15,8 @@ export interface TaskCriteria {
   waveId?: string;
   /** A tarefa recorrente e as ocorrências dela (`_id` ou `parentRecurringId` igual ao id). */
   recurringSeriesOf?: string;
+  /** A próxima de uma repetição comum, criada quando esta foi concluída. */
+  repeatedFrom?: string;
   /** Hábito: `microTaskType` "habit" ou com regra de recorrência. */
   habit?: boolean;
   /** `true`: `isConcluded`; `false`: ainda não concluída (campo falso ou ausente). */
@@ -47,7 +49,7 @@ export type TaskSortField =
   'createdAt' | 'deadline' | 'kanbanOrder' | 'priority' | 'statusUpdatedAt' | 'id';
 
 export interface TaskFindOptions {
-  /** Ordem dos campos importa: o primeiro decide, os seguintes desempatam. */
+  /** Ordem dos campos importa: o primeiro decide, os seguintes desempatam. Sem prazo fica sempre no fim. */
   sort?: Array<[TaskSortField, 1 | -1]>;
   limit?: number;
 }

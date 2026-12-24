@@ -154,13 +154,10 @@ export class TasksMetricsService {
     fallbackTask?: Partial<TaskDomainEntity> | null,
   ): number {
     const createdAt = fallbackTask?.createdAt ? new Date(fallbackTask.createdAt) : new Date();
-    const deadline = dto.deadline
-      ? new Date(dto.deadline)
-      : fallbackTask?.deadline
-        ? new Date(fallbackTask.deadline)
-        : null;
-
-    if (!deadline) return 0;
+    // `null` no corpo é "sem prazo agora": não vale o prazo antigo
+    const chosen = dto.deadline === undefined ? fallbackTask?.deadline : dto.deadline;
+    if (!chosen) return 0;
+    const deadline = new Date(chosen);
 
     const total = deadline.getTime() - createdAt.getTime();
     if (total <= 0) return 1;

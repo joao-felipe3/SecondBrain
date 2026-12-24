@@ -99,6 +99,15 @@
           :value="dayOf(localDeadline)"
           @change="localDeadline = dateOf(($event.target as HTMLInputElement).value)"
         />
+        <button
+          v-if="localDeadline && !isHabitLocal"
+          type="button"
+          class="ai-btn"
+          @click="localDeadline = null"
+        >
+          Deixar sem prazo
+        </button>
+        <p v-else-if="!localDeadline && !isHabitLocal" class="form-note">Sem prazo</p>
       </div>
       <div>
         <label class="ph-label" for="contract-effort">Esforço</label>
@@ -109,6 +118,16 @@
         </select>
       </div>
     </div>
+
+    <template v-if="!isHabitLocal">
+      <label class="ph-label" for="contract-repeat">Repetição</label>
+      <select id="contract-repeat" v-model="repeatMode" class="ph-input">
+        <option v-for="option in REPEAT_OPTIONS" :key="option.title" :value="option.value">
+          {{ option.title }}
+        </option>
+      </select>
+      <RepeatDays v-if="repeatMode === 'after-done'" v-model="repeatDays" />
+    </template>
 
     <button
       type="button"
@@ -161,12 +180,14 @@
 import { computed, ref } from 'vue';
 import VagueTaskNotice from '~/features/mirror/components/VagueTaskNotice.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
+import RepeatDays from '~/features/tasks/components/forms/RepeatDays.vue';
 import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import { useTaskForm } from '~/features/tasks/composables/useTaskForm';
 import { HABIT_FREQUENCIES } from '~/composables/utils/habitRule';
+import { REPEAT_OPTIONS } from '~/composables/utils/repeat';
 import { dayKey } from '~/composables/utils/dayKeys';
 
 const props = defineProps<{ task: any; projects: any[]; create: boolean }>();
@@ -199,6 +220,8 @@ const {
   isSeries,
   isHabitLocal,
   toggleHabit,
+  repeatMode,
+  repeatDays,
   pillarOptions,
   taskKind,
   taskPillar,
@@ -312,7 +335,7 @@ function dateOf(day: string): Date | null {
   font-size: 0.88rem;
 }
 
-.phone-form :deep(:is(.tft, .habit-rule, .series-controls, .kit-editor)) {
+.phone-form :deep(:is(.tft, .repeat-days, .habit-rule, .series-controls, .kit-editor)) {
   margin-top: 14px;
   font-family: var(--font-guild-body);
   font-size: 0.9rem;

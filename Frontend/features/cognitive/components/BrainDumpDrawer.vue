@@ -77,10 +77,14 @@
             @submit.prevent="createTask(item._id)"
             @keydown.esc.stop="turning = null"
           >
-            <label class="bd-field">
-              <span>Prazo</span>
-              <input v-model="day" type="date" class="bd-input" :min="todayKey()" />
-            </label>
+            <div class="bd-field">
+              <label for="bd-day">Prazo</label>
+              <input id="bd-day" v-model="day" type="date" class="bd-input" :min="todayKey()" />
+              <button v-if="day" type="button" class="bd-undated" @click="day = ''">
+                Deixar sem prazo
+              </button>
+              <small v-else class="bd-waiting">Sem prazo</small>
+            </div>
             <label class="bd-field">
               <span>Projeto</span>
               <select v-model="projectId" class="bd-input">
@@ -187,7 +191,7 @@ async function createTask(id: string) {
   if (creating.value) return;
   creating.value = true;
   const done = await convert(id, 'task', {
-    deadline: dayToDeadline(day.value || addDays(todayKey(), 1)),
+    deadline: day.value ? dayToDeadline(day.value) : null,
     ...(projectId.value ? { projectId: projectId.value } : {}),
   });
   creating.value = false;

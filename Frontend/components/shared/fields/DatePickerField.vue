@@ -10,10 +10,21 @@
       density="comfortable"
       @input="onInputChange"
       @blur="onInputBlur"
-      placeholder="DD/MM/AAAA"
+      :placeholder="required ? 'DD/MM/AAAA' : 'Sem prazo'"
+      :persistent-placeholder="!required"
       :readonly="false"
     >
       <template #append-inner>
+        <button
+          v-if="!required && inputValue"
+          type="button"
+          class="clear-date"
+          aria-label="Deixar sem prazo"
+          title="Deixar sem prazo"
+          @click.stop="clear"
+        >
+          <X :size="18" aria-hidden="true" />
+        </button>
         <Calendar class="cursor-pointer" @click="menu = true" :size="20" />
       </template>
     </v-text-field>
@@ -25,7 +36,7 @@
 </template>
 
 <script setup>
-import { Calendar } from 'lucide-vue-next';
+import { Calendar, X } from 'lucide-vue-next';
 import { ref, watch, computed } from 'vue';
 
 const props = defineProps({
@@ -75,7 +86,14 @@ function onInputChange(e) {
   inputValue.value = clean;
 }
 
+function clear() {
+  clearError();
+  inputValue.value = '';
+  localValue.value = null;
+}
+
 function onInputBlur() {
+  if (!props.required && !inputValue.value) return clear();
   const date = parseDate(inputValue.value);
   if (!date) {
     setError('Data inválida: use DD/MM/AAAA');
@@ -83,7 +101,7 @@ function onInputBlur() {
   }
 
   if (props.minDate && date < props.minDate) {
-    setError(`Date cannot be before ${formatDate(props.minDate)}`);
+    setError(`A data não pode ser antes de ${formatDate(props.minDate)}`);
     return;
   }
 
@@ -129,3 +147,18 @@ const computedLabel = computed(() => {
   return props.required ? `${props.label} *` : props.label;
 });
 </script>
+
+<style scoped>
+.clear-date {
+  display: inline-flex;
+  margin-right: 6px;
+  padding: 3px;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.clear-date:focus-visible {
+  outline: 2px solid #6e3208;
+}
+</style>

@@ -39,10 +39,10 @@ export class ConvertBrainDumpDto {
   @IsString()
   projectId?: string;
 
-  /** Prazo da tarefa; sem ele, amanhã. */
+  /** Prazo da tarefa: ausente, amanhã; `null`, sem prazo. */
   @IsOptional()
   @IsDateString()
-  deadline?: string;
+  deadline?: string | null;
 }
 
 export class GenerateWoopDto {

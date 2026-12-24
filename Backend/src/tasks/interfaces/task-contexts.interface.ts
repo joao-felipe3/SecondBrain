@@ -1,3 +1,5 @@
+import type { TaskRepeat } from '../domain/task.types';
+
 export interface TaskChecklistItem {
   item: string;
   completed: boolean;
@@ -17,7 +19,7 @@ export interface TaskOperationalInfo {
   name: string;
   description?: string;
   definitionOfDone?: string;
-  deadline: Date;
+  deadline?: Date;
   priority?: number;
   difficult?: number;
   status?: 'todo' | 'doing' | 'review' | 'done';
@@ -85,6 +87,7 @@ export interface TaskClassification {
 }
 
 export interface TaskRecurrence {
+  repeat?: TaskRepeat;
   recurrency: string;
   parentRecurringId?: string;
   isRecurringInstance?: boolean;
