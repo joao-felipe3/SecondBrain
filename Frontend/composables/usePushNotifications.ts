@@ -1,7 +1,17 @@
 import { ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { notifyUser } from '~/composables/ui/browserNotify';
+import { isApple, isStandalone } from '~/composables/ui/useInstallApp';
 import { getUserId } from '~/composables/utils/userId';
+import { NEEDS_NEW_SUBSCRIPTION, type PUSH_HELD, type PushProblem } from '~/composables/utils/pushText';
+
+export type PushTestOutcome =
+  { problem: PushProblem } | { arrived: boolean; held?: keyof typeof PUSH_HELD };
+
+/** Quanto esperar o aviso de teste aparecer. */
+const TEST_WAIT_MS = 12_000;
+const SW_READY_MS = 10_000;
+const SUBSCRIBE_MS = 30_000;
 
 const permission = ref<NotificationPermission>(
   typeof Notification !== 'undefined' ? Notification.permission : 'default',
@@ -25,6 +35,33 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
+const giveUp = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
+
+function sameKey(sub: PushSubscription, key: Uint8Array): boolean {
+  const used = sub.options?.applicationServerKey;
+  if (!used) return true;
+  const bytes = new Uint8Array(used);
+  return bytes.length === key.length && bytes.every((byte, i) => byte === key[i]);
+}
+
+/** O `sw.js` avisa as telas abertas quando mostra o teste. */
+function waitForTest(): { promise: Promise<boolean>; stop: () => void } {
+  let settle: (arrived: boolean) => void = () => undefined;
+  const promise = new Promise<boolean>((resolve) => (settle = resolve));
+  const onMessage = (event: MessageEvent) => {
+    if (event.data?.type === 'push-test-shown') settle(true);
+  };
+  const timer = setTimeout(() => settle(false), TEST_WAIT_MS);
+  navigator.serviceWorker.addEventListener('message', onMessage);
+  return {
+    promise,
+    stop: () => {
+      clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener('message', onMessage);
+    },
+  };
+}
+
 export function resetPushNotificationsState() {
   permission.value = typeof Notification !== 'undefined' ? Notification.permission : 'default';
   subscribed.value = false;
@@ -38,66 +75,131 @@ export function usePushNotifications() {
     return navigator.serviceWorker.register('/sw.js');
   }
 
+  /** Por que este aparelho não pode receber, antes mesmo de tentar. */
+  function blocker(): PushProblem | null {
+    if (!supported.value) {
+      if (typeof window !== 'undefined' && window.isSecureContext === false) return 'insecure';
+      return isApple(navigator) && !isStandalone() ? 'ios-not-installed' : 'unsupported';
+    }
+    return permission.value === 'denied' ? 'denied' : null;
+  }
+
+  async function subscriptionHere(): Promise<PushSubscription | null> {
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    return (await reg?.pushManager.getSubscription()) ?? null;
+  }
+
+  /** A opção vale para a conta, e a inscrição para o aparelho: a tela precisa saber das duas. */
+  async function checkThisDevice(): Promise<PushProblem | null> {
+    if (typeof Notification !== 'undefined') permission.value = Notification.permission;
+    const problem = blocker();
+    subscribed.value = !problem && !!(await subscriptionHere().catch(() => null));
+    return problem;
+  }
+
+  async function forgetSubscription(existing: PushSubscription): Promise<void> {
+    await existing.unsubscribe();
+    await fetch('/notifications/push/subscribe', {
+      method: 'DELETE',
+      body: { userId: getUserId(), endpoint: existing.endpoint },
+    });
+  }
+
+  async function subscribeThisDevice(publicKey: string): Promise<PushProblem | null> {
+    const key = urlBase64ToUint8Array(publicKey);
+    let sub: PushSubscription;
+    try {
+      const reg = await registerServiceWorker();
+      if (!reg) return 'sw-failed';
+      // recém-registrado, ele ainda está instalando, e a inscrição falharia
+      const ready = await Promise.race([navigator.serviceWorker.ready, giveUp(SW_READY_MS)]);
+      if (!ready) return 'sw-failed';
+      const existing = await reg.pushManager.getSubscription();
+      // com outras chaves o navegador recusa uma segunda inscrição
+      if (existing && !sameKey(existing, key)) await forgetSubscription(existing).catch(() => undefined);
+      const subscribing = reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key as unknown as BufferSource,
+      });
+      // sem chegar ao serviço de avisos, o Chrome fica tentando sem fim
+      const created = await Promise.race([subscribing, giveUp(SUBSCRIBE_MS)]);
+      if (!created) return 'push-service';
+      sub = created;
+    } catch (error) {
+      const name = (error as { name?: string } | null)?.name;
+      if (name === 'NotAllowedError') return 'denied';
+      if (name === 'AbortError') return 'push-service';
+      return name === 'InvalidAccessError' ? 'vapid-not-configured' : 'sw-failed';
+    }
+    const { endpoint, keys } = sub.toJSON();
+    if (!endpoint || !keys?.p256dh || !keys.auth) return 'push-service';
+    await post(`/notifications/push/subscribe/${encodeURIComponent(getUserId())}`, {
+      endpoint,
+      keys: { p256dh: keys.p256dh, auth: keys.auth },
+    });
+    return null;
+  }
+
   async function enablePushNotifications(): Promise<{
     ok: boolean;
     fallback?: boolean;
-    reason?: string;
+    reason?: PushProblem;
   }> {
-    if (!supported.value) {
-      return { ok: false, fallback: true, reason: 'unsupported' };
+    const fail = (reason: PushProblem) => {
+      subscribed.value = false;
+      return { ok: false, fallback: true, reason };
+    };
+    if (!supported.value) return fail(blocker() ?? 'unsupported');
+
+    permission.value = await Notification.requestPermission();
+    if (permission.value === 'denied') return fail('denied');
+    if (permission.value !== 'granted') return fail('dismissed');
+
+    try {
+      const vapid = await get<{ publicKey: string | null; configured: boolean }>(
+        '/notifications/push/vapid-key',
+      );
+      if (!vapid?.configured || !vapid.publicKey) return fail('vapid-not-configured');
+      const problem = await subscribeThisDevice(vapid.publicKey);
+      if (problem) return fail(problem);
+    } catch {
+      return fail('server');
     }
-
-    const perm = await Notification.requestPermission();
-    permission.value = perm;
-    if (perm !== 'granted') {
-      return { ok: false, fallback: true, reason: 'denied' };
-    }
-
-    const vapid = await get<{ publicKey: string | null; configured: boolean }>(
-      '/notifications/push/vapid-key',
-    );
-    if (!vapid?.configured || !vapid.publicKey) {
-      return { ok: false, fallback: true, reason: 'vapid-not-configured' };
-    }
-
-    const reg = await registerServiceWorker();
-    if (!reg) return { ok: false, fallback: true, reason: 'sw-failed' };
-
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(vapid.publicKey) as unknown as BufferSource,
-    });
-    const json = sub.toJSON();
-    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-      return { ok: false, fallback: true, reason: 'invalid-subscription' };
-    }
-
-    const userId = encodeURIComponent(getUserId());
-    await post(`/notifications/push/subscribe/${userId}`, {
-      endpoint: json.endpoint,
-      keys: {
-        p256dh: json.keys.p256dh,
-        auth: json.keys.auth,
-      },
-    });
     subscribed.value = true;
     return { ok: true };
   }
 
   async function disablePushNotifications(): Promise<void> {
-    if (supported.value) {
-      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
-      const existing = await reg?.pushManager.getSubscription();
-      if (existing) {
-        const endpoint = existing.endpoint;
-        await existing.unsubscribe();
-        await fetch('/notifications/push/subscribe', {
-          method: 'DELETE',
-          body: { userId: getUserId(), endpoint },
-        });
-      }
-    }
     subscribed.value = false;
+    const existing = supported.value ? await subscriptionHere() : null;
+    if (existing) await forgetSubscription(existing);
+  }
+
+  /** Envia um aviso só para este aparelho e espera o service worker dizer que o mostrou. */
+  async function sendPushTest(): Promise<PushTestOutcome> {
+    const sub = await subscriptionHere().catch(() => null);
+    if (!sub) {
+      subscribed.value = false;
+      return { problem: 'no-subscriptions' };
+    }
+    const shown = waitForTest();
+    try {
+      const result = await post<{
+        sent: boolean;
+        reason?: PushProblem;
+        held?: keyof typeof PUSH_HELD;
+      }>('/notifications/push/test', { endpoint: sub.endpoint });
+      if (!result.sent) {
+        const problem = result.reason ?? 'refused';
+        if (NEEDS_NEW_SUBSCRIPTION.includes(problem)) subscribed.value = false;
+        return { problem };
+      }
+      return { arrived: await shown.promise, held: result.held };
+    } catch {
+      return { problem: 'server' };
+    } finally {
+      shown.stop();
+    }
   }
 
   function notifyWithFallback(title: string, body: string, tag = 'secondbrain') {
@@ -111,6 +213,8 @@ export function usePushNotifications() {
     registerServiceWorker,
     enablePushNotifications,
     disablePushNotifications,
+    checkThisDevice,
+    sendPushTest,
     notifyWithFallback,
   };
 }

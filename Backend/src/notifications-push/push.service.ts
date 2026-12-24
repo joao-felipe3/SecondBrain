@@ -8,7 +8,7 @@ import { GameLedgerService } from '../gamification/services/game-ledger.service'
 import { RoutineService } from '../routine/routine.service';
 import { SettingsService } from '../settings/settings.service';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
-import { isInQuietHours } from './rules/quiet-hours.util';
+import { isInQuietHours, type QuietHoursSettingsInput } from './rules/quiet-hours.util';
 import { PushSubscription } from './schemas/push-subscription.schema';
 
 export interface PushPayload {
@@ -20,10 +20,30 @@ export interface PushPayload {
   discreet?: Pick<PushPayload, 'body' | 'tag'>;
 }
 
+/** Por que um aparelho não recebeu. */
+export type PushFailure =
+  /** O navegador cancelou a inscrição: ela sai do banco. */
+  | 'expired'
+  /** A inscrição foi feita com outras chaves, ou as chaves daqui não valem. */
+  | 'keys-refused'
+  | 'refused'
+  | 'unreachable';
+
+export interface PushTestResult {
+  sent: boolean;
+  reason?: PushFailure | 'vapid-not-configured' | 'no-subscriptions';
+  held?: 'silenced' | 'quiet-hours';
+}
+
+/** O service worker (`Frontend/public/sw.js`) reconhece o teste por esta `tag`. */
+const PUSH_TEST_TAG = 'push-test';
+const DELIVERY_TIMEOUT_MS = 10_000;
+
 export interface SendPushResult {
   sent: number;
   deferred: boolean;
-  reason?: 'opt-out' | 'silenced' | 'quiet-hours' | 'vapid-not-configured' | 'no-subscriptions';
+  reason?:
+    'opt-out' | 'silenced' | 'quiet-hours' | 'vapid-not-configured' | 'no-subscriptions' | PushFailure;
 }
 
 @Injectable()
@@ -104,21 +124,7 @@ export class PushService {
       return { sent: 0, deferred: false, reason: 'silenced' };
     }
 
-    const blocks = await this.routineService
-      .list(userId)
-      .catch(() => [] as Awaited<ReturnType<RoutineService['list']>>);
-    const sleepBlocks = blocks.filter((b) => b.kind === 'sleep');
-    // o silêncio vale no horário do usuário (o app guarda `getTimezoneOffset`, de sinal invertido)
-    const state = await this.ledger?.getState(userId);
-    const tzOffsetMinutes = state ? -normalizeTzOffset(state.tzOffsetMinutes) : 0;
-    if (
-      isInQuietHours({
-        now,
-        tzOffsetMinutes,
-        settings,
-        sleepBlocks,
-      })
-    ) {
+    if (await this.isQuietNow(userId, settings, now)) {
       return { sent: 0, deferred: true, reason: 'quiet-hours' };
     }
 
@@ -136,21 +142,93 @@ export class PushService {
       return { sent: 0, deferred: false, reason: 'vapid-not-configured' };
     }
 
-    let sent = 0;
     const { discreet, ...open } = payload;
-    const bodyStr = JSON.stringify(settings.privateMode ? { ...open, ...discreet } : open);
+    const body = JSON.stringify(settings.privateMode ? { ...open, ...discreet } : open);
+    let sent = 0;
+    let failure: PushFailure | undefined;
     for (const sub of subs) {
-      try {
-        await webPush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, bodyStr);
-        sent += 1;
-      } catch (err: unknown) {
-        const statusCode = (err as { statusCode?: number })?.statusCode;
-        if (statusCode === 404 || statusCode === 410) {
-          await this.subModel.deleteOne({ _id: sub._id }).exec();
-        }
-      }
+      const problem = await this.deliver(webPush, sub, body);
+      if (problem) failure ??= problem;
+      else sent += 1;
     }
+    return { sent, deferred: false, ...(sent === 0 && failure ? { reason: failure } : {}) };
+  }
 
-    return { sent, deferred: false };
+  /**
+   * "Enviar teste": só para o aparelho que pediu. A pessoa acabou de tocar no botão, então sai mesmo no silêncio; `held`
+   * conta que os avisos de verdade estão esperando agora.
+   */
+  async sendTest(userId: string, endpoint: string, now: Date = new Date()): Promise<PushTestResult> {
+    const webPush = await this.loadWebPush();
+    if (!webPush) return { sent: false, reason: 'vapid-not-configured' };
+    const sub = await this.subModel
+      .findOne({ userId: String(userId), endpoint: String(endpoint) })
+      .lean()
+      .exec();
+    if (!sub) return { sent: false, reason: 'no-subscriptions' };
+
+    const failure = await this.deliver(
+      webPush,
+      sub,
+      JSON.stringify({
+        title: 'Teste de aviso',
+        body: 'Os avisos do SecondBrain chegam neste aparelho.',
+        tag: PUSH_TEST_TAG,
+      }),
+      // um teste que chegasse amanhã não diria nada
+      { TTL: 60 },
+    );
+    if (failure) return { sent: false, reason: failure };
+
+    const settings = await this.settingsService.getSettings(userId).catch(() => null);
+    if (settings?.silenceNotifications) return { sent: true, held: 'silenced' };
+    if (settings && (await this.isQuietNow(userId, settings, now))) {
+      return { sent: true, held: 'quiet-hours' };
+    }
+    return { sent: true };
+  }
+
+  private async isQuietNow(
+    userId: string,
+    settings: QuietHoursSettingsInput,
+    now: Date,
+  ): Promise<boolean> {
+    const blocks = await this.routineService
+      .list(userId)
+      .catch(() => [] as Awaited<ReturnType<RoutineService['list']>>);
+    // o silêncio vale no horário do usuário (o app guarda `getTimezoneOffset`, de sinal invertido)
+    const state = await this.ledger?.getState(userId);
+    return isInQuietHours({
+      now,
+      tzOffsetMinutes: state ? -normalizeTzOffset(state.tzOffsetMinutes) : 0,
+      settings,
+      sleepBlocks: blocks.filter((b) => b.kind === 'sleep'),
+    });
+  }
+
+  /** Entrega a um aparelho. Devolve o motivo quando não dá, ou `undefined`. */
+  private async deliver(
+    webPush: typeof WebPushType,
+    sub: Pick<PushSubscription, '_id' | 'endpoint' | 'keys'>,
+    body: string,
+    options: WebPushType.RequestOptions = {},
+  ): Promise<PushFailure | undefined> {
+    try {
+      await webPush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, body, {
+        timeout: DELIVERY_TIMEOUT_MS,
+        ...options,
+      });
+      return undefined;
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode;
+      if (status === 404 || status === 410) {
+        await this.subModel.deleteOne({ _id: sub._id }).exec();
+        return 'expired';
+      }
+      // o endereço do aparelho não vai para o log: quem o tem pode tentar enviar para ele
+      this.logger.warn(`Aviso recusado pelo serviço do navegador (${status ?? 'sem resposta'})`);
+      if (!status) return 'unreachable';
+      return status === 401 || status === 403 ? 'keys-refused' : 'refused';
+    }
   }
 }

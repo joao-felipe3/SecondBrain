@@ -17,6 +17,7 @@ A imagem é montada e testada no GitHub a cada PR (`build.yml`, trabalho `image`
 - [ ] Trocar a senha do banco no Atlas.
 - [ ] Rodar `npm run backup` no `Backend`.
 - [ ] Criar a senha do app com `npm run auth:password` no `Backend`. Como o banco é o mesmo, ela já vale na nuvem.
+- [ ] Avisos no celular: criar as chaves com `npm run push:keys` no `Backend` e copiar as três linhas `VAPID_` para o `.env` do servidor.
 - [ ] No Atlas, liberar o IP fixo do servidor e tirar o acesso de qualquer endereço (`0.0.0.0/0`), se existir.
 - [ ] Não deixar o Backend do computador ligado junto com o da nuvem: os dois disparariam os mesmos lembretes.
 

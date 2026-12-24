@@ -12,7 +12,7 @@ const installed = ref(false);
 const manual = ref(false);
 
 /** O iPhone e o iPad não têm o aviso: a instalação é pelo menu de compartilhar. */
-const isApple = (nav: Navigator) =>
+export const isApple = (nav: Navigator) =>
   /iphone|ipad|ipod/i.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
 
 /** O app já está aberto pelo ícone, fora do navegador? */

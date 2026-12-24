@@ -1,0 +1,91 @@
+jest.mock('web-push', () => ({ setVapidDetails: jest.fn(), sendNotification: jest.fn() }));
+import * as webPush from 'web-push';
+import { PushService } from '@src/notifications-push/push.service';
+
+const ENDPOINT = 'https://push.test/1';
+const NOON = new Date('2026-12-10T12:00:00Z');
+const NIGHT = new Date('2026-12-10T02:00:00Z');
+const send = jest.mocked(webPush.sendNotification);
+
+function setup(options: { keys?: boolean; settings?: object; subscribed?: boolean } = {}) {
+  const { keys = true, settings = {}, subscribed = true } = options;
+  process.env.VAPID_PUBLIC_KEY = keys ? 'pub' : '';
+  process.env.VAPID_PRIVATE_KEY = keys ? 'priv' : '';
+  const sub = { _id: 's1', endpoint: ENDPOINT, keys: { p256dh: 'a', auth: 'b' } };
+  const lean = (value: unknown) => ({ lean: () => ({ exec: () => Promise.resolve(value) }) });
+  const model = {
+    find: jest.fn(() => lean(subscribed ? [sub] : [])),
+    findOne: jest.fn(() => lean(subscribed ? sub : null)),
+    deleteOne: jest.fn(() => ({ exec: () => Promise.resolve() })),
+  };
+  const service = new PushService(
+    model as never,
+    {
+      getSettings: () =>
+        Promise.resolve({ quietHoursStart: 22 * 60, quietHoursEnd: 7 * 60, ...settings }),
+    } as never,
+    { list: () => Promise.resolve([]) } as never,
+  );
+  return { service, model };
+}
+const refuse = (statusCode?: number) =>
+  send.mockRejectedValueOnce(Object.assign(new Error('recusado'), { statusCode }));
+
+describe('PushService.sendTest', () => {
+  const before = { ...process.env };
+  beforeEach(() => send.mockReset().mockResolvedValue({} as never));
+  afterAll(() => {
+    process.env = before;
+  });
+
+  it('envia só ao aparelho que pediu, mesmo com a opção ainda não salva', async () => {
+    const { service, model } = setup({ settings: { pushNotificationsEnabled: false } });
+    expect(await service.sendTest('u', ENDPOINT, NOON)).toEqual({ sent: true });
+    expect(model.findOne).toHaveBeenCalledWith({ userId: 'u', endpoint: ENDPOINT });
+    expect(JSON.parse(String(send.mock.calls[0][1]))).toMatchObject({ tag: 'push-test' });
+  });
+
+  it('sai no silêncio, mas conta que os outros avisos estão esperando', async () => {
+    expect(await setup().service.sendTest('u', ENDPOINT, NIGHT)).toEqual({
+      sent: true,
+      held: 'quiet-hours',
+    });
+    const { service } = setup({ settings: { silenceNotifications: true } });
+    expect(await service.sendTest('u', ENDPOINT, NOON)).toEqual({ sent: true, held: 'silenced' });
+  });
+
+  it('diz quando faltam as chaves ou a inscrição', async () => {
+    expect(await setup({ keys: false }).service.sendTest('u', ENDPOINT)).toEqual({
+      sent: false,
+      reason: 'vapid-not-configured',
+    });
+    expect(await setup({ subscribed: false }).service.sendTest('u', ENDPOINT)).toEqual({
+      sent: false,
+      reason: 'no-subscriptions',
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [410, 'expired', 1],
+    [404, 'expired', 1],
+    [403, 'keys-refused', 0],
+    [500, 'refused', 0],
+    [undefined, 'unreachable', 0],
+  ])('erro %s do serviço do navegador vira "%s"', async (status, reason, removed) => {
+    const { service, model } = setup();
+    refuse(status);
+    expect(await service.sendTest('u', ENDPOINT, NOON)).toEqual({ sent: false, reason });
+    expect(model.deleteOne).toHaveBeenCalledTimes(removed);
+  });
+
+  it('o aviso comum também conta por que não saiu', async () => {
+    const { service } = setup({ settings: { pushNotificationsEnabled: true } });
+    refuse(403);
+    expect(await service.sendPush('u', { title: 'Oi', body: 'x' }, NOON)).toEqual({
+      sent: 0,
+      deferred: false,
+      reason: 'keys-refused',
+    });
+  });
+});

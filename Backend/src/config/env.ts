@@ -107,7 +107,7 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
     kind: 'secret',
     description: 'Segredo do webhook do GitHub (`push` e `pull_request`)',
   },
-  VAPID_PUBLIC_KEY: { kind: 'string', description: 'Chave pública do Web Push' },
+  VAPID_PUBLIC_KEY: { kind: 'string', description: 'Chave pública do Web Push (`npm run push:keys`)' },
   VAPID_PRIVATE_KEY: { kind: 'secret', description: 'Chave privada do Web Push' },
   VAPID_SUBJECT: { kind: 'string', description: 'Contato do Web Push (mailto:)' },
   REDIS_URL: { kind: 'secret', description: 'Redis opcional; sem ele o cache fica em memória' },
