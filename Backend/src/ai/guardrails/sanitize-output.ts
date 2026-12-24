@@ -15,8 +15,11 @@ export const DEFAULT_SANITIZE_LIMITS: SanitizeLimits = {
 const DANGEROUS_BLOCKS =
   /<(script|style|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>/gi;
 
-/** Sem par, estas saem em qualquer caixa: o navegador lê `<SCRIPT>` como `<script>`. */
-const LONE_ACTIVE_TAG = /<\/?(?:script|iframe)\b[^<>]*>/gi;
+/**
+ * Sem par, estas saem em qualquer caixa (o navegador lê `<SCRIPT>` como `<script>`), e mesmo sem o `>`: o que vem
+ * depois na tela poderia fechar a etiqueta.
+ */
+const LONE_ACTIVE_TAG = /<\/?(?:script|iframe)\b(?:[^<>]*>)?/gi;
 
 /**
  * Etiquetas de HTML conhecidas, em minúsculas. Só elas saem: um texto como "criar o componente <Header>" ou
@@ -31,6 +34,17 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+/** Tira o padrão até não sobrar nenhum: tirar um pedaço pode juntar os dois lados de outro (`<scr<b>ipt>`). */
+function removeAll(text: string, pattern: RegExp): string {
+  let clean = text;
+  let before: string;
+  do {
+    before = clean;
+    clean = clean.replace(pattern, '');
+  } while (clean !== before);
+  return clean;
+}
+
 export function sanitizeAiText(
   text: string,
   maxLength = DEFAULT_SANITIZE_LIMITS.maxStringLength,
@@ -38,10 +52,12 @@ export function sanitizeAiText(
   // os invisíveis saem primeiro: no meio de uma etiqueta, eles a escondiam das regras seguintes
   let clean = text.replace(CONTROL_CHARS, '');
   let before: string;
-  // tirar uma etiqueta pode juntar os pedaços de outra (`<scr<b>ipt>`): repete até nada mais sair
+  // o que um padrão tira também pode formar o de outro
   do {
     before = clean;
-    clean = clean.replace(DANGEROUS_BLOCKS, '').replace(LONE_ACTIVE_TAG, '').replace(HTML_TAG, '');
+    for (const pattern of [DANGEROUS_BLOCKS, LONE_ACTIVE_TAG, HTML_TAG]) {
+      clean = removeAll(clean, pattern);
+    }
   } while (clean !== before);
   return clean.length > maxLength ? clean.slice(0, maxLength) : clean;
 }

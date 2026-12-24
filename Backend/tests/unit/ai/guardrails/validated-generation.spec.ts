@@ -95,6 +95,8 @@ describe('guardrails da saída da IA (Fase 7, Onda D, item 10)', () => {
       ['a<scr\u0000ipt>alert(1)</script>b', 'ab'],
       ['a<script>alert(1)</script foo>b', 'ab'],
       ['a<SCRIPT src=x>b', 'ab'],
+      ['a<script src=x', 'a src=x'],
+      ['a<scr<script>ipt b', 'a b'],
     ])('não deixa passar roteiro disfarçado: %j', (text, clean) => {
       expect(sanitizeAiText(text)).toBe(clean);
     });
