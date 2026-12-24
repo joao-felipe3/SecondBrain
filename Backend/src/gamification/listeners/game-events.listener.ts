@@ -84,7 +84,7 @@ export class GameEventsListener {
   ) {}
 
   /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
-  @OnDomainEvent(DomainEvents.TaskRecurringSkipped)
+  @OnDomainEvent(DomainEvents.TaskRecurringSkipped, { retry: true })
   async onRecurringSkipped(event: TaskRecurringSkippedEvent): Promise<void> {
     const task = event?.task as unknown as Record<string, unknown> | undefined;
     const taskId = idOf(task?._id);
@@ -118,7 +118,7 @@ export class GameEventsListener {
     }
   }
 
-  @OnDomainEvent(DomainEvents.TaskCompleted)
+  @OnDomainEvent(DomainEvents.TaskCompleted, { retry: true })
   async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {
     const task = event?.task as unknown as Record<string, unknown> | undefined;
     const taskId = idOf(task?._id);
@@ -135,7 +135,7 @@ export class GameEventsListener {
   }
 
   /** Âncora de refeição tocada registra o sinal diário de Alimentação (Q21). */
-  @OnDomainEvent(DomainEvents.AnchorCompleted)
+  @OnDomainEvent(DomainEvents.AnchorCompleted, { retry: true })
   async onAnchorCompleted(event: AnchorCompletedEvent): Promise<void> {
     if (!event?.userId || event.kind !== 'meal') return;
     await this.durability.recordSignal(
@@ -148,7 +148,7 @@ export class GameEventsListener {
     );
   }
 
-  @OnDomainEvent(DomainEvents.PomodoroSessionLogged)
+  @OnDomainEvent(DomainEvents.PomodoroSessionLogged, { retry: true })
   async onSessionLogged(event: PomodoroSessionLoggedEvent): Promise<void> {
     const session = event?.session;
     if (!session?.id) return;
@@ -159,7 +159,10 @@ export class GameEventsListener {
     await this.effort.onFocusLogged(userId, session);
   }
 
-  /** Trabalho sem cronômetro confirmado pela pessoa: só XP, sem moedas, Sanidade nem bônus de foco (ADR-024). */
+  /**
+   * Trabalho sem cronômetro confirmado pela pessoa: só XP, sem moedas, Sanidade nem bônus de foco (ADR-024). Sem
+   * `retry`: horas depois a pessoa já pode ter desfeito o registro, e o XP voltaria.
+   */
   @OnDomainEvent(DomainEvents.PomodoroSessionTracked)
   async onSessionTracked(event: PomodoroSessionTrackedEvent): Promise<void> {
     const { tracked } = event;
@@ -183,7 +186,7 @@ export class GameEventsListener {
   }
 
   /** O registro foi desfeito: o XP dele volta, como um lançamento novo (o razão não apaga nada). */
-  @OnDomainEvent(DomainEvents.PomodoroSessionUntracked)
+  @OnDomainEvent(DomainEvents.PomodoroSessionUntracked, { retry: true })
   async onSessionUntracked(event: PomodoroSessionUntrackedEvent): Promise<void> {
     const userId = event.userId || DEFAULT_GAME_USER_ID;
     await this.ledger.revert(
@@ -208,7 +211,7 @@ export class GameEventsListener {
       { source: 'focus-session', dayKey, seed: key, facts: { ...session } },
       activeModifiers(settings, await this.character.modifierState(userId, occurredAt)),
     );
-    await this.ledger.record({
+    const recorded = await this.ledger.record({
       userId,
       kind: 'focus-session',
       deltas: final,
@@ -226,6 +229,8 @@ export class GameEventsListener {
       },
     });
     if (
+      // no reprocessamento o ganho já existe, e a Sanidade não volta duas vezes
+      recorded &&
       session.completed &&
       (session.kind === 'focus' || session.kind === 'maker' || session.kind === 'sprint')
     ) {

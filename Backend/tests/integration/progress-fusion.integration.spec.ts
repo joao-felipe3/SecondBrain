@@ -13,6 +13,7 @@ import {
   type Proposal,
   type SuggestionView,
 } from '@src/progress/services/suggestions.service';
+import type { AppChangeView } from '@src/shared/app-changes/app-changes.service';
 import type { TaskProgressView } from '@src/progress/services/task-progress.service';
 
 jest.setTimeout(120_000);
@@ -181,6 +182,27 @@ describe('Progresso automático, Fatia 6 (Fase 15A)', () => {
       await expectXp(0);
       expect(await automatic()).toEqual([]);
       await http.post(`/progress/suggestions/${done.id}/undo`).expect(404);
+    });
+
+    it('entra na lista do que o app mudou, e desfazer por um lado vale nos dois', async () => {
+      const taskId = await makeTask({ name: 'Relatório' });
+      await rule(taskId, 'guardian').expect(200);
+      await service.propose(USER, session(taskId, -100, -50));
+      expect(await pending()).toEqual([]);
+      const changes = async () => (await http.get('/app-changes').expect(200)).body as AppChangeView[];
+      const [change] = await changes();
+      expect(change).toMatchObject({ source: 'auto-progress', title: '50 min em “Relatório”' });
+      expect(change.reason).toContain('Regra automática ligada por você.');
+
+      await http.post(`/app-changes/${change.id}/undo`).expect(200);
+      expect(await sessions()).toEqual([]);
+      expect(await automatic()).toEqual([]);
+
+      await service.propose(USER, session(taskId, -240, -200));
+      await pending();
+      const [done] = await automatic();
+      await http.post(`/progress/suggestions/${done.id}/undo`).expect(201);
+      expect((await changes()).map(({ undone }) => undone)).toEqual([true, true]);
     });
 
     it('trabalho visto por outra fonte sem regra espera a pessoa, e concluir sempre pergunta', async () => {

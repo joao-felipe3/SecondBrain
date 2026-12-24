@@ -8,6 +8,8 @@ import {
   setListenerFailureSink,
 } from '@src/shared/events';
 import { EventFailure, EventFailureSchema } from '@src/shared/events/event-failure.schema';
+import { BackgroundJob, BackgroundJobSchema } from '@src/shared/jobs/background-job.schema';
+import { JobQueue } from '@src/shared/jobs/job-queue.service';
 import { RedisEventRelay } from '@src/shared/events/redis-event-relay';
 
 /** Ouvinte de teste: falha enquanto `failing` for verdade. */
@@ -20,6 +22,12 @@ class ReplayProbeListener {
     if (this.failing) throw new Error('fora do ar');
     this.seen.push(event.taskId);
   }
+
+  @OnDomainEvent(DomainEvents.TaskDeleted, { retry: true })
+  async onDeletedWithRetry(event: TaskDeletedEvent): Promise<void> {
+    if (this.failing) throw new Error('fora do ar');
+    this.seen.push(event.taskId);
+  }
 }
 
 describe('EventFailuresService: falhas de ouvinte e reprocessamento (P-04)', () => {
@@ -28,12 +36,16 @@ describe('EventFailuresService: falhas de ouvinte e reprocessamento (P-04)', () 
   let failureModel: Model<EventFailure>;
   let listener: ReplayProbeListener;
   let service: EventFailuresService;
+  let jobModel: Model<BackgroundJob>;
+  let queue: JobQueue;
 
   beforeAll(async () => {
     server = await MongoMemoryServer.create();
     conn = await mongoose.createConnection(server.getUri()).asPromise();
     failureModel = conn.model<EventFailure>(EventFailure.name, EventFailureSchema);
     await failureModel.syncIndexes();
+    jobModel = conn.model<BackgroundJob>(BackgroundJob.name, BackgroundJobSchema);
+    await jobModel.syncIndexes();
   });
 
   afterAll(async () => {
@@ -44,9 +56,11 @@ describe('EventFailuresService: falhas de ouvinte e reprocessamento (P-04)', () 
 
   beforeEach(async () => {
     await failureModel.deleteMany({});
+    await jobModel.deleteMany({});
     listener = new ReplayProbeListener();
     const moduleRef = { get: jest.fn(() => listener) };
-    service = new EventFailuresService(failureModel, moduleRef as never);
+    queue = new JobQueue(jobModel);
+    service = new EventFailuresService(failureModel, moduleRef as never, queue);
     service.onModuleInit();
   });
 
@@ -115,6 +129,43 @@ describe('EventFailuresService: falhas de ouvinte e reprocessamento (P-04)', () 
 
     expect(await service.replayPending()).toMatchObject({ tried: 0, unknownListener: 1 });
     expect((await failureModel.findOne({ eventId: 'e-1' }).lean())?.status).toBe('pending');
+  });
+
+  it('só o ouvinte que pode repetir é tentado de novo sozinho, e desiste junto com a fila', async () => {
+    let now = new Date();
+    const next = async () => {
+      now = new Date(now.getTime() + 7 * 3_600_000);
+      return queue.runDue(() => now);
+    };
+    await listener.onDeleted(new TaskDeletedEvent('manual'));
+    expect(await jobModel.countDocuments()).toBe(0);
+
+    await listener.onDeletedWithRetry(new TaskDeletedEvent('volta'));
+    expect(await queue.runDue(() => now)).toBe(0); // espera um pouco antes de tentar
+    await next();
+    expect(await jobModel.findOne().lean()).toMatchObject({ status: 'queued', attempts: 1 });
+    listener.failing = false;
+    await next();
+    expect(listener.seen).toEqual(['volta']);
+    expect(await jobModel.findOne().lean()).toMatchObject({ status: 'done' });
+
+    listener.failing = true;
+    const lost = new TaskDeletedEvent('perdido');
+    await listener.onDeletedWithRetry(lost);
+    while ((await next()) > 0);
+    expect(await failureModel.findOne({ eventId: lost.eventId }).lean()).toMatchObject({
+      status: 'gave_up',
+      attempts: 5,
+    });
+    expect(await jobModel.countDocuments({ status: 'dead' })).toBe(1);
+  });
+
+  it('a falha já resolvida à mão não roda outra vez pela fila', async () => {
+    await listener.onDeletedWithRetry(new TaskDeletedEvent('t9'));
+    listener.failing = false;
+    await service.replayPending();
+    await queue.runDue(() => new Date(Date.now() + 3_600_000));
+    expect(listener.seen).toEqual(['t9']);
   });
 });
 

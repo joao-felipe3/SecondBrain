@@ -1,10 +1,18 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CharacterService } from '../../gamification/services/character.service';
 import { localDayKey } from '../../gamification/rules/game-days.util';
 import { PomodoroService } from '../../pomodoro/pomodoro.service';
 import { SettingsService } from '../../settings/settings.service';
+import { AppChangesService } from '../../shared/app-changes/app-changes.service';
+import { durationText } from '../../shared/text/labels';
 import type { TaskRecord } from '../../tasks/domain/task.types';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { ChecklistOperationsService } from '../../tasks/services/intelligence';
@@ -73,6 +81,10 @@ export type AutomaticView = Pick<
   'id' | 'kind' | 'task' | 'dayKey' | 'step' | 'startedAt' | 'endedAt' | 'minutes'
 >;
 
+/** Mudou o que uma regra pode registrar? Suba: o registro de mudanças guarda qual versão decidiu. */
+const RULE_VERSION = 1;
+const changeKey = (id: string) => `auto-progress:${id}`;
+
 const ANSWERED = 'Esta sugestão já foi respondida ou expirou.';
 
 const isOpen = (task: TaskRecord | null): task is TaskRecord => task !== null && !task.isConcluded;
@@ -91,7 +103,7 @@ const openStepIndex = (task: TaskRecord, step: string | null): number =>
  * tarefas e do pomodoro: este módulo não grava nas coleções deles.
  */
 @Injectable()
-export class SuggestionsService {
+export class SuggestionsService implements OnModuleInit {
   /** Uma resposta por vez por pessoa: duas sessões aceitas juntas não podem contar o mesmo tempo. */
   private readonly queues = new Map<string, Promise<unknown>>();
 
@@ -104,7 +116,17 @@ export class SuggestionsService {
     private readonly pomodoro: PomodoroService,
     private readonly character: CharacterService,
     private readonly learning: ProgressLearningService,
+    private readonly changes: AppChangesService,
   ) {}
+
+  onModuleInit(): void {
+    this.changes.register('auto-progress', {
+      days: SUGGESTION_TUNING.expireDays,
+      undo: async (userId, { id }, now) => {
+        await this.undo(userId, String(id), now);
+      },
+    });
+  }
 
   /** Guarda uma sugestão. Devolve `false` quando não há o que perguntar: fonte desligada, repetida ou já registrada. */
   async propose(userId: string, input: Proposal, now: Date = new Date()): Promise<boolean> {
@@ -403,6 +425,7 @@ export class SuggestionsService {
         await this.pomodoro.removeTracked(userId, row.applied.sessionIds);
         await this.completion.removePomodorosDid(row.taskId, row.applied.pomodoros);
       }
+      await this.changes.markUndone(userId, changeKey(id), now);
       return { undone: true as const };
     });
   }
@@ -531,10 +554,12 @@ export class SuggestionsService {
       })),
     );
 
+    let minutes = 0;
     try {
       if (session) {
         const applied = await this.applySession(userId, taskId, session);
         await this.model.updateOne({ _id: row._id }, { $set: { applied } });
+        minutes = applied.minutes;
       } else if (row.kind === 'step') {
         if (!(await this.markStep(task, row.step, true))) {
           throw new ConflictException('Este passo já foi feito ou mudou.');
@@ -561,6 +586,26 @@ export class SuggestionsService {
         })),
       );
       throw error;
+    }
+    if (auto) {
+      await this.changes.record(
+        userId,
+        {
+          source: 'auto-progress',
+          key: changeKey(leadId),
+          title: session
+            ? `${durationText(minutes)} em “${task.name}”`
+            : `Passo “${row.step}” feito em “${task.name}”`,
+          reason: `Regra automática ligada por você. ${fusedReason(rows)}`,
+          version: RULE_VERSION,
+          basis: {
+            sources: [...new Set(rows.map(({ source }) => source))],
+            confidence: fusedConfidence(rows),
+          },
+          data: { id: leadId },
+        },
+        now,
+      );
     }
     return { accepted: true };
   }
