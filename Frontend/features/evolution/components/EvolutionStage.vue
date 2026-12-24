@@ -39,20 +39,24 @@ watch(tab, () => {
 
 <style scoped>
 /*
- * A arte tem 1344 x 756 unidades de --u. A sala cresce até a moldura ocupar a altura da janela: a linha --from da
- * arte fica a --top do alto, e --span unidades cabem abaixo dela. Nunca fica menor do que a janela.
+ * A arte tem 1344 x 756 unidades de --u e só cobre a janela, para a sala aparecer inteira. Numa janela pequena ela
+ * cresce até --u valer 1,42px (lousa de ~810 px), desde que as --span unidades a partir da linha --from (da placa ao
+ * pé da moldura) caibam abaixo de --top.
  */
 .stage {
   --from: 96; /* o alto da placa */
   --span: 479; /* da placa ao pé da moldura */
   --top: 74px; /* abaixo da barra das salas */
   --u: max(
-    min((100dvh - var(--top) - 14px) / var(--span), (100vw - 40px) / 640),
+    min(1.42px, (100dvh - var(--top) - 14px) / var(--span), (100vw - 40px) / 640),
     100vw / 1344,
     100dvh / 756
   );
+  /* a folga que sobra fica um terço acima da placa; o chão e o teto nunca deixam vão */
+  --free: max(0px, 100dvh - var(--top) - 14px - var(--span) * var(--u));
+  --y: clamp(100dvh - 756 * var(--u), var(--top) + var(--free) * 0.35 - var(--from) * var(--u), 0px);
   position: absolute;
-  top: calc(var(--top) - var(--from) * var(--u));
+  top: var(--y);
   left: calc(50% - 672 * var(--u));
   width: calc(1344 * var(--u));
   height: calc(756 * var(--u));
@@ -141,7 +145,7 @@ watch(tab, () => {
 }
 
 .slate {
-  --slate-y: calc(var(--top) + (210 - var(--from)) * var(--u));
+  --slate-y: calc(var(--y) + 210 * var(--u));
   position: absolute;
   top: calc(210 * var(--u));
   left: calc(387 * var(--u));
