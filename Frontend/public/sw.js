@@ -128,9 +128,12 @@ async function answerReminder(action, { reminderKey, url }) {
     body: JSON.stringify({ key: reminderKey, action }),
   }).catch(() => null);
   if (response && response.ok) return;
-  const used = response && response.status === 410;
+  const titles = {
+    409: 'Ainda faltam passos do checklist',
+    410: 'Este aviso já foi respondido',
+  };
   await self.registration.showNotification(
-    used ? 'Este aviso já foi respondido' : 'Não deu para responder daqui',
+    (response && titles[response.status]) || 'Não deu para responder daqui',
     {
       body: 'Toque para abrir a tarefa.',
       tag: 'reminder-problem',

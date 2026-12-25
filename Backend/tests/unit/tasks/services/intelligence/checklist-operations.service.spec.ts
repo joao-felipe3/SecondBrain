@@ -19,7 +19,6 @@ describe('ChecklistOperationsService', () => {
     mockChecklistService = {
       validateChecklistStructure: jest.fn().mockReturnValue({ isValid: true }),
       calculateCompletionPercentage: jest.fn().mockReturnValue(100),
-      validateChecklistCompletion: jest.fn().mockReturnValue({ isValid: true }),
       findSimilarTasksInProject: jest.fn().mockResolvedValue([{ name: 'Similar' }]),
       enrichHistoryContext: jest.fn().mockReturnValue('History Context'),
     };
@@ -85,17 +84,12 @@ describe('ChecklistOperationsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should validate completion requirements for task', async () => {
-      const res = await service.validateCompletionRequirements(validTaskId);
-      expect(res.isValid).toBe(true);
-
-      const invalidRes = await service.validateCompletionRequirements('invalid-id');
-      expect(invalidRes.isValid).toBe(false);
-    });
-
     it('should get validation errors for incomplete task checklist', async () => {
       const res = await service.getValidationErrors(validTaskId);
-      expect(res.valid).toBe(true);
+      expect(res).toEqual({ valid: false, errors: [expect.stringContaining('0/1 (0%)')] });
+
+      await tasks.update(validTaskId, { checklist: [{ item: 'Step 1', completed: true, order: 0 }] });
+      expect(await service.getValidationErrors(validTaskId)).toEqual({ valid: true, errors: [] });
 
       const invalidRes = await service.getValidationErrors('invalid-id');
       expect(invalidRes.valid).toBe(false);

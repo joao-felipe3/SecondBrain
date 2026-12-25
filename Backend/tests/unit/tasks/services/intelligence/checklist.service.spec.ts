@@ -81,50 +81,6 @@ describe('ChecklistService', () => {
     });
   });
 
-  describe('validateChecklistCompletion', () => {
-    it('should pass for empty checklist', () => {
-      const result = service.validateChecklistCompletion([]);
-      expect(result.isValid).toBe(true);
-    });
-
-    it('should pass for 100% complete checklist', () => {
-      const result = service.validateChecklistCompletion([
-        { completed: true },
-        { completed: true },
-        { completed: true },
-      ]);
-      expect(result.isValid).toBe(true);
-    });
-
-    it('should fail for 50% complete checklist', () => {
-      const result = service.validateChecklistCompletion([{ completed: true }, { completed: false }]);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain('incompleto');
-      expect(result.reason).toContain('50%');
-    });
-
-    it('should fail for 0% complete checklist', () => {
-      const result = service.validateChecklistCompletion([
-        { completed: false },
-        { completed: false },
-        { completed: false },
-      ]);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain('0%');
-    });
-
-    it('should fail for 75% complete checklist', () => {
-      const result = service.validateChecklistCompletion([
-        { completed: true },
-        { completed: true },
-        { completed: true },
-        { completed: false },
-      ]);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain('75%');
-    });
-  });
-
   describe('calculateCompletionPercentage', () => {
     it('should return 0 for empty checklist', () => {
       const result = service.calculateCompletionPercentage([]);

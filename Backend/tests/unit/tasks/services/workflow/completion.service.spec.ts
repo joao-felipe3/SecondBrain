@@ -62,6 +62,20 @@ describe('TasksCompletionService', () => {
       expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
     });
 
+    it('com passo aberto no checklist, recusa e não muda nada', async () => {
+      const checklist = [
+        { item: 'Feito', completed: true, order: 0 },
+        { item: 'Aberto', completed: false, order: 1 },
+      ];
+      const [task] = tasks.seed({ id: validTaskId, status: 'doing', checklist });
+
+      await expect(service.markAsConcluded(validTaskId)).rejects.toThrow(
+        'Checklist incompleto: 1/2 (50%)',
+      );
+      expect(tasks.get(validTaskId)).toEqual(task);
+      expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
+    });
+
     it('deve marcar tarefa como concluida, levar para o fim de "done" e avisar', async () => {
       tasks.seed(
         { id: validTaskId, pomodorosDid: 1, pomodorosPlanned: 4, project: validProjectId },

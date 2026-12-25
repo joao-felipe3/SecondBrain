@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { notify } from '~/composables/ui/useNotice';
 import { isOutOfPlay } from '~/composables/utils/waiting';
 import { isStatus } from '~/composables/utils/taskStatus';
 import type { Task } from '~/models/Task';
@@ -23,7 +24,9 @@ export function useDailyMissions(limit = 3) {
   async function toggleMission(task: Task) {
     playPaperFlipSound();
     const id = missionId(task);
-    if (id) await taskStore.setTaskStatus?.(id, isDone(task) ? 'todo' : 'done');
+    if (!id) return;
+    const { success, error } = await taskStore.setTaskStatus(id, isDone(task) ? 'todo' : 'done');
+    if (!success) notify(error || 'Não foi possível mudar a missão. Tente de novo.', 'error');
   }
 
   return { missions, isDone, missionId, missionTitle, toggleMission };

@@ -206,10 +206,7 @@ export function useCalendar() {
 
   async function conclude(taskId: string): Promise<boolean> {
     const done = await taskStore.concludeTask(taskId);
-    if (!done) {
-      notify('Não foi possível concluir a missão.', 'error');
-      return false;
-    }
+    if (!done) return false;
     if (settings.value.microCelebrationEnabled) stamp(taskId);
     vibrate('stamp');
     return true;

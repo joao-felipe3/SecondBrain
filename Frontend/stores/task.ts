@@ -1,5 +1,11 @@
 import { defineStore } from 'pinia';
-import { apiRequest, isUnreachable, toApiError, type ApiError } from '~/composables/api/http';
+import {
+  apiErrorMessage,
+  apiRequest,
+  ApiError,
+  isUnreachable,
+  toApiError,
+} from '~/composables/api/http';
 import { useApi } from '~/composables/api/useApi';
 import { offline } from '~/composables/offline/connection';
 import { keepForLater } from '~/composables/offline/outbox';
@@ -13,6 +19,7 @@ import { skipQualityOf } from '~/composables/useSessionQuality';
 import { offerLootFor } from '~/composables/useLoot';
 import { notify } from '~/composables/ui/useNotice';
 import { todayKey } from '~/composables/utils/dayKeys';
+import { getMoveBlockReason } from '~/features/tasks/composables/kanbanRules';
 import {
   cleanPayload,
   keepUndated,
@@ -329,8 +336,11 @@ export const useTaskStore = defineStore('task', {
 
     /** Conclui na tela na hora, com "Desfazer"; o servidor fica sabendo quando o prazo acaba. */
     async conclude(id: string): Promise<{ data: Task | null; error: ApiError | null }> {
-      skipQualityOf(id);
       const task = this.tasks.find((t) => taskKey(t) === String(id));
+      // o servidor também recusa, mas só depois do prazo do "Desfazer"
+      const blocked = task && getMoveBlockReason(task, 'done');
+      if (blocked) return { data: null, error: new ApiError(blocked, 409, null, false, blocked) };
+      skipQualityOf(id);
       // sem internet, a recusa aparece logo
       if (!task || offline.value) return this.sendCompletion(id);
       if (task.isConcluded) return { data: task, error: null };
@@ -339,7 +349,11 @@ export const useTaskStore = defineStore('task', {
         send: async () => {
           const { error } = await this.sendCompletion(id);
           if (error) {
-            notify(`Não foi possível concluir “${task.name}”. Ela voltou para onde estava.`, 'error');
+            const reason = error.status === 409 ? ` ${apiErrorMessage(error)}` : '';
+            notify(
+              `Não foi possível concluir “${task.name}”. Ela voltou para onde estava.${reason}`,
+              'error',
+            );
           }
           return !error;
         },
@@ -347,8 +361,13 @@ export const useTaskStore = defineStore('task', {
       return { data, error: null };
     },
 
+    /** Conclui e, se não der, avisa o motivo. Devolve a tarefa concluída, ou `null`. */
     async concludeTask(id: string) {
-      return (await this.conclude(id)).data;
+      const { data, error } = await this.conclude(id);
+      if (error) {
+        notify(apiErrorMessage(error, 'Não foi possível concluir a missão. Tente de novo.'), 'error');
+      }
+      return data;
     },
 
     /** Conclusões que uma página fechada no meio do prazo não chegou a enviar. */

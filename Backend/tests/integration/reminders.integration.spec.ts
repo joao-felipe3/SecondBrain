@@ -167,6 +167,15 @@ describe('Lembrete com data e hora', () => {
     expect((await read(_id)).isConcluded).toBe(true);
   });
 
+  it('"Concluir" no aviso, com o checklist aberto, não conclui', async () => {
+    const checklist = [{ item: 'Assinar', completed: false, order: 0 }];
+    const { _id } = await create({ remindAt: later(-1000), checklist });
+    await at(now);
+    const { body } = await act(keyOf(), 'done').expect(409);
+    expect(body.message).toContain('Checklist incompleto: 0/1');
+    expect((await read(_id)).isConcluded).toBe(false);
+  });
+
   it('recusa chave inventada, vencida ou de um aviso remarcado', async () => {
     await act('x'.repeat(43), 'done').expect(410);
     await act('curta', 'done').expect(400);

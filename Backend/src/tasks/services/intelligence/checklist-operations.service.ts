@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { openChecklistReason } from '../../domain/completion-rule';
 import { TaskChecklistEntry, TaskRecord } from '../../domain/task.types';
 import { TaskRepository } from '../../repositories/task.repository';
 import { ChecklistItemDto } from '../../dto/task/create-task.dto';
@@ -116,35 +117,6 @@ export class ChecklistOperationsService {
   // 2. Quality Gates & Validation
   // ===========================================================================
 
-  async validateCompletionRequirements(taskId: string): Promise<{ isValid: boolean; reason?: string }> {
-    if (!taskId || !Types.ObjectId.isValid(taskId)) {
-      return {
-        isValid: false,
-        reason: `ID inválido: ${taskId}`,
-      };
-    }
-
-    const task = await this.tasks.findById(taskId);
-    if (!task) {
-      return {
-        isValid: false,
-        reason: `Tarefa com id ${taskId} não encontrada`,
-      };
-    }
-
-    const checklist = task.checklist;
-    if (!Array.isArray(checklist) || checklist.length === 0) {
-      return { isValid: true };
-    }
-
-    const checklistItems = checklist.map((entry) => {
-      if (typeof entry === 'string') return { completed: false };
-      return { completed: Boolean(entry.completed) };
-    });
-
-    return this.checklistService.validateChecklistCompletion(checklistItems);
-  }
-
   async getValidationErrors(taskId: string): Promise<{ valid: boolean; errors: string[] }> {
     if (!taskId || !Types.ObjectId.isValid(taskId)) {
       return { valid: false, errors: [`Invalid id: ${taskId}`] };
@@ -160,26 +132,12 @@ export class ChecklistOperationsService {
       task.microTaskType === 'habit' || Boolean(task.parentRecurringId) || Boolean(task.recurringRule);
 
     if (!isHabit) {
-      this.checkChecklistErrors(task, errors);
+      const openChecklist = openChecklistReason(task);
+      if (openChecklist) errors.push(openChecklist);
       this.checkPertErrors(task, errors);
     }
 
     return { valid: errors.length === 0, errors };
-  }
-
-  private checkChecklistErrors(task: TaskRecord, errors: string[]): void {
-    const checklist = task.checklist;
-    if (Array.isArray(checklist) && checklist.length > 0) {
-      const checklistItems = checklist.map((entry) => {
-        if (typeof entry === 'string') return { completed: false };
-        return { completed: Boolean(entry.completed) };
-      });
-
-      const checklistResult = this.checklistService.validateChecklistCompletion(checklistItems);
-      if (!checklistResult.isValid) {
-        errors.push(checklistResult.reason || 'Checklist incomplete');
-      }
-    }
   }
 
   private checkPertErrors(task: TaskRecord, errors: string[]): void {

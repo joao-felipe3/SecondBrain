@@ -94,6 +94,38 @@ describe('Concluir com "Desfazer"', () => {
     expect(useNotices().notices.value.at(-1)!.text).toContain('Não foi possível concluir');
   });
 
+  it('com passo aberto no checklist, recusa na hora, diz o motivo e o servidor nem é chamado', async () => {
+    const checklist = [{ item: 'Resumo', completed: false, order: 0 }];
+    useTaskStore().tasks = [task({ checklist })];
+    expect(await useTaskStore().concludeTask(ID)).toBeNull();
+    expect((await useTaskStore().setTaskStatus(ID, 'done')).error).toContain(
+      'Checklist incompleto: 0/1',
+    );
+    expect(shown().isConcluded).toBe(false);
+    expect(undoButton()).toBeUndefined();
+    expect(useNotices().notices.value.at(-1)!.text).toContain('Checklist incompleto: 0/1');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent()).toEqual([]);
+
+    useTaskStore().tasks = [task({ checklist: [{ item: 'Resumo', completed: true, order: 0 }] })];
+    expect(await useTaskStore().concludeTask(ID)).toMatchObject({ isConcluded: true });
+  });
+
+  it('hábito conclui com o checklist aberto', async () => {
+    const checklist = [{ item: 'Alongar', completed: false, order: 0 }];
+    useTaskStore().tasks = [task({ checklist, microTaskType: 'habit' })];
+    expect(await useTaskStore().concludeTask(ID)).toMatchObject({ isConcluded: true });
+  });
+
+  it('se só o servidor sabe do passo aberto, o aviso traz o motivo dele', async () => {
+    const message = 'Checklist incompleto: 1/2 (50%).';
+    server.mockRejectedValue(Object.assign(new Error('409'), { statusCode: 409, data: { message } }));
+    await useTaskStore().concludeTask(ID);
+    await commitAll();
+    expect(shown().isConcluded).toBe(false);
+    expect(useNotices().notices.value.at(-1)!.text).toContain(message);
+  });
+
   it.each([
     ['mexer na mesma tarefa', `/tasks/${ID}/completion-feedback`],
     ['apagar a mesma tarefa', `/tasks/item/${ID}`],

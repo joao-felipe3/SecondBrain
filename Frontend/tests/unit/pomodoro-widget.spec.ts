@@ -9,6 +9,7 @@ import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';
 import { exitFocusMode, handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
+import { ApiError } from '~/composables/api/http';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 import { resetCharacterState } from '~/composables/useCharacter';
@@ -412,8 +413,28 @@ describe('PomodoroWidget: modo foco', () => {
     expect(wrapper!.findComponent(CompletionFeedbackModal).props('isOpen')).toBe(true);
   });
 
+  it('com passo aberto no checklist, "Terminei" avisa e o foco continua', async () => {
+    const store = useTaskStore();
+    store.concludeTask = vi.fn() as any;
+    store.tasks = [
+      { _id: 'b', name: 'Andando', status: 'doing', checklist: [{ item: 'x', completed: false }] },
+    ] as any;
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    await click('Terminei');
+    expect(store.concludeTask).not.toHaveBeenCalled();
+    expect(sessions()).toEqual([]);
+    expect(useFocusMode().isFocusMode.value).toBe(true);
+    expect(useNotices().notices.value.at(-1)!.text).toContain('Checklist incompleto: 0/1');
+  });
+
   it('se o servidor recusar a conclusão, avisa e não abre o feedback', async () => {
-    useTaskStore().concludeTask = vi.fn().mockResolvedValue(null) as any;
+    vi.spyOn(useTaskStore(), 'conclude').mockResolvedValue({
+      data: null,
+      error: new ApiError('fetch failed', 0),
+    });
     await mountWidget();
     await openPanel();
     await choose('Tarefa', 'b');

@@ -216,6 +216,22 @@ describe('GitHub como fonte de progresso (Fase 15A, Fatia 3)', () => {
     expect(task?.isConcluded).toBe(true);
   });
 
+  it('com passo aberto, aceitar é recusado e a sugestão continua esperando', async () => {
+    const taskId = await makeTask({
+      checklist: [{ item: 'Escrever os testes', completed: false, order: 0 }],
+    });
+    await link(taskId, 'login');
+    await merged({});
+    const [{ id }] = await pending();
+    const { body } = await http.post(`/progress/suggestions/${id}/accept`).send({}).expect(409);
+    expect(body.message).toContain('Checklist incompleto: 0/1');
+    expect((await pending()).map((s) => s.id)).toEqual([id]);
+
+    await http.patch(`/tasks/${taskId}/checklist/0`).send({ completed: true }).expect(200);
+    await http.post(`/progress/suggestions/${id}/accept`).send({}).expect(201);
+    expect((await conn.collection('tasks').findOne({ name: 'Tela de login' }))?.isConcluded).toBe(true);
+  });
+
   it('PR que cita um passo sugere só o passo, uma vez mesmo se o commit já citou', async () => {
     const taskId = await makeTask({
       checklist: [

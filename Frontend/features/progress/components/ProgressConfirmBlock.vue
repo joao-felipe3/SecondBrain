@@ -250,8 +250,8 @@ const acceptAll = () =>
     await load(); // o que não coube mais sai da lista; o resto continua esperando
     notice.value =
       data.failed.length === 1
-        ? '1 sugestão não pôde ser registrada: o horário ou a tarefa mudou.'
-        : `${data.failed.length} sugestões não puderam ser registradas: o horário ou a tarefa mudou.`;
+        ? '1 sugestão não pôde ser registrada: o horário ou a tarefa mudou, ou falta marcar passos do checklist.'
+        : `${data.failed.length} sugestões não puderam ser registradas: o horário ou a tarefa mudou, ou falta marcar passos do checklist.`;
   });
 </script>
 

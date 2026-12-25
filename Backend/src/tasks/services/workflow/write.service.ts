@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CreateTaskDto } from '../../dto/task/create-task.dto';
 import { CreateMicroTaskDto } from '../../dto/task/create-micro-task.dto';
+import { assertCanConclude } from '../../domain/completion-rule';
 import { TaskDraft, TaskPatch, TaskRecord } from '../../domain/task.types';
 import { TaskRepository } from '../../repositories/task.repository';
 import { ProjectRepository } from '../../../projects/repositories/project.repository';
@@ -131,6 +132,9 @@ export class TasksWriteService {
       sanitizedPayload.reminder = { at: remindAt };
     }
     if (oldTask) {
+      if (sanitizedPayload.isConcluded && !oldTask.isConcluded) {
+        assertCanConclude({ ...oldTask, ...sanitizedPayload } as TaskRecord);
+      }
       this.keepRepeatConsistent(oldTask, sanitizedPayload);
       await this.keepSeriesConsistent(oldTask, sanitizedPayload);
     }

@@ -233,6 +233,9 @@ describe('Progresso automático, Fatia 1 (Fase 15A)', () => {
       await http.post(`/progress/suggestions/${rows[0].id}/accept`).send({}).expect(201);
       const { checklist } = await getTask(taskId);
       expect(checklist.map((c: { completed: boolean }) => c.completed)).toEqual([false, true]);
+      // com o outro passo aberto, ainda não conclui (Fase 2, requisito 5)
+      await http.post(`/progress/suggestions/${rows[1].id}/accept`).send({}).expect(409);
+      await http.patch(`/tasks/${taskId}/checklist/0`).send({ completed: true }).expect(200);
       await http.post(`/progress/suggestions/${rows[1].id}/accept`).send({}).expect(201);
       expect(await getTask(taskId)).toMatchObject({ isConcluded: true, status: 'done' });
     });

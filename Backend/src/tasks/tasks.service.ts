@@ -85,12 +85,6 @@ export class TasksService {
 
   // ------------------------------ Checklist / Validation ------------------------------
 
-  public async validateCompletionRequirements(
-    taskId: string,
-  ): Promise<{ isValid: boolean; reason?: string }> {
-    return this.checklistOperationsService.validateCompletionRequirements(taskId);
-  }
-
   public async getValidationErrors(taskId: string): Promise<{ valid: boolean; errors: string[] }> {
     return this.checklistOperationsService.getValidationErrors(taskId);
   }

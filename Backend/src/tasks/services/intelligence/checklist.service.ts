@@ -138,25 +138,6 @@ export class ChecklistService {
     return { isValid: true };
   }
 
-  validateChecklistCompletion(checklist?: Array<{ completed: boolean }>): ChecklistValidationResult {
-    if (!Array.isArray(checklist) || checklist.length === 0) {
-      return { isValid: true };
-    }
-
-    const completed = checklist.filter((item) => item.completed).length;
-    const total = checklist.length;
-    const percentage = (completed / total) * 100;
-
-    if (percentage < 100) {
-      return {
-        isValid: false,
-        reason: `Checklist incompleto: ${completed}/${total} (${Math.round(percentage)}%). Completa todos os itens antes de concluir.`,
-      };
-    }
-
-    return { isValid: true };
-  }
-
   calculateCompletionPercentage(checklist?: Array<{ completed: boolean }>): number {
     if (!Array.isArray(checklist) || checklist.length === 0) {
       return 0;

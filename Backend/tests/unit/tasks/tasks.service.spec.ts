@@ -68,7 +68,6 @@ describe('TasksService', () => {
       generateChecklistWithHistory: jest.fn().mockResolvedValue(['step 1']),
       updateChecklistItem: jest.fn().mockResolvedValue({ id: 't1' }),
       updateMicroTaskChecklist: jest.fn().mockResolvedValue({ id: 't1' }),
-      validateCompletionRequirements: jest.fn().mockResolvedValue({ isValid: true }),
       getValidationErrors: jest.fn().mockResolvedValue({ valid: true, errors: [] }),
     };
 
@@ -141,9 +140,6 @@ describe('TasksService', () => {
     });
 
     it('should delegate checklist & copilot calls', async () => {
-      await service.validateCompletionRequirements('t1');
-      expect(mockChecklistOpsService.validateCompletionRequirements).toHaveBeenCalled();
-
       await service.getValidationErrors('t1');
       expect(mockChecklistOpsService.getValidationErrors).toHaveBeenCalled();
     });

@@ -285,6 +285,7 @@ describe('o aviso do sistema (sw.js)', () => {
   it.each([
     ['sem rede', () => Promise.reject(new Error('x')), 'Não deu para responder daqui'],
     ['já usada', async () => ({ ok: false, status: 410 }), 'Este aviso já foi respondido'],
+    ['passo aberto', async () => ({ ok: false, status: 409 }), 'Ainda faltam passos do checklist'],
   ])('%s: avisa e leva à tarefa', async (_what, answer, title) => {
     const { click, show } = load(answer);
     await click('done');

@@ -369,7 +369,7 @@ import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { useNextStep } from '~/features/pomodoro/composables/useNextStep';
 import { sessionMode } from '~/features/pomodoro/makerMode';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
-import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
+import { getEffectiveStatus, getMoveBlockReason } from '~/features/tasks/composables/kanbanRules';
 import { checklistWithSprintStep, suggestedSprintStep } from '~/features/tasks/composables/sprintStep';
 import type { SwitchReason } from '~/composables/utils/pomodoroMachine';
 
@@ -542,12 +542,15 @@ async function onFinishTask() {
   const id = state.value.taskId;
   if (!id) return;
   const task = activeTask.value;
-  await finishEarly();
-  const concluded = await taskStore.concludeTask(id);
-  if (!concluded) {
-    notify('Não foi possível concluir a missão. Tente de novo pelo mural.', 'error');
+  // com passo aberto no checklist, o foco continua correndo
+  const blocked = getMoveBlockReason(task, 'done');
+  if (blocked) {
+    notify(blocked, 'error');
     return;
   }
+  await finishEarly();
+  const concluded = await taskStore.concludeTask(id);
+  if (!concluded) return;
   playWaxStampSound();
   vibrate('stamp');
   feedbackTask.value = { ...task, ...concluded, _id: id };

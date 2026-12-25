@@ -42,11 +42,11 @@ export function getMoveBlockReason(task: any, toStatus: KanbanColumnStatus): str
     task?.microTaskType === 'habit' || Boolean(task?.parentRecurringId) || Boolean(task?.recurringRule);
 
   // Mirror backend rule: concluded tasks must stay in 'done'.
-  if (task?.isConcluded && toStatus !== 'done') {
-    return 'Tarefa concluída não pode ser movida para fora de "Concluído".';
+  if (task?.isConcluded) {
+    return toStatus === 'done' ? null : 'Tarefa concluída não pode ser movida para fora de "Concluído".';
   }
 
-  // Mirror backend rule: moving to done uses conclude flow.
+  // Mirror backend rule (tasks/domain/completion-rule.ts): moving to done uses conclude flow.
   // Habits do not require checklist completion to be concluded.
   if (toStatus === 'done' && !isHabit) {
     const checklist = task?.checklist;

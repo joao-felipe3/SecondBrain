@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { MoveTaskStatusDto } from '../../dto/task/move-task-status.dto';
 import { Types } from 'mongoose';
+import { assertCanConclude } from '../../domain/completion-rule';
 import { TaskRecord } from '../../domain/task.types';
 import { TaskRepository } from '../../repositories/task.repository';
 import { TaskAlertDocument } from '../../schemas/task-alert.schema';
@@ -50,6 +51,7 @@ export class TasksCompletionService {
     if (task.isConcluded) {
       return task;
     }
+    assertCanConclude(task);
 
     const { remainingHours } = this.calculateRemainingPomodorosAndHours(task);
 
