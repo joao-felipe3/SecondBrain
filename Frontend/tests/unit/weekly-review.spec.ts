@@ -15,6 +15,7 @@ import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { UNDATED_LIMIT, reviewDue, reviewSections } from '~/composables/utils/weeklyReview';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { cyclePlan } from '~/composables/useCyclePlan';
 import { resetSomeday } from '~/composables/useSomeday';
 import { resetWeekPriorities } from '~/composables/useWeekPriorities';
 import { useTaskStore } from '~/stores/task';
@@ -140,7 +141,7 @@ const section = (label: string) => wrapper!.find(`section[aria-label="${label}"]
 const list = (label: string) => wrapper!.find(`ul[aria-label="${label}"]`);
 /** Vai a um passo pela navegação de selos. */
 const goTo = async (label: string) => {
-  await wrapper!.find(`nav button[aria-label="${label}"]`).trigger('click');
+  await wrapper!.find(`nav button[aria-label^="${label}"]`).trigger('click');
 };
 const finishButton = () =>
   wrapper!.findAll('.wr-actions .wr-btn').find((b) => b.text() === 'Concluir revisão');
@@ -194,7 +195,15 @@ describe('WeeklyReviewDialog', () => {
     expect(section('Retrospectiva').exists()).toBe(true); // abre no primeiro
     expect(section('Prazos').exists()).toBe(false);
 
+    // o sumário diz onde há o que decidir
+    const step = (label: string) => wrapper!.find(`nav button[aria-label^="${label}"]`);
+    expect(step('Prazos').attributes('aria-label')).toBe('Prazos, 2 para decidir');
+    expect(step('Um dia').find('.wr-step-count').exists()).toBe(false);
+
     await goTo('Prazos');
+    // só fica verde o passo por onde a pessoa passou
+    expect(step('Retrospectiva').classes()).toContain('is-done');
+    expect(step('Metas e ritmo').classes()).not.toContain('is-done');
     expect(list('Atrasadas').find('.wr-name').text()).toBe('Tarefa velha');
     expect(list('Atrasadas').find('.wr-btn').text()).toBe('Replanejar para 03/12');
     expect(list('Sem prazo').find('.wr-btn').text()).toBe('Datar para 04/12');
@@ -428,7 +437,57 @@ describe('WeeklyReviewDialog: retrospectiva e ritmo', () => {
       projects: [],
     });
     expect(section('Retrospectiva').text()).toContain('Nenhum foco registrado nesta semana.');
+    expect(section('Retrospectiva').find('.wr-stats').exists()).toBe(false); // nem uma fileira de zeros
     expect(section('Retrospectiva').find('.wr-list').exists()).toBe(false);
+    expect(section('Retrospectiva').text()).toContain('Ver o resumo do mês');
+  });
+
+  it('ritmo: no projeto do plano em curso, a meta é a do plano, e uma só', async () => {
+    const side = {
+      projectId: 'p1',
+      name: 'Chinês',
+      workType: null,
+      goal: 300,
+      weekGoal: 300,
+      minutes: 90,
+    };
+    const numbers = { activeDays: 1, minutes: 90, tasks: 0, quality: null };
+    const week = { from: '2026-11-30', to: '2026-12-06' };
+    const plan = {
+      ...week,
+      weeks: 4,
+      week: 1,
+      over: false,
+      main: side,
+      support: { ...side, projectId: 'p9', name: 'Violão', goal: 60, weekGoal: 60, minutes: 0 },
+      habit: null,
+      others: 0,
+      current: { ...numbers, ...week },
+      total: numbers,
+      history: [{ ...week, minutes: 90 }],
+    };
+    summaryApi.get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data: path === '/mirror/plan' ? { plan } : { retrospective: retro, projects: [rhythm()] },
+        error: null,
+      }),
+    );
+    wrapper = mount(WeeklyReviewDialog, {
+      attachTo: document.body,
+      global: { components: { VDialog: Dialog, VCard: Card } },
+    });
+    openWeeklyReview();
+    await flushPromises();
+    await goTo('Metas e ritmo');
+    await flushPromises();
+    const step = section('Metas e ritmo');
+    expect(step.find('.wr-goal-text').text()).toBe('1 h 30 min de 5 h no seu plano');
+    expect(step.find('.wr-goal-fill').attributes('style')).toContain('width: 30%');
+    const planBox = step.find('[aria-label="Seu plano"]').text();
+    expect(planBox).toContain('Seu plano: semana 1 de 4');
+    expect(planBox).not.toContain('Chinês'); // já está na lista embaixo
+    expect(planBox).toContain('Violão: 0 min de 1 h');
+    cyclePlan.value = null;
   });
 
   it('servidor fora do ar: avisa na retrospectiva e no ritmo, e os outros passos seguem', async () => {
@@ -579,7 +638,7 @@ describe('WeeklyReviewDialog: Descarga, Aguardando, Um dia e prioridades', () =>
     http.get.mockResolvedValue({ enabledModules: { brainDump: false } });
     useSettings().settings.value = { enabledModules: { brainDump: false } } as any;
     await open();
-    const labels = wrapper!.findAll('nav .wr-step').map((b) => b.attributes('aria-label'));
+    const labels = wrapper!.findAll('nav .wr-step').map((b) => b.find('.wr-step-label').text());
     expect(labels).not.toContain('Descarga');
     expect(labels).toHaveLength(6);
   });

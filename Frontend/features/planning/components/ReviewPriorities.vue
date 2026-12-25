@@ -5,7 +5,7 @@
 <template>
   <h4 class="wr-sub">Prioridades da semana <small>até 3, à vista no plano de cada dia</small></h4>
   <ol v-if="chosen.length" class="wr-list" aria-label="Prioridades escolhidas">
-    <li v-for="(item, index) in chosen" :key="item.id" class="wr-item is-priority">
+    <li v-for="(item, index) in chosen" :key="item.id" class="wr-item">
       <span class="number" aria-hidden="true">{{ index + 1 }}</span>
       <span class="wr-name">{{ item.name }}</span>
       <button
@@ -114,10 +114,6 @@ html.is-phone .wr-sub small {
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 400;
-}
-
-.is-priority {
-  border-color: rgba(142, 20, 8, 0.65);
 }
 
 .number {
