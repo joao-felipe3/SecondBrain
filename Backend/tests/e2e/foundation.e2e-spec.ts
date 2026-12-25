@@ -1,19 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
-import { EventEmitterModule } from '@nestjs/event-emitter';
-import { DomainEventsModule } from '../../src/shared/events/domain-events.module';
-import { CacheModule } from '../../src/shared/cache/cache.module';
-// sem esModuleInterop no tsconfig: o import padrão do supertest vira undefined
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- ver o comentário acima (sem esModuleInterop)
-import request = require('supertest');
-import { App } from 'supertest/types';
-import { TasksModule } from '../../src/tasks/tasks.module';
-import { ProjectsModule } from '../../src/projects/projects.module';
-import { AIModule } from '../../src/ai/ai.module';
-import { ProjectRepository } from '../../src/projects/repositories/project.repository';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { startE2eApp, type E2eApp } from './support/e2e-app';
 
 interface ChecklistItemResponse {
   item: string;
@@ -37,54 +22,15 @@ interface TaskResponse {
 }
 
 describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
-  let app: INestApplication;
-  let mongoServer: MongoMemoryServer;
+  let e2e: E2eApp;
   let projectId: string;
 
   beforeAll(async () => {
-    // Start in-memory MongoDB
-    mongoServer = await MongoMemoryServer.create();
-    const mongoUri = mongoServer.getUri();
-
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        EventEmitterModule.forRoot(),
-        MongooseModule.forRoot(mongoUri),
-        // global no AppModule desde a Fase 7 (onda A): os módulos publicam eventos por ele
-        DomainEventsModule,
-        CacheModule,
-        TasksModule,
-        ProjectsModule,
-        AIModule,
-      ],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
-
-    // Setup: Create test project
-    // a criação de tarefa recusa projeto que não existe (404): o projeto precisa estar no banco
-    projectId = (
-      await app.get(ProjectRepository).create({
-        name: 'Projeto E2E',
-        description: 'Projeto dos testes E2E',
-        status: 'active',
-        color: '#3366ff',
-        longTermGoal: 'Longo',
-        midTermGoal: 'Médio',
-        shortTermGoal: 'Curto',
-        plannedHours: 100,
-        startDate: new Date(),
-        deadline: new Date(Date.now() + 90 * 86400000),
-      })
-    ).id;
+    e2e = await startE2eApp();
+    projectId = await e2e.createProject();
   });
 
-  afterAll(async () => {
-    await app.close();
-    await mongoServer.stop();
-  });
+  afterAll(() => e2e?.stop());
 
   describe('Scenario 1: Create micro-task with valid PERT', () => {
     it('should create micro-task with auto-generated checklist', async () => {
@@ -101,10 +47,7 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         pertPessimisticMinutes: 120,
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(201);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(201);
 
       const body = response.body as TaskResponse;
 
@@ -154,16 +97,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'optimistic >= likely should fail',
         microTaskType: 'subtask',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 60,
         pertMostLikelyMinutes: 60,
         pertPessimisticMinutes: 120,
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(400);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(400);
 
       const body = response.body as TaskResponse;
       expect(body.message).toContain('PERT inválido');
@@ -176,16 +117,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'likely >= pessimistic should fail',
         microTaskType: 'habit',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 5,
         pertMostLikelyMinutes: 20,
         pertPessimisticMinutes: 20,
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(400);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(400);
 
       const body = response.body as TaskResponse;
       expect(body.message).toContain('PERT inválido');
@@ -197,16 +136,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'negative PERT should fail',
         microTaskType: 'quick',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: -5,
         pertMostLikelyMinutes: 10,
         pertPessimisticMinutes: 20,
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(400);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(400);
 
       const body = response.body as TaskResponse;
       expect(body.message).toContain('PERT');
@@ -218,16 +155,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'only some PERT fields provided',
         microTaskType: 'habit',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 5,
         pertMostLikelyMinutes: 10,
         // pessimistic missing
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(400);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(400);
 
       const body = response.body as TaskResponse;
       expect(body.message).toContain('PERT');
@@ -242,25 +177,21 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'Verify checklist persists in DB',
         microTaskType: 'complex',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 20,
         pertMostLikelyMinutes: 40,
         pertPessimisticMinutes: 80,
       };
 
-      const createResponse = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(createPayload)
-        .expect(201);
+      const createResponse = await e2e.http.post('/tasks/micro').send(createPayload).expect(201);
 
       const createBody = createResponse.body as TaskResponse;
       const taskId = createBody._id || '';
       const originalChecklist = createBody.checklist || [];
 
       // Retrieve task
-      const getResponse = await request(app.getHttpServer() as App)
-        .get(`/tasks/micro/${taskId}`)
-        .expect(200);
+      const getResponse = await e2e.http.get(`/tasks/micro/${taskId}`).expect(200);
 
       const getBody = getResponse.body as TaskResponse;
       const getChecklist = getBody.checklist || [];
@@ -284,16 +215,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'Test checklist modification',
         microTaskType: 'habit',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 5,
         pertMostLikelyMinutes: 10,
         pertPessimisticMinutes: 20,
       };
 
-      const createResponse = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(createPayload)
-        .expect(201);
+      const createResponse = await e2e.http.post('/tasks/micro').send(createPayload).expect(201);
 
       const createBody = createResponse.body as TaskResponse;
       const taskId = createBody._id || '';
@@ -305,10 +234,10 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         { item: 'Refletir sobre resultado', completed: false, order: 2 },
       ];
 
-      const updateResponse = await request(app.getHttpServer() as App)
+      const updateResponse = await e2e.http
         .post(`/tasks/${taskId}/checklist`)
         .send({ checklist: updatedChecklist })
-        .expect(200);
+        .expect(201);
 
       const updateBody = updateResponse.body as TaskResponse;
       const updateChecklist = updateBody.checklist || [];
@@ -318,9 +247,7 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
       expect(updateChecklist[0]?.completed).toBe(true);
 
       // Verify persistence: retrieve again
-      const getResponse = await request(app.getHttpServer() as App)
-        .get(`/tasks/micro/${taskId}`)
-        .expect(200);
+      const getResponse = await e2e.http.get(`/tasks/micro/${taskId}`).expect(200);
 
       const getBody = getResponse.body as TaskResponse;
       const getChecklist = getBody.checklist || [];
@@ -330,126 +257,59 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
     });
   });
 
-  describe('Scenario 4: Performance test - Bulk insert 100 micro-tasks', () => {
-    it('should insert 100 micro-tasks efficiently', async () => {
-      const startTime = Date.now();
-      const bulkPayload = {
-        tasks: Array.from({ length: 100 }, (_, i) => ({
-          name: `Performance test task ${i + 1}`,
-          description: `Bulk insert performance test task number ${i + 1}`,
-          microTaskType: ['subtask', 'habit', 'quick', 'complex'][i % 4],
-          project: projectId,
-          pomodorosPlanned: 1,
-          deadline: new Date(Date.now() + 86400000),
-          autoGenerateChecklist: true,
-          pertOptimisticMinutes: 5 + (i % 20),
-          pertMostLikelyMinutes: 15 + (i % 30),
-          pertPessimisticMinutes: 30 + (i % 50),
-        })),
-        autoDependencies: {
-          mode: 'none',
-        },
-      };
+  describe('Objetivo SMART', () => {
+    const smartObjective = {
+      summary: 'Passar no exame',
+      specific: 'Estudar os quatro módulos',
+      weeklyHours: 6,
+      risks: ['Semana de provas'],
+    };
 
-      const response = await request(app.getHttpServer() as App)
+    it('guarda o que foi escrito no livro ao criar o projeto e ao editar', async () => {
+      const id = await e2e.createProject('Com objetivo', { smartObjective });
+      const read = async () => (await e2e.http.get(`/projects/${id}`).expect(200)).body as unknown;
+      expect(await read()).toMatchObject({ smartObjective });
+
+      const edited = { ...smartObjective, summary: 'Passar com folga', weeklyHours: 8 };
+      await e2e.http.patch(`/projects/${id}`).send({ smartObjective: edited }).expect(200);
+      expect(await read()).toMatchObject({ name: 'Com objetivo', smartObjective: edited });
+    });
+
+    it('editar outro campo não mexe no objetivo', async () => {
+      const id = await e2e.createProject('Objetivo quieto', { smartObjective });
+      await e2e.http.patch(`/projects/${id}`).send({ name: 'Novo nome' }).expect(200);
+      const { body } = await e2e.http.get(`/projects/${id}`).expect(200);
+      expect(body).toMatchObject({ name: 'Novo nome', smartObjective });
+    });
+  });
+
+  describe('Scenario 4: Bulk insert 100 micro-tasks', () => {
+    const types = ['subtask', 'habit', 'quick', 'complex'];
+
+    it('should insert 100 micro-tasks and list them in the project', async () => {
+      const bulkProject = await e2e.createProject('Lote');
+      const tasks = Array.from({ length: 100 }, (_, i) => ({
+        name: `Tarefa do lote ${i + 1}`,
+        microTaskType: types[i % 4],
+        project: bulkProject,
+        pomodorosPlanned: 1,
+        deadline: new Date(Date.now() + 86400000),
+      }));
+
+      const response = await e2e.http
         .post('/tasks/bulk')
-        .send(bulkPayload)
+        .send({ tasks, autoDependencies: { mode: 'none' } })
         .expect(201);
+      const { insertedCount, taskIds } = response.body as { insertedCount: number; taskIds: string[] };
+      expect(insertedCount).toBe(100);
+      expect(new Set(taskIds).size).toBe(100);
 
-      const elapsed = Date.now() - startTime;
-      const bodyList = response.body as TaskResponse[];
-
-      // Validate results
-      expect(bodyList).toBeDefined();
-      expect(Array.isArray(bodyList)).toBe(true);
-      expect(bodyList.length).toBe(100);
-
-      // Validate all tasks have checklist
-      bodyList.forEach((task: TaskResponse, index: number) => {
-        expect(task._id).toBeDefined();
-        expect(task.name).toContain(`Performance test task ${index + 1}`);
-        expect(task.microTaskType).toBeDefined();
-        expect(task.checklist).toBeDefined();
-        expect(Array.isArray(task.checklist)).toBe(true);
-        expect((task.checklist || []).length).toBeGreaterThanOrEqual(3);
-        expect(task.pertExpectedMinutes).toBeDefined();
-      });
-
-      // Performance assertions
-      const avgTimePerTask = elapsed / 100;
-      const totalSeconds = elapsed / 1000;
-
-      console.log(`
-🏃 Performance Test Results:
-  Total time: ${totalSeconds.toFixed(2)}s
-  Average per task: ${avgTimePerTask.toFixed(1)}ms
-  Target: <500ms per task
-  Status: ${avgTimePerTask < 500 ? '✅ PASS' : '❌ FAIL'}
-      `);
-
-      // Assert performance (should complete 100 tasks in < 50 seconds)
-      expect(elapsed).toBeLessThan(50000);
-      expect(avgTimePerTask).toBeLessThan(500);
-    });
-
-    it('should retrieve all 100 bulk-inserted tasks', async () => {
-      const response = await request(app.getHttpServer() as App)
-        .get(`/tasks`)
-        .expect(200);
-
-      const bodyList = response.body as TaskResponse[];
-      expect(bodyList).toBeDefined();
-      expect(Array.isArray(bodyList)).toBe(true);
-      expect(bodyList.length).toBeGreaterThanOrEqual(100);
-    });
-
-    it('should filter 100 tasks by project', async () => {
-      const response = await request(app.getHttpServer() as App)
-        .get(`/tasks?project=${projectId}`)
-        .expect(200);
-
-      const bodyList = response.body as TaskResponse[];
-      expect(bodyList).toBeDefined();
-      expect(Array.isArray(bodyList)).toBe(true);
-      expect(bodyList.length).toBeGreaterThanOrEqual(100);
-
-      // All should be from our project
-      bodyList.forEach((task: TaskResponse) => {
-        expect(task.project).toBe(projectId);
-      });
-    });
-
-    it('should count different micro-task types in bulk insert', async () => {
-      const response = await request(app.getHttpServer() as App)
-        .get(`/tasks?project=${projectId}`)
-        .expect(200);
-
-      const tasks = response.body as TaskResponse[];
-      const typeCounts = {
-        subtask: 0,
-        habit: 0,
-        quick: 0,
-        complex: 0,
-      };
-
-      tasks.forEach((task: TaskResponse) => {
-        if (task.microTaskType && task.microTaskType in typeCounts) {
-          typeCounts[task.microTaskType as keyof typeof typeCounts]++;
-        }
-      });
-
-      console.log(`
-📊 Task Type Distribution:
-  Subtask: ${typeCounts.subtask}
-  Habit: ${typeCounts.habit}
-  Quick: ${typeCounts.quick}
-  Complex: ${typeCounts.complex}
-      `);
-
-      // Should have roughly even distribution (25 each for 100 tasks)
-      Object.values(typeCounts).forEach((count) => {
-        expect(count).toBeGreaterThan(15); // At least 15 of each type
-      });
+      const listed = await e2e.http.get(`/projects/${bulkProject}/tasks`).expect(200);
+      const saved = listed.body as TaskResponse[];
+      expect(saved.map((task) => task._id).sort()).toEqual([...taskIds].sort());
+      for (const type of types) {
+        expect(saved.filter((task) => task.microTaskType === type)).toHaveLength(25);
+      }
     });
   });
 
@@ -467,16 +327,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
           description: 'Verify PERT formula',
           microTaskType: 'quick',
           project: projectId,
+          pomodorosPlanned: 1,
           autoGenerateChecklist: true,
           pertOptimisticMinutes: tc.o,
           pertMostLikelyMinutes: tc.m,
           pertPessimisticMinutes: tc.p,
         };
 
-        const response = await request(app.getHttpServer() as App)
-          .post('/tasks/micro')
-          .send(payload)
-          .expect(201);
+        const response = await e2e.http.post('/tasks/micro').send(payload).expect(201);
 
         const body = response.body as TaskResponse;
         expect(body.pertExpectedMinutes).toBe(tc.expected);
@@ -491,16 +349,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'Minimum viable task',
         microTaskType: 'quick',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 1,
         pertMostLikelyMinutes: 2,
         pertPessimisticMinutes: 3,
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(201);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(201);
 
       const body = response.body as TaskResponse;
       expect(body.pertExpectedMinutes).toBeDefined();
@@ -513,16 +369,14 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'Very complex task',
         microTaskType: 'complex',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 600,
         pertMostLikelyMinutes: 1200,
         pertPessimisticMinutes: 2400,
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(201);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(201);
 
       const body = response.body as TaskResponse;
       expect(body.pertExpectedMinutes).toBeDefined();
@@ -535,6 +389,7 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         description: 'Task without specific deadline',
         microTaskType: 'habit',
         project: projectId,
+        pomodorosPlanned: 1,
         autoGenerateChecklist: true,
         pertOptimisticMinutes: 5,
         pertMostLikelyMinutes: 10,
@@ -542,10 +397,7 @@ describe('Sprint 1: Foundation Backend + Schema (E2E)', () => {
         // deadline omitted
       };
 
-      const response = await request(app.getHttpServer() as App)
-        .post('/tasks/micro')
-        .send(payload)
-        .expect(201);
+      const response = await e2e.http.post('/tasks/micro').send(payload).expect(201);
 
       const body = response.body as TaskResponse;
       expect(body._id).toBeDefined();

@@ -1,23 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
-import { EventEmitterModule } from '@nestjs/event-emitter';
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
-// sem esModuleInterop no tsconfig: o import padrão do supertest vira undefined
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- ver o comentário acima (sem esModuleInterop)
-import request = require('supertest');
-import { App } from 'supertest/types';
-import { MongoMemoryServer } from 'mongodb-memory-server';
-import { DomainEventsModule } from '../../src/shared/events/domain-events.module';
-import { CacheModule } from '../../src/shared/cache/cache.module';
-import { LiveUpdatesModule } from '../../src/shared/live/live-updates.module';
-import { TasksModule } from '../../src/tasks/tasks.module';
-import { ProjectsModule } from '../../src/projects/projects.module';
-import { AIModule } from '../../src/ai/ai.module';
-import { PomodoroModule } from '../../src/pomodoro/pomodoro.module';
 import { GanttService } from '../../src/projects/services/visualization';
+import { startE2eApp, type E2eApp } from './support/e2e-app';
 
 interface SseMessage {
   type: string;
@@ -63,37 +47,17 @@ async function until(check: () => boolean, ms = 3000): Promise<void> {
 
 /** Onda C da Fase 7: cache das leituras e avisos ao vivo, com o Nest de verdade e o Mongo em memória. */
 describe('Avisos ao vivo e cache das leituras (E2E)', () => {
-  let app: INestApplication;
-  let mongoServer: MongoMemoryServer;
+  let e2e: E2eApp;
   let port: number;
-  const api = () => request(app.getHttpServer() as App);
+  const api = () => e2e.http;
 
   beforeAll(async () => {
-    mongoServer = await MongoMemoryServer.create();
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        EventEmitterModule.forRoot(),
-        MongooseModule.forRoot(mongoServer.getUri()),
-        DomainEventsModule,
-        CacheModule,
-        LiveUpdatesModule,
-        TasksModule,
-        ProjectsModule,
-        AIModule,
-        PomodoroModule,
-      ],
-    }).compile();
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-    await app.listen(0);
-    port = ((app.getHttpServer() as http.Server).address() as AddressInfo).port;
-  }, 120000);
-
-  afterAll(async () => {
-    await app?.close();
-    await mongoServer?.stop();
+    e2e = await startE2eApp();
+    await e2e.app.listen(0);
+    port = (e2e.app.getHttpServer().address() as AddressInfo).port;
   });
+
+  afterAll(() => e2e?.stop());
 
   it('avisa as visões que mudaram, com a aba que gravou', async () => {
     const stream = openStream(port);
@@ -136,7 +100,7 @@ describe('Avisos ao vivo e cache das leituras (E2E)', () => {
       .post('/tasks')
       .send({ name: 'Capítulo 1', project: projectId, pomodorosPlanned: 2 })
       .expect(201);
-    const gantt = app.get(GanttService);
+    const gantt = e2e.app.get(GanttService);
     const fresh = async () =>
       JSON.parse(JSON.stringify(await gantt.getGanttData(projectId, { includeCompleted: true })));
 

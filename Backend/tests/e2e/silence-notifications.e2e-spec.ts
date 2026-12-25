@@ -1,9 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from '../../src/app.module';
 import { SettingsService } from '../../src/settings/settings.service';
+import { startE2eApp, type E2eApp } from './support/e2e-app';
 
 interface SettingsResponse {
   userId?: string;
@@ -13,31 +9,21 @@ interface SettingsResponse {
 }
 
 describe('Settings E2E Tests (e2e)', () => {
-  let app: INestApplication;
+  let e2e: E2eApp;
   let settingsService: SettingsService;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe());
-    await app.init();
-    settingsService = moduleFixture.get<SettingsService>(SettingsService);
+    e2e = await startE2eApp();
+    settingsService = e2e.app.get(SettingsService);
   });
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(() => e2e?.stop());
 
   describe('GET /settings/:userId', () => {
     it('should return default settings for new user', async () => {
       const userId = 'new-user-' + Date.now();
 
-      const response = await request(app.getHttpServer() as App)
-        .get(`/settings/${userId}`)
-        .expect(200);
+      const response = await e2e.http.get(`/settings/${userId}`).expect(200);
 
       const body = response.body as SettingsResponse;
       expect(body).toHaveProperty('userId', userId);
@@ -50,15 +36,13 @@ describe('Settings E2E Tests (e2e)', () => {
       const userId = 'existing-user-' + Date.now();
 
       // Create settings first
-      await request(app.getHttpServer() as App)
+      await e2e.http
         .patch(`/settings/${userId}`)
         .send({ silenceNotifications: true, soundEnabled: false })
         .expect(200);
 
       // Retrieve settings
-      const response = await request(app.getHttpServer() as App)
-        .get(`/settings/${userId}`)
-        .expect(200);
+      const response = await e2e.http.get(`/settings/${userId}`).expect(200);
 
       const body = response.body as SettingsResponse;
       expect(body.silenceNotifications).toBe(true);
@@ -70,7 +54,7 @@ describe('Settings E2E Tests (e2e)', () => {
     it('should update single setting', async () => {
       const userId = 'update-user-' + Date.now();
 
-      const response = await request(app.getHttpServer() as App)
+      const response = await e2e.http
         .patch(`/settings/${userId}`)
         .send({ silenceNotifications: true })
         .expect(200);
@@ -83,7 +67,7 @@ describe('Settings E2E Tests (e2e)', () => {
     it('should update multiple settings', async () => {
       const userId = 'multi-update-user-' + Date.now();
 
-      const response = await request(app.getHttpServer() as App)
+      const response = await e2e.http
         .patch(`/settings/${userId}`)
         .send({
           silenceNotifications: true,
@@ -98,16 +82,16 @@ describe('Settings E2E Tests (e2e)', () => {
       expect(body.notificationTimeBeforeDueMinutes).toBe(30);
     });
 
-    it('should validate notification time range', async () => {
+    it('should reject a notification time that is not a number', async () => {
       const userId = 'validation-user-' + Date.now();
 
-      // Try to set invalid time (too high)
-      const response = await request(app.getHttpServer() as App)
+      await e2e.http
         .patch(`/settings/${userId}`)
-        .send({ notificationTimeBeforeDueMinutes: 2000 });
+        .send({ notificationTimeBeforeDueMinutes: 'dez' })
+        .expect(400);
 
-      // Should fail validation or be clamped
-      expect([400, 200]).toContain(response.status);
+      const saved = await e2e.http.get(`/settings/${userId}`).expect(200);
+      expect((saved.body as SettingsResponse).notificationTimeBeforeDueMinutes).toBe(10);
     });
   });
 
@@ -116,17 +100,17 @@ describe('Settings E2E Tests (e2e)', () => {
       const userId = 'toggle-user-' + Date.now();
 
       // Initial state (false by default)
-      const response1 = await request(app.getHttpServer() as App)
+      const response1 = await e2e.http
         .post(`/settings/${userId}/toggle-silence-notifications`)
-        .expect(200);
+        .expect(201);
 
       const body1 = response1.body as SettingsResponse;
       expect(body1.silenceNotifications).toBe(true);
 
       // Toggle back to false
-      const response2 = await request(app.getHttpServer() as App)
+      const response2 = await e2e.http
         .post(`/settings/${userId}/toggle-silence-notifications`)
-        .expect(200);
+        .expect(201);
 
       const body2 = response2.body as SettingsResponse;
       expect(body2.silenceNotifications).toBe(false);
@@ -136,7 +120,7 @@ describe('Settings E2E Tests (e2e)', () => {
       const userId = 'toggle-preserve-user-' + Date.now();
 
       // Set initial settings
-      await request(app.getHttpServer() as App)
+      await e2e.http
         .patch(`/settings/${userId}`)
         .send({
           soundEnabled: false,
@@ -145,9 +129,9 @@ describe('Settings E2E Tests (e2e)', () => {
         .expect(200);
 
       // Toggle silence notifications
-      const response = await request(app.getHttpServer() as App)
+      const response = await e2e.http
         .post(`/settings/${userId}/toggle-silence-notifications`)
-        .expect(200);
+        .expect(201);
 
       const body = response.body as SettingsResponse;
       expect(body.silenceNotifications).toBe(true);
@@ -161,10 +145,7 @@ describe('Settings E2E Tests (e2e)', () => {
       const userId = 'silence-test-user-' + Date.now();
 
       // Silence notifications
-      await request(app.getHttpServer() as App)
-        .patch(`/settings/${userId}`)
-        .send({ silenceNotifications: true })
-        .expect(200);
+      await e2e.http.patch(`/settings/${userId}`).send({ silenceNotifications: true }).expect(200);
 
       // Check if silenced
       const isSilenced = await settingsService.isSilenced(userId);
@@ -175,10 +156,7 @@ describe('Settings E2E Tests (e2e)', () => {
       const userId = 'no-silence-test-user-' + Date.now();
 
       // Ensure notifications are not silenced
-      await request(app.getHttpServer() as App)
-        .patch(`/settings/${userId}`)
-        .send({ silenceNotifications: false })
-        .expect(200);
+      await e2e.http.patch(`/settings/${userId}`).send({ silenceNotifications: false }).expect(200);
 
       // Check if not silenced
       const isSilenced = await settingsService.isSilenced(userId);
@@ -191,24 +169,20 @@ describe('Settings E2E Tests (e2e)', () => {
       const userId = 'persistence-user-' + Date.now();
 
       // Set settings
-      await request(app.getHttpServer() as App)
+      await e2e.http
         .patch(`/settings/${userId}`)
         .send({ silenceNotifications: true, soundEnabled: false })
         .expect(200);
 
       // Retrieve and verify
-      const response1 = await request(app.getHttpServer() as App)
-        .get(`/settings/${userId}`)
-        .expect(200);
+      const response1 = await e2e.http.get(`/settings/${userId}`).expect(200);
 
       const body1 = response1.body as SettingsResponse;
       expect(body1.silenceNotifications).toBe(true);
       expect(body1.soundEnabled).toBe(false);
 
       // Retrieve again to verify persistence
-      const response2 = await request(app.getHttpServer() as App)
-        .get(`/settings/${userId}`)
-        .expect(200);
+      const response2 = await e2e.http.get(`/settings/${userId}`).expect(200);
 
       const body2 = response2.body as SettingsResponse;
       expect(body2.silenceNotifications).toBe(true);
@@ -220,24 +194,17 @@ describe('Settings E2E Tests (e2e)', () => {
       const userId2 = 'user2-' + Date.now();
 
       // Set different settings for each user
-      await request(app.getHttpServer() as App)
-        .patch(`/settings/${userId1}`)
-        .send({ silenceNotifications: true })
-        .expect(200);
+      await e2e.http.patch(`/settings/${userId1}`).send({ silenceNotifications: true }).expect(200);
 
-      await request(app.getHttpServer() as App)
+      await e2e.http
         .patch(`/settings/${userId2}`)
         .send({ silenceNotifications: false, soundEnabled: false })
         .expect(200);
 
       // Verify isolation
-      const response1 = await request(app.getHttpServer() as App)
-        .get(`/settings/${userId1}`)
-        .expect(200);
+      const response1 = await e2e.http.get(`/settings/${userId1}`).expect(200);
 
-      const response2 = await request(app.getHttpServer() as App)
-        .get(`/settings/${userId2}`)
-        .expect(200);
+      const response2 = await e2e.http.get(`/settings/${userId2}`).expect(200);
 
       const body1 = response1.body as SettingsResponse;
       const body2 = response2.body as SettingsResponse;

@@ -1,22 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
-import type { Connection } from 'mongoose';
-import { EventEmitterModule } from '@nestjs/event-emitter';
-import { DomainEventsModule } from '../../src/shared/events/domain-events.module';
-import { CacheModule } from '../../src/shared/cache/cache.module';
-// sem esModuleInterop no tsconfig: o import padrão do supertest vira undefined
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- ver o comentário acima (sem esModuleInterop)
-import request = require('supertest');
-import { App } from 'supertest/types';
-import { MongoMemoryServer } from 'mongodb-memory-server';
-import { TasksModule } from '../../src/tasks/tasks.module';
-import { ProjectsModule } from '../../src/projects/projects.module';
-import { AIModule } from '../../src/ai/ai.module';
-import { PomodoroModule } from '../../src/pomodoro/pomodoro.module';
-import { PlayerModule } from '../../src/player/player.module';
 import { DEFAULT_GAME_USER_ID as DEFAULT_PLAYER_ID } from '../../src/gamification/services/character.service';
+import { startE2eApp, type E2eApp } from './support/e2e-app';
 
 interface PlayerBody {
   level: number;
@@ -44,41 +27,16 @@ async function waitFor<T>(read: () => Promise<T>, ok: (v: T) => boolean, ms = 40
  * é da gamificação (fonte única); o herói só a lê e guarda o equipamento.
  */
 describe('Player: XP loop (E2E)', () => {
-  let app: INestApplication;
-  let mongoServer: MongoMemoryServer;
-  const http = () => request(app.getHttpServer() as App);
+  let e2e: E2eApp;
+  const http = () => e2e.http;
   const player = async (userId: string) =>
     (await http().get(`/player/${userId}`).expect(200)).body as PlayerBody;
 
   beforeAll(async () => {
-    mongoServer = await MongoMemoryServer.create();
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        EventEmitterModule.forRoot(),
-        MongooseModule.forRoot(mongoServer.getUri()),
-        // global no AppModule desde a Fase 7 (onda A): os módulos publicam eventos por ele
-        DomainEventsModule,
-        CacheModule,
-        TasksModule,
-        ProjectsModule,
-        AIModule,
-        PomodoroModule,
-        PlayerModule,
-      ],
-    }).compile();
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-    await app.init();
-    // os índices únicos precisam existir antes do teste de duplicata
-    const conn = app.get<Connection>(getConnectionToken());
-    await Promise.all(Object.values(conn.models).map((m) => m.init()));
-  }, 120000);
-
-  afterAll(async () => {
-    await app?.close();
-    await mongoServer?.stop();
+    e2e = await startE2eApp();
   });
+
+  afterAll(() => e2e?.stop());
 
   it('should start a new hero at level 1, neutral, with nothing equipped', async () => {
     expect(await player('novo')).toMatchObject({

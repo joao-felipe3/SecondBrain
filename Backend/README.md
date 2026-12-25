@@ -64,7 +64,8 @@ Unit tests are centralized under `tests/unit`.
 # unit tests
 $ npm run test
 
-# e2e tests
+# e2e tests: the whole app over HTTP, with a throwaway in-memory database and the AI switched off
+# (they never read `.env` nor reach the internet)
 $ npm run test:e2e
 
 # test coverage

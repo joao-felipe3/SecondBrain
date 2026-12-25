@@ -107,6 +107,33 @@ jobs:
               body: comment
             });
 
+  # O app inteiro por HTTP, com um banco em memória que some no fim e a IA desligada: não usa segredo nem serviço de fora
+  test-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Backend
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20.x
+          cache: "npm"
+          cache-dependency-path: Backend/package-lock.json
+
+      - name: 📚 Install dependencies
+        run: npm ci
+
+      - name: 🧪 Run end-to-end tests
+        run: npm run test:e2e
+
   # Duas partes em paralelo: quase todo o tempo é montar o jsdom de cada arquivo
   test-frontend:
     runs-on: ubuntu-latest
