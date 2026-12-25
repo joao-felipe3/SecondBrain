@@ -1,3 +1,5 @@
+import { FRAME_REST_MS, restedFrame } from '~/composables/scene/restedFrame';
+
 export type HallFrameCallback = (now: number) => void;
 
 export function hallFrameInterval(compact: boolean, fpsDesktop = 30, fpsMobile = 24): number {
@@ -9,6 +11,8 @@ export function createHallFrameScheduler(options?: {
   hidden?: () => boolean;
   raf?: (callback: FrameRequestCallback) => number;
   cancelRaf?: (handle: number) => void;
+  /** Descanso depois de um quadro desenhado, em ms. */
+  restMs?: number;
 }) {
   const compact =
     options?.compact ??
@@ -26,15 +30,20 @@ export function createHallFrameScheduler(options?: {
   const callbacks = new Map<number, HallFrameCallback>();
   let nextId = 1;
   let frameHandle = 0;
+  let cancelRest: (() => void) | null = null;
+  const restMs = options?.restMs ?? 0;
   let lastFrame = -Infinity;
 
   const stop = () => {
     if (frameHandle) cancelRaf(frameHandle);
     frameHandle = 0;
+    cancelRest?.();
+    cancelRest = null;
   };
 
   const tick: FrameRequestCallback = (now) => {
     frameHandle = 0;
+    cancelRest = null;
     if (hidden() || callbacks.size === 0) {
       lastFrame = -Infinity;
       return;
@@ -44,6 +53,10 @@ export function createHallFrameScheduler(options?: {
     if (now - lastFrame >= interval - 2) {
       lastFrame = now;
       for (const callback of [...callbacks.values()]) callback(now);
+      if (restMs > 0) {
+        if (!frameHandle && !cancelRest && callbacks.size > 0) cancelRest = restedFrame(tick, restMs);
+        return;
+      }
     }
 
     if (frameHandle === 0 && callbacks.size > 0) {
@@ -54,7 +67,7 @@ export function createHallFrameScheduler(options?: {
   const subscribe = (callback: HallFrameCallback) => {
     const id = nextId++;
     callbacks.set(id, callback);
-    if (!frameHandle && !hidden()) frameHandle = raf(tick);
+    if (!frameHandle && !cancelRest && !hidden()) frameHandle = raf(tick);
     return () => {
       callbacks.delete(id);
       if (callbacks.size === 0) stop();
@@ -83,4 +96,4 @@ export function createHallFrameScheduler(options?: {
   };
 }
 
-export const hallFrameScheduler = createHallFrameScheduler();
+export const hallFrameScheduler = createHallFrameScheduler({ restMs: FRAME_REST_MS });

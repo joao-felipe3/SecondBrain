@@ -59,6 +59,9 @@ export const shopFlameStyle = (f: LibraryFlame): Record<string, string> =>
 /** Boca da lareira: onde o fogo pintado arde (as línguas sobem até ~1475, as toras ficam em ~1745). */
 export const SHOP_HEARTH = { x: 3340, y: 1440, w: 250, h: 320, base: 1748 } as const;
 
+/** Por onde as fagulhas passam: das toras até o ponto mais alto a que sobem. */
+export const SHOP_EMBERS = { x: 3330, y: 1370, w: 270, h: 360 } as const;
+
 /** Monte de moedas do balcão (área de clique; as moedas que saltam ficam em `useCounterFx`). */
 export const SHOP_COINS = { box: { x: 900, y: 1425, w: 210, h: 105 } } as const;
 
