@@ -350,7 +350,7 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
         status: 'active',
         currentHp: 400,
         maxHp: 1000,
-        save: jest.fn(async () => entity),
+        save: jest.fn(async () => undefined),
       };
       const entityModel = {
         findById: jest.fn(() => ({ exec: async () => entity })),
