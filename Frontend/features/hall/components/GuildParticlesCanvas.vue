@@ -4,6 +4,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { restedFrame } from '~/composables/scene/restedFrame';
 import {
   getBrowserHallFallbackProfile,
   getHallParticleLimits,
@@ -11,6 +12,7 @@ import {
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 let animId: number | null = null;
+let cancelRest: (() => void) | null = null;
 const PARTICLE_FPS = 30;
 const PARTICLE_FRAME_MS = 1000 / PARTICLE_FPS;
 let lastDrawMs = -Infinity;
@@ -351,7 +353,8 @@ function render(now = performance.now()) {
   }
 
   ctx.restore();
-  animId = running ? requestAnimationFrame(render) : null;
+  animId = null;
+  cancelRest = running ? restedFrame(render) : null;
 }
 
 function startLoop() {
@@ -373,6 +376,8 @@ function stopLoop() {
     cancelAnimationFrame(animId);
     animId = null;
   }
+  cancelRest?.();
+  cancelRest = null;
 }
 
 function handleVisibility() {

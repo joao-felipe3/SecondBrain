@@ -123,19 +123,14 @@ onMounted(() => load(null));
 </script>
 
 <style scoped>
-/* no computador, um dia ao lado do outro */
 .log {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 22px;
-  align-items: start;
   margin-top: 0.4rem;
 }
-.log > :is(.hint, .more) {
-  grid-column: 1 / -1;
-}
-html.is-phone .log {
-  grid-template-columns: minmax(0, 1fr);
+.more {
+  align-self: flex-start;
 }
 .day {
   display: flex;

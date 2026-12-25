@@ -1,5 +1,5 @@
 <template>
-  <div class="vfx-layer">
+  <div ref="layer" class="vfx-layer">
     <!-- brilho da lareira à parte: fica ACIMA das vinhetas da frente (marionete da mesa da lareira),
          senão a área coberta por elas não recebe o pulso de luz e destoa do chão em volta -->
     <div v-if="part === 'hearth-glow'" class="hearth-area">
@@ -124,6 +124,8 @@
 <script setup lang="ts">
 // Camada de efeitos visuais (tochas, lustres, velas + lareira e fagulhas 2D).
 // Mesmas posições no desktop e no mobile: o mobile é uma câmera sobre o mesmo palco.
+import { ref } from 'vue';
+import { useOffscreenRest } from '~/features/hall/composables/useOffscreenRest';
 import { HALL_STAGE_MODES, imageToStageRect } from '~/composables/scene/useSceneSpace';
 
 withDefaults(
@@ -133,6 +135,9 @@ withDefaults(
   }>(),
   { part: 'effects' },
 );
+
+const layer = ref<HTMLElement | null>(null);
+useOffscreenRest(layer, '.torch-light-glow');
 
 interface CeilingLight {
   kind: 'torch' | 'candle';
@@ -189,4 +194,5 @@ function ceilingStyle(l: CeilingLight, k: number): Record<string, string> {
 }
 </script>
 
+<style scoped src="~/assets/css/fire-strip.css"></style>
 <style scoped src="./GuildVfxLayer.css"></style>

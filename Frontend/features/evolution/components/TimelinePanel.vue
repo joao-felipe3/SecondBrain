@@ -54,9 +54,7 @@ onMounted(load);
 <style scoped src="../../mirror/components/mirrorPanel.css"></style>
 <style scoped>
 ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 22px;
+  gap: 0;
   margin-top: 0.4rem;
 }
 
@@ -72,9 +70,5 @@ li {
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-html.is-phone ul {
-  grid-template-columns: minmax(0, 1fr);
 }
 </style>

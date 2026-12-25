@@ -13,8 +13,8 @@ jest.setTimeout(120_000);
 
 const USER = 'default-user';
 const DAY = 86_400_000;
-/** Longe o bastante para o prazo não pedir pressa: aqui só o plano pode subir a tarefa. */
-const LATER = new Date(Date.now() + 90 * DAY).toISOString();
+/** Longe o bastante para o prazo não pesar na ordem do Plano do dia, em qualquer data. */
+const DEADLINE = new Date(Date.now() + 90 * DAY).toISOString();
 
 describe('Plano de algumas semanas (Fase 15B)', () => {
   let mongo: MongoMemoryServer;
@@ -62,7 +62,7 @@ describe('Plano de algumas semanas (Fase 15B)', () => {
         description: 'x',
         color: '#8b4513',
         startDate: '2026-01-01',
-        deadline: LATER.slice(0, 10),
+        deadline: DEADLINE.slice(0, 10),
         plannedHours: 10,
         shortTermGoal: 'x',
         midTermGoal: 'x',
@@ -76,7 +76,7 @@ describe('Plano de algumas semanas (Fase 15B)', () => {
   const task = async (body: object) => {
     const { body: saved } = await http
       .post('/tasks')
-      .send({ name: 'Ler', pomodorosPlanned: 1, deadline: LATER, ...body })
+      .send({ name: 'Ler', pomodorosPlanned: 1, deadline: DEADLINE, ...body })
       .expect(201);
     return saved as { _id: string; workType?: string };
   };

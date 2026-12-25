@@ -30,6 +30,7 @@ vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replac
 
 import BiasPanel from '~/features/evolution/components/BiasPanel.vue';
 import EvolutionRoom from '~/features/evolution/components/EvolutionRoom.vue';
+import EvolutionStage from '~/features/evolution/components/EvolutionStage.vue';
 import FlowPanel from '~/features/evolution/components/FlowPanel.vue';
 import HelpPanel from '~/features/evolution/components/HelpPanel.vue';
 import TimelinePanel from '~/features/evolution/components/TimelinePanel.vue';
@@ -129,6 +130,97 @@ describe('as visões da Evolução', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('as páginas da lousa', () => {
+  const WIDTH = 760;
+  const STEP = WIDTH + 56;
+  let written = 0;
+  let measure: () => void;
+  const main = () => wrapper.find('main').element;
+  const pager = () => wrapper.find('.pager');
+  const write = async (width: number) => {
+    written = width;
+    measure();
+    await nextTick();
+  };
+
+  beforeEach(async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => written);
+    wrapper = mount(EvolutionStage, {
+      props: { modelValue: 'me' },
+      slots: { default: '<main><button class="far">Longe</button></main>' },
+    });
+    await flushPromises();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('o que cabe não tem botões; o que passa ganha páginas, e os botões param nas pontas', async () => {
+    await write(WIDTH);
+    expect(pager().exists()).toBe(false);
+    // três colunas: a segunda página fica com uma só
+    await write(STEP + (WIDTH - 56) / 2);
+    expect(pager().text()).toBe('Página 1 de 2');
+    const [back, next] = pager().findAll('button');
+    expect(back!.attributes('disabled')).toBeDefined();
+    await next!.trigger('click');
+    expect(pager().text()).toBe('Página 2 de 2');
+    expect(wrapper.find('.slate').attributes('style')).toContain('--page: 1');
+    expect(next!.attributes('disabled')).toBeDefined();
+  });
+
+  it('se o conteúdo encolhe, volta para a última página que existe; outra visão começa da primeira', async () => {
+    await write(3 * STEP - 56);
+    const next = pager().findAll('button')[1]!;
+    await next.trigger('click');
+    await next.trigger('click');
+    expect(pager().text()).toBe('Página 3 de 3');
+    await write(2 * STEP - 56);
+    expect(pager().text()).toBe('Página 2 de 2');
+    await wrapper.setProps({ modelValue: 'log' });
+    expect(pager().text()).toBe('Página 1 de 2');
+  });
+
+  it('um giro da roda vira uma página só, e com Ctrl nenhuma', async () => {
+    await write(4 * STEP - 56);
+    const roll = async (deltaY: number, timeStamp: number, ctrlKey = false) => {
+      const event = new WheelEvent('wheel', { deltaY, ctrlKey });
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      wrapper.find('.slate').element.dispatchEvent(event);
+      await nextTick();
+      return pager().text();
+    };
+    expect(await roll(100, 1000)).toBe('Página 2 de 4');
+    expect(await roll(100, 1100)).toBe('Página 2 de 4');
+    expect(await roll(100, 2000)).toBe('Página 3 de 4');
+    expect(await roll(-100, 3000)).toBe('Página 2 de 4');
+    expect(await roll(100, 4000, true)).toBe('Página 2 de 4');
+  });
+
+  it('o foco do teclado abre a página em que ele caiu', async () => {
+    await write(3 * STEP - 56);
+    const far = wrapper.find('.far');
+    const at = (left: number) => ({ left }) as DOMRect;
+    vi.spyOn(main(), 'getBoundingClientRect').mockReturnValue(at(500));
+    vi.spyOn(far.element, 'getBoundingClientRect').mockReturnValue(at(500 + 2 * STEP));
+    await far.trigger('focusin');
+    expect(pager().text()).toBe('Página 3 de 3');
   });
 });
 

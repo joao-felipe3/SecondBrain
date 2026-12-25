@@ -53,7 +53,7 @@ import {
   emberAt,
   makeAmbientParticles,
 } from '~/features/shop/composables/useShopParticles';
-import { SHOP_HEARTH } from '~/features/shop/composables/useShopScene';
+import { SHOP_EMBERS, SHOP_HEARTH } from '~/features/shop/composables/useShopScene';
 import sprites from '~/features/shop/data/shop-sprites.json';
 import ShopChests from '~/features/shop/components/ShopChests.vue';
 import ShopProps from '~/features/shop/components/ShopProps.vue';
@@ -336,6 +336,18 @@ describe('poeira e fagulhas', () => {
         expect(s.x).toBeLessThan(SHOP_HEARTH.x + SHOP_HEARTH.w + 20);
         expect(s.alpha).toBeGreaterThanOrEqual(0);
         expect(s.alpha).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('nenhuma fagulha é cortada pela borda do canvas da lareira', () => {
+    for (const p of makeAmbientParticles().embers) {
+      for (let t = 0; t < 10; t += 0.05) {
+        const s = emberAt(p, t, SHOP_HEARTH);
+        expect(s.x - p.size).toBeGreaterThanOrEqual(SHOP_EMBERS.x);
+        expect(s.x + p.size).toBeLessThanOrEqual(SHOP_EMBERS.x + SHOP_EMBERS.w);
+        expect(s.y - p.size).toBeGreaterThanOrEqual(SHOP_EMBERS.y);
+        expect(s.y + p.size).toBeLessThanOrEqual(SHOP_EMBERS.y + SHOP_EMBERS.h);
       }
     }
   });
