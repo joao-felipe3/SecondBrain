@@ -4,7 +4,7 @@ import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { TaskRecord } from '../tasks/domain/task.types';
 import { TaskRepository } from '../tasks/repositories/task.repository';
-import { ProjectPatch, ProjectRecord } from './domain/project.types';
+import { ProjectDraft, ProjectPatch, ProjectRecord } from './domain/project.types';
 import { ProjectRepository } from './repositories/project.repository';
 import { ensureRoutineProject } from './domain/routine-project';
 import type { GanttDataResponse } from './dto/gantt.dto';
@@ -63,7 +63,7 @@ export class ProjectsService {
   }
 
   async create(dto: CreateProjectDto): Promise<ProjectRecord> {
-    return this.projects.create(dto);
+    return this.projects.create(dto as unknown as ProjectDraft);
   }
 
   /** O Cotidiano, projeto padrão das tarefas avulsas (criado na primeira vez que é pedido). */

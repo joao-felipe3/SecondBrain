@@ -1,7 +1,8 @@
-import { IsString, IsOptional, IsNumber, IsDate, IsIn } from 'class-validator';
+import { IsString, IsObject, IsOptional, IsNumber, IsDate, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { WORK_TYPES, type WorkType } from '../../shared/domain/work-type';
+import { SmartObjectiveDto } from './smart-objective.dto';
 
 export class CreateProjectDto {
   @ApiProperty({ description: 'Project name' })
@@ -93,4 +94,9 @@ export class CreateProjectDto {
   @IsOptional()
   @IsIn([...WORK_TYPES])
   workType?: WorkType;
+
+  /** O livro do projeto grava o objetivo junto, ao criar e ao editar. */
+  @IsOptional()
+  @IsObject()
+  smartObjective?: SmartObjectiveDto;
 }
