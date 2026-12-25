@@ -1,6 +1,6 @@
 // Butim da missão: ao concluir uma tarefa difícil, de marco ou de prevenção de risco, o jogo entrega um prêmio. Tudo determinístico: o sorteio
 // usa a chave do lançamento como semente (como o bônus surpresa), então o `rebuild` e o reprocessamento dão o mesmo
-// prêmio. Os números ficam em `LOOT_TUNING`; o front espelha a tabela de raridade mínima em `lootDrops.ts`.
+// prêmio. Os números ficam em `LOOT_TUNING`.
 import { seededUnit } from './bonus-rules.util';
 
 export const LOOT_RARITIES = ['comum', 'incomum', 'raro', 'epico', 'lendario'] as const;

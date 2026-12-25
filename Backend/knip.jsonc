@@ -5,14 +5,6 @@
   "entry": ["src/main.ts", "scripts/**/*.{ts,js}", "tests/**/*.{ts,js}"],
   "project": ["src/**/*.ts", "scripts/**/*.{ts,js}", "tests/**/*.{ts,js}"],
   "ignoreDependencies": [
-    // instalados e sem uso visível: tirar um por um, conferindo a instalação e o build (não acrescentar outros aqui)
-    "@nestjs/mapped-types",
-    "joi",
-    "swagger-ui-express",
-    "@eslint/eslintrc",
-    "@types/multer",
-    "source-map-support",
-    "ts-loader",
     // vêm junto com mongoose, socket.io e jest
     "mongodb",
     "ws",

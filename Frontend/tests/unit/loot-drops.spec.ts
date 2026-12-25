@@ -12,7 +12,6 @@ import {
   syncLootDrops,
 } from '~/features/loot/composables/useLootDrops';
 import { useLootDrops } from '~/features/loot/composables/useLootDrops';
-import { minLootRarity } from '~/features/loot/composables/lootDrops';
 import { inventoryEntries } from '~/features/hero/composables/heroInventory';
 import type { LootDropView } from '~/composables/utils/character';
 
@@ -61,17 +60,6 @@ describe('syncLootDrops', () => {
     resetLootDrops();
     syncLootDrops([drop('b'), drop('a')]);
     expect(useLootDrops().pendingDrop.value).toBeNull();
-  });
-});
-
-describe('minLootRarity', () => {
-  it('garante a raridade pela dificuldade; fácil não rende butim', () => {
-    expect(minLootRarity({ difficult: 2 })).toBeNull();
-    expect(minLootRarity({ difficult: 3 })).toBe('incomum');
-    expect(minLootRarity({ difficult: 4 })).toBe('raro');
-    expect(minLootRarity({ difficult: 5 })).toBe('epico');
-    expect(minLootRarity({ difficult: 1, milestoneId: 'm' })).toBe('epico');
-    expect(minLootRarity({ difficult: 1, prevention: true })).toBe('incomum');
   });
 });
 
