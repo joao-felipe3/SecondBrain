@@ -148,29 +148,6 @@
         "tags": ["tasks"]
       }
     },
-    "/tasks/ai-suggestions": {
-      "post": {
-        "operationId": "TasksController_generateAiSuggestions",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenerateAiSuggestionsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Sugestões geradas com sucesso."
-          }
-        },
-        "summary": "Gerar sugestões de tarefas usando IA baseado nos objetivos do projeto",
-        "tags": ["tasks"]
-      }
-    },
     "/tasks/micro/{id}": {
       "get": {
         "operationId": "TasksController_findMicroTask",
@@ -5430,10 +5407,6 @@
         "properties": {}
       },
       "PertSuggestionResponseDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "GenerateAiSuggestionsDto": {
         "type": "object",
         "properties": {}
       },

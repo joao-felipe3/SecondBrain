@@ -25,11 +25,6 @@ export const useTasksApi = () => {
     return post({ tasks });
   };
 
-  const fetchAiSuggestions = async (context?: string) => {
-    const { post } = useApi('/tasks/ai-suggestions');
-    return post({ context });
-  };
-
   const createMicroTask = async (payload: any) => {
     const { post } = useApi('/tasks/micro');
     return post(payload);
@@ -56,7 +51,6 @@ export const useTasksApi = () => {
     incrementPomodoro,
     updatePertEstimate,
     createBulkTasks,
-    fetchAiSuggestions,
     createMicroTask,
     moveTaskStatus,
     fetchHabitsDashboard,

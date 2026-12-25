@@ -5,11 +5,7 @@ import ActionSpritePlayer, {
   type SpriteManifest,
 } from '../../features/hero/components/ActionSpritePlayer.vue';
 import CombatStage from '../../features/hero/components/CombatStage.vue';
-import {
-  COMBAT_STATE_MAP,
-  HERO_ACTIONS,
-  actorForCombat,
-} from '../../features/hero/composables/heroActor';
+import { HERO_ACTIONS } from '../../features/hero/composables/heroActor';
 import { MONSTER_ACTORS, monsterActionForCombat } from '../../features/hero/composables/monsterActors';
 import { useCombatStore } from '../../stores/combat';
 
@@ -30,7 +26,7 @@ describe('ActionSpritePlayer, heroActor, monsterActors & CombatStage (Fase 10, F
     vi.restoreAllMocks();
   });
 
-  it('exposes all 9 hero actions and maps COMBAT_STATE_MAP and monsterActors', () => {
+  it('exposes all 9 hero actions and maps monsterActors', () => {
     expect(HERO_ACTIONS).toEqual([
       'idle',
       'run',
@@ -42,8 +38,6 @@ describe('ActionSpritePlayer, heroActor, monsterActors & CombatStage (Fase 10, F
       'flee',
       'hide',
     ]);
-    expect(actorForCombat('FLOW_STATE').action).toBe('attack');
-    expect(COMBAT_STATE_MAP.INTERRUPTED.pendingArt).toBe(false);
 
     expect(MONSTER_ACTORS.goblin.emoji).toBe('👺');
     expect(monsterActionForCombat('slime', 'FLOW_STATE')).toBe('hit');

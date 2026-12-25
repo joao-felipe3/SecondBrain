@@ -55,7 +55,6 @@ describe('TasksController', () => {
       generateCompletionFeedback: jest.fn<any>().mockResolvedValue('Great job!'),
       getCompletionFeedback: jest.fn<any>().mockResolvedValue({ feedback: 'Well done' }),
       savePertEstimate: jest.fn<any>(),
-      generateAiSuggestions: jest.fn<any>().mockResolvedValue({ suggestions: [] }),
       generateAiSuggestionsWithProgress: jest.fn<any>(),
     };
 
@@ -241,12 +240,6 @@ describe('TasksController', () => {
       const res = await controller.findAll();
       expect(tasksService.findAll).toHaveBeenCalled();
       expect(res.length).toBe(1);
-    });
-
-    it('should generate AI suggestions', async () => {
-      const dto = { projectName: 'Test', targetHours: 20 } as any;
-      await controller.generateAiSuggestions(dto);
-      expect(tasksService.generateAiSuggestions).toHaveBeenCalledWith(dto);
     });
 
     it('should find a micro task', async () => {

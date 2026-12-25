@@ -110,23 +110,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/tasks/ai-suggestions': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Gerar sugestões de tarefas usando IA baseado nos objetivos do projeto */
-    post: operations['TasksController_generateAiSuggestions'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/tasks/micro/{id}': {
     parameters: {
       query?: never;
@@ -2917,7 +2900,6 @@ export interface components {
     };
     SuggestPertDto: Record<string, never>;
     PertSuggestionResponseDto: Record<string, never>;
-    GenerateAiSuggestionsDto: Record<string, never>;
     UpdateChecklistDto: Record<string, never>;
     UpdateChecklistItemDto: Record<string, never>;
     UpdateRecurringRuleDto: Record<string, never>;
@@ -3970,28 +3952,6 @@ export interface operations {
         content: {
           'application/json': components['schemas']['PertSuggestionResponseDto'];
         };
-      };
-    };
-  };
-  TasksController_generateAiSuggestions: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['GenerateAiSuggestionsDto'];
-      };
-    };
-    responses: {
-      /** @description Sugestões geradas com sucesso. */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
       };
     };
   };

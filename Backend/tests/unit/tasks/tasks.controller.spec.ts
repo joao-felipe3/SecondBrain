@@ -33,7 +33,6 @@ describe('TasksController', () => {
         .mockResolvedValue({ optimistic: 30, mostLikely: 60, pessimistic: 120 }),
       updatePert: jest.fn().mockResolvedValue({ _id: validTaskId }),
       savePertEstimate: jest.fn().mockResolvedValue({ taskId: validTaskId }),
-      generateAiSuggestions: jest.fn().mockResolvedValue({ suggestions: [] }),
       moveTaskStatus: jest.fn().mockResolvedValue({ _id: validTaskId }),
       checkDeviationAndCreateAlert: jest.fn().mockResolvedValue({ alertCreated: false }),
       getValidationErrors: jest.fn().mockResolvedValue({ valid: true, errors: [] }),
