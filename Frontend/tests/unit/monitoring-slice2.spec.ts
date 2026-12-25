@@ -2,7 +2,6 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMonitoringState, useMonitoring } from '../../composables/useMonitoring';
 import { resetSettingsState } from '../../composables/useSettings';
-import DayDrawer from '../../features/day/components/DayDrawer.vue';
 import VigilTowerDrawer from '../../features/monitoring/components/VigilTowerDrawer.vue';
 
 const apiMocks = vi.hoisted(() => ({
@@ -103,29 +102,23 @@ describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
     expect(monitoring.rules.value[0]?.pattern).toBe('youtube.com');
   });
 
-  it('anima a gaveta da mesinha em múltiplos frames no hover e emite open ao clicar', async () => {
-    vi.useFakeTimers();
-    const wrapper = mount(DayDrawer);
-    const frames = wrapper.findAll('.drawer-open-img');
-    const hit = wrapper.find('.drawer-hit');
-
-    expect(frames).toHaveLength(6);
-    expect(frames.some((f) => f.classes().includes('is-open'))).toBe(false);
-
-    await hit.trigger('pointerenter');
-    expect(frames[0]?.classes()).toContain('is-open');
-
-    vi.advanceTimersByTime(240);
+  it('a Torre só tem o que protege: os sinais ficam no Guardião, e os relatórios, na Evolução', async () => {
+    apiMocks.get.mockResolvedValue([]);
+    const monitoring = useMonitoring();
+    monitoring.openDrawer();
+    const wrapper = mount(VigilTowerDrawer, {
+      global: { stubs: { Teleport: true, NuxtLink: { template: '<a><slot /></a>' } } },
+    });
     await flushPromises();
-    expect(frames[5]?.classes()).toContain('is-open');
+    const tabs = wrapper.findAll('.vigil-tab');
+    expect(tabs.map((tab) => tab.text())).toEqual(['Guardião', 'Regras Se-Então', 'Contrato']);
+    expect(tabs[0]!.attributes('aria-pressed')).toBe('true');
+    expect(wrapper.find('details.vigil-signals').text()).toContain('O que o Guardião viu');
 
-    await hit.trigger('click');
-    expect(wrapper.emitted('open')).toHaveLength(1);
-
-    await hit.trigger('pointerleave');
-    vi.advanceTimersByTime(240);
-    await flushPromises();
-    expect(frames.some((f) => f.classes().includes('is-open'))).toBe(false);
-    vi.useRealTimers();
+    await tabs[2]!.trigger('click');
+    expect(wrapper.find('details.vigil-signals').exists()).toBe(false);
+    await tabs[0]!.trigger('click');
+    await wrapper.find('.vigil-elsewhere a').trigger('click');
+    expect(monitoring.drawerOpen.value).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMonitoringState, useMonitoring } from '../../composables/useMonitoring';
 import { resetSettingsState, useSettings } from '../../composables/useSettings';
 import EmaQuickPrompt from '../../features/monitoring/components/EmaQuickPrompt.vue';
-import EmaSummaryTab from '../../features/monitoring/components/EmaSummaryTab.vue';
+import CheckinPanel from '../../features/monitoring/components/CheckinPanel.vue';
 import { useWellbeingStore } from '../../stores/wellbeing';
 
 const apiMocks = vi.hoisted(() => ({
@@ -25,7 +25,7 @@ vi.mock('~/composables/useApiFetch', () => ({
   }),
 }));
 
-describe('Monitoring Fatia 4 Frontend (EmaQuickPrompt, Wellbeing sync, EmaSummaryTab)', () => {
+describe('Monitoring Fatia 4 Frontend (EmaQuickPrompt, Wellbeing sync, CheckinPanel)', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     resetMonitoringState();
@@ -83,7 +83,7 @@ describe('Monitoring Fatia 4 Frontend (EmaQuickPrompt, Wellbeing sync, EmaSummar
     expect(wellbeing.lastEnergy?.value).toBe(75);
   });
 
-  it('exibe aviso de amostra mínima quando < 5 e insights quando >= 5 em EmaSummaryTab', async () => {
+  it('exibe aviso de amostra mínima quando < 5 e insights quando >= 5 em CheckinPanel', async () => {
     apiMocks.get.mockResolvedValueOnce({
       sampleCount: 2,
       minSamplesRequired: 5,
@@ -93,19 +93,52 @@ describe('Monitoring Fatia 4 Frontend (EmaQuickPrompt, Wellbeing sync, EmaSummar
       insights: [],
     });
 
-    const wrapper = mount(EmaSummaryTab);
+    const wrapper = mount(CheckinPanel);
     await flushPromises();
-    expect(wrapper.text()).toContain('Registre ao menos 5 check-ins');
+    expect(wrapper.text()).toContain('Com 5 check-ins dá para comparar com o seu foco: faltam 3');
+    // só as perguntas que a pessoa responde
+    expect(wrapper.findAll('dt').map((dt) => dt.text())).toEqual(['Energia', 'Ansiedade']);
 
     useMonitoring().emaSummary.value = {
       sampleCount: 6,
       minSamplesRequired: 5,
       sufficientSample: true,
       averagesByDimension: { energy: 4.2, anxiety: 2.1, mood: null, clarity: null },
-      byDayPart: [],
+      byDayPart: [
+        {
+          dayPart: 'morning',
+          checkinsCount: 4,
+          avgEnergy: 4,
+          avgMood: null,
+          avgAnxiety: 2,
+          avgClarity: null,
+          focusCompletionRate: 0.8,
+          deepMinutes: 90,
+          distractionRate: null,
+        },
+      ],
       insights: ['Com energia alta (4–5), sua conclusão de foco foi 90% contra 40%.'],
     };
     await flushPromises();
     expect(wrapper.text()).toContain('90%');
+    expect(wrapper.text()).toContain('4 check-ins · 1h30 de foco · 80% até o fim');
+  });
+
+  it('sem check-in explica o que falta, e uma falha deixa tentar de novo', async () => {
+    apiMocks.get.mockRejectedValueOnce(new Error('fora do ar'));
+    const wrapper = mount(CheckinPanel);
+    await flushPromises();
+    expect(wrapper.text()).toContain('Não foi possível ler agora');
+    apiMocks.get.mockResolvedValueOnce({
+      sampleCount: 0,
+      minSamplesRequired: 5,
+      sufficientSample: false,
+      averagesByDimension: {},
+      byDayPart: [],
+      insights: [],
+    });
+    await wrapper.find('.evo-retry').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('depois do seu primeiro check-in');
   });
 });

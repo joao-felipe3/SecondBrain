@@ -11,12 +11,19 @@ vi.mock('~/composables/api/useApi', () => ({
     remove: () => http.remove(path),
   }),
 }));
-const settings = vi.hoisted(() => ({ fetchSettings: vi.fn(), mutedSuggestions: [] as string[] }));
+const settings = vi.hoisted(() => ({
+  fetchSettings: vi.fn(),
+  mutedSuggestions: [] as string[],
+  vigil: false,
+}));
 vi.mock('~/composables/useSettings', async () => {
   const { ref } = await import('vue');
   return {
     useSettings: () => ({
-      effective: ref({ mutedSuggestions: settings.mutedSuggestions }),
+      effective: ref({
+        mutedSuggestions: settings.mutedSuggestions,
+        monitoringEnabled: settings.vigil,
+      }),
       fetchSettings: settings.fetchSettings,
     }),
   };
@@ -50,6 +57,7 @@ beforeEach(() => {
     mock.mockReset();
   http.get.mockImplementation(broken);
   route.query = {};
+  settings.vigil = false;
   resetPhoneLayout();
 });
 afterEach(() => wrapper.unmount());
@@ -63,6 +71,9 @@ describe('as visões da Evolução', () => {
     HelpPanel: true,
     PortraitSection: true,
     TrainingLog: true,
+    FocusPanels: true,
+    GuardianWeekPanels: true,
+    CheckinPanel: true,
   };
   const open = async () => {
     wrapper = mount(EvolutionRoom, { global: { stubs: STUBS } });
@@ -87,6 +98,19 @@ describe('as visões da Evolução', () => {
     ]);
     await click('Sessões');
     expect(shown()).toEqual(['training-log-stub']);
+  });
+
+  it('com a Vigília ligada, a semana do Guardião fica em Foco e os check-ins em Sobre mim', async () => {
+    await open();
+    await click('Foco');
+    expect(shown()).toEqual(['focus-panels-stub']);
+    wrapper.unmount();
+    settings.vigil = true;
+    await open();
+    await click('Foco');
+    expect(shown()).toEqual(['focus-panels-stub', 'guardian-week-panels-stub']);
+    await click('Sobre mim');
+    expect(shown()).toContain('checkin-panel-stub');
   });
 
   it('a visão fica no endereço, e outro endereço troca de visão', async () => {

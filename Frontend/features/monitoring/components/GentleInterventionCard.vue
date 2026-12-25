@@ -73,7 +73,7 @@ const {
   acceptIntervention,
   snoozeIntervention,
   dismissIntervention,
-  openDrawer,
+  askNow,
 } = useMonitoring();
 
 const pomodoro = usePomodoro();
@@ -121,7 +121,7 @@ async function onAccept() {
   await acceptIntervention(current.value._id);
   if (actionType === 'gentle-nudge' || actionType === 'custom-message') return;
   if (actionType === 'quick-checkin') {
-    openDrawer('ema');
+    askNow();
     return;
   }
   if (actionType === 'suggest-decompose' && taskId) {
