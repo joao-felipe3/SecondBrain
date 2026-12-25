@@ -1,6 +1,6 @@
 <template>
-  <!-- Revisão da semana, em passos: o que foi feito, o ritmo dos projetos, o que atrasou, o que está solto e a semana que
-       vem. A tecla R abre -->
+  <!-- Revisão da semana, em passos: o que foi feito, o ritmo dos projetos, a Descarga, os prazos, o que espera alguém, o que
+       ficou para um dia e as prioridades da semana que vem. A tecla R abre -->
   <v-dialog
     :model-value="isOpen"
     max-width="900"
@@ -12,7 +12,7 @@
       <ScrollPanel title="Revisão da Semana" :subtitle="rangeLabel" @close="close">
         <nav class="wr-steps" aria-label="Passos da revisão">
           <button
-            v-for="(item, index) in STEPS"
+            v-for="(item, index) in steps"
             :key="item.id"
             type="button"
             class="wr-step"
@@ -103,12 +103,15 @@
               e mais {{ retro.completed.length - DONE_SHOWN }}.
             </p>
           </template>
+          <button type="button" class="wr-link wr-archive" @click="openEvolution('month')">
+            Ver o resumo do mês
+          </button>
         </section>
 
         <!-- 2. metas e ritmo dos projetos -->
         <section v-else-if="step === 'rhythm'" class="wr-section" aria-label="Metas e ritmo">
           <h3>2. Metas e ritmo dos projetos</h3>
-          <CyclePlanReview @open="openPlan" />
+          <CyclePlanReview @open="openEvolution('rhythm')" />
           <p v-if="loading && !summary" class="wr-empty">Medindo o ritmo…</p>
           <p v-else-if="failed || !summary" class="wr-empty">
             Não foi possível carregar o ritmo dos projetos agora.
@@ -170,11 +173,19 @@
           />
         </section>
 
-        <!-- 3. atrasadas -->
-        <section v-else-if="step === 'overdue'" class="wr-section" aria-label="Atrasadas">
-          <h3>3. Atrasadas</h3>
+        <!-- a Descarga: cada pensamento ganha um destino -->
+        <section v-else-if="step === 'inbox'" class="wr-section" aria-label="Descarga">
+          <h3>{{ stepIndex + 1 }}. Esvaziar a Descarga</h3>
+          <p v-if="inbox.items.value.length" class="wr-hint">Um destino para cada pensamento solto.</p>
+          <BrainDumpInbox paper />
+        </section>
+
+        <!-- o que venceu e o que está solto -->
+        <section v-else-if="step === 'dates'" class="wr-section" aria-label="Prazos">
+          <h3>{{ stepIndex + 1 }}. Prazos</h3>
+          <h4 class="wr-sub">Atrasadas</h4>
           <p v-if="!sections.overdue.length" class="wr-empty">Nada atrasado. Bom trabalho.</p>
-          <ul v-else class="wr-list">
+          <ul v-else class="wr-list" aria-label="Atrasadas">
             <li v-for="risk in sections.overdue" :key="risk.task._id" class="wr-item">
               <span class="wr-name">{{ risk.task.name }}</span>
               <span class="wr-chip">{{ risk.reason }}</span>
@@ -183,13 +194,9 @@
               </button>
             </li>
           </ul>
-        </section>
-
-        <!-- 4. sem prazo -->
-        <section v-else-if="step === 'undated'" class="wr-section" aria-label="Sem prazo">
-          <h3>4. Sem prazo</h3>
+          <h4 class="wr-sub">Sem prazo</h4>
           <p v-if="!sections.undated.length" class="wr-empty">Tudo tem prazo.</p>
-          <ul v-else class="wr-list">
+          <ul v-else class="wr-list" aria-label="Sem prazo">
             <li v-for="item in sections.undated" :key="item.task._id" class="wr-item">
               <span class="wr-name">{{ item.task.name }}</span>
               <button type="button" class="wr-btn" @click="moveTo(item.task, item.suggestedDay)">
@@ -202,44 +209,31 @@
           </p>
         </section>
 
-        <!-- 5. a estante do "Encerrar o dia": o guardado volta aqui, nunca antes -->
-        <section v-else-if="step === 'shelf'" class="wr-section" aria-label="Estante">
-          <h3>5. Estante</h3>
-          <p v-if="shelf.loading.value && !shelf.items.value.length" class="wr-empty">
-            Olhando a estante…
+        <section v-else-if="step === 'waiting'" class="wr-section" aria-label="Aguardando">
+          <h3>{{ stepIndex + 1 }}. Aguardando</h3>
+          <ReviewWaiting :today="now" />
+        </section>
+
+        <!-- o que foi guardado para depois volta a aparecer aqui, nunca antes -->
+        <section v-else-if="step === 'someday'" class="wr-section" aria-label="Um dia">
+          <h3>{{ stepIndex + 1 }}. Um dia</h3>
+          <p v-if="someday.items.value.length" class="wr-hint">
+            O que você guardou para depois. Pode deixar aqui, trazer de volta ou apagar.
           </p>
-          <p v-else-if="shelf.failed.value" class="wr-empty">Não foi possível abrir a estante agora.</p>
-          <p v-else-if="!shelf.items.value.length" class="wr-empty">
-            Nada guardado. A estante está vazia.
-          </p>
-          <template v-else>
-            <p class="wr-hint">
-              Guardado no “Encerrar o dia”, sem aviso até agora. Decida: trazer de volta ou arquivar.
-            </p>
-            <ul class="wr-list">
-              <li v-for="item in shelf.items.value" :key="item.id" class="wr-item">
-                <span class="wr-name">{{ item.name }}</span>
-                <span v-if="item.shelvedDay" class="wr-chip">desde {{ shortDay(item.shelvedDay) }}</span>
-                <button type="button" class="wr-btn" @click="bringBack(item)">Trazer de volta</button>
-                <button type="button" class="wr-link" @click="shelf.archive(item)">Arquivar</button>
-              </li>
-            </ul>
-          </template>
+          <SomedayList :limit="SOMEDAY_SHOWN" />
           <button type="button" class="wr-link wr-archive" @click="openTaskArchive">
-            Arquivadas e lixeira
+            {{
+              someday.items.value.length > SOMEDAY_SHOWN
+                ? `Ver as ${someday.items.value.length} e a lixeira`
+                : 'Abrir “Um dia” e a lixeira'
+            }}
           </button>
         </section>
 
-        <!-- 6. a semana que vem -->
+        <!-- a semana que vem -->
         <section v-else class="wr-section" aria-label="Próxima semana">
-          <h3>6. Próxima semana</h3>
-          <p v-if="!sections.nextWeek.length" class="wr-empty">Nada vence nos próximos 7 dias.</p>
-          <ul v-else class="wr-list">
-            <li v-for="item in sections.nextWeek" :key="item.task._id" class="wr-item">
-              <span class="wr-name">{{ item.task.name }}</span>
-              <span class="wr-chip">{{ shortDay(item.day) }}</span>
-            </li>
-          </ul>
+          <h3>{{ stepIndex + 1 }}. Próxima semana</h3>
+          <ReviewPriorities ref="priorities" :next-week="sections.nextWeek" />
         </section>
 
         <template #footer>
@@ -265,10 +259,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
+import BrainDumpInbox from '~/features/cognitive/components/BrainDumpInbox.vue';
+import ReviewPriorities from '~/features/planning/components/ReviewPriorities.vue';
+import ReviewWaiting from '~/features/planning/components/ReviewWaiting.vue';
+import SomedayList from '~/features/planning/components/SomedayList.vue';
 import ProjectObserver from '~/features/planning/components/ProjectObserver.vue';
 import CyclePlanReview from '~/features/mirror/components/CyclePlanReview.vue';
 import { useWeeklyReviewSummary } from '~/composables/useWeeklyReviewSummary';
-import { useShelf, type ShelfItem } from '~/composables/useShelf';
+import { useBrainDump } from '~/composables/useBrainDump';
+import { useSomeday } from '~/composables/useSomeday';
 import {
   PACE_LABEL,
   barHeights,
@@ -304,39 +303,42 @@ const sections = computed(() =>
   reviewSections(taskStore.tasks as any[], now.value, effective.value.dailyCapacityMinutes),
 );
 
-const STEPS = [
-  { id: 'retro', label: 'Retrospectiva', short: 'Semana' },
-  { id: 'rhythm', label: 'Metas e ritmo', short: 'Ritmo' },
-  { id: 'overdue', label: 'Atrasadas', short: 'Atrasadas' },
-  { id: 'undated', label: 'Sem prazo', short: 'Sem prazo' },
-  { id: 'shelf', label: 'Estante', short: 'Estante' },
-  { id: 'next', label: 'Próxima semana', short: 'Próxima' },
-] as const;
-type StepId = (typeof STEPS)[number]['id'];
+type StepId = 'retro' | 'rhythm' | 'inbox' | 'dates' | 'waiting' | 'someday' | 'next';
+const inbox = useBrainDump();
+/** Sem a Descarga (Configurações), o passo dela não existe. */
+const steps = computed(() => {
+  const all: Array<{ id: StepId; label: string; short: string }> = [
+    { id: 'retro', label: 'Retrospectiva', short: 'Semana' },
+    { id: 'rhythm', label: 'Metas e ritmo', short: 'Ritmo' },
+    { id: 'inbox', label: 'Descarga', short: 'Descarga' },
+    { id: 'dates', label: 'Prazos', short: 'Prazos' },
+    { id: 'waiting', label: 'Aguardando', short: 'Espera' },
+    { id: 'someday', label: 'Um dia', short: 'Um dia' },
+    { id: 'next', label: 'Próxima semana', short: 'Próxima' },
+  ];
+  return all.filter(({ id }) => id !== 'inbox' || inbox.isEnabled.value);
+});
 const DONE_SHOWN = 8;
+/** A lista pode ser longa: aqui entra só o mais recente. */
+const SOMEDAY_SHOWN = 8;
 
 const step = ref<StepId>('retro');
-const stepIndex = computed(() => STEPS.findIndex((item) => item.id === step.value));
-const isLast = computed(() => stepIndex.value === STEPS.length - 1);
+const stepIndex = computed(() => steps.value.findIndex((item) => item.id === step.value));
+const isLast = computed(() => stepIndex.value === steps.value.length - 1);
 const go = (delta: number) => {
-  const next = STEPS[Math.min(STEPS.length - 1, Math.max(0, stepIndex.value + delta))]!;
+  const next = steps.value[Math.min(steps.value.length - 1, Math.max(0, stepIndex.value + delta))]!;
   step.value = next.id;
 };
 
 const { summary, loading, failed } = useWeeklyReviewSummary(isOpen, now);
 
-const shelf = useShelf();
+const someday = useSomeday();
+const priorities = ref<InstanceType<typeof ReviewPriorities> | null>(null);
 watch(isOpen, (open) => {
-  if (open) void shelf.load();
+  if (!open) return;
+  void someday.load();
+  void inbox.refresh();
 });
-async function bringBack(item: ShelfItem) {
-  const ok = await shelf.bringBack(item.id);
-  if (ok) void taskStore.loadTasks(true);
-  notify(
-    ok ? `“${item.name}” voltou para o jogo.` : 'Não foi possível trazer de volta.',
-    ok ? 'success' : 'error',
-  );
-}
 const emptyRetro: Retrospective = {
   from: '',
   to: '',
@@ -384,10 +386,10 @@ watch(isOpen, (open) => {
 });
 
 const close = () => closeWeeklyReview();
-/** O plano mora na Evolução. */
-function openPlan() {
+/** O plano e o resumo do mês moram na Evolução. */
+function openEvolution(tab: 'rhythm' | 'month') {
   close();
-  void router?.push('/evolution?tab=rhythm');
+  void router?.push(`/evolution?tab=${tab}`);
 }
 const onToggle = (open: boolean) => {
   if (!open) close();
@@ -404,6 +406,7 @@ async function moveTo(task: any, day: string) {
 async function finish() {
   saving.value = true;
   try {
+    await priorities.value?.renew();
     await updateSettings(getUserId(), { lastWeeklyReviewAt: new Date().toISOString() });
     notify('Revisão da semana feita.', 'success');
     close();
@@ -428,388 +431,4 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleWeeklyReviewSh
 }
 </style>
 
-<style scoped>
-.wr-scroll {
-  height: 100%;
-  --ink: #241002;
-  --ink-soft: #3f220a;
-  --seal-red: #8e1408;
-  font-family: 'IM Fell English', Georgia, serif;
-  color: var(--ink);
-}
-
-/* os passos: cinco selos numerados, o atual em vermelho vivo e os já vistos mais claros */
-.wr-steps {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.3rem;
-  margin-bottom: 0.7rem;
-}
-
-.wr-step {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-soft);
-  font: inherit;
-  cursor: pointer;
-}
-
-.wr-step-seal {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: 47% 53% 45% 55% / 52% 46% 54% 48%;
-  background: radial-gradient(circle at 36% 30%, #b99b6a, #8a6a3a 60%, #4d3515);
-  box-shadow:
-    inset 0 0 0 2px rgba(60, 30, 5, 0.4),
-    0 2px 4px rgba(40, 12, 4, 0.45);
-  font-size: 1.1rem;
-  color: #f6e4bd;
-}
-
-.wr-step.is-done .wr-step-seal {
-  background: radial-gradient(circle at 36% 30%, #7fa468, #4f7a3a 60%, #27441a);
-}
-
-.wr-step.is-current .wr-step-seal {
-  background: radial-gradient(circle at 36% 30%, #d25540, #96241a 55%, #5c0f0a);
-  transform: scale(1.12);
-}
-
-.wr-step-label {
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1rem;
-  line-height: 1.1;
-  text-align: center;
-}
-
-.wr-step.is-current .wr-step-label {
-  font-weight: 700;
-  color: var(--seal-red);
-}
-
-.wr-note,
-.wr-hint {
-  margin: 0 0 0.5rem;
-  font-size: 1.2rem;
-  font-style: italic;
-  color: var(--ink-soft);
-}
-
-.wr-section h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 0.5rem;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.6rem;
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-
-.wr-section h3::after {
-  content: '';
-  flex: 1;
-  height: 2px;
-  background: linear-gradient(90deg, var(--ink-soft), transparent);
-}
-
-.wr-sub {
-  margin: 0.8rem 0 0.4rem;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.3rem;
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-
-.wr-empty {
-  margin: 0.4rem 0;
-  font-size: 1.3rem;
-  font-style: italic;
-  color: var(--ink-soft);
-}
-
-/* números grandes da semana */
-.wr-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin: 0 0 0.8rem;
-  padding: 0;
-  list-style: none;
-}
-
-.wr-stats li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0.5rem 0.3rem;
-  border: 2px solid rgba(36, 16, 2, 0.4);
-  border-radius: 7px 11px 8px 10px;
-  background: rgba(255, 247, 222, 0.62);
-  text-align: center;
-}
-
-.wr-stats strong {
-  font-family: var(--font-guild-title, serif);
-  font-size: 1.7rem;
-  line-height: 1.1;
-}
-
-.wr-stats span {
-  font-size: 1.05rem;
-  color: var(--ink-soft);
-}
-
-/* o foco de cada dia, em barras de tinta */
-.wr-bars {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.4rem;
-  align-items: end;
-  margin: 0 0 0.4rem;
-}
-
-.wr-bar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-}
-
-.wr-bar-value {
-  min-height: 1.1rem;
-  font-size: 0.95rem;
-  color: var(--ink-soft);
-}
-
-.wr-bar-track {
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  height: 90px;
-  border-bottom: 2px solid var(--ink-soft);
-}
-
-.wr-bar-fill {
-  display: block;
-  width: 70%;
-  min-height: 2px;
-  margin: 0 auto;
-  border-radius: 3px 3px 0 0;
-  background: linear-gradient(180deg, #b8431f, #8e1408);
-}
-
-.wr-bar-day {
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.05rem;
-  text-transform: uppercase;
-}
-
-.wr-list,
-.wr-done,
-.wr-projects {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wr-done {
-  gap: 0.25rem;
-  font-size: 1.2rem;
-}
-
-.wr-item,
-.wr-project {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid rgba(36, 16, 2, 0.4);
-  border-radius: 7px 11px 8px 10px;
-  background: rgba(255, 247, 222, 0.62);
-}
-
-.wr-project {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.wr-project-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.wr-review-plan {
-  align-self: flex-start;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.82rem;
-  text-decoration: underline;
-  color: inherit;
-}
-
-.wr-dot {
-  flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1.5px solid rgba(36, 16, 2, 0.6);
-  border-radius: 50%;
-}
-
-.wr-name {
-  flex: 1 1 12rem;
-  font-size: 1.35rem;
-  line-height: 1.2;
-}
-
-.wr-chip {
-  padding: 0.05rem 0.6rem;
-  border: 1.5px solid rgba(36, 16, 2, 0.45);
-  border-radius: 999px;
-  background: rgba(214, 178, 110, 0.4);
-  font-size: 1.05rem;
-  color: var(--ink-soft);
-}
-
-.wr-chip--on_track {
-  border-color: rgba(60, 110, 40, 0.7);
-  background: rgba(120, 170, 90, 0.3);
-}
-
-.wr-chip--tight {
-  border-color: rgba(160, 100, 10, 0.7);
-  background: rgba(220, 160, 50, 0.3);
-}
-
-.wr-chip--late {
-  border-color: rgba(142, 20, 8, 0.65);
-  background: rgba(190, 70, 50, 0.22);
-  color: #6c0f06;
-}
-
-.wr-goal {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.wr-goal-track {
-  display: block;
-  height: 10px;
-  border: 1px solid rgba(36, 16, 2, 0.4);
-  border-radius: 999px;
-  background: rgba(36, 16, 2, 0.12);
-  overflow: hidden;
-}
-
-.wr-goal-fill {
-  display: block;
-  height: 100%;
-  background: linear-gradient(180deg, #b8431f, #8e1408);
-}
-
-.wr-goal-text,
-.wr-project-line {
-  margin: 0;
-  font-size: 1.15rem;
-  color: var(--ink-soft);
-}
-
-.wr-advice {
-  margin: 0;
-  font-size: 1.25rem;
-  font-style: italic;
-}
-
-.wr-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.6rem;
-}
-
-/* botão: faixa vermelha de pontas recortadas, como o "Novo projeto" */
-.wr-btn {
-  padding: 0.3rem 1.2rem;
-  border: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
-    linear-gradient(180deg, #8f2a1b, #5a130b);
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.2rem;
-  color: #f8e3b4;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  cursor: pointer;
-}
-
-.wr-btn:hover:not(:disabled) {
-  filter: brightness(1.15);
-}
-
-.wr-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.wr-btn--main {
-  padding: 0.5rem 1.8rem;
-  font-size: 1.4rem;
-}
-
-.wr-link {
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 1.3rem;
-  color: var(--ink-soft);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
-.wr-archive {
-  margin-top: 0.8rem;
-}
-
-.wr-link:hover:not(:disabled) {
-  color: var(--seal-red);
-}
-
-.wr-link:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-@media (max-width: 600px) {
-  .wr-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wr-step-label {
-    font-size: 0.85rem;
-  }
-
-  .wr-btn,
-  .wr-link {
-    min-height: 44px;
-  }
-}
-</style>
+<style scoped src="./weekly-review.css"></style>

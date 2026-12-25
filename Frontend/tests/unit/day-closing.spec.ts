@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { commitAll } from '~/composables/ui/useUndo';
-import { useNotices } from '~/composables/ui/useNotice';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { computed } from 'vue';
 import DayRoom from '~/features/day/components/DayRoom.vue';
-import { useShelf } from '~/composables/useShelf';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
 import {
   CLOSING_PROMPT,
@@ -224,13 +221,13 @@ describe('ritual "Encerrar o dia" no /day', () => {
     await mountRoom();
     await press('Encerrar o dia');
     const closing = useDayClosing();
-    closing.setDestination('p1', 'archive');
+    closing.setDestination('p1', 'park');
     closing.setDestination('p2', 'split');
     closing.steps.value = { p2: 'abrir a caixa\nresponder 1' };
     await closing.close();
     const call = api.post.mock.calls.find((c) => String(c[0]).includes('/closing/'))!;
     expect((call[1] as any).items).toEqual([
-      { taskId: 'p1', destination: 'archive' },
+      { taskId: 'p1', destination: 'park' },
       { taskId: 'p2', destination: 'split', steps: ['abrir a caixa', 'responder 1'] },
     ]);
   });
@@ -351,63 +348,6 @@ describe('versão rápida da manhã seguinte', () => {
     markClosedHere(YESTERDAY);
     await mountRoom();
     expect(document.body.textContent).not.toContain('Ontem ficou aberto');
-  });
-});
-
-describe('estante (parking lot)', () => {
-  const item = (id: string) => ({
-    id,
-    name: `T${id}`,
-    kind: 'quest',
-    minutes: 30,
-    shelvedDay: YESTERDAY,
-  });
-
-  it('lista o guardado, traz de volta e arquiva, tirando da lista', async () => {
-    api.get.mockResolvedValue({ data: [item('a'), item('b')], error: null });
-    const shelf = useShelf();
-    await shelf.load();
-    expect(shelf.items.value.map((i) => i.id)).toEqual(['a', 'b']);
-
-    expect(await shelf.bringBack('a')).toBe(true);
-    expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/shelf/a/return'), {});
-    shelf.archive(shelf.items.value[0]!);
-    expect(shelf.items.value).toEqual([]);
-    await commitAll();
-    expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/shelf/b/archive'), { day: TODAY });
-    expect(shelf.items.value).toEqual([]);
-  });
-
-  it('desfazer o arquivamento devolve a tarefa ao mesmo lugar, sem falar com o servidor', async () => {
-    api.get.mockResolvedValue({ data: [item('a'), item('b'), item('c')], error: null });
-    const shelf = useShelf();
-    await shelf.load();
-    api.post.mockClear();
-    shelf.archive(shelf.items.value[1]!);
-    expect(shelf.items.value.map((i) => i.id)).toEqual(['a', 'c']);
-    useNotices().notices.value.at(-1)!.action!.run();
-    expect(shelf.items.value.map((i) => i.id)).toEqual(['a', 'b', 'c']);
-    await commitAll();
-    expect(api.post).not.toHaveBeenCalled();
-  });
-
-  it('se o servidor falha, a tarefa continua na estante', async () => {
-    api.get.mockResolvedValue({ data: [item('a')], error: null });
-    const shelf = useShelf();
-    await shelf.load();
-    api.post.mockResolvedValue({ data: null, error: new Error('fora do ar') });
-    expect(await shelf.bringBack('a')).toBe(false);
-    expect(shelf.items.value).toHaveLength(1);
-    shelf.archive(shelf.items.value[0]!);
-    await commitAll();
-    expect(shelf.items.value).toHaveLength(1);
-  });
-
-  it('erro ao carregar marca a falha', async () => {
-    api.get.mockResolvedValue({ data: null, error: new Error('fora do ar') });
-    const shelf = useShelf();
-    await shelf.load();
-    expect(shelf.failed.value).toBe(true);
   });
 });
 

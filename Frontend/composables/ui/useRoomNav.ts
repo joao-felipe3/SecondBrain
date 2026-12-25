@@ -17,6 +17,10 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   { id: 'evolution', path: '/evolution', label: 'Evolução', icon: '⚗️' },
 ];
 
+/** As salas da barra. Com o jogo desligado a Taverna sai (Fase 17B, item 21); as outras guardam trabalho. */
+export const roomsFor = (gameOn: boolean): readonly GuildRoomLink[] =>
+  gameOn ? GUILD_ROOMS : GUILD_ROOMS.filter(({ id }) => id !== 'shop');
+
 function cleanPath(path: string): string {
   const clean = path.toLowerCase().replace(/\/+$/, '') || '/';
   return clean === '/task' ? '/tasks' : clean;

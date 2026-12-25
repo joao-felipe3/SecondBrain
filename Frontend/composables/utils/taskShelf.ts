@@ -1,6 +1,7 @@
 /**
- * Aberta, mas fora do caminho: guardada no "Encerrar o dia" ou arquivada. Some das listas, do calendário e da busca até
- * voltar pela Estante ou por "Arquivadas e lixeira". O hábito pausado não entra: ele continua no mural, com o botão de retomar.
+ * Aberta, mas guardada em "Um dia" (o banco ainda separa `parked`, do "Encerrar o dia", de `archived`; para a pessoa é uma
+ * coisa só). Some das listas, do calendário e da busca até voltar. O hábito pausado não entra: ele continua no mural, com o
+ * botão de retomar.
  */
 export const isPutAway = (
   task: { shelf?: string | null; isConcluded?: boolean } | null | undefined,

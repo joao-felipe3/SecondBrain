@@ -207,7 +207,7 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
     });
   });
 
-  describe('lixeira e arquivadas (Fase 17, item 43)', () => {
+  describe('lixeira e guardadas (Fase 17, item 43)', () => {
     const archive = async () => (await http.get('/task-archive').expect(200)).body;
     const restore = (id: string) => http.post(`/task-archive/${id}/restore`);
     const names = (items: Array<{ name: string }>) => items.map((item) => item.name).sort();
@@ -219,8 +219,7 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
       await http.delete(`/tasks/item/${task._id}`).expect(200);
 
       expect((await http.get('/tasks').expect(200)).body).toEqual([]);
-      const { trashed, archived } = await archive();
-      expect(archived).toEqual([]);
+      const { trashed } = await archive();
       expect(trashed).toEqual([
         expect.objectContaining({ id: task._id, name: 'Escrever', projectId: project, daysLeft: 30 }),
       ]);
@@ -266,18 +265,23 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
       expect((await restore(task._id).expect(200)).body.project ?? null).toBeNull();
     });
 
-    it('a arquivada aparece na lista e volta ao mural', async () => {
-      const task = await createTask({ name: 'Antiga' });
-      await http
-        .post(`/closing/${USER}/shelf/${task._id}/archive`)
-        .send({ day: '2026-12-20' })
-        .expect(201);
-      expect((await archive()).archived).toEqual([
-        expect.objectContaining({ id: task._id, name: 'Antiga', since: '2026-12-20' }),
-      ]);
+    it('a guardada aparece em "Um dia" e volta ao mural, venha de onde vier', async () => {
+      const someday = async () => (await http.get('/someday').expect(200)).body.items;
+      for (const shelf of ['parked', 'archived']) {
+        const task = await createTask({ name: 'Antiga' });
+        await conn
+          .collection('tasks')
+          .updateOne(
+            { _id: new Types.ObjectId(task._id) },
+            { $set: { shelf, shelvedDay: '2026-12-20' } },
+          );
+        expect(await someday()).toEqual([
+          { id: task._id, kind: 'task', name: 'Antiga', projectId: null, since: '2026-12-20' },
+        ]);
 
-      expect((await restore(task._id).expect(200)).body.shelf ?? null).toBeNull();
-      expect((await archive()).archived).toEqual([]);
+        expect((await restore(task._id).expect(200)).body.shelf ?? null).toBeNull();
+        expect(await someday()).toEqual([]);
+      }
     });
 
     it('hábito: o modelo volta junto, e não entram duas ocorrências abertas', async () => {

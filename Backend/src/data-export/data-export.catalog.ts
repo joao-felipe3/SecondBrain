@@ -30,6 +30,7 @@ export const EXPORTED: Record<string, string> = {
   rotina: 'routine_blocks',
   compromissos: 'commitments',
   ausencias: 'absences',
+  prioridadesDaSemana: 'week_priorities',
   diasEncerrados: 'day_closings',
   diasDistribuicao: 'day_layouts',
   diasAncoras: 'anchor_completions',

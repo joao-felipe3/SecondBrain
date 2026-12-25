@@ -17,6 +17,7 @@ export type ChangeSource =
   | 'day-layout'
   | 'commitment'
   | 'absence'
+  | 'week-priorities'
   | 'wellbeing';
 
 export interface DataChange {

@@ -44,6 +44,7 @@
           <!-- PORTA DO FUNDO DO SALÃO CENTRAL → TAVERNA DA GUILDA (/shop). Antes das vinhetas: os NPCs das
                mesas da frente continuam clicáveis por cima dela -->
           <GuildBackDoorPortal
+            v-if="gameOn"
             :is-transitioning="isTransitioning"
             :force-open="isBackDoorHovered"
             @hover="onBackDoorHover"
@@ -141,6 +142,7 @@ import GuildArchPortal from '~/features/hall/components/GuildArchPortal.vue';
 import GuildDiegeticHotspots from '~/features/hall/components/GuildDiegeticHotspots.vue';
 import GuildTopBanner from '~/features/hall/components/GuildTopBanner.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
+import { useGameOn } from '~/composables/useGameSwitch';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
 import GuildDayDoorPortal from '~/features/hall/components/GuildDayDoorPortal.vue';
 
@@ -172,6 +174,8 @@ const isLeftArchHovered = ref(false);
 const isStairsHovered = ref(false);
 // Estado de Hover/Ativação do Portal da Direita (Biblioteca)
 const isRightDoorHovered = ref(false);
+/** Com o jogo desligado, a porta da Taverna é só cenário. */
+const gameOn = useGameOn();
 // Porta do fundo (Taverna): fica acesa durante a transição, como as outras portas
 const isBackDoorHovered = ref(false);
 // Porta do mezanino (Gabinete do Dia): idem

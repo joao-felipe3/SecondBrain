@@ -99,9 +99,11 @@
   background: transparent;
   color: #e9d9ba;
   font-size: 0.78rem;
+  text-align: center;
   cursor: pointer;
 }
 .bd-tab.active {
+  cursor: default;
   background: rgba(212, 175, 55, 0.2);
   border-color: #ffd88a;
   color: #ffd88a;

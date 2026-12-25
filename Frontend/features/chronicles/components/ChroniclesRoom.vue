@@ -103,7 +103,7 @@ import ChroniclesLife from '~/features/chronicles/components/ChroniclesLife.vue'
 import MentorSheet from '~/features/chronicles/components/MentorSheet.vue';
 import TimelineDays from '~/features/chronicles/components/TimelineDays.vue';
 import { useChronicles } from '~/features/chronicles/composables/useChronicles';
-import { useGameSwitch } from '~/features/chronicles/composables/useGameSwitch';
+import { useGameSwitch } from '~/composables/useGameSwitch';
 import { TIMELINE_FILTERS, emptyText, useTimeline } from '~/features/chronicles/composables/useTimeline';
 
 const GUESTS = [

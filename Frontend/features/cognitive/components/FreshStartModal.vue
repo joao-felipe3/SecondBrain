@@ -5,7 +5,8 @@
         <div>
           <strong>🌅 {{ status?.milestoneLabel || 'Marco de Recomeço' }}</strong>
           <p class="fs-sub">
-            Arquive pendências antigas (dá para trazer de volta) e escolha 1 a 3 focos sem punição.
+            Guarde pendências antigas em “Um dia” (dá para trazer de volta) e escolha 1 a 3 focos sem
+            punição.
           </p>
         </div>
         <button type="button" class="fs-close" aria-label="Fechar" @click="$emit('close')">✕</button>
@@ -15,7 +16,7 @@
 
       <template v-else-if="status">
         <section class="fs-sec">
-          <h4>1. Arquivar backlog antigo ({{ archiveIds.length }} selecionado(s))</h4>
+          <h4>1. Guardar o que ficou antigo ({{ archiveIds.length }} selecionado(s))</h4>
           <p v-if="!status.staleTasks.length" class="fs-empty">
             Nenhuma tarefa antiga/adiada acumulada.
           </p>
@@ -146,7 +147,9 @@ async function applyNow() {
     }
     if (archived.length) {
       offerRestore(
-        archived.length === 1 ? '1 tarefa arquivada.' : `${archived.length} tarefas arquivadas.`,
+        archived.length === 1
+          ? '1 tarefa foi para “Um dia”.'
+          : `${archived.length} tarefas foram para “Um dia”.`,
         archived,
       );
     }

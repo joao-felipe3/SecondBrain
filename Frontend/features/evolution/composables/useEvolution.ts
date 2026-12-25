@@ -7,12 +7,14 @@ import type {
   EvolutionTimeView,
 } from '~/features/evolution/utils/evolution';
 import type { EvolutionFocusView } from '~/features/evolution/utils/focus';
+import type { EvolutionMonthView } from '~/features/evolution/utils/month';
 import type { EvolutionTasksView } from '~/features/evolution/utils/tasks';
 
 export type LoadState = 'loading' | 'failed' | 'ready';
 
 export const EVOLUTION_TABS = [
   { value: 'time', label: 'Tempo' },
+  { value: 'month', label: 'Mês' },
   { value: 'focus', label: 'Foco' },
   { value: 'tasks', label: 'Tarefas' },
   { value: 'rhythm', label: 'Ritmo' },
@@ -86,9 +88,17 @@ export function useEvolution() {
     ({ stuck }) => Array.isArray(stuck),
   );
 
+  /** O mês pedido (AAAA-MM). Vazio: o servidor escolhe, porque na primeira semana interessa o mês que acabou. */
+  const askedMonth = ref('');
+  const month = useReading<EvolutionMonthView>(
+    () => `/evolution/month${askedMonth.value ? `?month=${askedMonth.value}` : ''}`,
+    (data) => Array.isArray(data.projects),
+  );
+
   // as visões sem leitura aqui são painéis que leem o que é deles
   const readings = {
     time: [time, projects],
+    month: [month],
     focus: [focus],
     tasks: [tasks],
     rhythm: [],
@@ -96,10 +106,10 @@ export function useEvolution() {
     log: [],
   };
   const loadTab = () => Promise.all(readings[tab.value].map((reading) => reading.ensure()));
-  watch([tab, period], loadTab);
+  watch([tab, period, askedMonth], loadTab);
   onMounted(loadTab);
 
   /** O último dia que entra nas contas, igual em todas as abas. */
   const until = computed(() => (time.data.value ?? focus.data.value ?? tasks.data.value)?.until ?? null);
-  return { tab, period, time, projects, focus, tasks, until };
+  return { tab, period, askedMonth, month, time, projects, focus, tasks, until };
 }

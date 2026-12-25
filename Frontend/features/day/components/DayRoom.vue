@@ -170,6 +170,10 @@
         :sortable="traySortable"
         @select="toggleSelected"
       />
+      <!-- no "agora" o rolo de baixo está livre: as prioridades da semana -->
+      <div v-else class="week" :style="rectStyle(DAY_RECTS.tray)">
+        <WeekPriorities />
+      </div>
 
       <!-- placa da bancada: ações -->
       <nav class="bench" :style="rectStyle(DAY_RECTS.bench)" aria-label="Ações do dia">
@@ -331,6 +335,7 @@ import DayDial from '~/features/day/components/DayDial.vue';
 import { nowState } from '~/composables/utils/dayNow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import DayTray from '~/features/day/components/DayTray.vue';
+import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import { openWhy, useSuggestions } from '~/composables/useSuggestions';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import EffortHint from '~/features/day/components/EffortHint.vue';
@@ -935,6 +940,39 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
+/* o rolo de baixo no "agora": o título à esquerda e as prioridades ao lado, em até duas linhas cada */
+.week {
+  position: absolute;
+  color: #35190a;
+  font-size: max(11px, 0.75cqw);
+  line-height: 1.15;
+}
+.week :deep(.week-priorities) {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  height: 100%;
+  /* a pena do tinteiro cobre o começo do rolo; à direita ainda há papel depois da bandeja */
+  margin-right: -2.6cqw;
+  padding-left: 1.7cqw;
+}
+.week :deep(.title) {
+  flex: none;
+  width: min-content;
+}
+/* a curta mostra o nome inteiro; a comprida fica com a sobra */
+.week :deep(.items) {
+  display: grid;
+  grid-auto-columns: minmax(min-content, max-content);
+  grid-auto-flow: column;
+  gap: 0.7cqw;
+  min-width: 0;
+}
+.week :deep(.text) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .tray {
   position: absolute;
 }

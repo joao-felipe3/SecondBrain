@@ -13,7 +13,9 @@ import { FreshStartLog, FreshStartLogSchema } from './schemas/fresh-start-log.sc
 import { WoopPlan, WoopPlanSchema } from './schemas/woop-plan.schema';
 import { BrainDumpService } from './services/brain-dump.service';
 import { FreshStartService } from './services/fresh-start.service';
+import { SomedayService } from './services/someday.service';
 import { WoopService } from './services/woop.service';
+import { SomedayController } from './someday.controller';
 
 @Module({
   imports: [
@@ -30,8 +32,8 @@ import { WoopService } from './services/woop.service';
       { name: FreshStartLog.name, schema: FreshStartLogSchema },
     ]),
   ],
-  controllers: [CognitiveController],
-  providers: [BrainDumpService, WoopService, FreshStartService],
+  controllers: [CognitiveController, SomedayController],
+  providers: [BrainDumpService, WoopService, FreshStartService, SomedayService],
   exports: [BrainDumpService, WoopService, FreshStartService],
 })
 export class CognitiveModule {}

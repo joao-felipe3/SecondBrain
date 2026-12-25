@@ -289,28 +289,4 @@ export class ClosingService {
       hint: input.hint?.trim() || undefined,
     });
   }
-
-  /** O que está guardado na estante (a revisão semanal mostra esta lista). */
-  async shelf(userId: string | undefined) {
-    userIdOr(userId);
-    const rows = await this.tasks.find({ shelf: 'parked', concluded: false });
-    return rows
-      .map((t) => ({ ...toView(t), shelvedDay: t.shelvedDay ?? null }))
-      .sort((a, b) => String(a.shelvedDay).localeCompare(String(b.shelvedDay)));
-  }
-
-  /** Traz a tarefa de volta da estante (guardada ou arquivada): ela volta ao jogo como estava. */
-  async returnFromShelf(taskId: string) {
-    const updated = await this.tasks.update(taskId, { shelf: null, shelvedDay: null });
-    if (!updated) throw new NotFoundException('Tarefa não encontrada');
-    return { taskId };
-  }
-
-  /** Arquiva uma tarefa guardada (decisão tomada na revisão semanal). */
-  async archive(taskId: string, day: string) {
-    this.assertDay(day);
-    const updated = await this.tasks.update(taskId, { shelf: 'archived', shelvedDay: day });
-    if (!updated) throw new NotFoundException('Tarefa não encontrada');
-    return { taskId };
-  }
 }

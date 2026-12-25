@@ -23,7 +23,7 @@
           </li>
           <li v-if="shelvedCount">
             {{ shelvedCount }}
-            {{ shelvedCount === 1 ? 'pendência guardada' : 'pendências guardadas' }} na estante, sem
+            {{ shelvedCount === 1 ? 'pendência guardada' : 'pendências guardadas' }} em “Um dia”, sem
             aviso
           </li>
           <li v-if="closing.result.value.notAnchored.length" class="warn">
@@ -112,7 +112,7 @@
               Nada pendente. O dia está fechado por dentro.
             </p>
             <template v-else>
-              <p class="hint">Sem escolha, tudo vai para a estante, sem aviso. Nada se perde.</p>
+              <p class="hint">Sem escolha, tudo vai para “Um dia”, sem aviso. Nada se perde.</p>
               <ul class="pending">
                 <li v-for="task in closing.view.value.pending" :key="task.id" class="item">
                   <span class="name">{{ task.name }}</span>

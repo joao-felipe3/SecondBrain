@@ -20,6 +20,8 @@
       Você está fora até {{ shortDay(day.plan.value.away.to) }}. Nada vence nem é cobrado.
     </p>
 
+    <WeekPriorities class="ph-paper week" />
+
     <details class="ph-paper budget">
       <summary class="budget-head">
         <span>{{ budgetText }}</span>
@@ -200,6 +202,7 @@ import { shortDay } from '~/composables/utils/waiting';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
+import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import type { useDay } from '~/features/day/composables/useDay';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
@@ -252,6 +255,14 @@ const budgetText = computed(() => {
   margin: 0 0 12px;
   padding: 12px 14px;
 }
+
+.week {
+  --wp-target: 44px;
+  margin: 0 0 12px;
+  padding: 10px 14px 4px;
+  font-size: 0.94rem;
+}
+
 .plan-line {
   width: 100%;
   min-height: 48px;

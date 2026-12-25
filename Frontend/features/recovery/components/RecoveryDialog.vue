@@ -76,6 +76,7 @@
 import { computed, ref, watch } from 'vue';
 import BreathingScene from '~/components/shared/BreathingScene.vue';
 import { formatClock } from '~/composables/usePomodoro';
+import { useGameOn } from '~/composables/useGameSwitch';
 import { useRecovery } from '~/composables/useRecovery';
 import { useQuestClock } from '~/features/recovery/composables/useQuestClock';
 import {
@@ -95,18 +96,25 @@ const QUEST_IDS: RecoveryQuestId[] = ['sigh', 'walk'];
 
 const { view, isOpen, quest, direct, open, close, start, cancel, finish } = useRecovery();
 const { elapsed, left } = useQuestClock();
+const gameOn = useGameOn();
 const result = ref<RecoveryResult | null>(null);
 const busy = ref(false);
 
 const breathing = computed(() => quest.value?.id === 'sigh' && !result.value);
 const phase = computed(() => breathPhase(elapsed.value));
 const title = computed(() =>
-  quest.value ? RECOVERY_QUEST_INFO[quest.value.id].name : 'Quests de Recuperação',
+  quest.value
+    ? RECOVERY_QUEST_INFO[quest.value.id].name
+    : gameOn.value
+      ? 'Quests de Recuperação'
+      : 'Pausa guiada',
 );
 const resultText = computed(() =>
   result.value?.rewarded
     ? `Bem descansado: ${gainedText(result.value.gained)}.`
-    : 'Descanso feito. Desta vez sem prêmio, mas o corpo agradece.',
+    : gameOn.value
+      ? 'Descanso feito. Desta vez sem prêmio, mas o corpo agradece.'
+      : 'Descanso feito. O corpo agradece.',
 );
 
 async function complete() {

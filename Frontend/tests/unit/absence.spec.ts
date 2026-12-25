@@ -275,7 +275,7 @@ describe('ComebackDialog', () => {
     expect(reload).toHaveBeenCalledWith(true);
     expect(notices()).toEqual([
       'Pronto, o dia está arrumado. De volta: a sequência de 12 dias.',
-      '1 tarefa arquivada.',
+      '1 tarefa foi para “Um dia”.',
     ]);
   });
 

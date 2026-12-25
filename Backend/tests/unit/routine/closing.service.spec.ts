@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { AnchorService } from '@src/routine/anchor.service';
 import { ClosingService } from '@src/routine/closing/closing.service';
 import { InMemoryTaskRepository } from '../helpers/repositories';
@@ -238,22 +238,6 @@ describe('ClosingService.close', () => {
     const { service } = setup();
     const result = await service.close(U, { day: WED, items: [{ taskId: 'f'.repeat(24) }] }, NOW);
     expect(result.items).toEqual([]);
-  });
-});
-
-describe('ClosingService: estante', () => {
-  it('lista o guardado, traz de volta e arquiva', async () => {
-    const { service, tasks } = setup();
-    const [a, b] = tasks.seed(
-      { name: 'A', shelf: 'parked', shelvedDay: '2026-12-08' },
-      { name: 'B', shelf: 'parked', shelvedDay: '2026-12-09' },
-    );
-    expect((await service.shelf(U)).map((t) => t.name)).toEqual(['A', 'B']);
-    await service.returnFromShelf(a.id);
-    expect((await tasks.findById(a.id))?.shelf).toBeUndefined();
-    await service.archive(b.id, WED);
-    expect((await tasks.findById(b.id))?.shelf).toBe('archived');
-    await expect(service.returnFromShelf('f'.repeat(24))).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 

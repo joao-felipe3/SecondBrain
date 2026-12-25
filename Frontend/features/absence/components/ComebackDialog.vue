@@ -182,7 +182,7 @@ const fateLabel = (fate: Fate): string =>
     today: 'Hoje',
     monday: `Segunda, ${shortDay(nextMonday(today.value))}`,
     undated: 'Tirar a data',
-    archive: 'Arquivar',
+    archive: 'Guardar em “Um dia”',
     keep: 'Deixar como está',
   })[fate];
 

@@ -7,15 +7,14 @@ export const CLOSING_PROMPT =
 export const CLOSING_PREPARE_MAX = 3;
 export const CLOSING_STEPS_MAX = 8;
 
-export type ClosingDestination = 'anchor' | 'park' | 'archive' | 'split';
+export type ClosingDestination = 'anchor' | 'park' | 'split';
 
 /** Sem escolha, a pendência é guardada: fechar o dia nunca pune nem apaga. */
 export const DEFAULT_DESTINATION: ClosingDestination = 'park';
 
 export const DESTINATIONS: ReadonlyArray<{ id: ClosingDestination; label: string; hint: string }> = [
   { id: 'anchor', label: 'Amanhã', hint: 'Prende à primeira âncora de amanhã' },
-  { id: 'park', label: 'Guardar', hint: 'Vai para a estante, sem aviso, e volta na revisão semanal' },
-  { id: 'archive', label: 'Arquivar', hint: 'Sai do jogo (dá para trazer de volta)' },
+  { id: 'park', label: 'Um dia', hint: 'Sai do caminho, sem aviso. Fica em “Um dia”' },
   { id: 'split', label: 'Quebrar', hint: 'Vira micro-passos no checklist e fica guardada' },
 ];
 

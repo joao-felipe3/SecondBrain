@@ -17,8 +17,6 @@ export interface ArchiveItem {
 }
 
 export interface TaskArchiveView {
-  /** `since`: dia (AAAA-MM-DD) em que foi arquivada. */
-  archived: Array<ArchiveItem & { since: string | null }>;
   /** `daysLeft`: dias até sumir de vez. */
   trashed: Array<ArchiveItem & { deletedAt: Date; daysLeft: number }>;
 }
@@ -30,7 +28,7 @@ const toItem = (task: TaskRecord): ArchiveItem => ({
   projectId: task.project ?? null,
 });
 
-/** O que saiu do caminho e ainda dá para trazer de volta: arquivadas e apagadas (Fase 17, item 43). */
+/** A lixeira, e a volta de uma tarefa apagada ou guardada (Fase 17, item 43). As guardadas são listadas em "Um dia". */
 @Injectable()
 export class TaskArchiveService {
   constructor(
@@ -41,16 +39,10 @@ export class TaskArchiveService {
   ) {}
 
   async list(now = new Date()): Promise<TaskArchiveView> {
-    const [archived, trash] = await Promise.all([
-      this.tasks.find({ shelf: 'archived', concluded: false }),
-      this.tasks.findTrash(now),
-    ]);
+    const trash = await this.tasks.findTrash(now);
     // o modelo do hábito volta junto com a ocorrência: só aparece quando está sozinho
     const seriesInTrash = new Set(trash.map(({ task }) => task.parentRecurringId));
     return {
-      archived: archived
-        .map((task) => ({ ...toItem(task), since: task.shelvedDay ?? null }))
-        .sort((a, b) => String(b.since ?? '').localeCompare(String(a.since ?? ''))),
       trashed: trash
         .filter(({ task }) => !(isSeriesTemplate(task) && seriesInTrash.has(task.id)))
         .map(({ task, deletedAt }) => ({
@@ -61,7 +53,7 @@ export class TaskArchiveService {
     };
   }
 
-  /** Traz de volta uma tarefa arquivada ou apagada. Ela volta ao mural, mesmo que estivesse arquivada ao ser apagada. */
+  /** Traz de volta uma tarefa guardada ou apagada. Ela volta ao mural, mesmo que estivesse guardada ao ser apagada. */
   async restore(id: string, now = new Date()): Promise<TaskRecord> {
     const current = await this.tasks.findById(id);
     if (current) return this.backToBoard(current);

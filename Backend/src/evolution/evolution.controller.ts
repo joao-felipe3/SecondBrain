@@ -1,8 +1,9 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../shared/user/current-user.decorator';
-import { EvolutionPeriodDto } from './dto/evolution.dto';
+import { EvolutionMonthDto, EvolutionPeriodDto } from './dto/evolution.dto';
 import { EvolutionFocusService } from './services/evolution-focus.service';
+import { EvolutionMonthService } from './services/evolution-month.service';
 import { EvolutionProjectsService } from './services/evolution-projects.service';
 import { EvolutionTasksService } from './services/evolution-tasks.service';
 import { EvolutionTimeService } from './services/evolution-time.service';
@@ -13,6 +14,7 @@ import { EvolutionTimeService } from './services/evolution-time.service';
 export class EvolutionController {
   constructor(
     private readonly time: EvolutionTimeService,
+    private readonly month: EvolutionMonthService,
     private readonly focus: EvolutionFocusService,
     private readonly tasks: EvolutionTasksService,
     private readonly projects: EvolutionProjectsService,
@@ -22,6 +24,14 @@ export class EvolutionController {
   @ApiOperation({ summary: 'Tempo por semana inteira, por projeto e por tipo, com o período anterior' })
   timeView(@CurrentUser() userId: string, @Query() query: EvolutionPeriodDto) {
     return this.time.view(userId, query.weeks);
+  }
+
+  @Get('month')
+  @ApiOperation({
+    summary: 'Resumo do mês: o que foi concluído, horas por projeto e o mês anterior',
+  })
+  monthView(@CurrentUser() userId: string, @Query() query: EvolutionMonthDto) {
+    return this.month.view(userId, query.month);
   }
 
   @Get('focus')

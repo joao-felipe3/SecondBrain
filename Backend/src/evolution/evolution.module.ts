@@ -11,6 +11,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { EvolutionController } from './evolution.controller';
 import { EvolutionFocusService } from './services/evolution-focus.service';
+import { EvolutionMonthService } from './services/evolution-month.service';
 import { EvolutionProjectsService } from './services/evolution-projects.service';
 import { EvolutionTasksService } from './services/evolution-tasks.service';
 import { EvolutionTimeService } from './services/evolution-time.service';
@@ -34,6 +35,7 @@ import { EvolutionTimeService } from './services/evolution-time.service';
   controllers: [EvolutionController],
   providers: [
     EvolutionFocusService,
+    EvolutionMonthService,
     EvolutionProjectsService,
     EvolutionTasksService,
     EvolutionTimeService,

@@ -2,8 +2,11 @@
   <header class="guild-top-banner">
     <div class="diegetic-banner-box">
       <!-- retrato do herói com anel de XP e nível; abre a ficha -->
-      <HeroPortraitMedallion />
-      <HeroVitalsHud />
+      <template v-if="gameOn">
+        <HeroPortraitMedallion />
+        <HeroVitalsHud />
+      </template>
+      <button v-else type="button" class="status-btn" @click="player.openSheet()">Como estou</button>
       <div class="banner-text-group">
         <h1 class="banner-title">SAGUÃO CENTRAL DA GUILDA</h1>
         <span class="banner-subtitle">Recepção de Aventureiros & Mural de Missões</span>
@@ -35,14 +38,18 @@ import { useNewChronicle } from '~/features/chronicles/composables/useNewChronic
 import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedallion.vue';
 import HeroVitalsHud from '~/features/hero/components/HeroVitalsHud.vue';
 import { currentCharacter } from '~/composables/useCharacter';
+import { useGameOn } from '~/composables/useGameSwitch';
+import { usePlayerStore } from '~/stores/player';
 import { useTaskStore } from '~/stores/task';
 import { isOutOfPlay } from '~/composables/utils/waiting';
 
+const gameOn = useGameOn();
+const player = usePlayerStore();
 const character = currentCharacter;
 const taskStore = useTaskStore();
 const { hasNewChronicle } = useNewChronicle();
 
-const streakDays = computed(() => Number(character.value?.streak?.current ?? 0));
+const streakDays = computed(() => (gameOn.value ? Number(character.value?.streak?.current ?? 0) : 0));
 const furiousCount = computed(() => {
   const now = Date.now();
   return (
@@ -89,6 +96,25 @@ const emit = defineEmits<{
   box-shadow:
     inset 0 0 15px rgba(110, 75, 40, 0.35),
     0 8px 24px rgba(0, 0, 0, 0.7);
+}
+
+.hall-live-pills {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.status-btn {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--guild-wood-mid, #5c3a1e);
+  border-radius: 999px;
+  color: var(--guild-wood-dark, #2b1810);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-btn:hover {
+  background: rgba(92, 58, 30, 0.16);
 }
 
 .banner-text-group {

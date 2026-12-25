@@ -20,7 +20,6 @@ export interface BrainDumpEntry {
 
 const isOpen = ref(false);
 const loading = ref(false);
-const filter = ref<'inbox' | 'archived'>('inbox');
 const items = ref<BrainDumpEntry[]>([]);
 const counts = ref({ inbox: 0, parkingLot: 0, converted: 0 });
 /** Pensamentos apagados na tela e ainda no prazo do "Desfazer". */
@@ -51,7 +50,7 @@ export function useBrainDump() {
       const res = await get<{
         items?: BrainDumpEntry[];
         counts?: { inbox: number; parkingLot: number; converted: number };
-      }>(`/cognitive/${getUserId()}/brain-dump?status=${filter.value}`);
+      }>(`/cognitive/${getUserId()}/brain-dump?status=inbox`);
       items.value = Array.isArray(res?.items) ? res.items : [];
       if (res?.counts) counts.value = res.counts;
     } catch {
@@ -82,7 +81,7 @@ export function useBrainDump() {
         return { _id: body.clientId, text: clean, source, status: 'inbox', createdAt: at };
       const created = result.data;
       if (created?._id) {
-        if (filter.value === 'inbox') items.value = [created, ...items.value];
+        items.value = [created, ...items.value];
         counts.value = { ...counts.value, inbox: counts.value.inbox + 1 };
       }
       return created;
@@ -118,6 +117,17 @@ export function useBrainDump() {
     }
   }
 
+  /** Apaga de verdade, esteja na Entrada ou em "Um dia". */
+  async function removeThought(id: string): Promise<boolean> {
+    try {
+      await remove(`/cognitive/${getUserId()}/brain-dump/${id}`);
+      items.value = items.value.filter((i) => i._id !== id);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Sai da lista já; só é apagado de verdade quando o prazo do "Desfazer" acaba. */
   function discard(id: string) {
     const item = items.value.find((i) => i._id === id);
@@ -127,29 +137,18 @@ export function useBrainDump() {
       text: 'Pensamento apagado.',
       undo: () => keep(id),
       commit: async () => {
-        try {
-          await remove(`/cognitive/${getUserId()}/brain-dump/${id}`);
-          items.value = items.value.filter((i) => i._id !== id);
-          await refresh();
-        } catch (error) {
-          notify(apiErrorMessage(error, 'Não foi possível apagar o pensamento agora.'), 'error');
-        } finally {
-          keep(id);
-        }
+        if (await removeThought(id)) await refresh();
+        else notify('Não foi possível apagar o pensamento agora.', 'error');
+        keep(id);
       },
     });
   }
 
   const shownItems = computed(() => items.value.filter((item) => !isLeaving(item._id)));
-  const shownCounts = computed(() => {
-    const gone = (status: BrainDumpEntry['status']) =>
-      leaving.value.filter((item) => item.status === status).length;
-    return {
-      ...counts.value,
-      inbox: Math.max(0, counts.value.inbox - gone('inbox')),
-      parkingLot: Math.max(0, counts.value.parkingLot - gone('archived')),
-    };
-  });
+  const shownCounts = computed(() => ({
+    ...counts.value,
+    inbox: Math.max(0, counts.value.inbox - leaving.value.length),
+  }));
 
   function toggleOpen(next?: boolean) {
     isOpen.value = typeof next === 'boolean' ? next : !isOpen.value;
@@ -159,7 +158,6 @@ export function useBrainDump() {
     isOpen,
     isEnabled,
     loading,
-    filter,
     items: shownItems,
     waiting,
     counts: shownCounts,
@@ -167,6 +165,7 @@ export function useBrainDump() {
     capture,
     convert,
     discard,
+    removeThought,
     toggleOpen,
   };
 }
