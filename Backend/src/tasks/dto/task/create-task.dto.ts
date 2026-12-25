@@ -8,6 +8,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsMongoId,
   Max,
   MaxLength,
   Min,
@@ -277,6 +278,15 @@ export class CreateTaskDto {
   @IsOptional()
   @IsIn([...WORK_TYPES])
   workType?: WorkType;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Área da vida só deste hábito; null volta a valer a do projeto',
+  })
+  @IsOptional()
+  @IsMongoId()
+  areaId?: string;
 
   @ApiPropertyOptional({ description: 'Kit opcional de equipamento da Quest profunda' })
   @IsOptional()

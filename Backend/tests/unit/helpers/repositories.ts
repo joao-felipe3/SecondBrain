@@ -63,6 +63,7 @@ function matchesTask(task: TaskRecord, c: TaskCriteria): boolean {
   if (c.skipped === false && task.recurringState === 'skipped') return false;
   if (c.skipped === true && task.recurringState !== 'skipped') return false;
   if (c.microTaskType !== undefined && task.microTaskType !== c.microTaskType) return false;
+  if (c.areaId !== undefined && task.areaId !== c.areaId) return false;
   if (c.createdSince && !(time(task.createdAt) >= c.createdSince.getTime())) return false;
   if (c.withChecklist && !(Array.isArray(task.checklist) && task.checklist.length > 0)) return false;
   if (c.finishedBetween) {

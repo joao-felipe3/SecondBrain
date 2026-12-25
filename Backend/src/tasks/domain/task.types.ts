@@ -179,6 +179,8 @@ export interface TaskClassificationContext {
   pillar?: TaskPillar;
   /** Escolhido só para esta tarefa; sem ele, vale o do projeto (`resolveWorkType`). */
   workType?: WorkType;
+  /** Área da vida só deste hábito; sem ela, vale a do projeto. */
+  areaId?: string;
   /** Âncora a que a tarefa está presa (Fase 9, Fatia 2): id do bloco da rotina ou `manual:...`, e o dia dela. */
   anchorBlockId?: string;
   anchorDay?: string;

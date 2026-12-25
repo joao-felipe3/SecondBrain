@@ -31,6 +31,8 @@ export const EXPORTED: Record<string, string> = {
   compromissos: 'commitments',
   ausencias: 'absences',
   prioridadesDaSemana: 'week_priorities',
+  areasDaVida: 'life_areas',
+  vencimentos: 'due_items',
   diasEncerrados: 'day_closings',
   diasDistribuicao: 'day_layouts',
   diasAncoras: 'anchor_completions',

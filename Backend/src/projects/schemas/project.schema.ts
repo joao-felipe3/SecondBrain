@@ -51,6 +51,8 @@ export interface ProjectDocument extends Document {
   narrativeMode?: 'journey' | 'training-arc';
   /** Tipo de trabalho das tarefas do projeto (ADR-026). */
   workType?: WorkType;
+  /** Área da vida (`life_areas`). */
+  areaId?: string;
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
@@ -126,6 +128,7 @@ export const ProjectSchema = new Schema<ProjectDocument>({
   githubRepo: { type: String, required: false, default: undefined },
   narrativeMode: { type: String, enum: ['journey', 'training-arc'], default: 'journey' },
   workType: { type: String, enum: WORK_TYPES },
+  areaId: { type: String },
 });
 
 // avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)

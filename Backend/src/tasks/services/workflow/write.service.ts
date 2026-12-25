@@ -354,6 +354,7 @@ export class TasksWriteService {
     'pillar',
     'kit',
     'workType',
+    'areaId',
     'project',
     'parentTaskId',
     'parentWbsNodeId',

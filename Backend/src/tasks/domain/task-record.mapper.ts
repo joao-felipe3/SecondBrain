@@ -103,6 +103,7 @@ const CLASSIFICATION_FIELDS = [
   'kind',
   'pillar',
   'workType',
+  'areaId',
   'anchorBlockId',
   'anchorDay',
   'shelf',
@@ -297,8 +298,10 @@ export function toTaskClassification(raw: Raw): TaskClassificationContext {
   const shelvedDay = textOf(raw.shelvedDay);
   const waiting = raw.shelf === 'waiting' ? waitingOf(raw.waiting) : undefined;
   const workType = workTypeOf(raw.workType);
+  const areaId = textOf(raw.areaId);
   const extras = {
     ...(workType ? { workType } : {}),
+    ...(areaId ? { areaId } : {}),
     ...(anchorBlockId && anchorDay ? { anchorBlockId, anchorDay } : {}),
     ...(TASK_SHELVES.includes(raw.shelf as TaskShelf)
       ? { shelf: raw.shelf as TaskShelf, ...(shelvedDay ? { shelvedDay } : {}) }

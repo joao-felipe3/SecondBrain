@@ -57,6 +57,8 @@ export interface ProjectCoreContext {
   narrativeMode?: 'journey' | 'training-arc';
   /** Tipo de trabalho que as tarefas do projeto herdam (ADR-026). */
   workType?: WorkType;
+  /** Área da vida (Fase 17B, item 8). */
+  areaId?: string;
 }
 
 /** O que o usuário planejou: objetivo SMART, metas de prazo curto, médio e longo, e metas por ano. */

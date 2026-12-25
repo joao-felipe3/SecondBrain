@@ -44,6 +44,9 @@ function addStateCriteria(criteria: TaskCriteria, filter: Filter, and: Filter[])
   if (criteria.skipped === true) filter.recurringState = 'skipped';
 }
 
+/** Campos de texto que o filtro compara por igualdade. */
+const PLAIN_FIELDS = ['parentWbsNodeId', 'waveId', 'microTaskType', 'areaId'] as const;
+
 /** Traduz o filtro do domínio para o do Mongo. Exportado para os testes. */
 export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
   const and: Filter[] = [];
@@ -68,8 +71,9 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
     if (!isId(criteria.parentTaskId)) return NOTHING;
     filter.parentTaskId = new Types.ObjectId(criteria.parentTaskId);
   }
-  if (criteria.parentWbsNodeId !== undefined) filter.parentWbsNodeId = String(criteria.parentWbsNodeId);
-  if (criteria.waveId !== undefined) filter.waveId = String(criteria.waveId);
+  for (const field of PLAIN_FIELDS) {
+    if (criteria[field] !== undefined) filter[field] = String(criteria[field]);
+  }
   if (criteria.recurringSeriesOf !== undefined) {
     if (!isId(criteria.recurringSeriesOf)) return NOTHING;
     const id = new Types.ObjectId(criteria.recurringSeriesOf);
@@ -83,7 +87,6 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
     and.push({ $or: [{ microTaskType: 'habit' }, { recurringRule: { $exists: true, $ne: null } }] });
   }
   addStateCriteria(criteria, filter, and);
-  if (criteria.microTaskType !== undefined) filter.microTaskType = String(criteria.microTaskType);
   if (criteria.createdSince) filter.createdAt = { $gte: criteria.createdSince };
   if (criteria.withChecklist) {
     filter.checklist = { $exists: true, $ne: null, $type: 'array' };

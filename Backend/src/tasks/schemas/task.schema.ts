@@ -33,6 +33,7 @@ export interface TaskDocument extends Document, TaskContexts {
   postponeCount?: number;
   successCriteria?: string;
   workType?: WorkType;
+  areaId?: string;
 }
 
 export const TaskSchema = new Schema<TaskDocument>({
@@ -74,6 +75,7 @@ export const TaskSchema = new Schema<TaskDocument>({
   pillar: { type: String, enum: ['sleep', 'food', 'order'] },
   // tipo de trabalho escolhido só para esta tarefa; sem ele, vale o do projeto (ADR-026)
   workType: { type: String, enum: WORK_TYPES },
+  areaId: { type: String },
   // Fase 9: âncora da rotina a que a tarefa está presa (bloco da rotina ou `manual:...`) e o dia dela
   anchorBlockId: { type: String },
   anchorDay: { type: String },
