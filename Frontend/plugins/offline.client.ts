@@ -20,6 +20,7 @@ import { isStandalone, watchInstallOffer } from '~/composables/ui/useInstallApp'
 import { notify } from '~/composables/ui/useNotice';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useCharacter } from '~/composables/useCharacter';
+import { refreshNotes } from '~/composables/useNotes';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
@@ -47,6 +48,7 @@ function refreshData() {
   void useCharacter().fetchCharacter();
   void useSettings().fetchSettings();
   void useAlertsStore().loadAlerts();
+  refreshNotes();
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
@@ -75,7 +77,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       else if (total > 1)
         notify(`${total} registros feitos sem internet já estão no servidor.`, 'success');
       if (sent.some((item) => item.kind === 'brain-dump')) void useBrainDump().refresh();
-      if (sent.some((item) => item.kind !== 'brain-dump')) refreshData();
+      // a nota já se atualiza com a própria resposta
+      if (sent.some((item) => !['brain-dump', 'note'].includes(item.kind))) refreshData();
     }
     const tick = () => {
       if (offline.value) void checkConnection();

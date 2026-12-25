@@ -3,7 +3,7 @@ import { workMemory } from './milestone-memory';
 import type { ChronicleEntry } from './schemas/chronicle-entry.schema';
 
 /** O que a pessoa escolhe ver no Salão de Crônicas; sem filtro vem tudo. */
-export const TIMELINE_FILTERS = ['task', 'note', 'memory'] as const;
+export const TIMELINE_FILTERS = ['task', 'memory'] as const;
 export type TimelineFilter = (typeof TIMELINE_FILTERS)[number];
 
 export const asTimelineFilter = (value: unknown): TimelineFilter | null =>
@@ -11,7 +11,7 @@ export const asTimelineFilter = (value: unknown): TimelineFilter | null =>
 
 export interface TimelineItem {
   id: string;
-  kind: 'task' | 'note' | 'memory' | 'bard' | 'mentor' | 'relic';
+  kind: 'task' | 'memory' | 'bard' | 'mentor' | 'relic';
   title: string;
   body: string | null;
   project: string | null;
@@ -20,8 +20,7 @@ export interface TimelineItem {
   occurredAt: string;
 }
 
-/** Com o jogo desligado ficam a nota da pessoa e o fim dos projetos; o Mestre e as regiões da aventura, não. */
-const NOTE = { kind: 'mentor-note', 'metadata.brainDumpId': { $exists: true } };
+/** Com o jogo desligado fica o fim dos projetos; as regiões da aventura, não. */
 const PROJECT_END = { kind: 'epilogue', 'metadata.region': { $exists: false } };
 const MEMORY = { kind: 'milestone' };
 const VICTORY = { kind: 'victory' };
@@ -31,17 +30,12 @@ export function entryQuery(
   filter: TimelineFilter | null,
   game: boolean,
 ): { $or: Array<Record<string, unknown>> } {
-  const notes = game ? { kind: 'mentor-note' } : NOTE;
   const memories = [MEMORY, game ? { kind: 'epilogue' } : PROJECT_END];
   if (filter === 'task') return { $or: [VICTORY] };
-  if (filter === 'note') return { $or: [notes] };
   if (filter === 'memory') return { $or: memories };
-  const onlyGame = game ? [{ kind: 'bard-weekly' }, { kind: 'relic' }] : [];
-  return { $or: [VICTORY, notes, ...memories, ...onlyGame] };
+  const onlyGame = game ? [{ kind: 'bard-weekly' }, { kind: 'relic' }, { kind: 'mentor-note' }] : [];
+  return { $or: [VICTORY, ...memories, ...onlyGame] };
 }
-
-/** Uma nota curta cabe no título; a longa vai para o corpo. */
-const SHORT_NOTE = 90;
 
 const KIND: Record<ChronicleEntry['kind'], TimelineItem['kind']> = {
   victory: 'task',
@@ -67,16 +61,6 @@ export function entryItem(entry: ChronicleEntry, project: string | null, game: b
   if (entry.kind === 'victory') {
     const name = typeof meta.taskName === 'string' ? meta.taskName : '';
     return { ...item, title: name || entry.title.replace(/^Vitória: /, ''), body: null, project };
-  }
-  if (entry.kind === 'mentor-note' && meta.brainDumpId) {
-    const short = entry.body.length <= SHORT_NOTE;
-    return {
-      ...item,
-      kind: 'note',
-      title: short ? entry.body : 'Sua nota',
-      body: short ? null : entry.body,
-      project,
-    };
   }
   if (game) return item;
   if (entry.kind === 'milestone') return { ...item, ...workMemory(meta as unknown as MemoryFacts) };

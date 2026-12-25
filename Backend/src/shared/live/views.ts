@@ -21,6 +21,7 @@ export type LiveView =
   | 'week-priorities'
   | 'life-areas'
   | 'due-items'
+  | 'notes'
   | 'wellbeing';
 
 /** Que visões cada gravação deixa velhas. Na dúvida, a visão entra: buscar de novo à toa é barato. */
@@ -43,6 +44,7 @@ export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
   'week-priorities': ['week-priorities'],
   'life-areas': ['life-areas'],
   'due-items': ['due-items'],
+  notes: ['notes'],
   wellbeing: ['wellbeing'],
 };
 

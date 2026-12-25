@@ -23,7 +23,7 @@
         aria-label="Procurar tomo pelo nome"
       />
 
-      <AreaPicker v-model="area" :projects="projects" />
+      <AreaPicker v-model="area" :items="projects" />
 
       <ul v-if="items.length" class="tome-list">
         <li
@@ -98,7 +98,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { buildProjectList, progressText } from '~/features/projects/composables/useProjectList';
-import AreaPicker from '~/features/projects/components/AreaPicker.vue';
+import AreaPicker from '~/features/areas/components/AreaPicker.vue';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { areaName } from '~/composables/utils/lifeAreas';
 import type { Project } from '~/models/Project';

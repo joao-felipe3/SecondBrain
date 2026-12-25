@@ -20,6 +20,7 @@ export type ChangeSource =
   | 'week-priorities'
   | 'life-areas'
   | 'due-items'
+  | 'notes'
   | 'wellbeing';
 
 export interface DataChange {

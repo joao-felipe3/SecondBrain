@@ -51,11 +51,13 @@ describe('regras da memória', () => {
     }
   });
 
-  it('a anotação que virou tarefa sai; as outras ficam', () => {
+  it('a anotação que virou tarefa ou nota sai; as outras ficam', () => {
     const item = { _id: 'd1', text: 'Trocar o plano do celular', createdAt: at };
     expect(dumpDraft(item)).toMatchObject({ kind: 'dump', sourceId: 'd1' });
     expect(dumpDraft({ ...item, convertedToType: 'task' })).toBeNull();
-    expect(dumpDraft({ ...item, convertedToType: 'note' })).not.toBeNull();
+    // as notas não vão para a IA: o texto também não pode ficar por aqui
+    expect(dumpDraft({ ...item, convertedToType: 'note' })).toBeNull();
+    expect(dumpDraft({ ...item, convertedToType: 'parking-lot' })).not.toBeNull();
   });
 
   it('o vetor guardado volta igual e um tamanho diferente nunca casa', () => {

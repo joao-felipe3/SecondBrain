@@ -99,10 +99,7 @@ describe('Linha do tempo do Salão de Crônicas', () => {
         all.push(`T${day}.${n}`);
       }
     }
-    await entry('mentor-note', 'Nota: antiga', '2026-12-12T09:00:00Z', {
-      body: 'Nota antiga',
-      metadata: { brainDumpId: 'x' },
-    });
+    await entry('mentor-note', 'Conversa antiga', '2026-12-12T09:00:00Z');
 
     const first = await timeline.page(USER, null, null, 4);
     expect(first.timeline).toHaveLength(6);
@@ -115,7 +112,7 @@ describe('Linha do tempo do Salão de Crônicas', () => {
       seen.push(...titles(next.timeline));
       before = next.nextBefore;
     }
-    expect([...seen].sort()).toEqual([...all, 'Nota antiga'].sort());
+    expect([...seen].sort()).toEqual([...all, 'Conversa antiga'].sort());
   });
 
   it('o dia é o da pessoa, e uma página só de vitórias repetidas segue para trás', async () => {
@@ -143,7 +140,6 @@ describe('Linha do tempo do Salão de Crônicas', () => {
       return titles((body as { timeline: TimelineItem[] }).timeline);
     };
     expect(await get('?kind=memory')).toEqual(['Memória do nível 5']);
-    expect(await get('?kind=note')).toEqual(['Conversa']);
     expect(await get('?kind=task')).toEqual(['Tarefa']);
     expect(await get('?before=2026-02-01T00:00:00.000Z')).toEqual(['Memória do nível 5']);
     await http.get(`/chronicles/${USER}/timeline?before=ontem`).expect(400);
@@ -155,10 +151,6 @@ describe('Linha do tempo do Salão de Crônicas', () => {
     await entry('relic', 'Relíquia: Estandarte', '2026-12-18T15:00:00Z');
     await entry('mentor-note', 'Conversa com o Mestre', '2026-12-17T15:00:00Z');
     await entry('epilogue', 'Pântano: fim', '2026-12-16T15:00:00Z', { metadata: { region: 'swamp' } });
-    await entry('mentor-note', 'Nota: x', '2026-12-15T15:00:00Z', {
-      body: 'Ligar para o contador',
-      metadata: { brainDumpId: 'x' },
-    });
     await entry('epilogue', 'Epílogo de Triunfo: Casa nova', '2026-12-14T15:00:00Z', {
       body: 'O projeto "Casa nova" foi concluído com honra na guilda.',
     });
@@ -175,7 +167,7 @@ describe('Linha do tempo do Salão de Crônicas', () => {
     });
 
     const full = await timeline.page(USER);
-    expect(full.timeline).toHaveLength(8);
+    expect(full.timeline).toHaveLength(7);
     expect(full.timeline[1]).toMatchObject({ kind: 'bard', ai: true });
     expect(full.timeline[3]).toMatchObject({ kind: 'mentor' });
 
@@ -183,7 +175,6 @@ describe('Linha do tempo do Salão de Crônicas', () => {
     const { timeline: work } = await timeline.page(USER);
     expect(work.map(({ kind, title, body }) => [kind, title, body])).toEqual([
       ['task', 'Tarefa', null],
-      ['note', 'Ligar para o contador', null],
       ['memory', 'Projeto concluído: Casa nova', null],
       [
         'memory',

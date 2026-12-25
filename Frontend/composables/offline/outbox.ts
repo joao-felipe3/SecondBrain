@@ -1,13 +1,14 @@
 // O que a pessoa fez e ainda não chegou ao servidor (Fase 17, itens 15 e 42): check-ins, pensamentos da Caixa de
-// Descarga, o pomodoro somado à tarefa, a distribuição do dia e os registros de peso e exercício. Fica no `localStorage`
-// e é enviado, na ordem, quando há conexão. As sessões de foco têm a própria fila em `usePomodoro.ts`.
+// Descarga, o pomodoro somado à tarefa, a distribuição do dia, os registros de peso e exercício e as notas. Fica no
+// `localStorage` e é enviado, na ordem, quando há conexão. As sessões de foco têm a própria fila em `usePomodoro.ts`.
 import { computed, ref } from 'vue';
 import { apiErrorMessage, apiRequest, isUnreachable, toApiError, type HttpMethod } from '../api/http';
 import { notify } from '../ui/useNotice';
 import { offline } from './connection';
 import { getUserId } from '../utils/userId';
 
-export type OutboxKind = 'mood' | 'morning' | 'brain-dump' | 'pomodoro' | 'day-layout' | 'wellbeing';
+export type OutboxKind =
+  'mood' | 'morning' | 'brain-dump' | 'pomodoro' | 'day-layout' | 'wellbeing' | 'note';
 
 export interface OutboxItem {
   id: string;
@@ -27,6 +28,14 @@ const OLD_THOUGHTS_KEY = 'secondbrain:braindump:pending';
 
 const items = ref<OutboxItem[]>([]);
 let sending: Promise<OutboxItem[]> | null = null;
+
+type Delivered = (item: OutboxItem, reply: unknown) => void;
+const listeners = new Map<OutboxKind, Delivered>();
+
+/** Quem precisa da resposta do servidor. É chamado antes de o item sair da fila, para a tela não piscar com o velho. */
+export function onDelivered(kind: OutboxKind, listener: Delivered): void {
+  listeners.set(kind, listener);
+}
 
 function read(key: string): OutboxItem[] {
   try {
@@ -100,7 +109,8 @@ async function sendAll(): Promise<OutboxItem[]> {
   for (const item of read(OUTBOX_KEY)) {
     if (held.has(item.kind)) continue;
     try {
-      await apiRequest(item.path, { method: item.method, body: item.body });
+      const reply = await apiRequest(item.path, { method: item.method, body: item.body });
+      listeners.get(item.kind)?.(item, reply);
       sent.push(item);
     } catch (error) {
       const { status } = toApiError(error);

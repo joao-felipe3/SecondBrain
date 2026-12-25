@@ -65,14 +65,17 @@ export function taskDraft(task: TaskRecord): MemoryDraft | null {
   };
 }
 
-/** A anotação que virou tarefa sai: a tarefa, quando concluída, já a representa. */
+/**
+ * A anotação que virou tarefa sai: a tarefa, quando concluída, já a representa. A que virou nota também: as notas não vão
+ * para a IA (ADR-039), e o texto dela não pode ficar aqui.
+ */
 export function dumpDraft(item: {
   _id: unknown;
   text: string;
   convertedToType?: string | null;
   createdAt?: Date;
 }): MemoryDraft | null {
-  if (item.convertedToType === 'task' || !item.text?.trim()) return null;
+  if (['task', 'note'].includes(item.convertedToType ?? '') || !item.text?.trim()) return null;
   return {
     kind: 'dump',
     sourceId: String(item._id),

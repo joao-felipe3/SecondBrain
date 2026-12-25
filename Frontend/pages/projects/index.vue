@@ -46,6 +46,15 @@
           >
             📜 Lista de tomos
           </button>
+          <button
+            type="button"
+            class="drawer-toggle notes-toggle"
+            :class="{ 'is-hidden': drawerOpen }"
+            title="As suas notas (N abre uma nova)"
+            @click="openNotes"
+          >
+            🗒️ Notas
+          </button>
         </div>
       </Teleport>
     </main>
@@ -115,6 +124,7 @@ import GrimoireBayShelf from '~/features/projects/components/GrimoireBayShelf.vu
 import PhoneLibrary from '~/features/projects/components/PhoneLibrary.vue';
 import RoomWait from '~/components/phone/RoomWait.vue';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
+import { openNotes } from '~/composables/useNotes';
 import GrimoireBookViewer from '~/features/projects/components/GrimoireBookViewer.vue';
 import BookModal from '~/features/projects/components/BookModal.vue';
 import LibraryLights from '~/features/projects/components/LibraryLights.vue';
@@ -392,6 +402,10 @@ const onConfirmDelete = async (deleteTasks: boolean) => {
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.notes-toggle {
+  top: 116px;
 }
 
 /* com a lista aberta, o botão ficaria aparecendo atrás do rolo */

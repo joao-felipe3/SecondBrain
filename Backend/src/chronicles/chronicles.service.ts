@@ -402,25 +402,4 @@ export class ChroniclesService {
       metadata: facts,
     });
   }
-
-  /** Registra uma nota rápida no Diário (ex.: conversão da Caixa de Descarga — Fase 12, item 26). */
-  async createQuickNote(
-    userId: string = DEFAULT_USER_ID,
-    input: {
-      title: string;
-      body: string;
-      projectId?: string | null;
-      metadata?: Record<string, unknown>;
-    },
-  ): Promise<ChronicleEntry> {
-    return this.entryModel.create({
-      userId,
-      kind: 'mentor-note',
-      generationSource: 'local',
-      title: input.title.trim().slice(0, 140) || 'Nota rápida',
-      body: input.body.trim(),
-      projectId: input.projectId ?? null,
-      metadata: input.metadata ?? {},
-    });
-  }
 }

@@ -1,4 +1,5 @@
 // "Lista de tomos": os projetos em texto, para achar um deles sem procurar na estante.
+import { NO_AREA } from '~/composables/utils/lifeAreas';
 import type { Project } from '~/models/Project';
 
 export interface ProjectListItem {
@@ -57,9 +58,6 @@ export function toListItem(project: Project, now = new Date()): ProjectListItem 
     project,
   };
 }
-
-/** No filtro por área: só os que não têm nenhuma. */
-export const NO_AREA = 'none';
 
 /** Abertos primeiro, pelo prazo mais próximo; depois os encerrados. Filtra pelo nome e pela área da vida. */
 export function buildProjectList(

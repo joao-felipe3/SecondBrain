@@ -5,6 +5,7 @@ import { useSettings } from '~/composables/useSettings';
 import { getUserId } from '~/composables/utils/userId';
 import { notify } from '~/composables/ui/useNotice';
 import { offerUndo } from '~/composables/ui/useUndo';
+import { openNote, refreshNotes } from '~/composables/useNotes';
 import { apiErrorMessage } from '~/composables/api/http';
 import { useTaskStore } from '~/stores/task';
 
@@ -97,7 +98,10 @@ export function useBrainDump() {
     choice: { deadline?: string | null; projectId?: string } = {},
   ) {
     try {
-      await post(`/cognitive/${getUserId()}/brain-dump/${id}/convert`, { target, ...choice });
+      const converted = await post<{ createdId?: string }>(
+        `/cognitive/${getUserId()}/brain-dump/${id}/convert`,
+        { target, ...choice },
+      );
       items.value = items.value.filter((i) => i._id !== id);
       if (target === 'task') {
         try {
@@ -105,6 +109,13 @@ export function useBrainDump() {
         } catch {
           // Ignora em testes
         }
+      }
+      if (target === 'note') {
+        refreshNotes();
+        const noteId = converted?.createdId;
+        notify('Guardado nas Notas, na Biblioteca.', 'success', {
+          action: noteId ? { label: 'Abrir', run: () => void openNote(noteId) } : undefined,
+        });
       }
       await refresh();
       return true;

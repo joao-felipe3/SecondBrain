@@ -4,8 +4,8 @@
     <h3>Memória</h3>
     <p>
       A conversa de cada projeto passa a lembrar das <strong>tarefas que você concluiu</strong> e da sua
-      <strong>Descarga</strong>, e mostra de onde tirou a resposta. Diário, humor e as respostas pessoais
-      ficam de fora.
+      <strong>Descarga</strong>, e mostra de onde tirou a resposta. Diário, humor, respostas pessoais e
+      notas ficam de fora.
     </p>
 
     <template v-if="view.enabled">

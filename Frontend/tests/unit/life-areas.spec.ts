@@ -11,13 +11,19 @@ vi.mock('~/composables/api/http', async (original) => ({
 
 import { resetLifeAreas, useLifeAreas } from '~/composables/useLifeAreas';
 import { commitAll } from '~/composables/ui/useUndo';
-import { areaIdOf, contentsByArea, contentsText, inheritedArea } from '~/composables/utils/lifeAreas';
+import {
+  NO_AREA,
+  areaIdOf,
+  contentsByArea,
+  contentsText,
+  inheritedArea,
+} from '~/composables/utils/lifeAreas';
 import { matchesTaskFilters } from '~/composables/utils/taskFilters';
 import { describeActiveFilters } from '~/composables/utils/taskFilterOptions';
 import { resetExtraTaskFilters, useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import LifeAreasSettings from '~/features/areas/components/LifeAreasSettings.vue';
 import { areaRows } from '~/features/evolution/utils/month';
-import { NO_AREA, buildProjectList } from '~/features/projects/composables/useProjectList';
+import { buildProjectList } from '~/features/projects/composables/useProjectList';
 import { useProjectStore } from '~/stores/project';
 import { useTaskStore } from '~/stores/task';
 
@@ -64,7 +70,7 @@ describe('regras', () => {
     expect(contentsText(inside.get('a1')!)).toBe('1 projeto e 1 hábito');
     // o projeto arquivado fica fora
     expect(contentsText(inside.get('a2')!)).toBe('1 hábito');
-    expect(contentsText({ projects: [], habits: [] })).toBe('vazia');
+    expect(contentsText({ projects: [], habits: [], notes: [] })).toBe('vazia');
   });
 
   it('a lista de projetos filtra por área, ou pelos que não têm', () => {

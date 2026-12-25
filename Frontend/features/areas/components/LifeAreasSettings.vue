@@ -3,8 +3,8 @@
   <div ref="root" class="areas">
     <h3>Áreas da vida</h3>
     <p>
-      Uma lista curta para juntar projetos e hábitos, no filtro do mural, na Biblioteca e no resumo do
-      mês. Escolher uma área é opcional.
+      Uma lista curta para juntar projetos, hábitos e notas, no filtro do mural, na Biblioteca e no
+      resumo do mês. Escolher uma área é opcional.
     </p>
 
     <ul v-if="areas.length" class="list" aria-label="Áreas da vida">
@@ -33,8 +33,11 @@
               <li v-for="habit in contents.get(area.id)!.habits" :key="habit.id">
                 <span aria-hidden="true">🔁</span> {{ habit.name }}
               </li>
+              <li v-for="note in contents.get(area.id)!.notes" :key="note.id">
+                <span aria-hidden="true">🗒️</span> {{ note.name }}
+              </li>
               <li v-if="contentsText(contents.get(area.id)!) === 'vazia'">
-                Escolha esta área nos dados de um projeto ou na ficha de um hábito.
+                Escolha esta área nos dados de um projeto, na ficha de um hábito ou numa nota.
               </li>
             </ul>
           </details>
@@ -70,6 +73,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useLifeAreas } from '~/composables/useLifeAreas';
+import { useNotes } from '~/composables/useNotes';
 import { useSettingsDialog } from '~/composables/ui/useSettingsDialog';
 import {
   MAX_AREAS,
@@ -84,6 +88,7 @@ import { useTaskStore } from '~/stores/task';
 const props = defineProps<{ active: boolean }>();
 const { areas, busy, ensure, add, rename, remove } = useLifeAreas();
 const { requestedPart } = useSettingsDialog();
+const { notes, ensure: ensureNotes } = useNotes();
 const projectStore = useProjectStore();
 const taskStore = useTaskStore();
 
@@ -94,7 +99,7 @@ const newName = ref('');
 const error = ref('');
 
 const contents = computed(() =>
-  contentsByArea(areas.value, projectStore.projects as any[], taskStore.tasks as any[]),
+  contentsByArea(areas.value, projectStore.projects as any[], taskStore.tasks as any[], notes.value),
 );
 
 async function create() {
@@ -120,7 +125,7 @@ watch(
     error.value = '';
     editing.value = null;
     if (!active) return;
-    await Promise.all([ensure(), projectStore.loadProjects(), taskStore.loadTasks()]);
+    await Promise.all([ensure(), ensureNotes(), projectStore.loadProjects(), taskStore.loadTasks()]);
     if (requestedPart.value !== 'areas') return;
     requestedPart.value = '';
     await nextTick();

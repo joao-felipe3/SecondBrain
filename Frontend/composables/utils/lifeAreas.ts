@@ -1,10 +1,14 @@
 // Áreas da vida (Fase 17B, item 8), sem Vue: de qual área é cada projeto ou hábito e o que cada uma junta.
+import { noteSummary, type Note } from './notes';
+
 export interface LifeArea {
   id: string;
   name: string;
 }
 export const MAX_AREAS = 12;
 export const MAX_AREA_NAME = 30;
+/** No filtro por área: só o que não tem nenhuma. */
+export const NO_AREA = 'none';
 
 interface Placed {
   areaId?: string | null;
@@ -36,16 +40,18 @@ export function inheritedArea(
 export interface AreaContents {
   projects: Array<{ id: string; name: string }>;
   habits: Array<{ id: string; name: string }>;
+  notes: Array<{ id: string; name: string }>;
 }
 
-/** Projetos e hábitos de cada área. Os encerrados e o Cotidiano ficam fora; o hábito aparece uma vez, não uma por dia. */
+/** Projetos, hábitos e notas de cada área. Os encerrados e o Cotidiano ficam fora; o hábito aparece uma vez, não uma por dia. */
 export function contentsByArea(
   areas: readonly LifeArea[],
   projects: readonly any[],
   tasks: readonly any[],
+  notes: readonly Note[] = [],
 ): Map<string, AreaContents> {
   const byArea = new Map(
-    areas.map(({ id }): [string, AreaContents] => [id, { projects: [], habits: [] }]),
+    areas.map(({ id }): [string, AreaContents] => [id, { projects: [], habits: [], notes: [] }]),
   );
   for (const project of projects) {
     if (project.kind === 'routine' || ['completed', 'archived'].includes(project.status)) continue;
@@ -59,13 +65,20 @@ export function contentsByArea(
     seen.add(series);
     byArea.get(areaIdOf(task, projects) ?? '')?.habits.push({ id: String(task._id), name: task.name });
   }
+  for (const note of notes)
+    byArea.get(note.areaId ?? '')?.notes.push({ id: note.id, name: noteSummary(note).name });
   return byArea;
 }
 
 const count = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : '');
 
-/** "2 projetos e 1 hábito" */
-export const contentsText = ({ projects, habits }: AreaContents): string =>
-  [count(projects.length, 'projeto', 'projetos'), count(habits.length, 'hábito', 'hábitos')]
+/** "2 projetos, 1 hábito e 3 notas" */
+export const contentsText = ({ projects, habits, notes }: AreaContents): string =>
+  [
+    count(projects.length, 'projeto', 'projetos'),
+    count(habits.length, 'hábito', 'hábitos'),
+    count(notes.length, 'nota', 'notas'),
+  ]
     .filter(Boolean)
-    .join(' e ') || 'vazia';
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' e $1') || 'vazia';

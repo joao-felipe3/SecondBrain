@@ -9,7 +9,8 @@ html.is-phone
     .loot-library-dialog-content,
     .wellbeing-dialog-content,
     .game-guide-dialog-content,
-    .planner-dialog-content
+    .planner-dialog-content,
+    .notes-dialog-content
   ) {
   width: 100% !important;
   max-width: 100% !important;
@@ -71,6 +72,14 @@ html.is-phone .scroll-footer {
   gap: 10px;
   padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid #c2a06c;
+}
+
+/* ---- notas ---- */
+html.is-phone .notes-panel {
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* ---- revisão da semana ---- */
