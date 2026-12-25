@@ -2,7 +2,7 @@
 <template>
   <section v-if="!isTaskDone(task)" class="reminder-field" aria-label="Lembrete">
     <div v-if="rang" class="rang">
-      <strong role="status">🔔 {{ reminderTitle(task.reminder.at) }}</strong>
+      <strong role="status">🔔 {{ reminderTitle(task.reminder!.at) }}</strong>
       <div class="actions">
         <button type="button" class="is-main" :disabled="busy" @click="conclude">Concluir</button>
         <button type="button" :disabled="busy" @click="snooze">Adiar 1 h</button>
@@ -53,9 +53,10 @@ import {
 import { isTaskDone } from '~/composables/utils/taskDates';
 import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
 /** O rascunho da folha: `remindAt` só existe nele quando a pessoa mexeu no lembrete. */
-const props = defineProps<{ task: any }>();
+const props = defineProps<{ task: TaskLike }>();
 const { edit } = useTaskDraft(() => props.task);
 const emit = defineEmits<{ close: [] }>();
 const taskStore = useTaskStore();

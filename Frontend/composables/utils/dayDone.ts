@@ -20,12 +20,19 @@ export function dayRange(day: DayKey): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
+interface ServerSession {
+  kind: string;
+  actualSeconds: number;
+  startedAt?: string;
+  taskId?: string | null;
+}
+
 /** Só trabalho (pausa não conta) e com pelo menos um minuto; seguidos da mesma tarefa viram um bloco só. */
 export function doneBlocks(sessions: unknown): DoneBlock[] {
   if (!Array.isArray(sessions)) return [];
-  const blocks = sessions
-    .filter((s: any) => WORK_KINDS.has(s?.kind) && s.actualSeconds >= 60 && s.startedAt)
-    .map((s: any) => {
+  const blocks = (sessions as ServerSession[])
+    .flatMap((s) => {
+      if (!WORK_KINDS.has(s?.kind) || !(s.actualSeconds >= 60) || !s.startedAt) return [];
       const at = new Date(s.startedAt);
       return {
         taskId: s.taskId ? String(s.taskId) : null,

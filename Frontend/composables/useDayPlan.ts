@@ -26,6 +26,7 @@ import {
   type ScoredTask,
 } from '~/composables/utils/dayPlan';
 import { todayKey } from '~/composables/utils/dayKeys';
+import type { Task } from '~/models/Task';
 
 export interface DayPlanView {
   date: string;
@@ -61,12 +62,27 @@ const TODAY_UNLIMITED = 500;
 const syncedAlertDays = new Set<string>();
 
 /** O servidor devolve a tarefa enxuta com `id`; o app trabalha com `_id`. */
-const withIds = <T extends { task: any }>(item: T): T => ({
+const withIds = <T extends { task: Task }>(item: T): T => ({
   ...item,
   task: { ...item.task, _id: item.task._id ?? item.task.id, id: item.task.id ?? item.task._id },
 });
 
-function fromServer(data: any): DayPlanView {
+/** O plano como o servidor manda: servidor antigo pode não mandar tudo. */
+type ServerPlan = Partial<Omit<DayPlanView, 'today' | 'source' | 'capacitySource'>> &
+  Pick<DayPlanView, 'capacitySource'> & {
+    today?: Partial<DayPlanView['today']>;
+    lightWeek?: typeof currentLightWeek.value;
+  };
+
+/** A explicação do plano pela IA; sem ela, `reason` diz por quê. */
+interface PlanExplained {
+  available?: boolean;
+  summary?: string;
+  items?: { id: string; why: string }[];
+  reason?: string;
+}
+
+function fromServer(data: ServerPlan): DayPlanView {
   return {
     date: String(data.date),
     capacityMinutes: Number(data.capacityMinutes),
@@ -99,7 +115,7 @@ export function useDayPlan(date: Ref<string>) {
 
   const local = computed<DayPlanView>(() => {
     const away = absenceOn(date.value);
-    const tasks = away ? [] : (taskStore.tasks as any[]);
+    const tasks = away ? [] : taskStore.tasks;
     const today = away ? 0 : Math.round(capacity.value * dayFactor.value);
     const reason = lightDay.value;
     const heldIds = reason ? heldBackIds(tasks, date.value) : [];
@@ -154,7 +170,7 @@ export function useDayPlan(date: Ref<string>) {
     try {
       const params = queryParams();
       const asked = todayMax.value;
-      const { data, error } = await useApi(`/day-plan?${params}`).get();
+      const { data, error } = await useApi(`/day-plan?${params}`).get<ServerPlan>();
       if (id !== requestId) return; // chegou outra data ou outra mudança no meio
       if (!error && data?.date) {
         server.value = fromServer(data);
@@ -181,8 +197,8 @@ export function useDayPlan(date: Ref<string>) {
       tzOffsetMinutes: String(new Date().getTimezoneOffset()),
       userId: getUserId(),
     });
-    const { data, error } = await useApi(`/day-plan/alerts?${params}`).post({});
-    if (!error && data?.created > 0) void useAlertsStore().loadAlerts();
+    const { data, error } = await useApi(`/day-plan/alerts?${params}`).post<{ created: number }>({});
+    if (!error && (data?.created ?? 0) > 0) void useAlertsStore().loadAlerts();
   }
 
   // ---- "Explicar com IA": sob demanda, só para o plano que está na tela
@@ -195,12 +211,12 @@ export function useDayPlan(date: Ref<string>) {
     explaining.value = true;
     explainNote.value = '';
     try {
-      const { data, error } = await useApi(`/day-plan/explain?${queryParams()}`).post({});
+      const { data, error } = await useApi(`/day-plan/explain?${queryParams()}`).post<PlanExplained>({});
       if (!error && data?.available) {
         explanation.value = {
           summary: String(data.summary ?? ''),
           whyById: Object.fromEntries(
-            ((data.items ?? []) as any[]).map((item) => [String(item.id), String(item.why)]),
+            (data.items ?? []).map((item) => [String(item.id), String(item.why)]),
           ),
         };
       } else {

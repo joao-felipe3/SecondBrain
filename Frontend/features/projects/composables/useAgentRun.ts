@@ -31,12 +31,57 @@ export type AgentRunStatus =
   | 'approved'
   | 'discarded';
 
+export interface AgentRisk {
+  description: string;
+  severity: string;
+}
+
+export interface AgentWave {
+  waveNumber: number;
+  startDate: string;
+  endDate: string;
+  hours: number;
+  packages: string[];
+}
+
+export interface AgentJourney {
+  totalPackages: number;
+  links: { packagePath: string; packageName: string; item: string }[];
+  orphans: string[];
+  uncovered: string[];
+}
+
+/** O que cada etapa do agente deixou pronto; só existe o que já rodou. */
+export interface AgentDraft {
+  smart?: { summary?: string; weeklyHours?: number; deadline?: string };
+  autonomousResearch?: { summary: string; cached?: boolean; sources?: AutonomousResearchSource[] };
+  wbsThemeMap?: {
+    themes?: { name: string; examFrequency?: number; weightPercent?: number; rationale?: string }[];
+    milestones?: { order: number; name: string; outcome: string }[];
+  };
+  wbs?: { nodes?: WBSNodeUI[]; budgetValidation?: WBSBudgetValidation };
+  journey?: AgentJourney;
+  waves?: { waves?: AgentWave[] };
+  balance?: { alerts?: string[] };
+  pace?: {
+    totalHours: number;
+    weeklyHours: number;
+    requiredWeeks: number;
+    weeksAvailable?: number;
+  };
+  risks?: { risks?: AgentRisk[]; existing?: (AgentRisk & { status: string })[] };
+  calibration?: {
+    plannedHours: number;
+    estimate: { optimisticHours: number; pessimisticHours: number };
+  };
+}
+
 export interface AgentRun {
   id: string;
   projectId: string;
   status: AgentRunStatus;
   steps: AgentStepState[];
-  draft: Record<string, any>;
+  draft: AgentDraft;
   applied: string[];
   spent: { calls: number; searches: number };
   limits: { maxCalls: number; maxSearches: number };
@@ -101,44 +146,60 @@ export const AGENT_STEP_FLAVOR: Record<string, string[]> = {
 };
 
 /** O que cada etapa já produziu, em uma linha: aparece ao lado da etapa assim que ela termina. */
-export function agentStepResult(stepId: string, draft: Record<string, any>): string | null {
-  const out = draft?.[stepId];
-  if (!out) return null;
+export function agentStepResult(stepId: string, draft: AgentDraft): string | null {
   switch (stepId) {
     case 'smart': {
+      const out = draft?.smart;
       const parts = [
-        out.weeklyHours ? `${out.weeklyHours}h por semana` : '',
-        out.deadline ? `prazo ${new Date(out.deadline).toLocaleDateString('pt-BR')}` : '',
+        out?.weeklyHours ? `${out.weeklyHours}h por semana` : '',
+        out?.deadline ? `prazo ${new Date(out.deadline).toLocaleDateString('pt-BR')}` : '',
       ].filter(Boolean);
       return parts.join(' · ') || null;
     }
     case 'wbs': {
-      const nodes: WBSNodeUI[] = out.nodes ?? [];
+      const out = draft?.wbs;
+      if (!out) return null;
+      const nodes = out.nodes ?? [];
       return `${countLeaves(nodes)} pacotes · ${Math.round(sumHours(nodes))}h`;
     }
-    case 'wbsThemeMap':
-      return `${out.themes?.length ?? 0} tema(s) · ${out.milestones?.length ?? 0} marco(s)`;
-    case 'autonomousResearch':
-      return `${out.sources?.filter((source: AutonomousResearchSource) => source.text).length ?? 0} fonte(s) indexáveis`;
-    case 'journey':
-      return `${out.links?.length ?? 0} de ${out.totalPackages ?? 0} pacotes vinculados`;
-    case 'balance':
+    case 'wbsThemeMap': {
+      const out = draft?.wbsThemeMap;
+      return out ? `${out.themes?.length ?? 0} tema(s) · ${out.milestones?.length ?? 0} marco(s)` : null;
+    }
+    case 'autonomousResearch': {
+      const out = draft?.autonomousResearch;
+      return out
+        ? `${out.sources?.filter((source) => source.text).length ?? 0} fonte(s) indexáveis`
+        : null;
+    }
+    case 'journey': {
+      const out = draft?.journey;
+      return out ? `${out.links?.length ?? 0} de ${out.totalPackages ?? 0} pacotes vinculados` : null;
+    }
+    case 'balance': {
+      const out = draft?.balance;
+      if (!out) return null;
       return out.alerts?.length ? `${out.alerts.length} alerta(s)` : 'sem alertas';
+    }
     case 'waves':
-      return `${out.waves?.length ?? 0} ondas`;
+      return draft?.waves ? `${draft.waves.waves?.length ?? 0} ondas` : null;
     case 'pace':
-      return `${out.requiredWeeks} semanas no seu ritmo`;
+      return draft?.pace ? `${draft.pace.requiredWeeks} semanas no seu ritmo` : null;
     case 'risks': {
-      const risks: { severity?: string }[] = out.risks ?? [];
+      const out = draft?.risks;
+      if (!out) return null;
+      const risks = out.risks ?? [];
       const high = risks.filter((r) => r.severity === 'alta').length;
       const known = out.existing?.length ?? 0;
       const found = `${risks.length} ${known ? 'novos' : 'riscos'}`;
       return `${found}${high ? ` (${high} alto${high > 1 ? 's' : ''})` : ''}${known ? ` · ${known} já registrados` : ''}`;
     }
-    case 'calibration':
-      return out.estimate
-        ? `${out.estimate.optimisticHours}h a ${out.estimate.pessimisticHours}h de quem já fez`
+    case 'calibration': {
+      const estimate = draft?.calibration?.estimate;
+      return estimate
+        ? `${estimate.optimisticHours}h a ${estimate.pessimisticHours}h de quem já fez`
         : null;
+    }
     default:
       return null;
   }
@@ -202,11 +263,11 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     return Math.round((steps.filter((s) => s.status === 'done').length / steps.length) * 100);
   });
 
-  const risks = computed<any[]>(() => run.value?.draft.risks?.risks ?? []);
+  const risks = computed<AgentRisk[]>(() => run.value?.draft.risks?.risks ?? []);
   const existingRisks = computed<{ description: string; severity: string; status: string }[]>(
     () => run.value?.draft.risks?.existing ?? [],
   );
-  const waves = computed<any[]>(() => run.value?.draft.waves?.waves ?? []);
+  const waves = computed<AgentWave[]>(() => run.value?.draft.waves?.waves ?? []);
   const pace = computed(() => run.value?.draft.pace ?? null);
   const journey = computed(() => run.value?.draft.journey ?? null);
   const balanceAlerts = computed<string[]>(() => run.value?.draft.balance?.alerts ?? []);

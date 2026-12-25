@@ -22,9 +22,9 @@ export function useDayEffort(
   async function loadEffort() {
     const id = ++requestId;
     const tasks = chips.value.map((chip) => ({ id: chip.id, minutes: chip.minutes }));
-    const res = await useApi(url('day')).post({ date: date.value, tasks });
+    const res = await useApi(url('day')).post<DayEffortView>({ date: date.value, tasks });
     if (id !== requestId) return;
-    effort.value = !res?.error && res?.data?.tasks ? (res.data as DayEffortView) : null;
+    effort.value = !res?.error && res?.data?.tasks ? res.data : null;
   }
 
   const fit = computed(() => energyFit(effort.value, placed.value, chips.value, windows.value));

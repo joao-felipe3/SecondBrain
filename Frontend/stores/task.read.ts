@@ -50,6 +50,7 @@ export const taskState = () => ({
 });
 
 export type TaskState = ReturnType<typeof taskState>;
+export type HabitsDashboard = NonNullable<TaskState['habitsDashboard']>;
 
 export const taskGetters = {
   activeTasks: (state: TaskState) =>
@@ -78,7 +79,7 @@ export const taskGetters = {
       return 0;
     }
 
-    const completed = task.checklist.filter((item: any) => item.completed).length;
+    const completed = task.checklist.filter((item) => typeof item === 'object' && item.completed).length;
     return Math.round((completed / task.checklist.length) * 100);
   },
 

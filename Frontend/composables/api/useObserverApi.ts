@@ -2,6 +2,6 @@
 import { apiRequest } from './http';
 
 export const useObserverApi = () => ({
-  report: <T = any>(projectId: string) =>
+  report: <T = unknown>(projectId: string) =>
     apiRequest<T>(`/projects/${encodeURIComponent(projectId)}/observer`),
 });

@@ -100,7 +100,7 @@
         <button
           type="button"
           class="pert-btn pert-btn-ai"
-          :disabled="suggestLoading || !(task?.name || task?.title)"
+          :disabled="suggestLoading || !task?.name"
           @click="suggestEstimates"
         >
           {{ suggestLoading ? 'Calculando…' : '✨ Sugerir com IA' }}
@@ -134,10 +134,12 @@ import { ref, computed, watch, toRefs } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { notify } from '~/composables/ui/useNotice';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task?: any;
-  projects?: any[];
+  task?: TaskLike | null;
+  projects?: Project[];
 }
 
 interface PertSuggestionResponse {
@@ -279,7 +281,7 @@ const savePertEstimates = async () => {
  * Chama POST /tasks/micro/suggest-estimates e preenche campos automaticamente
  */
 const suggestEstimates = async () => {
-  const taskTitle = task.value?.name || task.value?.title;
+  const taskTitle = task.value?.name;
   if (!taskTitle) {
     suggestionError.value = 'Tarefa não possui título';
     return;

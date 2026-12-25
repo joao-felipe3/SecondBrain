@@ -74,7 +74,7 @@ const board = ref<RiskBoard | null>(null);
 const assessing = ref(false);
 // Pré-mortem com pesquisa real: opcional, entra na próxima avaliação de riscos
 const { research, researching, researchError, useResearch, runResearch } = usePlanResearch(
-  () => String((props.project as Record<string, any> | null)?._id ?? ''),
+  () => String(props.project?._id ?? ''),
   'premortem',
 );
 const deciding = ref<Risk | null>(null);
@@ -82,7 +82,7 @@ const feedback = ref<{ type: 'success' | 'error' | 'info'; text: string } | null
 
 const items = computed(() => board.value?.items ?? []);
 const projectId = computed(() => {
-  const p = props.project as Record<string, any> | null;
+  const p = props.project;
   return String(p?._id ?? p?.id ?? '');
 });
 

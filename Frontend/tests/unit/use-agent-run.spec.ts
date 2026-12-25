@@ -3,8 +3,10 @@ import { effectScope } from 'vue';
 import { ApiError } from '~/composables/api/http';
 import {
   useAgentRun,
+  type AgentRisk,
   type AgentRun,
   type AgentStepState,
+  type AgentWave,
 } from '~/features/projects/composables/useAgentRun';
 
 type AgentStepStatus = AgentStepState['status'];
@@ -46,8 +48,8 @@ const draft = {
       utilizationPct: 100,
     },
   },
-  waves: { waves: [{ waveNumber: 1 }] },
-  risks: { risks: [{ description: 'R0' }, { description: 'R1' }] },
+  waves: { waves: [{ waveNumber: 1 } as AgentWave] },
+  risks: { risks: [{ description: 'R0' } as AgentRisk, { description: 'R1' } as AgentRisk] },
 };
 const run = (status: AgentRun['status'], over: Partial<AgentRun> = {}): AgentRun => ({
   id: 'run1',
@@ -158,7 +160,7 @@ describe('useAgentRun', () => {
     };
     api.request
       .mockResolvedValueOnce(
-        run('ready', { draft: { ...draft, autonomousResearch: { sources: [source] } } }),
+        run('ready', { draft: { ...draft, autonomousResearch: { summary: '', sources: [source] } } }),
       )
       .mockResolvedValueOnce(run('approved'));
     const { agent } = setup();

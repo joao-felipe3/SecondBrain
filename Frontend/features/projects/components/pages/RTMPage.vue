@@ -76,7 +76,7 @@ interface JourneyRequirement {
 }
 
 const projectId = computed(() => {
-  const value = (props.project as any)?._id ?? (props.project as any)?.id ?? '';
+  const value = props.project?._id ?? props.project?.id ?? '';
   return value ? String(value) : '';
 });
 

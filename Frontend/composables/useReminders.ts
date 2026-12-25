@@ -34,6 +34,7 @@ import {
   wasClosedHere,
 } from '~/composables/utils/dayClosing';
 import { getEffectiveStatus, isHabitTask } from '~/features/tasks/composables/kanbanRules';
+import type { TaskLike } from '~/models/Task';
 
 export const DEADLINE_LOG_KEY = 'secondbrain:deadline-reminders';
 export const REVIEW_LOG_KEY = 'secondbrain:weekly-review-reminder';
@@ -105,7 +106,7 @@ export function useReminders() {
     if (s.silenceNotifications || !s.notifyDeadline) return 0;
     const log = createDailyLog(DEADLINE_LOG_KEY, () => now);
     const due = dueReminders(
-      taskStore.tasks as any[],
+      taskStore.tasks,
       localDayKey(now),
       now.getHours(),
       s.deadlineReminderHour,
@@ -139,8 +140,8 @@ export function useReminders() {
   /** Os lembretes com hora marcada, com os dois botões. O aparelho que recebe Web Push só mostra o que não chegou por lá. */
   function checkTimed(now: Date = new Date()): number {
     const s = effective.value;
-    const keyOf = (task: any) => `${task._id}:${new Date(task.reminder.at).getTime()}`;
-    const ringing = (taskStore.tasks as any[]).filter((task) => reminderRang(task, now)).map(keyOf);
+    const keyOf = (task: TaskLike) => `${task._id}:${new Date(task.reminder!.at).getTime()}`;
+    const ringing = taskStore.tasks.filter((task) => reminderRang(task, now)).map(keyOf);
     for (const [key, notice] of onScreen) {
       // respondido na ficha ou em outro aparelho: o pergaminho sai da frente
       if (ringing.includes(key)) continue;
@@ -150,7 +151,7 @@ export function useReminders() {
     if (s.silenceNotifications) return 0;
     const seen = remembered(TIMED_LOG_KEY);
     const pushHere = push.subscribed.value && s.pushNotificationsEnabled;
-    const fresh = remindersToShow(taskStore.tasks as any[], now, pushHere).filter(
+    const fresh = remindersToShow(taskStore.tasks, now, pushHere).filter(
       (task) => !seen.includes(keyOf(task)),
     );
     for (const task of fresh) onScreen.set(keyOf(task), showReminder(task, now));
@@ -158,9 +159,9 @@ export function useReminders() {
     return fresh.length;
   }
 
-  function showReminder(task: any, now: Date): number {
+  function showReminder(task: TaskLike, now: Date): number {
     const id = String(task._id);
-    const title = reminderTitle(task.reminder.at, now);
+    const title = reminderTitle(task.reminder!.at, now);
     const body = hidesNames() ? 'Você marcou um lembrete.' : task.name || 'Uma missão';
     // com o app em outra aba, o aviso da tela não seria visto
     if (document.hidden) showBrowserNotification({ title, body, tag: `reminder-${id}` });
@@ -193,12 +194,9 @@ export function useReminders() {
     if (s.silenceNotifications || !s.notifyDeadline) return 0;
     const day = localDayKey(now);
     const log = createDailyLog(DEADLINE_LOG_KEY, () => now);
-    const fresh = followUpReminders(
-      taskStore.tasks as any[],
-      day,
-      now.getHours(),
-      s.deadlineReminderHour,
-    ).filter((task) => !log.has(`follow-up:${task._id}:${day}`));
+    const fresh = followUpReminders(taskStore.tasks, day, now.getHours(), s.deadlineReminderHour).filter(
+      (task) => !log.has(`follow-up:${task._id}:${day}`),
+    );
     if (!fresh.length) return 0;
     const [only] = fresh;
     const plain = `${fresh.length === 1 ? 'Uma missão espera' : `${fresh.length} missões esperam`} resposta.`;
@@ -207,7 +205,7 @@ export function useReminders() {
       body:
         hidesNames() || fresh.length > 1
           ? `${plain} Veja no mural, no filtro "Aguardando".`
-          : `“${only.name}” espera por ${only.waiting.for}.`,
+          : `“${only?.name}” espera por ${only?.waiting?.for}.`,
       tag: 'follow-up',
       fallbackType: 'info',
     });
@@ -247,7 +245,7 @@ export function useReminders() {
     const s = effective.value;
     if (!s.notifyIdle || s.silenceNotifications || !pomodoro.isIdle.value) return false;
     if (!idleDue(lastActivity, nowMs, s.idleMinutes, nudged)) return false;
-    const doing = (taskStore.tasks as any[]).find(
+    const doing = taskStore.tasks.find(
       (t) => t?._id && !t.isConcluded && !isWaiting(t) && getEffectiveStatus(t) === 'doing',
     );
     if (!doing) return false;

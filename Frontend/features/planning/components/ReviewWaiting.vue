@@ -24,6 +24,7 @@ import { notify } from '~/composables/ui/useNotice';
 import { addDays, type DayKey } from '~/composables/utils/dayKeys';
 import { followUpText, isWaiting, shortDay, waitingText } from '~/composables/utils/waiting';
 import { useTaskStore } from '~/stores/task';
+import type { Task } from '~/models/Task';
 
 const props = defineProps<{ today: DayKey }>();
 
@@ -31,9 +32,9 @@ const taskStore = useTaskStore();
 const busy = ref(false);
 const nextWeek = computed(() => addDays(props.today, 7));
 /** Quem não tem dia de cobrar fica no fim. */
-const dueDay = (task: any): string => task.waiting?.followUpOn ?? '9999';
+const dueDay = (task: Task): string => task.waiting?.followUpOn ?? '9999';
 const tasks = computed(() =>
-  (taskStore.tasks as any[]).filter(isWaiting).sort((a, b) => dueDay(a).localeCompare(dueDay(b))),
+  taskStore.tasks.filter(isWaiting).sort((a, b) => dueDay(a).localeCompare(dueDay(b))),
 );
 
 async function run(change: () => Promise<unknown>, text: string) {
@@ -47,9 +48,9 @@ async function run(change: () => Promise<unknown>, text: string) {
     busy.value = false;
   }
 }
-const arrived = (task: any) =>
+const arrived = (task: Task) =>
   run(() => taskStore.endWaiting(task._id), `“${task.name}” voltou a valer.`);
-const askLater = (task: any) =>
+const askLater = (task: Task) =>
   run(
     () =>
       taskStore.startWaiting(task._id, {

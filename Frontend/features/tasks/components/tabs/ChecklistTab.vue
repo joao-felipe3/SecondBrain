@@ -110,14 +110,16 @@ import { useApi } from '~/composables/api/useApi';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { notify } from '~/composables/ui/useNotice';
+import type { ChecklistItem, TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task?: any;
-  projects?: any[];
+  task?: TaskLike | null;
+  projects?: Project[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  task: () => null,
+  task: null,
   projects: () => [],
 });
 
@@ -135,21 +137,21 @@ const checklistItems = computed(() => {
 });
 
 // Helpers
-const getItemText = (item: any): string => {
+const getItemText = (item: string | (ChecklistItem & { description?: string })): string => {
   if (typeof item === 'string') {
     return item;
   }
   return item?.item || item?.description || 'Sem título';
 };
 
-const isItemCompleted = (item: any): boolean => {
+const isItemCompleted = (item: string | (ChecklistItem & { description?: string })): boolean => {
   if (typeof item === 'string') {
     return false;
   }
   return item?.completed || false;
 };
 
-const getCompletionTime = (item: any): string => {
+const getCompletionTime = (item: string | (ChecklistItem & { description?: string })): string => {
   if (typeof item === 'string' || !item?.completedAt) {
     return 'N/A';
   }
@@ -210,7 +212,8 @@ const setChecklistItemCompleted = async (idx: number | string, completed: boolea
     replaceItem(index, item);
     notify('Não foi possível marcar o passo. Tente de novo.', 'error');
   };
-  const { completedAt: _before, ...step } = typeof item === 'string' ? { item } : item;
+  const { completedAt: _before, ...step } =
+    typeof item === 'string' ? ({ item } as ChecklistItem) : item;
   replaceItem(index, {
     ...step,
     completed,
@@ -267,7 +270,7 @@ const generateChecklistWithAi = async () => {
   generatingAi.value = true;
   aiError.value = '';
   try {
-    const { data, error } = await useApi(`/tasks/${id}/ai/checklist`).post({
+    const { data, error } = await useApi(`/tasks/${id}/ai/checklist`).post<{ items?: unknown[] }>({
       mode: 'append',
       apply: false,
     });
@@ -276,7 +279,7 @@ const generateChecklistWithAi = async () => {
       return;
     }
     const existing = new Set(
-      checklistItems.value.map((entry: unknown) => getItemText(entry).trim().toLowerCase()),
+      checklistItems.value.map((entry) => getItemText(entry).trim().toLowerCase()),
     );
     const fresh = (Array.isArray(data.items) ? data.items : [])
       .map((item: unknown) => String(item ?? '').trim())

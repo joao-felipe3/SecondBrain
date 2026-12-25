@@ -19,6 +19,7 @@ import { cyclePlan } from '~/composables/useCyclePlan';
 import { resetSomeday } from '~/composables/useSomeday';
 import { resetWeekPriorities } from '~/composables/useWeekPriorities';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 const priorities = vi.hoisted(() => ({ request: vi.fn() }));
@@ -36,7 +37,7 @@ vi.mock('~/composables/api/useApi', () => ({
 }));
 
 const TODAY = '2026-12-03'; // quinta-feira
-const task = (id: string, day: string | null, extra: Record<string, unknown> = {}) => ({
+const task = (id: string, day: string | null, extra: Record<string, unknown> = {}): TaskLike => ({
   _id: id,
   name: `Tarefa ${id}`,
   status: 'todo',

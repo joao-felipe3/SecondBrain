@@ -11,9 +11,10 @@ vi.mock('~/composables/api/useApi', () => ({
 
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
 import { isVagueTask } from '~/features/mirror/utils/vagueTask';
+import type { Project } from '~/models/Project';
 import { draftOwner } from '../mocks/taskDraft';
 
-const projects = [
+const projects: Project[] = [
   { _id: 'p1', name: 'TCC', workType: 'writing' },
   { _id: 'p2', name: 'Casa' },
 ];

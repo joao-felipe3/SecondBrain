@@ -99,7 +99,7 @@ const newName = ref('');
 const error = ref('');
 
 const contents = computed(() =>
-  contentsByArea(areas.value, projectStore.projects as any[], taskStore.tasks as any[], notes.value),
+  contentsByArea(areas.value, projectStore.projects, taskStore.tasks, notes.value),
 );
 
 async function create() {

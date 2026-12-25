@@ -12,16 +12,16 @@ export function isRecurringTemplate(task: Partial<Task> | null | undefined): boo
 
 export function cleanPayload<T>(value: T): T {
   if (Array.isArray(value)) {
-    return value.map((v) => cleanPayload(v)).filter((v) => v !== null && v !== undefined) as any;
+    return value.map((v) => cleanPayload(v)).filter((v) => v !== null && v !== undefined) as T;
   }
 
   if (value && typeof value === 'object') {
-    const out: any = {};
-    for (const [key, v] of Object.entries(value as any)) {
+    const out: Record<string, unknown> = {};
+    for (const [key, v] of Object.entries(value)) {
       if (v === null || v === undefined) continue;
       out[key] = cleanPayload(v);
     }
-    return out;
+    return out as T;
   }
 
   return value;

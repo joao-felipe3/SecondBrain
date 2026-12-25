@@ -13,6 +13,7 @@ import {
   archivedProjectIds,
   withoutArchivedOpenTasks,
 } from '~/features/tasks/composables/kanbanRules';
+import type { TaskLike } from '~/models/Task';
 import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
 
 vi.mock('~/composables/audio/useGuildAudio', () => ({
@@ -34,7 +35,7 @@ describe('kanbanRules', () => {
     expect(getEffectiveStatus({ status: 'doing' })).toBe('doing');
     expect(getEffectiveStatus({ status: 'review' })).toBe('doing');
     expect(getEffectiveStatus({ status: 'todo' })).toBe('todo');
-    expect(getEffectiveStatus({ status: 'outro' })).toBe('todo');
+    expect(getEffectiveStatus({ status: 'outro' as never })).toBe('todo');
     expect(getEffectiveStatus(null)).toBe('todo');
   });
 
@@ -59,24 +60,35 @@ describe('kanbanRules', () => {
     );
     expect(getMoveBlockReason({ isConcluded: true }, 'done')).toBeNull();
 
-    expect(getMoveBlockReason({ checklist: [{ completed: true }, { completed: false }] }, 'done')).toBe(
-      'Checklist incompleto: 1/2 (50%). Complete todos os itens antes de concluir.',
-    );
+    expect(
+      getMoveBlockReason(
+        {
+          checklist: [
+            { item: 'x', completed: true },
+            { item: 'x', completed: false },
+          ],
+        },
+        'done',
+      ),
+    ).toBe('Checklist incompleto: 1/2 (50%). Complete todos os itens antes de concluir.');
     // item em texto (formato antigo) conta como não feito
     expect(getMoveBlockReason({ checklist: ['x'] }, 'done')).toContain('0/1 (0%)');
-    expect(getMoveBlockReason({ checklist: [{ completed: true }] }, 'done')).toBeNull();
+    expect(getMoveBlockReason({ checklist: [{ item: 'x', completed: true }] }, 'done')).toBeNull();
     // só vale ao concluir
-    expect(getMoveBlockReason({ checklist: [{ completed: false }] }, 'doing')).toBeNull();
+    expect(getMoveBlockReason({ checklist: [{ item: 'x', completed: false }] }, 'doing')).toBeNull();
     expect(getMoveBlockReason({ checklist: [] }, 'done')).toBeNull();
     expect(getMoveBlockReason({}, 'done')).toBeNull();
   });
 
   it('getMoveBlockReason: hábitos concluem sem checklist, de qualquer um dos três jeitos de ser hábito', () => {
-    const open = [{ completed: false }];
+    const open = [{ item: 'x', completed: false }];
     expect(getMoveBlockReason({ microTaskType: 'habit', checklist: open }, 'done')).toBeNull();
     expect(getMoveBlockReason({ parentRecurringId: 'h1', checklist: open }, 'done')).toBeNull();
     expect(
-      getMoveBlockReason({ recurringRule: { frequency: 'daily' }, checklist: open }, 'done'),
+      getMoveBlockReason(
+        { recurringRule: { frequency: 'daily', interval: 1 }, checklist: open },
+        'done',
+      ),
     ).toBeNull();
   });
 
@@ -139,12 +151,12 @@ describe('useKanbanDrag: realce da coluna', () => {
 });
 
 describe('limite de andamento', () => {
-  const doing = (id: string, extra: Record<string, unknown> = {}) => ({
+  const doing = (id: string, extra: Record<string, unknown> = {}): TaskLike => ({
     _id: id,
     status: 'doing',
     ...extra,
   });
-  const todo = (id: string, extra: Record<string, unknown> = {}) => ({
+  const todo = (id: string, extra: Record<string, unknown> = {}): TaskLike => ({
     _id: id,
     status: 'todo',
     ...extra,
@@ -153,14 +165,14 @@ describe('limite de andamento', () => {
   it('isHabitTask reconhece hábito pelo tipo, pela série ou pela regra de recorrência', () => {
     expect(isHabitTask({ microTaskType: 'habit' })).toBe(true);
     expect(isHabitTask({ parentRecurringId: 'x' })).toBe(true);
-    expect(isHabitTask({ recurringRule: { frequency: 'daily' } })).toBe(true);
+    expect(isHabitTask({ recurringRule: { frequency: 'daily', interval: 1 } })).toBe(true);
     expect(isHabitTask({ microTaskType: 'task' })).toBe(false);
     expect(isHabitTask(null)).toBe(false);
   });
 
   it('countDoing conta só as em andamento (revisão inclusive), sem hábitos nem concluídas, e ignora a tarefa dada', () => {
     const a = doing('a');
-    const tasks = [
+    const tasks: TaskLike[] = [
       a,
       doing('b'),
       { _id: 'r', status: 'review' },
@@ -174,18 +186,18 @@ describe('limite de andamento', () => {
 
   it('getWipWarning avisa só ao chegar no limite, em Em Andamento, para tarefa que não está lá nem é hábito', () => {
     const tasks = [doing('a'), doing('b'), todo('c')];
-    const warning = getWipWarning(tasks, tasks[2], 'doing', 2)!;
+    const warning = getWipWarning(tasks, tasks[2]!, 'doing', 2)!;
     expect(warning).toContain('Você já tem 2 missões em andamento (o limite é 2)');
-    expect(getWipWarning(tasks, tasks[2], 'doing', 3)).toBeNull(); // ainda cabe
-    expect(getWipWarning(tasks, tasks[2], 'doing', 0)).toBeNull(); // limite desligado
-    expect(getWipWarning(tasks, tasks[2], 'done', 2)).toBeNull(); // outra coluna
-    expect(getWipWarning(tasks, tasks[0], 'doing', 1)).toBeNull(); // já está em andamento
+    expect(getWipWarning(tasks, tasks[2]!, 'doing', 3)).toBeNull(); // ainda cabe
+    expect(getWipWarning(tasks, tasks[2]!, 'doing', 0)).toBeNull(); // limite desligado
+    expect(getWipWarning(tasks, tasks[2]!, 'done', 2)).toBeNull(); // outra coluna
+    expect(getWipWarning(tasks, tasks[0]!, 'doing', 1)).toBeNull(); // já está em andamento
     expect(getWipWarning(tasks, todo('h', { microTaskType: 'habit' }), 'doing', 1)).toBeNull();
   });
 
   it('o texto usa singular com uma missão', () => {
     const tasks = [doing('a'), todo('c')];
-    expect(getWipWarning(tasks, tasks[1], 'doing', 1)).toContain('1 missão em andamento');
+    expect(getWipWarning(tasks, tasks[1]!, 'doing', 1)).toContain('1 missão em andamento');
   });
 
   it('wipCounterLabel mostra "n/limite" com limite e só "n" sem limite', () => {

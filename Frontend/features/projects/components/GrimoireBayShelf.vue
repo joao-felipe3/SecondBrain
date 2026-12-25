@@ -22,16 +22,15 @@
             :style="bookVariety(bayIndex, rowIndex, cell - 1)"
           >
             <UiGrimoireBook
-              :key="bookKey(bookAt(bayIndex, rowIndex, cell - 1))"
-              :title="bookAt(bayIndex, rowIndex, cell - 1).name"
-              :color="bookAt(bayIndex, rowIndex, cell - 1).color || '#8b4513'"
-              :task-count="bookAt(bayIndex, rowIndex, cell - 1).taskCount ?? 0"
-              :progress="bookAt(bayIndex, rowIndex, cell - 1).progress ?? 0"
-              :is-locked="bookAt(bayIndex, rowIndex, cell - 1).isLocked || false"
+              :key="bookKey(bookAt(bayIndex, rowIndex, cell - 1)!)"
+              :title="bookAt(bayIndex, rowIndex, cell - 1)!.name"
+              :color="bookAt(bayIndex, rowIndex, cell - 1)!.color || '#8b4513'"
+              :task-count="bookAt(bayIndex, rowIndex, cell - 1)!.taskCount ?? 0"
+              :progress="0"
               :interactive="true"
               class="shelf-book"
-              @mouseenter="$emit('project-hover', bookAt(bayIndex, rowIndex, cell - 1))"
-              @click="onBookClick(bookAt(bayIndex, rowIndex, cell - 1), $event)"
+              @mouseenter="$emit('project-hover', bookAt(bayIndex, rowIndex, cell - 1)!)"
+              @click="onBookClick(bookAt(bayIndex, rowIndex, cell - 1)!, $event)"
             />
           </div>
         </template>
@@ -76,25 +75,26 @@
 import { computed, ref, watch } from 'vue';
 import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
 import { bayArchClipPath } from '~/composables/scene/useLibraryScene';
+import type { Project } from '~/models/Project';
 
 // Os livros ficam atrás do arco entalhado de cada baia: o que passa da abertura é escondido
 const ARCH_CLIP = bayArchClipPath();
 
 const props = withDefaults(
   defineProps<{
-    projects: any[];
+    projects: Project[];
   }>(),
   { projects: () => [] },
 );
 
 const emit = defineEmits<{
-  (e: 'select-project', project: any, origin: DOMRect | null): void;
+  (e: 'select-project', project: Project, origin: DOMRect | null): void;
   (e: 'create-project'): void;
-  (e: 'project-hover', project: any): void;
+  (e: 'project-hover', project: Project): void;
 }>();
 
 // Guarda a posição da capa clicada: o livro sai dela na abertura
-function onBookClick(project: any, event: Event) {
+function onBookClick(project: Project, event: Event) {
   const el = event.currentTarget as HTMLElement | null;
   emit('select-project', project, el ? el.getBoundingClientRect() : null);
 }
@@ -151,7 +151,7 @@ function bookVariety(bayIndex: number, rowIndex: number, cellIndex: number) {
   };
 }
 
-function bookKey(project: any) {
+function bookKey(project: Project) {
   return project._id || project.id || project.name;
 }
 </script>

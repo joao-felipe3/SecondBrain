@@ -170,12 +170,16 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Onde cada entrada do shader fica: os atributos (`a…`) são números, os uniformes (`u…`) não. */
+type Locations = Record<'aPos' | 'aUv', number> &
+  Record<'uSize' | 'uTex' | 'uAlpha' | 'uSrc' | 'uDst' | 'uTaps', WebGLUniformLocation | null>;
+
 function compile(
   g: WebGLRenderingContext | WebGL2RenderingContext,
   vs: string,
   fs: string,
   names: string[],
-): { prog: WebGLProgram; loc: Record<string, any> } {
+): { prog: WebGLProgram; loc: Locations } {
   const sh = (type: number, src: string) => {
     const s = g.createShader(type)!;
     g.shaderSource(s, src);
@@ -187,10 +191,10 @@ function compile(
   g.attachShader(prog, sh(g.FRAGMENT_SHADER, fs));
   g.linkProgram(prog);
   if (!g.getProgramParameter(prog, g.LINK_STATUS)) throw new Error('puppet: shader');
-  const loc: Record<string, any> = {};
+  const loc: Record<string, unknown> = {};
   for (const n of names)
     loc[n] = n.startsWith('a') ? g.getAttribLocation(prog, n) : g.getUniformLocation(prog, n);
-  return { prog, loc };
+  return { prog, loc: loc as Locations };
 }
 
 onMounted(async () => {

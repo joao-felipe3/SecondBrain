@@ -18,6 +18,7 @@ import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAcce
 import AppChangesList from '~/features/settings/components/AppChangesList.vue';
 import { useTaskStore } from '~/stores/task';
 import WhySuggestedDialog from '~/features/settings/components/WhySuggestedDialog.vue';
+import type { TaskLike } from '~/models/Task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -99,7 +100,7 @@ describe('ligar e desligar', () => {
   });
 
   it('a etiqueta do cartão some quando desligada', async () => {
-    const task = { name: 'Difícil', difficult: 5, status: 'todo' };
+    const task: TaskLike = { name: 'Difícil', difficult: 5, status: 'todo' };
     const wrapper = mount(KanbanCardAccents, { props: { task, column: 'todo' } });
     expect(wrapper.text()).toContain('Decompor');
     await useSuggestions().setOn('task-flow', false);

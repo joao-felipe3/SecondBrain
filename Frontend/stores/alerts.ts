@@ -31,7 +31,7 @@ export const useAlertsStore = defineStore('alerts', {
       try {
         const unread = options?.unreadOnly ? 'true' : 'false';
         const { get } = useApi(`/alerts?unread=${encodeURIComponent(unread)}`);
-        const { data, error } = await get();
+        const { data, error } = await get<AlertItem[]>();
         if (!error && data) {
           this.alerts = data;
         }
@@ -42,7 +42,7 @@ export const useAlertsStore = defineStore('alerts', {
 
     async markRead(id: string) {
       const { patch } = useApi(`/alerts/${id}/read`);
-      const { data, error } = await patch();
+      const { data, error } = await patch<AlertItem>();
       if (!error && data) {
         const index = this.alerts.findIndex((a) => a._id === id);
         if (index !== -1) {

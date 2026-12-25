@@ -19,15 +19,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import TaskForm from '~/features/tasks/components/forms/TaskForm.vue';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task?: any;
-  projects?: any[];
+  task?: TaskLike | null;
+  projects?: Project[];
   createOrEdit?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  task: () => null,
+  task: null,
   projects: () => [],
   createOrEdit: 'Edit',
 });

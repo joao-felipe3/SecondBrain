@@ -240,9 +240,10 @@ import { openTaskArchive } from '~/composables/useTaskArchive';
 import { useSavedViews } from '~/composables/useSavedViews';
 import { MAX_VIEW_NAME, expandFilters, isFactoryView } from '~/composables/utils/savedViews';
 import type { SortDirection, TaskSortKey } from '~/composables/utils/taskFilters';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  projects: any[];
+  projects: Project[];
   projectFilter?: string;
   typeFilter?: string;
   priorityFilter?: string;

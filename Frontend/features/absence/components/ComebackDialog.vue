@@ -121,6 +121,7 @@ import { useAbsence } from '~/features/absence/composables/useAbsence';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import { dueText } from '~/features/tasks/composables/taskRow';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
 const STEP = 6;
 const ALL_FATES: Fate[] = ['today', 'monday', 'undated', 'archive', 'keep'];
@@ -167,11 +168,11 @@ const awayHint = computed(() =>
     : 'O que venceu neles passa a contar de hoje.',
 );
 
-const options = computed(() => focusOptions(taskStore.tasks as any[], today.value));
+const options = computed(() => focusOptions(taskStore.tasks, today.value));
 const shownOptions = computed(() => options.value.slice(0, limit.value));
 /** O foco que venceu vai para hoje: sai desta lista. */
 const overdue = computed(() =>
-  overdueOnReturn(taskStore.tasks as any[], today.value).filter(
+  overdueOnReturn(taskStore.tasks, today.value).filter(
     (task) => !focusIds.value.includes(String(task._id)),
   ),
 );
@@ -186,8 +187,9 @@ const fateLabel = (fate: Fate): string =>
     keep: 'Deixar como está',
   })[fate];
 
-const fateOf = (task: any): Fate => chosen.value[String(task._id)] ?? defaultFate(task, forAll.value);
-const choose = (task: any, fate: Fate) => {
+const fateOf = (task: TaskLike): Fate =>
+  chosen.value[String(task._id)] ?? defaultFate(task, forAll.value);
+const choose = (task: TaskLike, fate: Fate) => {
   chosen.value = { ...chosen.value, [String(task._id)]: fate };
 };
 

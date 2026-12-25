@@ -348,6 +348,7 @@ import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useCombatSocket } from '~/composables/useCombatSocket';
+import type { Task } from '~/models/Task';
 import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
 import { regionOf } from '~/features/adventure/composables/regions';
 import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
@@ -432,7 +433,7 @@ function onExecutionStart(payload: {
   successCriteria: string;
 }) {
   if (payload.successCriteria) {
-    const task = (taskStore.tasks as any[]).find((t) => (t._id ?? t.id) === payload.taskId);
+    const task = taskStore.tasks.find((t) => (t._id ?? t.id) === payload.taskId);
     if (task) task.successCriteria = payload.successCriteria;
   }
   if (payload.mode === 'maker') {
@@ -498,7 +499,7 @@ const switchTaskId = ref('');
 const switchReason = ref<SwitchReason | ''>('');
 
 const openTasks = computed(() =>
-  (taskStore.tasks as any[]).filter(
+  taskStore.tasks.filter(
     (t) => t?._id && !t.isConcluded && !isOutOfPlay(t) && getEffectiveStatus(t) !== 'done',
   ),
 );
@@ -511,15 +512,15 @@ const candidates = computed(() =>
 const switchCandidates = computed(() => candidates.value.filter((t) => t._id !== state.value.taskId));
 
 const RING_LENGTH = 2 * Math.PI * 92;
-const activeTask = computed<any>(
-  () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId) ?? null,
+const activeTask = computed<Task | null>(
+  () => taskStore.tasks.find((t) => t._id === state.value.taskId) ?? null,
 );
 /** Todos os passos do checklist da missão, com o índice da API (os antigos são só texto). */
 const steps = computed(() => {
   const list = activeTask.value?.checklist;
   if (!Array.isArray(list)) return [];
   return list
-    .map((item: any, index: number) => ({
+    .map((item, index) => ({
       index,
       text: String(typeof item === 'string' ? item : (item?.item ?? '')),
       completed: typeof item === 'string' ? false : !!item?.completed,
@@ -535,7 +536,7 @@ const allStepsDone = computed(
 const { playQuillScratchSound, playWaxStampSound } = useGuildAudio();
 
 /** tarefa recém-concluída no foco, à espera do feedback de conclusão (o mesmo painel do mural) */
-const feedbackTask = ref<any>(null);
+const feedbackTask = ref<Task | null>(null);
 
 /** A missão ficou pronta: encerra o foco (completo, com o tempo real), conclui a tarefa e pede o feedback. */
 async function onFinishTask() {
@@ -584,7 +585,7 @@ async function toggleStep(step: { index: number; completed: boolean }, box: HTML
   if (!id || !Array.isArray(task.checklist)) return;
   if (typeof task.checklist[step.index] === 'string') {
     // passo antigo, só texto: o servidor espera objetos, então grava a lista inteira convertida
-    const full = task.checklist.map((item: any, index: number) => {
+    const full = task.checklist.map((item, index) => {
       const asObject = typeof item === 'string' ? { item, completed: false } : { ...item };
       return index === step.index ? { ...asObject, completed: true } : asObject;
     });
@@ -604,7 +605,7 @@ async function toggleStep(step: { index: number; completed: boolean }, box: HTML
 }
 
 const activeTaskName = computed(
-  () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId)?.name ?? '',
+  () => taskStore.tasks.find((t) => t._id === state.value.taskId)?.name ?? '',
 );
 const kindLabel = computed(
   () =>
@@ -673,7 +674,7 @@ async function onStartSprint() {
   const task = openTasks.value.find((t) => t._id === id);
   // o passo do sprint entra no checklist (se ainda não for um dos pendentes) antes de começar
   const checklist = checklistWithSprintStep(task?.checklist, sprintStep.value);
-  if (checklist && !(await taskStore.updateMicroTaskChecklistFull(id, checklist as any))) {
+  if (checklist && !(await taskStore.updateMicroTaskChecklistFull(id, checklist))) {
     notify('O passo do sprint não entrou no checklist. O sprint começa assim mesmo.', 'error');
   }
   warnIfNotDoing(selectedTaskId.value);

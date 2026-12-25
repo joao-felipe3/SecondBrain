@@ -4,8 +4,10 @@ import type { WorkType } from '~/composables/utils/workType';
 
 export interface ChecklistItem {
   item: string;
-  completed: boolean;
-  order: number;
+  completed?: boolean;
+  order?: number;
+  /** Quando o passo foi marcado: só na tela, o servidor não guarda. */
+  completedAt?: string;
 }
 
 export interface RecurringRule {
@@ -86,6 +88,10 @@ export interface Task {
   wbsPath?: string;
   generationBatchId?: string;
   milestoneId?: string;
+  waveId?: string;
+  waveSliceId?: string;
+  /** Ação de mitigação de um risco; só o servidor marca. */
+  prevention?: boolean;
   experience: number;
   isConcluded: boolean;
   late: boolean;
@@ -112,9 +118,30 @@ export interface Task {
   cognitiveMode?: string;
   contextTag?: string;
   themeTag?: string[];
-  createdAt?: Date;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
   // Sprint 4: Kanban persistence
   status?: 'todo' | 'doing' | 'review' | 'done';
-  statusUpdatedAt?: Date;
+  statusUpdatedAt?: Date | string;
   kanbanOrder?: number;
 }
+
+/** Uma tarefa como as contas e as telas a leem: pode vir incompleta (rascunho, tarefa antiga, item do dia). */
+export interface TaskLike extends Partial<Task> {
+  /** Só no formulário do hábito: para onde vai a edição. */
+  seriesScope?: 'one' | 'series';
+  /** Só no rascunho que veio de um modelo. */
+  target?: number;
+  category?: string;
+}
+
+/** Para onde a linhagem da tarefa leva (objetivo, projeto, pacote WBS, tarefa-mãe). */
+export interface LineageNavigation {
+  level: 'objective' | 'project' | 'wbs' | 'parent' | 'current';
+  targetTaskId: string;
+  projectId?: string;
+  wbsNodeId?: string;
+}
+
+/** Para quem aceita também a falta da tarefa. */
+export type MaybeTask = TaskLike | null | undefined;

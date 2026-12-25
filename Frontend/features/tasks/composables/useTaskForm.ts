@@ -10,6 +10,8 @@ import { isWeeklyGoal } from '~/composables/utils/habitRule';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { areaName, inheritedArea } from '~/composables/utils/lifeAreas';
 import { WORK_TYPES, inheritedWorkType } from '~/composables/utils/workType';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 const DAILY = { frequency: 'daily', interval: 1 };
 
@@ -21,11 +23,11 @@ const AI_NUMBERS = [
   'pertPessimisticMinutes',
   'pertExpectedMinutes',
   'pomodorosPlanned',
-];
+] as const;
 
 interface TaskFormProps {
-  task: any;
-  projects: any[];
+  task: TaskLike;
+  projects: Project[];
   deadline?: string | Date;
 }
 
@@ -37,13 +39,25 @@ interface TaskFormOptions {
   saveLabel: () => string;
 }
 
+/** Os campos que a IA (ou, sem ela, o servidor) sugere para o rascunho. */
+interface AiDraft
+  extends
+    Pick<TaskLike, 'description' | 'successCriteria' | 'definitionOfDone' | 'kind' | 'pillar'>,
+    Partial<Record<(typeof AI_NUMBERS)[number], number>> {
+  isHabit?: boolean;
+  frequency?: string;
+  deadline?: string;
+  checklist?: unknown[];
+  source?: string;
+}
+
 export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel }: TaskFormOptions) {
   const { edit, field } = useTaskDraft(() => props.task);
 
   // Derived list of project names for the select
   const projectNames = computed(() => (props.projects || []).map((p) => p.name).filter(Boolean));
 
-  const localDeadline = ref<any>(props.task.deadline);
+  const localDeadline = ref<TaskLike['deadline']>(props.task.deadline);
 
   // Sincronização de entrada (props → local)
   watch(
@@ -90,8 +104,8 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     enriching.value = true;
     enrichNotice.value = '';
     try {
-      const { data, error } = await useApi('/tasks/ai/draft').post({
-        title: props.task.name.trim(),
+      const { data, error } = await useApi('/tasks/ai/draft').post<AiDraft>({
+        title: (props.task.name ?? '').trim(),
         project: typeof props.task.project === 'string' ? props.task.project : undefined,
         existingDescription: props.task.description?.trim() || undefined,
       });
@@ -101,7 +115,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
       }
 
       const patch: TaskPatch = {};
-      for (const name of ['description', 'successCriteria', 'definitionOfDone']) {
+      for (const name of ['description', 'successCriteria', 'definitionOfDone'] as const) {
         if (data[name]) patch[name] = data[name];
       }
       for (const name of AI_NUMBERS) {
@@ -287,11 +301,11 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   const startsGoal = computed(() => !isSeries.value && isWeeklyGoal(props.task.recurringRule));
 
   /** o projeto pode vir como nome, id ou objeto; o formulário guarda o nome. Desconhecido vira `null` */
-  function projectNameOf(value: any, names: string[]): string | null {
+  function projectNameOf(value: string | Partial<Project> | undefined, names: string[]): string | null {
     if (!value) return null;
-    if (value.name) return value.name;
-    if (names.includes(value)) return value;
-    const id = value._id ?? value;
+    if (typeof value === 'object' && value.name) return value.name;
+    if (typeof value === 'string' && names.includes(value)) return value;
+    const id = typeof value === 'string' ? value : (value._id ?? value);
     return (props.projects || []).find((project) => project._id === id)?.name || null;
   }
 
@@ -311,7 +325,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     () => normalizeTaskProject(),
   );
 
-  const isValidDate = (dateStr: any) => {
+  const isValidDate = (dateStr: string | Date) => {
     const date = new Date(dateStr);
     return !isNaN(date.getTime());
   };
@@ -320,7 +334,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     return (
       props.task.name?.trim() !== '' &&
       (!localDeadline.value || isValidDate(localDeadline.value)) &&
-      props.task.pomodorosPlanned > 0
+      (props.task.pomodorosPlanned ?? 0) > 0
     );
   });
 

@@ -13,6 +13,7 @@ import TaskWaitingBox from '~/features/tasks/components/panels/TaskWaitingBox.vu
 import TaskPreview from '~/features/tasks/components/board/TaskPreview.vue';
 import { useTaskStore } from '~/stores/task';
 import { draftOwner } from '../mocks/taskDraft';
+import type { TaskLike } from '~/models/Task';
 
 const http = vi.hoisted(() => ({ apiRequest: vi.fn() }));
 vi.mock('~/composables/api/http', async (orig) => ({
@@ -21,7 +22,7 @@ vi.mock('~/composables/api/http', async (orig) => ({
 }));
 
 const TODAY = '2026-12-16';
-const waiting = (followUpOn?: string, over: Record<string, unknown> = {}) => ({
+const waiting = (followUpOn?: string, over: Record<string, unknown> = {}): TaskLike => ({
   _id: 't1',
   name: 'Assinar o contrato',
   status: 'doing' as const,

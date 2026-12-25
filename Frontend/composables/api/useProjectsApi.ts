@@ -1,8 +1,9 @@
 // composables/api/useProjectsApi.ts
+import type { Project } from "~/models/Project";
 import { useApi, useApiResource } from "./useApi";
 
 export const useProjectsApi = () => {
-  const resource = useApiResource("/projects");
+  const resource = useApiResource<Project>("/projects");
 
   const fetchProjectTasks = async (projectId: string) => {
     const { get } = useApi(`/projects/${projectId}/tasks`);

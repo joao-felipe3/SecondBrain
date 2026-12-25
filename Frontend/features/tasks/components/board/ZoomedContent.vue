@@ -4,7 +4,7 @@
     <div class="alerts-container">
       <TaskRpgBadge :task-id="props.task?._id" :kind="props.task?.kind" />
       <TaskThreatBadge
-        :due-date="isWaiting(props.task) ? undefined : props.task?.deadline || props.task?.dueDate"
+        :due-date="isWaiting(props.task) ? undefined : props.task?.deadline"
         :status="props.task?.status"
         :kind="props.task?.kind"
       />
@@ -86,11 +86,13 @@ import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { isWaiting } from '~/composables/utils/waiting';
 import { taskKeyOf } from '~/features/mirror/utils/startHelp';
 import DeviationWarningAlert from '~/features/tasks/components/ui/DeviationWarningAlert.vue';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task?: any;
-  tasks?: any[];
-  projects?: any[];
+  task?: TaskLike | null;
+  tasks?: TaskLike[];
+  projects?: Project[];
   createOrEdit?: string;
 }
 

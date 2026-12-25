@@ -156,10 +156,13 @@ export const useWellbeingStore = defineStore('wellbeing', {
     async sync() {
       if (await isWaiting(isOurs)) return;
       const before = edits;
-      const { data, error } = await useApi('/wellbeing').get();
+      const { data, error } = await useApi('/wellbeing').get<{
+        entries: unknown[];
+        settings?: unknown;
+      }>();
       if (error || !Array.isArray(data?.entries) || edits !== before) return;
 
-      const entries = (data.entries as unknown[]).filter(isEntry);
+      const entries = data.entries.filter(isEntry);
       // na primeira vez sobe o que foi registrado antes de haver servidor; depois, o que não está lá foi apagado
       const firstTime = !readJson(WELLBEING_SYNCED_KEY, false);
       writeJson(WELLBEING_SYNCED_KEY, true);

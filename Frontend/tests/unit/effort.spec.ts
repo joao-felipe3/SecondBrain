@@ -9,6 +9,7 @@ import { dismissDrop, resetLootDrops, syncLootDrops } from '~/features/loot/comp
 import { useSettings } from '~/composables/useSettings';
 import { debtNote, energyFit, lightDayFor, type DayEffortView } from '~/composables/utils/effort';
 import { heldBackIds, suggestBlocks, topForToday } from '~/composables/utils/dayPlan';
+import type { TaskLike } from '~/models/Task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -161,7 +162,7 @@ describe('Dia leve', () => {
 
   it('o plano local troca a difícil por manutenção, menos a que vence hoje', () => {
     const at = (d: string) => `${d}T15:00:00.000Z`;
-    const tasks = [
+    const tasks: TaskLike[] = [
       { _id: 'hoje', name: 'Hoje', difficult: 3, deadline: at(TODAY) },
       { _id: 'depois', name: 'Depois', difficult: 3, deadline: at('2026-12-24') },
       { _id: 'casa', name: 'Casa', kind: 'upkeep', difficult: 1 },

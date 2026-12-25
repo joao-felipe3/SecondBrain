@@ -18,7 +18,7 @@ export function useDailyMissions(limit = 3) {
   );
 
   const isDone = (task: Task) => isStatus(task, 'done', 'completed');
-  const missionId = (task: Task) => (task as any)._id || task.id;
+  const missionId = (task: Task) => task._id || task.id;
   const missionTitle = (task: Task) => task.name;
 
   async function toggleMission(task: Task) {

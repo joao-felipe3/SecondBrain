@@ -1,9 +1,11 @@
 // composables/api/useTasksApi.ts
 import { useApi, useApiResource } from './useApi';
 import type { ApiBody } from '~/types/api';
+import type { HabitsDashboard } from '~/stores/task.read';
+import type { Task, TaskLike } from '~/models/Task';
 
 export const useTasksApi = () => {
-  const resource = useApiResource('/tasks');
+  const resource = useApiResource<Task>('/tasks');
 
   const concludeTask = async (taskId: string) => {
     const { patch } = useApi(`/tasks/${taskId}/conclude`);
@@ -20,12 +22,12 @@ export const useTasksApi = () => {
     return post(estimate);
   };
 
-  const createBulkTasks = async (tasks: any[]) => {
+  const createBulkTasks = async (tasks: TaskLike[]) => {
     const { post } = useApi('/tasks/bulk');
     return post({ tasks });
   };
 
-  const createMicroTask = async (payload: any) => {
+  const createMicroTask = async (payload: TaskLike) => {
     const { post } = useApi('/tasks/micro');
     return post(payload);
   };
@@ -42,7 +44,7 @@ export const useTasksApi = () => {
       ? `/habits/dashboard?projectId=${encodeURIComponent(projectId)}`
       : '/habits/dashboard';
     const { get } = useApi(endpoint);
-    return get();
+    return get<HabitsDashboard>();
   };
 
   return {

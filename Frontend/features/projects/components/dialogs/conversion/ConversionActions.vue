@@ -91,8 +91,11 @@
 </template>
 
 <script setup lang="ts">
+import type { PropType } from 'vue';
+import type { GeneratedTasks } from '~/features/projects/composables/useConversionHelpers';
+
 defineProps({
-  currentGeneratedResult: { type: Object, default: null },
+  currentGeneratedResult: { type: Object as PropType<GeneratedTasks | null>, default: null },
   isLastLeaf: { type: Boolean, required: true },
   processing: { type: Boolean, required: true },
   differencePercentage: { type: Number, required: true },

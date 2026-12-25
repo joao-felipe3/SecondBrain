@@ -123,7 +123,11 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     loadingMessage.value = 'Gerando perguntas estratégicas...';
 
     try {
-      const response = await plannerApi.post(`/projects/${props.projectId}/plan-with-ai`, {
+      const response = await plannerApi.post<{
+        questions: string[];
+        conversationId: string;
+        materialsUsed?: MaterialsUsed | null;
+      }>(`/projects/${props.projectId}/plan-with-ai`, {
         projectName: props.projectName,
         projectDescription: props.projectDescription,
         shortTermGoal: props.shortTermGoal,
@@ -158,10 +162,13 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     loadingMessage.value = 'Estimando o esforço real da meta e gerando o objetivo SMART...';
 
     try {
-      const response = await plannerApi.post(`/projects/${props.projectId}/refine-objective`, {
-        conversationId: questionsState.conversationId.value,
-        answers: questionsState.answers.value,
-      });
+      const response = await plannerApi.post<{ smart: SmartObjective }>(
+        `/projects/${props.projectId}/refine-objective`,
+        {
+          conversationId: questionsState.conversationId.value,
+          answers: questionsState.answers.value,
+        },
+      );
 
       smartObjective.value = response.data.smart;
       if (!smartObjective.value?.weeklyHours || smartObjective.value.weeklyHours <= 0) {

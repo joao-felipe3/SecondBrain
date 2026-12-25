@@ -11,6 +11,12 @@ export interface DayLayout {
   resumeAt: number | null;
 }
 
+interface ServerLayout {
+  placements: Array<{ taskId: string; window: number }>;
+  resumeAt?: number | null;
+  savedAt?: string | null;
+}
+
 const LAYOUT_PREFIX = 'day-allocation:';
 const RESUME_PREFIX = 'day-resume:';
 
@@ -61,7 +67,7 @@ export function saveLayout(day: string, layout: DayLayout): Promise<void> {
 export async function pullLayout(day: string): Promise<DayLayout | null> {
   if (await isWaiting(ofDay(day))) return null;
   const before = edits;
-  const { data, error } = await useApi(`/day-layout?date=${day}`).get();
+  const { data, error } = await useApi(`/day-layout?date=${day}`).get<ServerLayout>();
   if (error || !Array.isArray(data?.placements) || edits !== before) return null;
 
   if (!data.savedAt) {
@@ -71,9 +77,7 @@ export async function pullLayout(day: string): Promise<DayLayout | null> {
     return null;
   }
   const layout: DayLayout = {
-    assignments: Object.fromEntries(
-      (data.placements as Array<{ taskId: string; window: number }>).map((p) => [p.taskId, p.window]),
-    ),
+    assignments: Object.fromEntries(data.placements.map((p) => [p.taskId, p.window])),
     resumeAt: typeof data.resumeAt === 'number' ? data.resumeAt : null,
   };
   cache(day, layout);

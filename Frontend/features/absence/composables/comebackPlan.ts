@@ -5,6 +5,7 @@ import { scoreTask } from '~/composables/utils/dayPlan';
 import { isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
 import { isOutOfPlay } from '~/composables/utils/waiting';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 /** O que fazer com uma tarefa que venceu enquanto a pessoa estava fora. */
 export type Fate = 'today' | 'monday' | 'undated' | 'archive' | 'keep';
@@ -12,22 +13,22 @@ export type Fate = 'today' | 'monday' | 'undated' | 'archive' | 'keep';
 export const MAX_FOCUS = 3;
 
 /** O molde de uma recorrência não é uma tarefa do dia. */
-const isTemplate = (task: any): boolean =>
+const isTemplate = (task: MaybeTask): boolean =>
   Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId;
 
-const isOpen = (task: any): boolean =>
+const isOpen = (task: MaybeTask): boolean =>
   Boolean(task?._id) &&
   !isTaskDone(task) &&
   !isOutOfPlay(task) &&
-  task.shelf !== 'paused' &&
+  task?.shelf !== 'paused' &&
   !isTemplate(task);
 
-const byDay = (a: any, b: any): number =>
+const byDay = (a: TaskLike, b: TaskLike): number =>
   taskDayKey(a)!.localeCompare(taskDayKey(b)!) ||
   String(a.name ?? '').localeCompare(String(b.name ?? ''), 'pt-BR');
 
 /** As abertas com o prazo gravado dentro do período: não vencem nele. */
-export function dueWithin(tasks: any[], { from, to }: DaySpan): any[] {
+export function dueWithin<T extends TaskLike>(tasks: T[], { from, to }: DaySpan): T[] {
   return (tasks || [])
     .filter((task) => {
       const day = isOpen(task) ? taskDayKey(task) : null;
@@ -37,7 +38,7 @@ export function dueWithin(tasks: any[], { from, to }: DaySpan): any[] {
 }
 
 /** As que têm o prazo gravado antes de hoje, da mais antiga para a mais nova. */
-export const overdueOnReturn = (tasks: any[], today: DayKey): any[] =>
+export const overdueOnReturn = <T extends TaskLike>(tasks: T[], today: DayKey): T[] =>
   (tasks || [])
     .filter((task) => {
       const day = isOpen(task) ? taskDayKey(task) : null;
@@ -46,7 +47,7 @@ export const overdueOnReturn = (tasks: any[], today: DayKey): any[] =>
     .sort(byDay);
 
 /** Todas as que podem ser foco, as mais urgentes primeiro. Hábito tem o próprio ritmo e fica de fora. */
-export const focusOptions = (tasks: any[], today: DayKey): any[] =>
+export const focusOptions = <T extends TaskLike>(tasks: T[], today: DayKey): T[] =>
   (tasks || [])
     .filter((task) => isOpen(task) && !isHabitTask(task))
     .map((task) => scoreTask(task, today))
@@ -62,14 +63,15 @@ export function nextMonday(today: DayKey): DayKey {
 }
 
 /** Sem data um hábito perderia a vez, e arquivar um dia dele não diz nada. */
-export const fatesFor = (task: any): Fate[] =>
+export const fatesFor = (task: TaskLike): Fate[] =>
   isHabitTask(task) ? ['today', 'monday', 'keep'] : ['today', 'monday', 'undated', 'archive', 'keep'];
 
 /** O que vale para a tarefa quando a pessoa não escolheu nada só para ela. */
-export const defaultFate = (task: any, forAll: Fate): Fate => (isHabitTask(task) ? 'today' : forAll);
+export const defaultFate = (task: TaskLike, forAll: Fate): Fate =>
+  isHabitTask(task) ? 'today' : forAll;
 
 /** Separa as escolhas no formato do servidor. As que ficam como estão não vão. */
-export function settle(items: Array<{ task: any; fate: Fate }>, today: DayKey) {
+export function settle(items: Array<{ task: TaskLike; fate: Fate }>, today: DayKey) {
   const moves: Array<{ taskId: string; to: DayKey | null }> = [];
   const archiveTaskIds: string[] = [];
   for (const { task, fate } of items) {

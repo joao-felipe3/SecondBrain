@@ -62,8 +62,9 @@ import { isOutOfPlay } from '~/composables/utils/waiting';
 import { shortDay } from '~/composables/utils/weeklyReviewSummary';
 import { MAX_PRIORITIES, useWeekPriorities, type PriorityChoice } from '~/composables/useWeekPriorities';
 import { useTaskStore } from '~/stores/task';
+import type { Task } from '~/models/Task';
 
-defineProps<{ nextWeek: Array<{ task: any; day: string }> }>();
+defineProps<{ nextWeek: Array<{ task: Task; day: string }> }>();
 
 const taskStore = useTaskStore();
 const { items, saving, ensure, choose } = useWeekPriorities();
@@ -72,13 +73,13 @@ onMounted(() => void ensure());
 /** O que já foi feito sai e abre lugar. O que ficou da última vez continua, até a pessoa tirar. */
 const chosen = computed(() => items.value.filter((item) => !item.done));
 const isFull = computed(() => chosen.value.length >= MAX_PRIORITIES);
-const isChosen = (task: any) => chosen.value.some(({ taskId }) => taskId === String(task._id));
+const isChosen = (task: Task) => chosen.value.some(({ taskId }) => taskId === String(task._id));
 
 const typed = ref('');
 const listId = useId();
 /** Os modelos de hábito não são tarefas de fazer. */
 const candidates = computed(() =>
-  (taskStore.tasks as any[]).filter(
+  taskStore.tasks.filter(
     (task) =>
       task?.name && !isTaskDone(task) && !isOutOfPlay(task) && !task.recurringRule && !isChosen(task),
   ),

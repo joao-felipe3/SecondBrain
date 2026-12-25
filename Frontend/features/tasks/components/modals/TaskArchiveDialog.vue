@@ -70,7 +70,7 @@ const someday = useSomeday();
 const busy = ref<string | null>(null);
 
 const projectNames = computed(
-  () => new Map((projectStore.projects as any[]).map((p) => [String(p._id), String(p.name ?? '')])),
+  () => new Map(projectStore.projects.map((p) => [String(p._id), String(p.name ?? '')])),
 );
 const projectOf = (id: string | null) => (id ? projectNames.value.get(id) : undefined);
 
@@ -96,7 +96,7 @@ async function bringBack(id: string, name: string, projectId: string | null) {
     return;
   }
   void taskStore.loadTasks(true);
-  const closed = projectId && archivedProjectIds(projectStore.projects as any[]).has(projectId);
+  const closed = projectId && archivedProjectIds(projectStore.projects).has(projectId);
   notify(
     closed
       ? `“${name}” voltou, mas o projeto dela está arquivado: ela aparece quando ele for reaberto.`

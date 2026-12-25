@@ -3,6 +3,7 @@
 import { addDays, type DayKey } from '~/composables/utils/dayKeys';
 import { atRisk, suggestDay, type RiskItem } from '~/composables/utils/dayPlan';
 import { daysUntilDue, isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+import type { MaybeTask, Task, TaskLike } from '~/models/Task';
 
 export const REVIEW_INTERVAL_DAYS = 7;
 export const UNDATED_LIMIT = 15;
@@ -15,26 +16,30 @@ export function reviewDue(lastReviewIso: string | null | undefined, now: Date): 
   return now.getTime() - last >= REVIEW_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
 }
 
-export interface UndatedItem {
-  task: any;
+export interface UndatedItem<T extends TaskLike = Task> {
+  task: T;
   suggestedDay: DayKey;
 }
 
-export interface ReviewSections {
-  overdue: RiskItem[];
-  undated: UndatedItem[];
+export interface ReviewSections<T extends TaskLike = Task> {
+  overdue: RiskItem<T>[];
+  undated: UndatedItem<T>[];
   /** Quantas sem prazo ficaram de fora da lista (limite de 15). */
   undatedHidden: number;
-  nextWeek: Array<{ task: any; day: DayKey }>;
+  nextWeek: Array<{ task: T; day: DayKey }>;
 }
 
-const isOpen = (task: any) =>
+const isOpen = (task: MaybeTask) =>
   Boolean(task?._id) &&
   !isTaskDone(task) &&
   !task?.shelf &&
   !(Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId);
 
-export function reviewSections(tasks: any[], today: DayKey, capacityMinutes: number): ReviewSections {
+export function reviewSections<T extends TaskLike>(
+  tasks: T[],
+  today: DayKey,
+  capacityMinutes: number,
+): ReviewSections<T> {
   const open = (tasks || []).filter(isOpen);
 
   const overdue = atRisk(open, today, capacityMinutes).filter((risk) => risk.kind === 'overdue');

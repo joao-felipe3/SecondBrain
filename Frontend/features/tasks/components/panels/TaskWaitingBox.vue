@@ -48,9 +48,10 @@ import { followUpText, isWaiting, shortDay, waitingText } from '~/composables/ut
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { useTaskStore } from '~/stores/task';
+import type { Task, TaskLike } from '~/models/Task';
 
 /** O rascunho da folha: o que muda aqui muda nele também, para o "Salvar" não desfazer. */
-const props = defineProps<{ task: any }>();
+const props = defineProps<{ task: TaskLike }>();
 const { edit: editDraft } = useTaskDraft(() => props.task);
 const taskStore = useTaskStore();
 
@@ -76,7 +77,7 @@ function edit() {
   void nextTick(() => whoEl.value?.focus());
 }
 
-async function run(change: () => Promise<any>, failure: string): Promise<boolean> {
+async function run(change: () => Promise<Task>, failure: string): Promise<boolean> {
   busy.value = true;
   error.value = '';
   try {

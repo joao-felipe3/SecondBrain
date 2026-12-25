@@ -301,7 +301,7 @@ const emit = defineEmits(['close', 'updated', 'refreshed', 'deleted']);
 const isClosing = ref(false);
 let closeTimeout: number | null = null;
 
-const api = useApiResource('/projects');
+const api = useApiResource<Project>('/projects');
 const { saveAll: saveAllPages } = provideBookSavers();
 
 const { carouselEl, currentIndex, atStart, atEnd, go, jumpTo, updateIndex, attach, detach, reset } =
@@ -345,9 +345,9 @@ const renderProject = computed(() => {
 
 // Criação: cada página só libera a próxima depois de preenchida (ver useProjectCreationGate)
 const gateInput = computed(() => ({
-  isCreating: editing.value && !getProjectId(props.project as any),
+  isCreating: editing.value && !getProjectId(props.project),
   name: draft.value?.name,
-  smartSummary: (draft.value as any)?.smartObjective?.summary,
+  smartSummary: draft.value?.smartObjective?.summary,
   lastIndex: TOTAL_SLIDES - 1,
 }));
 const unlockedIndex = computed(() => unlockedPageIndex(gateInput.value));
@@ -416,7 +416,7 @@ const saveEdit = async () => {
     saving.value = true;
     // edições que só vivem na tela (a WBS) são gravadas antes; se falhar, o livro segue em edição
     if (!(await saveAllPages())) return;
-    const id = getProjectId(props.project as any);
+    const id = getProjectId(props.project);
     const { data, error } = id ? await api.update(id, draft.value) : await api.create(draft.value);
     // com erro, o livro segue em edição: fechar perderia o que foi escrito
     if (error) {

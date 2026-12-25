@@ -3,7 +3,7 @@
 import { apiRequest } from '~/composables/api/http';
 
 export const plannerApi = {
-  post: async <T = any>(url: string, body?: unknown): Promise<{ data: T }> => ({
+  post: async <T = unknown>(url: string, body?: unknown): Promise<{ data: T }> => ({
     data: await apiRequest<T>(url, { method: 'POST', body }),
   }),
 };

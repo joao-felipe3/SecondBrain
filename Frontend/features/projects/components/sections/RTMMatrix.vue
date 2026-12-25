@@ -305,6 +305,7 @@
 </template>
 
 <script setup lang="ts">
+import type { SmartObjective } from '~/models/Project';
 import { ref, computed, onMounted } from 'vue';
 import { useApi } from '~/composables/api';
 import { askConfirm } from '~/composables/ui/useConfirm';
@@ -347,7 +348,7 @@ interface MatrixData {
 
 const props = defineProps<{
   projectId: string;
-  smartObjective?: any;
+  smartObjective?: SmartObjective | null;
 }>();
 
 // A página usa a mesma resposta para o painel "Equilíbrio da Jornada" (sem buscar de novo)
@@ -450,7 +451,9 @@ const loadMatrix = async () => {
   loading.value = true;
   try {
     const { get } = useApi(`/projects/${props.projectId}/rtm-matrix`);
-    const { data, error } = await get();
+    const { data, error } = await get<
+      Partial<MatrixData> & { success: boolean; validation: MatrixData['validation']; balance?: unknown }
+    >();
 
     if (error) {
       console.error('Erro ao carregar matriz da jornada:', error);

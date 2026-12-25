@@ -16,8 +16,9 @@
 <script setup lang="ts">
 import { taskDayKey } from '~/composables/utils/taskDates';
 import { shortDay } from '~/composables/utils/waiting';
+import type { TaskLike } from '~/models/Task';
 
-defineProps<{ tasks: any[] }>();
+defineProps<{ tasks: TaskLike[] }>();
 </script>
 
 <style scoped>

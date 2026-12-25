@@ -1,4 +1,5 @@
 // Ajuda para começar (Fase 15B, item 18): tipos e textos, sem Vue.
+import type { MaybeTask } from '~/models/Task';
 
 export type StartWay = 'tiny-step' | 'preview' | 'woop';
 /** Quantas vezes um jeito ajudou, das que foi usado e respondido (Fase 16, item 20). */
@@ -58,7 +59,7 @@ export function scoreSummary({ status, leader, missing }: StartScoreView): strin
 
 export const PREVIEW_SECONDS = 120;
 
-export const taskKeyOf = (task: any): string => String(task?._id ?? task?.id ?? '');
+export const taskKeyOf = (task: MaybeTask): string => String(task?._id ?? task?.id ?? '');
 
 /** Quem decide é o servidor; isto só evita perguntar a ele quando nenhuma tarefa foi adiada duas vezes. */
 export const isStuck = (task: { postponeCount?: number; isConcluded?: boolean }): boolean =>

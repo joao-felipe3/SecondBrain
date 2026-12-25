@@ -25,11 +25,12 @@ import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { getCardAccents, type AccentColumn } from '~/features/tasks/composables/cardAccents';
 import { classifyTaskFlow } from '~/features/tasks/composables/useFlowHints';
+import type { TaskLike } from '~/models/Task';
 
 const { isOn } = useSuggestions();
 
 const props = defineProps<{
-  task: any;
+  task: TaskLike;
   column: AccentColumn;
 }>();
 

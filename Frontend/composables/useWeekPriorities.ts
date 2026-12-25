@@ -66,9 +66,7 @@ export function useWeekPriorities() {
   /** A tarefa concluída aqui já aparece feita, sem esperar o servidor. */
   const items = computed<WeekPriority[]>(() =>
     view.value.items.map((item) => {
-      const task = item.taskId
-        ? (taskStore.tasks as any[]).find(({ _id }) => String(_id) === item.taskId)
-        : null;
+      const task = item.taskId ? taskStore.tasks.find(({ _id }) => String(_id) === item.taskId) : null;
       return task ? { ...item, name: task.name, done: task.isConcluded === true } : item;
     }),
   );

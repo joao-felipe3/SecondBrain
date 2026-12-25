@@ -48,7 +48,7 @@ export function updateNodeField(
 ) {
   for (const node of nodes) {
     if (node._id === nodeId) {
-      (node as any)[field] = value;
+      Object.assign(node, { [field]: value });
       return true;
     }
     if (node.children && updateNodeField(node.children, nodeId, field, value)) return true;

@@ -45,7 +45,7 @@ const { items, loading, failed, busy, load, bringBack, discard } = useSomeday();
 const shown = computed(() => items.value.slice(0, props.limit ?? items.value.length));
 
 const projectNames = computed(
-  () => new Map((projectStore.projects as any[]).map((p) => [String(p._id), String(p.name ?? '')])),
+  () => new Map(projectStore.projects.map((p) => [String(p._id), String(p.name ?? '')])),
 );
 const detailOf = ({ kind, projectId, since }: SomedayItem): string =>
   [

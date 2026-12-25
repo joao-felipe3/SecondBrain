@@ -11,6 +11,7 @@ import {
   summarizeTasks,
   withTasks,
 } from '~/features/projects/composables/conversionTasks';
+import type { TaskLike } from '~/models/Task';
 
 const t = (name: string, pomodoros: number, priority = 2) => ({
   name,
@@ -41,7 +42,11 @@ describe('conversionTasks', () => {
   });
 
   it('juntar repetidas limita os pomodoros a 6 e guarda tarefas sem nome', () => {
-    const { tasks, removed } = dedupeRepeatedTasks([t('Igual', 5), t('igual', 8), { name: '' }]);
+    const { tasks, removed } = dedupeRepeatedTasks<TaskLike>([
+      t('Igual', 5),
+      t('igual', 8),
+      { name: '' },
+    ]);
     expect(removed).toBe(1);
     expect(tasks).toHaveLength(2);
     expect(tasks[0]!.pomodorosPlanned).toBe(6);

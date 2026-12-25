@@ -53,7 +53,7 @@ import { useTaskStore } from '~/stores/task';
 const props = defineProps<{ active: boolean }>();
 const { absences, busy, today, load, mark, end, remove } = useAbsence();
 const taskStore = useTaskStore();
-const tasks = computed(() => taskStore.tasks as any[]);
+const tasks = computed(() => taskStore.tasks);
 
 const from = ref('');
 const to = ref('');

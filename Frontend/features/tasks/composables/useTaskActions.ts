@@ -13,7 +13,7 @@ const HABIT_DELETE_NOTE =
   'É a ocorrência aberta de um hábito: sem ela, ele para de se repetir. Para deixar passar só esta vez, use “Pular”; para parar e poder retomar depois, “Encerrar hábito”.';
 
 export function useTaskActions(params: {
-  emit: (event: string, payload?: any) => void;
+  emit: (event: 'remove-last-task', payload?: unknown) => void;
   zoomOutTask: () => Promise<void> | void;
   createRef: Ref<boolean>;
   create: Ref<boolean>;
@@ -43,18 +43,16 @@ export function useTaskActions(params: {
     const isCreate = create.value || !_id;
 
     if (isCreate) {
-      const type = (task as any)?.microTaskType;
+      const type = task?.microTaskType;
       if (type === 'habit') {
         // a hora do hábito está na regra dele
         delete data.remindAt;
-        if (!(await taskStore.createHabit(data as any))) {
+        if (!(await taskStore.createHabit(data))) {
           notify('Não foi possível criar o hábito. Confira a repetição e tente de novo.', 'error');
           return false;
         }
       } else {
-        const created = type
-          ? await taskStore.createMicroTask(data as any)
-          : await taskStore.createTask(data);
+        const created = type ? await taskStore.createMicroTask(data) : await taskStore.createTask(data);
         if (!created) {
           notify('Não foi possível criar o contrato. O que você escreveu continua aqui.', 'error');
           return false;
@@ -75,7 +73,7 @@ export function useTaskActions(params: {
         delete changes.recurringRule;
         delete changes.habitReminder;
       }
-      if (!(await taskStore.updateTask(_id as any, changes))) {
+      if (!(await taskStore.updateTask(_id, changes))) {
         notify('Não foi possível salvar o contrato. O que você escreveu continua aqui.', 'error');
         return false;
       }

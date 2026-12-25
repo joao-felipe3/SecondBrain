@@ -40,7 +40,10 @@ const lines = computed(() =>
 
 onMounted(async () => {
   try {
-    const report = await useObserverApi().report(props.projectId);
+    const report = await useObserverApi().report<{
+      findings?: Finding[];
+      unavailable?: unknown[];
+    } | null>(props.projectId);
     findings.value = report?.findings ?? [];
     failed.value = Boolean(report?.unavailable?.length);
   } catch {

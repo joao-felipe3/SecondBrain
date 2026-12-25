@@ -247,7 +247,7 @@ import {
 import type { Project } from '~/models/Project';
 
 const props = defineProps<{
-  project: Project | Record<string, any> | null;
+  project: Partial<Project> | null;
   editing?: boolean;
 }>();
 
@@ -264,7 +264,7 @@ const error = ref('');
 const overview = ref<{ forecast: PaceForecast; nextSteps: NextSteps; curve?: PaceCurve } | null>(null);
 
 const projectId = computed(() => {
-  const p = props.project as Record<string, any> | null;
+  const p = props.project;
   return String(p?._id ?? p?.id ?? '');
 });
 

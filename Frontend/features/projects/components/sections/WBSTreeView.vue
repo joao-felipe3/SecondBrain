@@ -33,7 +33,7 @@ defineProps<{
 
 defineEmits<{
   (e: 'suggest-decomposition', node: WBSNode): void;
-  (e: 'update-node', payload: { nodeId?: string | undefined; field: string; value: any }): void;
+  (e: 'update-node', payload: { nodeId?: string | undefined; field: string; value: unknown }): void;
   (e: 'delete-node', nodeId?: string | undefined): void;
   (e: 'add-child', nodeId?: string | undefined): void;
   (e: 'move-node', payload: { sourceId?: string; targetId?: string }): void;

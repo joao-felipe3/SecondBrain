@@ -79,6 +79,7 @@ import { useApi } from '~/composables/api/useApi';
 import { useSettings } from '~/composables/useSettings';
 import { isSuggestionOn } from '~/composables/utils/suggestions';
 import WoopCard from '~/features/cognitive/components/WoopCard.vue';
+import type { TaskLike } from '~/models/Task';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import {
   PICK_LABELS,
@@ -93,7 +94,7 @@ import {
 
 // `tasks`, `projects` e `createOrEdit` vêm para todas as abas; declarados para não virarem atributos no HTML
 const props = defineProps<{
-  task: Record<string, any>;
+  task: TaskLike;
   tasks?: unknown[];
   projects?: unknown[];
   createOrEdit?: string;

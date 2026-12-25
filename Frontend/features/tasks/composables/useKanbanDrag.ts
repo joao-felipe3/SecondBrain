@@ -2,7 +2,7 @@
 // arrasto, as regras de soltar e a chamada à loja que muda o status. Quem desenha é `KanbanBoard.vue`.
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { ref, type Ref } from 'vue';
-import type { Task } from '~/models/Task';
+import type { Task, MaybeTask } from '~/models/Task';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useTaskStore } from '~/stores/task';
 import {
@@ -49,7 +49,7 @@ export function useKanbanDrag({
   /** clone do papel usado como imagem do arrasto; sai no dragend */
   let dragPreviewEl: HTMLElement | null = null;
 
-  function onDragStart(e: DragEvent, task: any, fromStatus: KanbanColumnStatus) {
+  function onDragStart(e: DragEvent, task: MaybeTask, fromStatus: KanbanColumnStatus) {
     if (isLocked.value) {
       e.preventDefault();
       return;
@@ -146,7 +146,7 @@ export function useKanbanDrag({
     const taskId = e.dataTransfer?.getData('text/plain') || draggingTaskId.value;
     if (!taskId) return;
 
-    const task = getTasks().find((t: any) => getTaskId(t) === taskId);
+    const task = getTasks().find((t) => getTaskId(t) === taskId);
     if (task) await moveTask(task, toStatus, draggingFromStatus.value ?? getEffectiveStatus(task));
     onDragEnd();
   }

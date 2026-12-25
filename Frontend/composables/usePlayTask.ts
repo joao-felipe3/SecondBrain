@@ -5,10 +5,11 @@ import { usePomodoro } from '~/composables/usePomodoro';
 import { enterFocusMode } from '~/composables/ui/useFocusMode';
 import { notify } from '~/composables/ui/useNotice';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
+import type { MaybeTask } from '~/models/Task';
 
 export type PlayResult = 'started' | 'resumed' | 'busy' | 'invalid';
 
-export function playTask(task: any): PlayResult {
+export function playTask(task: MaybeTask): PlayResult {
   const id = String(task?._id ?? task?.id ?? '');
   if (!id || task?.isConcluded) return 'invalid';
 

@@ -444,8 +444,8 @@ const taskStore = useTaskStore();
 /** O que se pode prender a uma âncora: tarefas abertas, fora da estante e que não são o modelo de um hábito. */
 const openTasks = computed(() =>
   taskStore.tasks
-    .filter((t: any) => !t.isConcluded && !t.shelf && !isRecurringTemplate(t))
-    .map((t: any) => ({ id: String(t._id ?? t.id), name: String(t.name ?? '') })),
+    .filter((t) => !t.isConcluded && !t.shelf && !isRecurringTemplate(t))
+    .map((t) => ({ id: String(t._id ?? t.id), name: String(t.name ?? '') })),
 );
 const durability = useDurability();
 const pomodoro = usePomodoro();
@@ -521,7 +521,7 @@ function prepareMaker(taskId: string) {
   if (!pomodoro.isIdle.value && !pomodoro.isBreak.value) {
     return say('Já há um foco em andamento. Encerre-o antes de começar outro bloco.');
   }
-  const task: any = taskStore.tasks.find((t: any) => String(t._id ?? t.id) === taskId);
+  const task = taskStore.tasks.find((t) => String(t._id ?? t.id) === taskId);
   openMakerBlock(taskId, Array.isArray(task?.kit) ? task.kit : []);
 }
 
@@ -530,7 +530,7 @@ function openMaker() {
 }
 
 const nameOfTask = (taskId: string | null): string => {
-  const task: any = taskStore.tasks.find((t: any) => String(t._id ?? t.id) === taskId);
+  const task = taskStore.tasks.find((t) => String(t._id ?? t.id) === taskId);
   return task?.name ?? (taskId ? 'uma missão' : 'foco livre');
 };
 
@@ -572,12 +572,12 @@ async function sendToTomorrow(ids: string[]) {
   const today = day.date.value;
   const tomorrow = addDays(today, 1);
   const due = ids.filter((id) => {
-    const task: any = taskStore.tasks.find((t: any) => String(t._id ?? t.id) === id);
+    const task = taskStore.tasks.find((t) => String(t._id ?? t.id) === id);
     const deadline = deadlineDay(task?.deadline);
     return task && (!deadline || deadline <= today);
   });
   const saved = await Promise.all(
-    due.map((id) => taskStore.updateTask(id, { deadline: dayToDeadline(tomorrow) } as any)),
+    due.map((id) => taskStore.updateTask(id, { deadline: dayToDeadline(tomorrow) })),
   );
   const moved = saved.filter(Boolean).length;
   const kept = ids.length - due.length;

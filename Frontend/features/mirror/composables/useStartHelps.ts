@@ -10,6 +10,7 @@ import {
   type StartHelpItem,
   type StartHelpView,
 } from '~/features/mirror/utils/startHelp';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 const views = ref<Record<string, StartHelpView>>({});
 /** A folha em que a pessoa tocou no botão: ela abre já na aba "Começar". */
@@ -19,7 +20,7 @@ let turn = 0;
 export function useStartHelps() {
   const { effective } = useSettings();
 
-  async function load(tasks: any[]) {
+  async function load(tasks: TaskLike[]) {
     const mine = ++turn;
     if (!tasks.some(isStuck)) {
       views.value = {};
@@ -32,7 +33,7 @@ export function useStartHelps() {
   }
 
   /** A ajuda desta tarefa, ou `null` se não há o que mostrar ou a pessoa desligou esta sugestão. */
-  function helpOf(task: any): StartHelpView | null {
+  function helpOf(task: MaybeTask): StartHelpView | null {
     if (!isSuggestionOn(effective.value, 'start-help')) return null;
     const view = views.value[taskKeyOf(task)];
     return view && view.status !== 'hidden' && !task?.isConcluded ? view : null;
@@ -43,10 +44,10 @@ export function useStartHelps() {
     views.value = { ...views.value, [taskId]: view };
   }
 
-  const request = (task: any) => {
+  const request = (task: MaybeTask) => {
     requested = taskKeyOf(task);
   };
-  const takeRequest = (task: any): boolean => {
+  const takeRequest = (task: MaybeTask): boolean => {
     const mine = requested !== null && requested === taskKeyOf(task);
     requested = null;
     return mine;

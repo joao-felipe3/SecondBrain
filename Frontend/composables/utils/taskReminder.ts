@@ -4,6 +4,7 @@ import { addDays, dayKey, type DayKey } from '~/composables/utils/dayKeys';
 import { isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
 import { isPutAway } from '~/composables/utils/taskShelf';
 import { shortDay } from '~/composables/utils/waiting';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 export interface TaskReminder {
   at: string | Date;
@@ -42,8 +43,8 @@ export function reminderTitle(value: string | Date, now: Date = new Date()): str
 }
 
 /** A hora sugerida ao abrir o campo: 9h do dia do prazo ou, vencendo hoje ou sem prazo, daqui a pelo menos uma hora. */
-export function suggestedReminder(task: { deadline?: unknown }, now: Date = new Date()): Date {
-  const day = taskDayKey(task as any);
+export function suggestedReminder(task: Pick<TaskLike, 'deadline'>, now: Date = new Date()): Date {
+  const day = taskDayKey(task);
   if (day && day > dayKey(now)) return new Date(`${day}T09:00:00`);
   const next = new Date(now.getTime() + 60 * MINUTE_MS);
   if (next.getMinutes() || next.getSeconds()) next.setHours(next.getHours() + 1);
@@ -52,13 +53,13 @@ export function suggestedReminder(task: { deadline?: unknown }, now: Date = new 
 }
 
 /** A hora do lembrete chegou, e a tarefa ainda está por fazer. */
-export function reminderRang(task: any, now: Date = new Date()): boolean {
+export function reminderRang(task: MaybeTask, now: Date = new Date()): boolean {
   const at = task?.reminder?.at;
-  return Boolean(at) && !isTaskDone(task) && !isPutAway(task) && new Date(at) <= now;
+  return !!at && !isTaskDone(task) && !isPutAway(task) && new Date(at) <= now;
 }
 
 /** Os que este aparelho mostra agora. `pushHere`: ele recebe os avisos do servidor, e só cobre o que não saiu. */
-export function remindersToShow(tasks: any[], now: Date, pushHere: boolean): any[] {
+export function remindersToShow<T extends TaskLike>(tasks: T[], now: Date, pushHere: boolean): T[] {
   return (tasks || []).filter((task) => {
     if (!task?._id || !reminderRang(task, now)) return false;
     const { firedAt, sent } = task.reminder as TaskReminder;

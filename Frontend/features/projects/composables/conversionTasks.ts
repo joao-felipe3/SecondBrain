@@ -1,9 +1,10 @@
 // Contas do detalhamento de uma onda (sem tela): somar e podar as missões geradas, juntar as repetidas, medir o
 // desvio contra as horas previstas e montar o texto de confirmação do salvamento. Usado por
 // `InteractiveConversionDialog.vue`.
+import type { TaskLike } from '~/models/Task';
 
 /** Cada pomodoro vale meia hora. */
-export function summarizeTasks(tasks: any[]) {
+export function summarizeTasks(tasks: TaskLike[]) {
   const pomodoros = tasks.reduce((sum, t) => sum + (t.pomodorosPlanned || 1), 0);
   return { pomodoros, hours: pomodoros * 0.5 };
 }
@@ -13,7 +14,7 @@ export function roundToHalfHour(hours: number) {
 }
 
 /** Tira pomodoros (e, por fim, tarefas inteiras) dos itens de menor prioridade até caber no alvo. */
-export function pruneByPriority(tasks: any[], targetPomodoros: number) {
+export function pruneByPriority<T extends TaskLike>(tasks: T[], targetPomodoros: number) {
   const working = [...tasks].map((t) => ({ ...t }));
   working.sort((a, b) => {
     const pa = Number(a.priority) || 4;
@@ -25,15 +26,16 @@ export function pruneByPriority(tasks: any[], targetPomodoros: number) {
   if (total <= targetPomodoros) return { tasks: working, changed: false, reason: 'Dentro do orcamento' };
   let idx = 0;
   while (total > targetPomodoros && working.length > 0) {
-    const task = working[idx % working.length];
-    if ((task.pomodorosPlanned || 1) > 1) {
-      task.pomodorosPlanned -= 1;
+    const task = working[idx % working.length]!;
+    const pomodoros = task.pomodorosPlanned || 1;
+    if (pomodoros > 1) {
+      task.pomodorosPlanned = pomodoros - 1;
       total -= 1;
       idx++;
       continue;
     }
     if (working.length > 1) {
-      total -= task.pomodorosPlanned || 1;
+      total -= pomodoros;
       working.splice(idx % working.length, 1);
     } else break;
   }
@@ -65,11 +67,11 @@ export function normalizeTaskKey(name: string): string {
 }
 
 /** Junta as repetidas numa só, ficando com a maior prioridade, os maiores pomodoros (até 6) e o tipo mais forte. */
-export function dedupeRepeatedTasks(tasks: any[]) {
-  const kept: any[] = [];
-  const byKey = new Map<string, any>();
+export function dedupeRepeatedTasks<T extends TaskLike>(tasks: T[]) {
+  const kept: T[] = [];
+  const byKey = new Map<string, T>();
   let removed = 0;
-  const rankType = (type: any) =>
+  const rankType = (type: unknown) =>
     (({ practice: 5, produce: 4, test: 3, consolidate: 2, prepare: 1 }) as Record<string, number>)[
       String(type || '')
         .trim()
@@ -104,7 +106,11 @@ export function dedupeRepeatedTasks(tasks: any[]) {
  * Resultado de geração com a lista de missões trocada: refaz horas e pomodoros. `dedupeRemoved` só entra no
  * resultado quando informado.
  */
-export function withTasks(result: any, tasks: any[], dedupeRemoved?: number) {
+export function withTasks<R extends object, T extends TaskLike>(
+  result: R,
+  tasks: T[],
+  dedupeRemoved?: number,
+) {
   const summary = summarizeTasks(tasks);
   return {
     ...result,

@@ -189,7 +189,7 @@
             :projects="projects"
             :zoomed="zoomed"
             :create="create"
-            :colors="getProjectColors((zoomedTask as any)?.project || '', projects)"
+            :colors="getProjectColors(zoomedTask?.project || '', projects)"
             @close="zoomOutTask"
             @close-zoom="zoomOutTask"
             @edit-task="handleEdit"
@@ -221,7 +221,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import type { Task } from '~/models/Task';
+import type { LineageNavigation, Task } from '~/models/Task';
 import TaskPaper from '~/features/tasks/components/board/Paper.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
 import { lastUndone } from '~/stores/task.held';
@@ -253,10 +253,11 @@ import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
 import { useKanbanColumns } from '~/features/tasks/composables/useKanbanColumns';
 import { useSettings } from '~/composables/useSettings';
 import { isWaiting } from '~/composables/utils/waiting';
+import type { Project } from '~/models/Project';
 
 interface Props {
   tasks: Task[];
-  projects: any[];
+  projects: Project[];
   projectFilter?: string;
   typeFilter?: string;
   priorityFilter?: string;
@@ -314,7 +315,7 @@ const { zoomedTask, zoomed, create } = zoomState;
 provideTaskDraft(zoomState.editDraft);
 
 const { zoomIntoTask, zoomOutTask } = useZoomController({
-  emit: (event: string, payload?: any) => emit(event as any, payload),
+  emit,
   state: zoomState,
 });
 
@@ -327,7 +328,7 @@ function openTask(event: MouseEvent, task: Task) {
 
 /** Abre a folha direto, sem a animação do cartão até ela (o celular e o guia cognitivo). */
 function openSheet(task: Task) {
-  zoomState.zoomedTask.value = task as any;
+  zoomState.zoomedTask.value = task;
   zoomState.zoomed.value = true;
   zoomState.create.value = false;
   zoomState.createRef.value = false;
@@ -349,7 +350,7 @@ watch(
   (newTask) => {
     if (newTask) {
       nextTick(() => {
-        zoomState.zoomedTask.value = newTask as any;
+        zoomState.zoomedTask.value = newTask;
         zoomState.zoomed.value = true;
         // If the task has no id yet, it's a NEW task being created.
         // This flag is used by `useTaskActions.handleEdit` to decide between POST(create) and PATCH(update).
@@ -363,7 +364,7 @@ watch(
 );
 
 const taskActions = useTaskActions({
-  emit: (event: string, payload?: any) => emit(event as any, payload),
+  emit,
   zoomOutTask,
   createRef: zoomState.createRef,
   create: zoomState.create,
@@ -379,17 +380,17 @@ async function handleDelete(taskId: string) {
 }
 
 function handleNavigateTask(taskId: string) {
-  const nextTask = (props.tasks || []).find((task: any) => getTaskId(task) === taskId);
+  const nextTask = (props.tasks || []).find((task) => getTaskId(task) === taskId);
   if (!nextTask) return;
 
-  zoomState.zoomedTask.value = nextTask as any;
+  zoomState.zoomedTask.value = nextTask;
   zoomState.zoomed.value = true;
   zoomState.create.value = false;
   zoomState.createRef.value = false;
   emit('zoom-in');
 }
 
-function handleNavigateContext(payload: any) {
+function handleNavigateContext(payload: LineageNavigation) {
   // Reuse Board's approach: if objective/project -> open /projects, if wbs -> set query
   const level = String(payload?.level || '');
   const project = props.projects.find((p) => p.name === payload.projectId);
@@ -424,7 +425,7 @@ const isLocked = computed(() => !!zoomed.value);
  */
 async function handleHabitComplete(habitId: string) {
   const taskStore = useTaskStore();
-  const habit = (props.tasks || []).find((t: any) => getTaskId(t) === habitId);
+  const habit = (props.tasks || []).find((t) => getTaskId(t) === habitId);
   if (!habit) return;
 
   // quem conclui é o próprio cartão (`HabitPreview`); aqui só o aviso
@@ -440,7 +441,7 @@ async function handleHabitComplete(habitId: string) {
  */
 async function handleHabitSkip(habitId: string) {
   const taskStore = useTaskStore();
-  const habit = (props.tasks || []).find((t: any) => getTaskId(t) === habitId);
+  const habit = (props.tasks || []).find((t) => getTaskId(t) === habitId);
   if (!habit) return;
 
   showSnack('⏭️ Hábito pulado! Streak não quebrada.');
@@ -450,7 +451,7 @@ async function handleHabitSkip(habitId: string) {
 const snackbarOpen = ref(false);
 const snackbarText = ref('');
 const completionModalOpen = ref(false);
-const completionModalTask = ref<any>(null);
+const completionModalTask = ref<Task | null>(null);
 
 function showSnack(message: string) {
   snackbarText.value = message;
@@ -471,7 +472,7 @@ const { zeigarnikItems, nextStep, projectChunks, dismissedLocal, dismissSuggesti
   );
 
 const filteredTasks = computed(() => {
-  const filtered = (props.tasks || []).filter((task: any) => {
+  const filtered = (props.tasks || []).filter((task) => {
     if (
       !matchesTaskFilters(task, {
         projectFilter: props.projectFilter,
@@ -564,7 +565,7 @@ watch(lastUndone, (undone) => {
   if (undone && undone.id === getTaskId(completionModalTask.value)) completionModalOpen.value = false;
 });
 
-function handleFeedbackConfirmed(feedbackData: any) {
+function handleFeedbackConfirmed(feedbackData?: { action?: string }) {
   // Close modal
   const taskId = getTaskId(completionModalTask.value);
   completionModalOpen.value = false;

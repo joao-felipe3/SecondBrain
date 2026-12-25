@@ -137,11 +137,10 @@
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from 'vue';
 import type { PropType } from 'vue';
+import type { Project, SmartObjective } from '~/models/Project';
 import ProjectPlannerDialog from '~/features/projects/components/dialogs/ProjectPlannerDialog.vue';
 import WoopCard from '~/features/cognitive/components/WoopCard.vue';
 import { summarizeSmartReality } from '~/features/projects/composables/useSmartReality';
-
-type Project = Record<string, any>;
 
 const CRITERIA = [
   { field: 'specific', icon: '🎯', title: 'Específico' },
@@ -151,13 +150,13 @@ const CRITERIA = [
   { field: 'temporal', icon: '⏰', title: 'Temporal' },
 ] as const;
 
-function resolveProjectId(project: Project | null): string {
+function resolveProjectId(project: Partial<Project> | null): string {
   const value = project?._id ?? project?.id ?? '';
   return value ? String(value) : '';
 }
 
 const props = defineProps({
-  project: { type: Object as PropType<Project | null>, default: null },
+  project: { type: Object as PropType<Partial<Project> | null>, default: null },
   editing: { type: Boolean, default: false },
 });
 
@@ -168,7 +167,7 @@ const emit = defineEmits<{
 }>();
 
 const showPlannerDialog = ref(false);
-const local = reactive<{ smartObjective: Record<string, any> }>({ smartObjective: {} });
+const local = reactive<{ smartObjective: SmartObjective }>({ smartObjective: {} });
 
 // Esforço que a meta exige × prazo (estimado ao gerar o SMART)
 const reality = computed(() => summarizeSmartReality(props.project?.smartObjective));
@@ -185,7 +184,7 @@ watch(
 );
 
 function emitSmartField(field: string, value: unknown) {
-  local.smartObjective[field] = value;
+  Object.assign(local.smartObjective, { [field]: value });
   emit('update-field', 'smartObjective', local.smartObjective);
 }
 

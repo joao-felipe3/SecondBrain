@@ -89,13 +89,13 @@ const today = computed(() => {
 
 /** as mesmas missões do mural: sem as abertas de projeto arquivado */
 const tasks = computed(() =>
-  withoutArchivedOpenTasks(taskStore.tasks as any[], archivedProjectIds(projectStore.projects)),
+  withoutArchivedOpenTasks(taskStore.tasks, archivedProjectIds(projectStore.projects)),
 );
 const counts = computed(() => boardCounts(tasks.value));
-const { nextStep } = useCognitiveSummary(tasks, toRef(projectStore, 'projects') as any, ref(7));
+const { nextStep } = useCognitiveSummary(tasks, toRef(projectStore, 'projects'), ref(7));
 const urgent = computed(() => priorityBucket(nextStep.value?.priority) === 'high');
 const nextDetail = computed(() => {
-  const minutes = minutesText((nextStep.value?.task as any)?.pertExpectedMinutes);
+  const minutes = minutesText(nextStep.value?.task?.pertExpectedMinutes);
   // sem outro motivo, o texto do guia ("próximo passo prioritário") repetiria o rótulo
   const reason = nextStep.value?.reason.startsWith('Próximo passo') ? '' : nextStep.value?.reason;
   return [minutes, reason].filter(Boolean).join(' · ') || 'prioridade';

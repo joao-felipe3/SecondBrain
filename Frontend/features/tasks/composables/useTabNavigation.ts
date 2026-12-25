@@ -1,4 +1,4 @@
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, type Component } from 'vue';
 
 /**
  * Gerencia navegação entre abas (pergaminhos empilhados)
@@ -9,7 +9,7 @@ export interface TabConfig {
   id: string;
   label: string;
   icon: string;
-  component: any;
+  component: Component;
 }
 
 export function useTabNavigation(initialTabs: TabConfig[]) {
@@ -55,7 +55,8 @@ export function useTabNavigation(initialTabs: TabConfig[]) {
     const list = tabsList.value;
     if (!list.length) return;
     const currentIndex = list.findIndex((t) => t.id === activeTab.value);
-    const prevIndex = currentIndex < 0 ? list.length - 1 : (currentIndex - 1 + list.length) % list.length;
+    const prevIndex =
+      currentIndex < 0 ? list.length - 1 : (currentIndex - 1 + list.length) % list.length;
     activeTab.value = list[prevIndex]!.id;
   };
 

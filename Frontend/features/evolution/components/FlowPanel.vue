@@ -47,7 +47,10 @@ const items = computed(() => [
 
 async function load() {
   state.value = 'loading';
-  const { data, error } = await useApi(`/tasks/${getUserId()}/flow-hints`).get();
+  const { data, error } = await useApi(`/tasks/${getUserId()}/flow-hints`).get<{
+    anxious: FlowItem[];
+    bored: FlowItem[];
+  }>();
   const ok = !error && Array.isArray(data?.anxious) && Array.isArray(data?.bored);
   view.value = ok ? data : null;
   state.value = ok ? 'ready' : 'failed';

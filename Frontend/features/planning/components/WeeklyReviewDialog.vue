@@ -168,6 +168,7 @@ import {
   handleWeeklyReviewShortcut,
   useWeeklyReviewDialog,
 } from '~/composables/ui/useWeeklyReviewDialog';
+import type { Task } from '~/models/Task';
 
 const taskStore = useTaskStore();
 const router = useRouter() as ReturnType<typeof useRouter> | undefined;
@@ -182,7 +183,7 @@ const dueLimit = computed(() => addDays(now.value, DUE_AHEAD_DAYS));
 const dueSoon = computed(() => dueUntil(dueItems.value, dueLimit.value));
 const saving = ref(false);
 const sections = computed(() =>
-  reviewSections(taskStore.tasks as any[], now.value, effective.value.dailyCapacityMinutes),
+  reviewSections(taskStore.tasks, now.value, effective.value.dailyCapacityMinutes),
 );
 
 type StepId = 'retro' | 'rhythm' | 'inbox' | 'dates' | 'waiting' | 'someday' | 'next';
@@ -209,7 +210,7 @@ const steps = computed(() => {
       id: 'waiting',
       label: 'Aguardando',
       title: 'Aguardando',
-      count: (taskStore.tasks as any[]).filter(isWaiting).length,
+      count: taskStore.tasks.filter(isWaiting).length,
     },
     { id: 'someday', label: 'Um dia', title: 'Um dia' },
     { id: 'next', label: 'Próxima semana', title: 'Próxima semana' },
@@ -273,8 +274,8 @@ const onToggle = (open: boolean) => {
   if (!open) close();
 };
 
-async function moveTo(task: any, day: string) {
-  const saved = await taskStore.updateTask(task._id, { deadline: dayToDeadline(day) } as any);
+async function moveTo(task: Task, day: string) {
+  const saved = await taskStore.updateTask(task._id, { deadline: dayToDeadline(day) });
   notify(
     saved ? `“${task.name}” ficou para ${shortDay(day)}.` : 'Não foi possível mudar o prazo da tarefa.',
     saved ? 'success' : 'error',

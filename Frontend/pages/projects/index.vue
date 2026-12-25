@@ -155,13 +155,13 @@ onMounted(() => {
   if (projectId) {
     const unwatch = watch(projects, async (newVal) => {
       if (newVal && newVal.length) {
-        const p = newVal.find((pr: any) => String(pr._id ?? pr.id) === projectId);
+        const p = newVal.find((pr) => String(pr._id ?? pr.id) === projectId);
         if (p) {
           try {
             const mod = await import('~/composables/api');
             const { useApi } = mod as typeof import('~/composables/api');
             const api = useApi(`/projects/${projectId}`);
-            const { data, error } = await api.get();
+            const { data, error } = await api.get<Project>();
             if (!error && data) {
               openModal(data, false, slideIndex);
             } else {
@@ -192,7 +192,7 @@ const {
 const { showDeleteDialog, projectToDelete, requestDelete, confirmDelete } = useProjectDelete();
 
 // Local state
-const hoveredProject = ref<any>(null);
+const hoveredProject = ref<Project | null>(null);
 
 // Lista de tomos (gaveta lateral no desktop): o foco entra nela ao abrir e volta ao botão ao fechar
 const drawerOpen = ref(false);
@@ -227,7 +227,7 @@ const viewerProject = computed<Project | null>(() => {
 });
 
 // Event handlers
-const onProjectHover = (project: any) => {
+const onProjectHover = (project: Project | null) => {
   hoveredProject.value = project;
 };
 
@@ -272,8 +272,8 @@ const onUpdated = (updated: Project) => {
 const onRefreshed = (updated: Project) => {
   updateProject(updated);
   // Mantém o livro aberto com os dados novos (ex.: prazo ajustado pelo planejamento em ondas).
-  const openId = (selectedProject.value as any)?._id;
-  if (openId && openId === (updated as any)?._id) selectedProject.value = updated;
+  const openId = selectedProject.value?._id;
+  if (openId && openId === updated?._id) selectedProject.value = updated;
 };
 
 const onDeleted = (removed: Project) => {

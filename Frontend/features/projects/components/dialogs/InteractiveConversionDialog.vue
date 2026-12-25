@@ -128,7 +128,7 @@
 
       <ResolutionDialog
         v-model="resolutionDialogOpen"
-        :project-id="project._id"
+        :project-id="projectId"
         :current-leaf="currentLeaf"
         :current-generated-result="currentGeneratedResult"
         :difference-percentage="differencePercentage"
@@ -151,7 +151,13 @@ import { askConfirm } from '~/composables/ui/useConfirm';
 import { buildAuditResolution } from '~/features/projects/composables/useConversionHelpers';
 import { forgeModelLabel } from '~/features/projects/composables/forgeModels';
 import { buildSliceHoursPayload } from '~/features/projects/composables/useWaveHorizon';
-import type { LeafNode, ResolutionPayload } from '~/features/projects/composables/useConversionHelpers';
+import type {
+  GeneratedTask,
+  GeneratedTasks,
+  LeafAudit,
+  LeafNode,
+  ResolutionPayload,
+} from '~/features/projects/composables/useConversionHelpers';
 import {
   budgetAlertTypeFor,
   buildSaveConfirmation,
@@ -171,6 +177,8 @@ import ModelSelectionDialog from '~/features/projects/components/dialogs/convers
 import ResolutionDialog from '~/features/projects/components/dialogs/conversion/ResolutionDialog.vue';
 import MicroTaskPaperDialog from '~/features/projects/components/dialogs/conversion/MicroTaskPaperDialog.vue';
 import LeafNodePaperDialog from '~/features/projects/components/dialogs/conversion/LeafNodePaperDialog.vue';
+import type { Project } from '~/models/Project';
+import type { TaskLike } from '~/models/Task';
 
 // o mapa traz a biblioteca de gráficos: só é baixado quando a conversão começa
 const WBSTreeVisualization = defineAsyncComponent(
@@ -179,7 +187,7 @@ const WBSTreeVisualization = defineAsyncComponent(
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  project: { type: Object as PropType<any>, default: null },
+  project: { type: Object as PropType<Pick<Project, '_id'> | null>, default: null },
   // Onda a detalhar: cada item do diálogo é uma fatia (pacote WBS × onda) ainda não detalhada.
   wave: { type: Object as PropType<{ _id: string; waveNumber: number } | null>, default: null },
   preferences: { type: Object, default: () => ({}) },
@@ -195,7 +203,7 @@ const isOpen = computed({
 // State
 const leafNodes = ref<LeafNode[]>([]);
 const currentIndex = ref(0);
-const currentGeneratedResult = ref<any>(null);
+const currentGeneratedResult = ref<GeneratedTasks | null>(null);
 const processing = ref(false);
 const generationFailed = ref(false);
 /** Modelo escolhido para esta forja ('' é o padrão do servidor); `null` até escolher. */
@@ -204,17 +212,17 @@ const generationPreferences = computed<Record<string, unknown>>(() =>
   forgeModel.value ? { ...props.preferences, modelOverride: forgeModel.value } : props.preferences,
 );
 // Auditoria automática do pacote atual (roda ao fim de cada geração)
-const autoAudit = ref<any>(null);
+const autoAudit = ref<LeafAudit | null>(null);
 const autoAuditing = ref(false);
-const approvedTasks = ref<any[]>([]);
+const approvedTasks = ref<GeneratedTask[]>([]);
 const accumulatedHours = ref(0);
 
 const modelSelectionDialogOpen = ref(false);
 const resolutionDialogOpen = ref(false);
 const microTaskDialogOpen = ref(false);
-const selectedMicroTask = ref<any>(null);
+const selectedMicroTask = ref<TaskLike | null>(null);
 const leafDetailDialogOpen = ref(false);
-const selectedLeafNode = ref<any>(null);
+const selectedLeafNode = ref<LeafNode | null>(null);
 
 const wbsUpdates = ref<
   Array<{
@@ -228,6 +236,7 @@ const wbsUpdates = ref<
 >([]);
 
 // Computed
+const projectId = computed(() => String(props.project?._id ?? ''));
 // Aprovadas + as que estão em revisão agora (salvas juntas em "Salvar Todas").
 const tasksToSaveCount = computed(
   () => approvedTasks.value.length + (currentGeneratedResult.value?.tasks?.length || 0),
@@ -278,16 +287,17 @@ function applyRebaseline(newHours: number, reason: string) {
   });
 }
 // Guarda as missões geradas na fatia atual.
-function storeGenerated(tasks: any[], hours: number) {
+function storeGenerated(tasks: TaskLike[], hours: number) {
   const leaf = currentLeaf.value;
   if (!leaf) return;
   leaf.generatedTasks = tasks;
   leaf.generatedHours = hours;
 }
 // Grava a lista nova de missões no resultado em revisão e na fatia atual.
-function setCurrentTasks(tasks: any[], dedupeRemoved?: number) {
-  currentGeneratedResult.value = withTasks(currentGeneratedResult.value, tasks, dedupeRemoved);
-  storeGenerated(tasks, currentGeneratedResult.value.generatedHours);
+function setCurrentTasks(tasks: TaskLike[], dedupeRemoved?: number) {
+  const result = withTasks(currentGeneratedResult.value ?? {}, tasks, dedupeRemoved);
+  currentGeneratedResult.value = result;
+  storeGenerated(tasks, result.generatedHours);
 }
 function applyDedupeOnly() {
   if (!currentGeneratedResult.value) return;
@@ -295,6 +305,7 @@ function applyDedupeOnly() {
   setCurrentTasks(deduped.tasks, deduped.removed);
 }
 function applySimplifyToTargetPomodoros(targetPomodoros: number) {
+  if (!currentGeneratedResult.value) return;
   const deduped = dedupeRepeatedTasks(currentGeneratedResult.value.tasks || []);
   const adjusted = pruneByPriority(deduped.tasks, targetPomodoros);
   setCurrentTasks(adjusted.tasks, (currentGeneratedResult.value.dedupeRemoved || 0) + deduped.removed);
@@ -351,7 +362,10 @@ async function initializeLeafNodes() {
   processing.value = true;
   try {
     if (!props.wave?._id) return;
-    const detail = await useWbsApi().waveDetailItems(props.project._id, props.wave._id);
+    const detail = await useWbsApi().waveDetailItems<{ items: LeafNode[] }>(
+      projectId.value,
+      props.wave._id,
+    );
     leafNodes.value = detail.items;
     wbsUpdates.value = [];
     currentIndex.value = 0;
@@ -367,7 +381,7 @@ async function initializeLeafNodes() {
     }
     // nada é gerado antes de a pessoa escolher o modelo
     modelSelectionDialogOpen.value = true;
-  } catch (error: any) {
+  } catch (error) {
     console.error('Erro ao inicializar leafs:', error);
     notify(`Erro ao preparar o detalhamento da onda: ${apiErrorMessage(error)}`, 'error');
   } finally {
@@ -384,11 +398,11 @@ async function runAutoAudit() {
   autoAudit.value = null;
   autoAuditing.value = true;
   try {
-    const audit = await useWbsApi().auditLeafDiscrepancy(props.project._id, {
+    const audit = await useWbsApi().auditLeafDiscrepancy<LeafAudit>(projectId.value, {
       leafNode: leaf.node,
       nodePath: leaf.path,
       generatedHours: result.generatedHours,
-      tasks: (result.tasks || []).map((t: any) => ({
+      tasks: (result.tasks || []).map((t) => ({
         name: t.name,
         pomodorosPlanned: t.pomodorosPlanned,
         priority: t.priority,
@@ -400,7 +414,7 @@ async function runAutoAudit() {
     });
     // O usuário pode ter avançado de pacote enquanto a auditoria rodava.
     if (currentIndex.value === leafIndex) autoAudit.value = audit;
-  } catch (error: any) {
+  } catch (error) {
     console.warn('Auditoria automática falhou:', apiErrorMessage(error));
   } finally {
     autoAuditing.value = false;
@@ -425,8 +439,8 @@ async function requestSliceTasks(fresh: boolean) {
   const preferences = fresh
     ? { ...generationPreferences.value, regenerateNonce: String(Date.now()) }
     : generationPreferences.value;
-  return useWbsApi().generateSliceTasks(
-    props.project._id,
+  return useWbsApi().generateSliceTasks<GeneratedTasks>(
+    projectId.value,
     String(props.wave?._id),
     String(currentLeaf.value?.sliceId),
     { preferences, prefetchSliceIds },
@@ -445,7 +459,7 @@ async function generateCurrentLeaf(fresh = false) {
     currentGeneratedResult.value = generated;
     storeGenerated(generated.tasks, generated.generatedHours);
     void runAutoAudit();
-  } catch (error: any) {
+  } catch (error) {
     generationFailed.value = true;
     console.error('Erro ao gerar as missões:', error);
     notify(`Erro ao gerar as missões: ${apiErrorMessage(error)}`, 'error');
@@ -463,21 +477,21 @@ async function completeCurrentLeaf() {
   if (missingHours < 0.5) return;
   processing.value = true;
   try {
-    const completed = await useWbsApi().completeLeafTasks(props.project._id, {
+    const completed = await useWbsApi().completeLeafTasks<Partial<GeneratedTasks>>(projectId.value, {
       leafNode: currentLeaf.value.node,
       nodePath: currentLeaf.value.path,
-      existingTaskNames: (current.tasks || []).map((t: any) => String(t?.name || '')).filter(Boolean),
+      existingTaskNames: (current.tasks || []).map((t) => String(t?.name || '')).filter(Boolean),
       missingHours,
       preferences: generationPreferences.value,
     });
-    const added = (completed.tasks || []).map((t: any) => ({
+    const added = (completed.tasks || []).map((t) => ({
       ...t,
       waveId: props.wave?._id,
       waveSliceId: currentLeaf.value?.sliceId,
     }));
     setCurrentTasks([...(current.tasks || []), ...added]);
     void runAutoAudit();
-  } catch (error: any) {
+  } catch (error) {
     console.error('Erro ao completar tasks:', error);
     notify(`Erro ao gerar as missões que faltam: ${apiErrorMessage(error)}`, 'error');
   } finally {
@@ -537,13 +551,12 @@ async function handleSaveAll() {
   processing.value = true;
   try {
     const wbsApi = useWbsApi();
-    const projectId = props.project?._id;
     const finalTasks = [...approvedTasks.value];
     if (currentGeneratedResult.value) finalTasks.push(...currentGeneratedResult.value.tasks);
 
-    const payloadTasks = finalTasks.map((taskData: any) => ({
+    const payloadTasks = finalTasks.map((taskData) => ({
       ...taskData,
-      project: taskData?.project ?? taskData?.projectId ?? projectId,
+      project: taskData?.project ?? taskData?.projectId ?? projectId.value,
     }));
 
     await wbsApi.saveTasksBulk({
@@ -557,7 +570,7 @@ async function handleSaveAll() {
 
     // Vincula as tarefas salvas às fatias da onda e aplica os re-baselines feitos na revisão.
     const sliceHours = buildSliceHoursPayload(wbsUpdates.value);
-    await wbsApi.commitWaveTasks(projectId, String(props.wave?._id), sliceHours);
+    await wbsApi.commitWaveTasks(projectId.value, String(props.wave?._id), sliceHours);
 
     emit('complete', {
       totalTasks: finalTasks.length,
@@ -566,7 +579,7 @@ async function handleSaveAll() {
       wbsUpdates: wbsUpdates.value,
     });
     isOpen.value = false;
-  } catch (error: any) {
+  } catch (error) {
     console.error('Erro ao salvar as missões:', error);
     notify(`Erro ao salvar as missões: ${apiErrorMessage(error)}`, 'error');
   } finally {
@@ -588,11 +601,11 @@ async function handleCancel() {
   emit('cancel');
   isOpen.value = false;
 }
-function openMicroTaskDialog(task: any) {
+function openMicroTaskDialog(task: TaskLike) {
   selectedMicroTask.value = task;
   microTaskDialogOpen.value = true;
 }
-function openLeafDetailDialog(leafNode: any) {
+function openLeafDetailDialog(leafNode: LeafNode) {
   selectedLeafNode.value = leafNode;
   leafDetailDialogOpen.value = true;
 }

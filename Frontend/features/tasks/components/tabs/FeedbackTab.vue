@@ -72,10 +72,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task?: any;
-  projects?: any[];
+  task?: TaskLike | null;
+  projects?: Project[];
 }
 
 type FeedbackField = {
@@ -85,14 +87,14 @@ type FeedbackField = {
 };
 
 const props = withDefaults(defineProps<Props>(), {
-  task: () => null,
+  task: null,
   projects: () => [],
 });
 
 const loading = ref(false);
 const generating = ref(false);
 const error = ref<string | null>(null);
-const feedback = ref<any>(null);
+const feedback = ref<{ feedback?: string; createdAt?: string } | null>(null);
 
 const rawFeedbackText = computed(() => String(feedback.value?.feedback ?? ''));
 
@@ -238,7 +240,7 @@ const loadFeedback = async () => {
 
   try {
     const { get } = useApi(`/tasks/${props.task._id}/completion-feedback`);
-    const { data, error: apiError } = await get();
+    const { data, error: apiError } = await get<{ feedback?: string; createdAt?: string }>();
 
     if (apiError) {
       if (apiError.status !== 404) {
@@ -248,8 +250,8 @@ const loadFeedback = async () => {
     }
 
     feedback.value = data;
-  } catch (err: any) {
-    error.value = err?.message || 'Erro desconhecido';
+  } catch (err) {
+    error.value = (err as Error | null)?.message || 'Erro desconhecido';
   } finally {
     loading.value = false;
   }
@@ -271,8 +273,8 @@ const generateFeedback = async () => {
     }
 
     await loadFeedback();
-  } catch (err: any) {
-    error.value = err?.message || 'Erro desconhecido';
+  } catch (err) {
+    error.value = (err as Error | null)?.message || 'Erro desconhecido';
   } finally {
     generating.value = false;
   }

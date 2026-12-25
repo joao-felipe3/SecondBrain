@@ -8,12 +8,13 @@ import { resetSettingsState } from '~/composables/useSettings';
 import { exitFocusMode, useFocusMode } from '~/composables/ui/useFocusMode';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
 const T0 = new Date('2026-12-03T12:00:00.000Z').getTime();
-const DOING = { _id: 'b', name: 'Andando', status: 'doing' };
+const DOING: TaskLike = { _id: 'b', name: 'Andando', status: 'doing' };
 let wrapper: VueWrapper | null = null;
 
 beforeEach(() => {

@@ -30,14 +30,16 @@
 import { ref } from 'vue';
 import FeedbackTab from '~/features/tasks/components/tabs/FeedbackTab.vue';
 import WoopTab from '~/features/tasks/components/tabs/WoopTab.vue';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task?: any;
-  projects?: any[];
+  task?: TaskLike | null;
+  projects?: Project[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  task: () => null,
+  task: null,
   projects: () => [],
 });
 

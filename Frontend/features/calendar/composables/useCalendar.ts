@@ -168,8 +168,7 @@ export function useCalendar() {
   }
 
   // ---- ações sobre tarefas ----
-  const taskById = (id: string) =>
-    (taskStore.tasks ?? []).find((t: any) => String(t._id ?? t.id) === id);
+  const taskById = (id: string) => (taskStore.tasks ?? []).find((t) => String(t._id ?? t.id) === id);
 
   /** A que espera por alguém não tem prazo correndo: o que muda de lugar é o dia de cobrar. */
   async function moveFollowUp(taskId: string, waiting: TaskWaiting, toDay: DayKey): Promise<boolean> {
@@ -199,7 +198,7 @@ export function useCalendar() {
     const previousDeadline = task.deadline;
     const deadline = dayToDeadline(toDay);
     task.deadline = deadline;
-    const saved = await taskStore.updateTask(taskId, { deadline } as any);
+    const saved = await taskStore.updateTask(taskId, { deadline });
     if (!saved) {
       const current = taskById(taskId);
       if (current) current.deadline = previousDeadline;

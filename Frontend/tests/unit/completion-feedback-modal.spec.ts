@@ -5,6 +5,7 @@ import CompletionFeedbackModal from '~/features/tasks/components/modals/Completi
 import EffortPromptCard from '~/features/hero/components/EffortPromptCard.vue';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { resetEffortPrompt, useEffortPrompt } from '~/composables/useEffortPrompt';
+import type { TaskLike } from '~/models/Task';
 
 const fetchMock = vi.fn();
 const postMock = vi.fn();
@@ -36,7 +37,7 @@ const stubs = {
 };
 
 describe('CompletionFeedbackModal', () => {
-  const sampleTask = {
+  const sampleTask: TaskLike = {
     _id: 'task-1',
     name: 'Revisar capítulo 3',
     kind: 'quest',

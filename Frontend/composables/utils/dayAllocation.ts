@@ -1,6 +1,7 @@
 // Alocação do dia por regras (Fase 9, Q12/Q13): atribui cada missão a uma JANELA livre da rotina, não a um horário
 // exato. Sem IA e sem rede. As janelas vêm do orçamento do servidor; aqui só se decide quem entra onde.
 import { MINUTES_PER_POMODORO, remainingPomodoros } from '~/composables/utils/dayPlan';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 /** Mesma forma da janela do servidor (`FreeWindow`). Minutos desde a meia-noite. */
 export interface DayWindow {
@@ -34,14 +35,14 @@ export const MISSION_WINDOW_MINUTES = 25;
 export const roomOf = (minutes: number): number =>
   minutes >= MISSION_WINDOW_MINUTES ? Math.max(minutes, MINUTES_PER_POMODORO) : minutes;
 
-export const chipOf = (task: any): DayChip => ({
+export const chipOf = (task: MaybeTask): DayChip => ({
   id: String(task?._id ?? task?.id),
   name: String(task?.name ?? ''),
   minutes: remainingPomodoros(task) * MINUTES_PER_POMODORO,
 });
 
 /** Junta listas de tarefas sem repetir, na ordem em que aparecem (a primeira lista manda). */
-export function chipsFrom(...lists: any[][]): DayChip[] {
+export function chipsFrom(...lists: TaskLike[][]): DayChip[] {
   const seen = new Set<string>();
   const chips: DayChip[] = [];
   for (const task of lists.flat()) {

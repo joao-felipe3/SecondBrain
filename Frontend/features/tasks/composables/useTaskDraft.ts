@@ -2,6 +2,7 @@
 // mudança; nenhuma escreve no objeto recebido. É `provide`, e não evento, porque uma resposta do servidor pode chegar
 // depois que a aba saiu da tela, e o Vue descarta os eventos de quem já saiu.
 import { computed, inject, provide, type InjectionKey } from 'vue';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 export type TaskPatch = Record<string, unknown>;
 export type EditTaskDraft = (task: object, patch: TaskPatch) => void;
@@ -14,7 +15,7 @@ export function provideTaskDraft(edit: EditTaskDraft) {
 }
 
 /** Na ficha: `edit` muda alguns campos de uma vez; `field` é um campo pronto para o `v-model`. */
-export function useTaskDraft(current: () => any) {
+export function useTaskDraft(current: () => MaybeTask) {
   const editDraft = inject(TASK_DRAFT, null);
   if (!editDraft) throw new Error('Ficha de tarefa sem o dono do rascunho (provideTaskDraft).');
 
@@ -23,8 +24,11 @@ export function useTaskDraft(current: () => any) {
     const task = current();
     if (task) editDraft!(task, patch);
   }
-  const field = (name: string) =>
-    computed<any>({ get: () => current()?.[name], set: (value) => edit({ [name]: value }) });
+  const field = <K extends keyof TaskLike>(name: K) =>
+    computed<TaskLike[K]>({
+      get: () => current()?.[name],
+      set: (value) => edit({ [name]: value }),
+    });
 
   return { edit, field };
 }

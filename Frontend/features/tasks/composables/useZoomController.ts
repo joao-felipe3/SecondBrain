@@ -2,7 +2,7 @@ import { useZoomAnimation } from '~/features/tasks/composables/useZoomAnimation'
 import type { Ref } from 'vue';
 import type { Task } from '~/models/Task';
 
-type EmitFn = (event: string, payload?: any) => void;
+type EmitFn = (event: 'zoom-in' | 'zoom-out' | 'remove-last-task', payload?: unknown) => void;
 
 interface ZoomState {
   zoomedTask: Ref<Task | null>;

@@ -2,17 +2,18 @@
 import { dayKey, dayToDate } from '~/composables/utils/dayKeys';
 import { daysUntilDue, dueDay, isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
 import { followUpText, isWaiting, waitingText } from '~/composables/utils/waiting';
+import type { TaskLike } from '~/models/Task';
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 /** O prazo; em espera, de quem ela depende e quando cobrar. */
-export function stateText(task: any, now = new Date()): string {
+export function stateText(task: TaskLike, now = new Date()): string {
   if (!isWaiting(task)) return dueText(task, now);
   return [waitingText(task), followUpText(task, dayKey(now)).toLowerCase()].filter(Boolean).join(' · ');
 }
 
 /** "Hoje", "Amanhã", "Sexta" (até 6 dias), "14/01"; atrasada diz desde quando. */
-export function dueText(task: any, now = new Date()): string {
+export function dueText(task: TaskLike, now = new Date()): string {
   const day = taskDayKey(task);
   const left = daysUntilDue(task, dayKey(now));
   if (!day || left === null) return 'Sem prazo';
@@ -35,10 +36,13 @@ export function minutesText(minutes: unknown): string {
 }
 
 /** O nome do projeto de uma tarefa que guarda o id, o nome ou o objeto inteiro. */
-export function projectName(task: any, projects: ReadonlyArray<{ _id?: any; name?: string }>): string {
+export function projectName(
+  task: { project?: unknown } | null | undefined,
+  projects: ReadonlyArray<{ _id?: unknown; name?: string }>,
+): string {
   const project = task?.project;
   if (!project) return '';
-  if (typeof project === 'object') return String(project.name ?? '');
+  if (typeof project === 'object') return String((project as { name?: string }).name ?? '');
   const found = projects.find((p) => String(p._id) === String(project) || p.name === project);
   return found?.name ?? '';
 }

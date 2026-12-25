@@ -101,54 +101,14 @@ import { repeatLabel } from '~/composables/utils/repeat';
 import { isWaiting } from '~/composables/utils/waiting';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import TaskWaitingBox from '~/features/tasks/components/panels/TaskWaitingBox.vue';
-import type { Task } from '~/models/Task';
+import type { Project } from '~/models/Project';
+import type { TaskLike } from '~/models/Task';
 import { useTaskStore } from '~/stores/task';
 
-interface ChecklistEntryObject {
-  item?: string;
-  completed?: boolean;
-}
-
-type ChecklistEntry = string | ChecklistEntryObject;
-
-interface ContextProject {
-  _id?: string;
-  id?: string;
-  name?: string;
-}
-
-interface ContextTask {
-  _id?: string;
-  id?: string;
-  kind?: 'quest' | 'upkeep' | string;
-  pillar?: 'sleep' | 'food' | 'order' | string;
-  microTaskType?: string;
-  parentRecurringId?: string;
-  recurringRule?: { frequency?: string };
-  project?: string | ContextProject;
-  parentTaskId?: string;
-  parentId?: string;
-  parentWbsNodeId?: string;
-  waveId?: string;
-  milestoneId?: string;
-  prevention?: boolean;
-  pomodorosPlanned?: number;
-  pomodorosDid?: number;
-  checklist?: ChecklistEntry[];
-  deadline?: string | Date | null;
-  repeat?: Task['repeat'];
-  late?: boolean;
-  shelf?: Task['shelf'];
-  waiting?: Task['waiting'];
-  postponeCount?: number;
-  successCriteria?: string;
-  definitionOfDone?: string;
-}
-
 interface Props {
-  task?: ContextTask | null;
-  tasks?: ContextTask[];
-  projects?: ContextProject[];
+  task?: TaskLike | null;
+  tasks?: TaskLike[];
+  projects?: Project[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -196,9 +156,10 @@ const habitFrequencyLabel = computed(() => {
 });
 
 const projectLabel = computed(() => {
-  const p = props.task?.project;
+  // o formulário troca o id pelo nome, e tarefa antiga pode trazer o projeto inteiro
+  const p: unknown = props.task?.project;
   if (!p) return '';
-  if (typeof p === 'object') return String(p.name || '').trim();
+  if (typeof p === 'object') return String((p as Project).name || '').trim();
   const byId = (props.projects || []).find((pr) => String(pr._id || pr.id || '') === String(p));
   if (byId?.name) return String(byId.name).trim();
   return String(p).trim();
@@ -214,7 +175,7 @@ const taskStore = useTaskStore();
 const contribution = computed(() => {
   if (isRoutineProject.value) return null;
   const stored = taskStore.tasks.find((t) => String(t._id ?? t.id) === taskId.value);
-  return valueContribution(stored ?? (props.task as Partial<Task>), taskStore.tasks, props.projects);
+  return valueContribution(stored ?? props.task ?? {}, taskStore.tasks, props.projects);
 });
 
 const originMeta = computed(() => {
@@ -307,7 +268,7 @@ const criteriaText = computed(() => {
 const hasExplicitHierarchy = computed(() => {
   const t = props.task;
   if (!t) return false;
-  return Boolean(t.parentTaskId || t.parentId || t.parentWbsNodeId || t.waveId || t.milestoneId);
+  return Boolean(t.parentTaskId || t.parentWbsNodeId || t.waveId || t.milestoneId);
 });
 
 const shouldShowLineage = computed(() => {

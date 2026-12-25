@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEARCH_LIMIT, normalizeText, searchEntities } from '~/composables/utils/search';
+import type { TaskLike } from '~/models/Task';
 
 const task = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
   _id: id,
@@ -133,7 +134,7 @@ describe('searchEntities', () => {
   });
 
   it('não mostra tarefa guardada ou arquivada, só a que já foi cumprida', () => {
-    const tasks = [
+    const tasks: TaskLike[] = [
       { _id: 'a', name: 'Mesa', shelf: 'parked' },
       { _id: 'b', name: 'Mesa', shelf: 'archived' },
       { _id: 'c', name: 'Mesa', shelf: 'archived', isConcluded: true },

@@ -86,11 +86,11 @@ const cardEl = ref<HTMLElement | null>(null);
 onMounted(() => cardEl.value?.focus());
 
 const statusLabel = computed(() =>
-  isWaiting(props.item.task)
+  props.item.task && isWaiting(props.item.task)
     ? waitingText(props.item.task)
     : props.item.done
       ? STATUS_LABEL.done
-      : (STATUS_LABEL[props.item.task?.status] ?? STATUS_LABEL.todo),
+      : (STATUS_LABEL[props.item.task?.status ?? 'todo'] ?? STATUS_LABEL.todo),
 );
 
 const pomodoros = computed(() => {

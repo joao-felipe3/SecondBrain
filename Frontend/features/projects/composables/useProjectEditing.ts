@@ -9,7 +9,7 @@ export interface UseProjectEditingResult {
   isValid: ComputedRef<boolean>;
   startEdit: (project: Project | null) => void;
   cancelEdit: () => void;
-  updateField: (field: string, value: any) => void;
+  updateField: (field: string, value: unknown) => void;
   reset: () => void;
 }
 
@@ -35,9 +35,9 @@ export function useProjectEditing(source: Ref<Project | null>): UseProjectEditin
     draft.value = null;
   };
 
-  const updateField = (field: string, value: any) => {
+  const updateField = (field: string, value: unknown) => {
     if (!editing.value || !draft.value) return;
-    draft.value[field] = value;
+    Object.assign(draft.value, { [field]: value });
   };
 
   const isValid = computed(() => {

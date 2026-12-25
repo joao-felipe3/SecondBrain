@@ -4,8 +4,8 @@ import { apiRequest } from './http';
 const path = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/chat`;
 
 export const useChatApi = () => ({
-  history: <T = any>(projectId: string) => apiRequest<T>(path(projectId)),
+  history: <T = unknown>(projectId: string) => apiRequest<T>(path(projectId)),
 
-  send: <T = any>(projectId: string, question: string, web: boolean) =>
+  send: <T = unknown>(projectId: string, question: string, web: boolean) =>
     apiRequest<T>(path(projectId), { method: 'POST', body: { question, web } }),
 });

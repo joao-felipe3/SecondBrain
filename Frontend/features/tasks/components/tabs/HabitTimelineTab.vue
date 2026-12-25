@@ -25,7 +25,7 @@
           <span class="week-label">{{ week.label }}</span>
           <span class="week-completion"
             >{{ week.completions }}/{{
-              weekly ? timesPerWeek(task.recurringRule) : week.trackedDays || 0
+              weekly ? timesPerWeek(task?.recurringRule) : week.trackedDays || 0
             }}</span
           >
         </div>
@@ -86,10 +86,11 @@ import { ref, computed } from 'vue';
 import { addDays, dayToDate, deadlineDay } from '~/composables/utils/dayKeys';
 import { isWeeklyGoal, mondayOf, timesPerWeek } from '~/composables/utils/habitRule';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
 interface Props {
-  task?: any;
-  tasks?: any[];
+  task?: TaskLike | null;
+  tasks?: TaskLike[];
 }
 
 type DayStatus = 'completed' | 'skipped' | 'missed' | 'future' | 'before' | 'pending';
@@ -141,9 +142,7 @@ const weekly = computed(() => isWeeklyGoal(props.task?.recurringRule));
 const statusByDay = computed(() => {
   const map = new Map<string, DayStatus>();
   for (const occ of relatedOccurrences.value) {
-    const key = deadlineDay(
-      (weekly.value && occ?.recurringDate) || occ?.deadline || occ?.dueDate || occ?.createdAt,
-    );
+    const key = deadlineDay((weekly.value && occ?.recurringDate) || occ?.deadline || occ?.createdAt);
     if (!key) continue;
     // a pulada também fica concluída no servidor: o que a distingue é o `recurringState`
     const isSkipped = occ?.recurringState === 'skipped';
@@ -250,7 +249,7 @@ const weeks = computed(() => {
 
 const taskStore = useTaskStore();
 /** Os números da série vêm do servidor, que conhece também as datas que passaram em branco. */
-const summary = computed(() => taskStore.getHabitSummary(props.task?.parentRecurringId));
+const summary = computed(() => taskStore.getHabitSummary(props.task?.parentRecurringId ?? ''));
 const currentStreak = computed(() => summary.value?.currentStreak ?? 0);
 const longestStreak = computed(() => summary.value?.longestStreak ?? 0);
 const adherenceRate = computed(() => {

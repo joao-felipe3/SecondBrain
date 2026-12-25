@@ -16,6 +16,16 @@ import {
   type WBSValidation,
 } from '~/features/projects/composables/planningTree';
 
+/** A resposta do servidor ao gerar a WBS (ou ao acertar o orçamento dela). */
+export interface GeneratedWbs {
+  nodes?: WBSNodeUI[];
+  wbs?: WBSNodeUI[];
+  validation?: WBSValidation | null;
+  budgetValidation?: WBSBudgetValidation | null;
+  materialsUsed?: MaterialsUsed | null;
+  researchUsed?: ResearchUsed | null;
+}
+
 export function useWbsDraft(getProjectId: () => string | undefined) {
   /** null = não há rascunho */
   const nodes = ref<WBSNodeUI[] | null>(null);
@@ -31,7 +41,7 @@ export function useWbsDraft(getProjectId: () => string | undefined) {
   const blocked = computed(() => Boolean(budget.value?.overBudget));
 
   /** Abre o rascunho com a resposta do servidor ao gerar a WBS. */
-  async function open(response: any) {
+  async function open(response: GeneratedWbs | null | undefined) {
     const id = getProjectId();
     nodes.value = extractWbsNodes(response ?? {});
     materials.value = response?.materialsUsed ?? null;
@@ -41,7 +51,7 @@ export function useWbsDraft(getProjectId: () => string | undefined) {
     message.value = '';
     if (!validation.value && id) {
       try {
-        validation.value = await useWbsApi().validateWbs(id, nodes.value);
+        validation.value = await useWbsApi().validateWbs<WBSValidation>(id, nodes.value);
       } catch {
         validation.value = null;
       }
@@ -62,7 +72,7 @@ export function useWbsDraft(getProjectId: () => string | undefined) {
     resolving.value = true;
     message.value = '';
     try {
-      const data = await useWbsApi().resolveBudget(id, {
+      const data = await useWbsApi().resolveBudget<GeneratedWbs | null>(id, {
         nodes: nodes.value,
         budgetHours: budget.value.budgetHours,
         strategy,

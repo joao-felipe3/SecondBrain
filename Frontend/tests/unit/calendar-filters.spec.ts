@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TaskLike } from '~/models/Task';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { useCalendar } from '~/features/calendar/composables/useCalendar';
@@ -22,7 +23,7 @@ vi.mock('~/composables/api/useApi', () => ({
   }),
 }));
 
-const task = (id: string, day: string, extra: Record<string, unknown> = {}) => ({
+const task = (id: string, day: string, extra: Record<string, unknown> = {}): TaskLike => ({
   _id: id,
   name: `Tarefa ${id}`,
   status: 'todo',

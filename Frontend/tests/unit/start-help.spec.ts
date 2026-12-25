@@ -21,12 +21,13 @@ import { scoreSummary, type StartScoreView } from '~/features/mirror/utils/start
 import { DEFAULT_SETTINGS, resetSettingsState, useSettings } from '~/composables/useSettings';
 import { useSuggestions } from '~/composables/useSuggestions';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
+import type { TaskLike } from '~/models/Task';
 
 const settingsHttp = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => settingsHttp }));
 
 const ok = (data: unknown) => ({ data, error: null });
-const task = { _id: 't1', name: 'Relatório', status: 'todo', postponeCount: 2 };
+const task: TaskLike = { _id: 't1', name: 'Relatório', status: 'todo', postponeCount: 2 };
 const score = (way: string, helped = 0, total = 0) => ({ way, helped, total });
 const WAYS = [score('tiny-step'), score('preview'), score('woop')];
 const offer = { status: 'offer', ways: WAYS, pick: null };

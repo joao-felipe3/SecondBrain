@@ -20,13 +20,13 @@ export function useWeeklyReviewSummary(open: Ref<boolean>, today: Ref<string>) {
         tzOffsetMinutes: String(new Date().getTimezoneOffset()),
         userId: getUserId(),
       });
-      const { data, error } = await useApi(`/weekly-review?${params}`).get();
+      const { data, error } = await useApi(`/weekly-review?${params}`).get<WeeklyReviewSummary>();
       if (id !== requestId) return;
       if (error || !data?.retrospective) {
         failed.value = true;
         summary.value = null;
       } else {
-        summary.value = data as WeeklyReviewSummary;
+        summary.value = data;
       }
     } catch {
       if (id === requestId) {

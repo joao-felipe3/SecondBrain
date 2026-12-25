@@ -3,16 +3,17 @@
 import { addDays, type DayKey } from '~/composables/utils/dayKeys';
 import { dueDay, isTaskDone } from '~/composables/utils/taskDates';
 import { isWaiting } from '~/composables/utils/waiting';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 export interface DeadlineReminder {
-  task: any;
+  task: TaskLike;
   /** O dia em que ela vence, para a chave de "já avisado". */
   deadlineDay: DayKey;
   /** `today`: vence hoje; `tomorrow`: vence amanhã (aviso na véspera). */
   when: 'today' | 'tomorrow';
 }
 
-const isReminderTask = (task: any) =>
+const isReminderTask = (task: MaybeTask) =>
   Boolean(task?._id) &&
   !isTaskDone(task) &&
   // guardada ou arquivada no "Encerrar o dia": sem aviso até voltar para o jogo
@@ -27,7 +28,7 @@ const isReminderTask = (task: any) =>
  * (`taskReminder.ts`).
  */
 export function dueReminders(
-  tasks: any[],
+  tasks: TaskLike[],
   today: DayKey,
   currentHour: number,
   hour: number,
@@ -44,12 +45,12 @@ export function dueReminders(
 }
 
 /** As que esperam por alguém e têm o dia de cobrar hoje, a partir de `hour`. Vale o liga e desliga do aviso de prazo. */
-export function followUpReminders(
-  tasks: any[],
+export function followUpReminders<T extends TaskLike>(
+  tasks: T[],
   today: DayKey,
   currentHour: number,
   hour: number,
-): any[] {
+): T[] {
   if (currentHour < hour) return [];
   return (tasks || []).filter(
     (task) => task?._id && isWaiting(task) && task.waiting?.followUpOn === today,

@@ -3,7 +3,7 @@
 // sempre um `ApiError` (`status`, `message` do Backend, `data`).
 import { apiRequest, toApiError, type ApiError, type HttpMethod, type RequestOptions } from './http';
 
-export interface ApiResult<T = any> {
+export interface ApiResult<T = unknown> {
   data: T | null;
   error: ApiError | null;
 }
@@ -30,30 +30,30 @@ async function settle<T>(
  * const { data, error } = await get();
  */
 export const useApi = (endpoint: string) => ({
-  get: <T = any>() => settle<T>(endpoint, 'GET'),
-  post: <T = any>(body?: unknown, options?: KeepAlive) => settle<T>(endpoint, 'POST', body, options),
-  patch: <T = any>(body: unknown = {}, options?: KeepAlive) =>
+  get: <T = unknown>() => settle<T>(endpoint, 'GET'),
+  post: <T = unknown>(body?: unknown, options?: KeepAlive) => settle<T>(endpoint, 'POST', body, options),
+  patch: <T = unknown>(body: unknown = {}, options?: KeepAlive) =>
     settle<T>(endpoint, 'PATCH', body, options),
-  remove: <T = any>() => settle<T>(endpoint, 'DELETE'),
+  remove: <T = unknown>() => settle<T>(endpoint, 'DELETE'),
 });
 
 // Factory para endpoints com ID dinâmico (e.g., useApiResource('/projects'))
-export const useApiResource = (baseEndpoint: string) => {
+export const useApiResource = <T>(baseEndpoint: string) => {
   const one = (id: string | number) => useApi(`${baseEndpoint}/${id}`);
 
   const list = async () => {
     const { get } = useApi(baseEndpoint);
-    return get();
+    return get<T[]>();
   };
 
-  const create = async (body: any) => {
+  const create = async (body: unknown) => {
     const { post } = useApi(baseEndpoint);
-    return post(body);
+    return post<T>(body);
   };
 
-  const update = async (id: string | number, body: any) => {
+  const update = async (id: string | number, body: unknown) => {
     const { patch } = one(id);
-    return patch(body);
+    return patch<T>(body);
   };
 
   const remove = async (id: string | number) => {

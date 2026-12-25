@@ -111,11 +111,13 @@ import {
 import { playTask } from '~/composables/usePlayTask';
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { isWaiting } from '~/composables/utils/waiting';
+import type { LineageNavigation, TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 const props = defineProps<{
-  task: any;
-  tasks: any[];
-  projects: any[];
+  task: TaskLike;
+  tasks: TaskLike[];
+  projects: Project[];
   create: boolean;
   /** troca a situação com as regras do quadro; devolve se trocou */
   move: (status: KanbanColumnStatus) => Promise<boolean>;
@@ -125,7 +127,7 @@ const emit = defineEmits<{
   save: [];
   delete: [];
   'navigate-task': [id: string];
-  'navigate-context': [context: any];
+  'navigate-context': [context: LineageNavigation];
 }>();
 
 interface ContractTab {

@@ -11,6 +11,7 @@
 import { dayKey, type DayKey } from '~/composables/utils/dayKeys';
 import { isWaiting } from '~/composables/utils/waiting';
 import { daysUntilDue, dueWithin, isOverdue, isTaskDone } from '~/composables/utils/taskDates';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 export type PriorityFilter = '' | 'high' | 'medium' | 'low';
 export type StatusFilter = '' | 'todo' | 'doing' | 'review' | 'waiting' | 'done';
@@ -50,14 +51,14 @@ export function priorityBucket(priority: unknown): Exclude<PriorityFilter, ''> {
 }
 
 /** Status de exibição da tarefa: concluída conta como `done`, sem status conta como `todo`. */
-export function taskStatusOf(task: any): Exclude<StatusFilter, '' | 'waiting'> {
+export function taskStatusOf(task: MaybeTask): Exclude<StatusFilter, '' | 'waiting'> {
   if (isTaskDone(task)) return 'done';
   const status = task?.status;
   return status === 'doing' || status === 'review' ? status : 'todo';
 }
 
 export function matchesTaskFilters(
-  task: any,
+  task: MaybeTask,
   filters: TaskFilters,
   today: DayKey = dayKey(new Date()),
 ): boolean {
@@ -146,7 +147,7 @@ const timeOf = (value: unknown): number | null => {
 };
 
 /** Valor numérico de cada chave de ordenação; `null` = sem valor (vai sempre para o fim, em qualquer direção). */
-function sortValue(task: any, key: Exclude<TaskSortKey, ''>): number | null {
+function sortValue(task: MaybeTask, key: Exclude<TaskSortKey, ''>): number | null {
   switch (key) {
     case 'deadline': {
       const days = daysUntilDue(task, '1970-01-01');
@@ -154,7 +155,7 @@ function sortValue(task: any, key: Exclude<TaskSortKey, ''>): number | null {
     }
     case 'priority':
     case 'difficulty': {
-      const raw = key === 'priority' ? task?.priority : task?.difficult;
+      const raw: unknown = key === 'priority' ? task?.priority : task?.difficult;
       const n = Number(raw);
       return raw === null || raw === undefined || raw === '' || !Number.isFinite(n) ? null : n;
     }
@@ -167,7 +168,7 @@ function sortValue(task: any, key: Exclude<TaskSortKey, ''>): number | null {
  * Ordena sem alterar a lista recebida. Estável (empate mantém a ordem de antes) e quem não tem o valor da chave
  * (sem prazo, sem prioridade...) fica sempre no fim, tanto em ordem crescente quanto decrescente.
  */
-export function sortTasks<T>(tasks: T[], sort: TaskSort): T[] {
+export function sortTasks<T extends TaskLike>(tasks: T[], sort: TaskSort): T[] {
   if (!sort.key) return [...tasks];
   const key = sort.key;
   const sign = sort.direction === 'desc' ? -1 : 1;

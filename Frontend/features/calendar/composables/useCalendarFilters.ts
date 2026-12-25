@@ -3,6 +3,7 @@
 import { computed, reactive } from 'vue';
 import { matchesTaskFilters, type TaskFilters } from '~/composables/utils/taskFilters';
 import type { DayKey } from '~/composables/utils/dayKeys';
+import type { TaskLike } from '~/models/Task';
 
 interface CalendarFilterState {
   projectFilter: string;
@@ -29,7 +30,7 @@ export function useCalendarFilters() {
   const activeCount = computed(() => Object.values(state).filter(Boolean).length);
 
   /** Deixa passar só as tarefas que casam com os filtros ligados. */
-  const filterTasks = (tasks: any[], today?: DayKey) =>
+  const filterTasks = (tasks: TaskLike[], today?: DayKey) =>
     activeCount.value === 0
       ? tasks
       : tasks.filter((task) => matchesTaskFilters(task, filters.value, today));

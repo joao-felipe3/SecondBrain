@@ -49,8 +49,10 @@ import { todayKey } from '~/composables/utils/dayKeys';
 import { isTaskDone } from '~/composables/utils/taskDates';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
-const props = defineProps<{ task: any; projects: any[] }>();
+const props = defineProps<{ task: TaskLike; projects: Project[] }>();
 const emit = defineEmits<{ open: []; 'habit-complete': [id: string]; 'habit-skip': [id: string] }>();
 
 const { helpOf, request: requestStart } = useStartHelps();
@@ -89,9 +91,11 @@ const details = computed(() => {
   if (minutes) parts.push(minutes);
   const steps = Array.isArray(props.task.checklist) ? props.task.checklist : [];
   if (steps.length)
-    parts.push(`${steps.filter((s: any) => s?.completed).length}/${steps.length} passos`);
+    parts.push(
+      `${steps.filter((s) => typeof s === 'object' && s?.completed).length}/${steps.length} passos`,
+    );
   if (habit.value) {
-    const summary = taskStore.getHabitSummary(props.task.parentRecurringId) ?? props.task.streakData;
+    const summary = taskStore.getHabitSummary(props.task.parentRecurringId ?? '');
     const streak = Number(summary?.currentStreak) || 0;
     if (streak > 0) parts.push(`🔥 ${streak}${streakUnit(props.task.recurringRule)}`);
   }

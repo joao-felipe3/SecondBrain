@@ -85,7 +85,7 @@ const shortDay = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
 async function reschedule(risk: RiskItem) {
   const saved = await taskStore.updateTask(risk.task._id, {
     deadline: dayToDeadline(risk.suggestedDay),
-  } as any);
+  });
   notify(
     saved
       ? `“${risk.task.name}” foi para ${shortDay(risk.suggestedDay)}.`

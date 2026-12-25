@@ -1,5 +1,7 @@
 // Áreas da vida (Fase 17B, item 8), sem Vue: de qual área é cada projeto ou hábito e o que cada uma junta.
 import { noteSummary, type Note } from './notes';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 export interface LifeArea {
   id: string;
@@ -46,16 +48,16 @@ export interface AreaContents {
 /** Projetos, hábitos e notas de cada área. Os encerrados e o Cotidiano ficam fora; o hábito aparece uma vez, não uma por dia. */
 export function contentsByArea(
   areas: readonly LifeArea[],
-  projects: readonly any[],
-  tasks: readonly any[],
+  projects: readonly Project[],
+  tasks: readonly TaskLike[],
   notes: readonly Note[] = [],
 ): Map<string, AreaContents> {
   const byArea = new Map(
     areas.map(({ id }): [string, AreaContents] => [id, { projects: [], habits: [], notes: [] }]),
   );
   for (const project of projects) {
-    if (project.kind === 'routine' || ['completed', 'archived'].includes(project.status)) continue;
-    byArea.get(project.areaId)?.projects.push({ id: String(project._id), name: project.name });
+    if (project.kind === 'routine' || ['completed', 'archived'].includes(project.status ?? '')) continue;
+    byArea.get(project.areaId ?? '')?.projects.push({ id: String(project._id), name: project.name });
   }
   const seen = new Set<string>();
   for (const task of tasks) {
@@ -63,7 +65,9 @@ export function contentsByArea(
     const series = String(task.parentRecurringId ?? task._id);
     if (seen.has(series)) continue;
     seen.add(series);
-    byArea.get(areaIdOf(task, projects) ?? '')?.habits.push({ id: String(task._id), name: task.name });
+    byArea
+      .get(areaIdOf(task, projects) ?? '')
+      ?.habits.push({ id: String(task._id), name: task.name ?? '' });
   }
   for (const note of notes)
     byArea.get(note.areaId ?? '')?.notes.push({ id: note.id, name: noteSummary(note).name });

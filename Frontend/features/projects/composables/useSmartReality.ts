@@ -8,7 +8,8 @@ export interface SmartEffort {
 }
 
 export interface SmartRealityFields {
-  weeklyHours?: number;
+  /** Texto enquanto a pessoa digita no campo. */
+  weeklyHours?: number | string;
   effort?: SmartEffort;
   capacityHours?: number;
   requestedDeadline?: string | Date;

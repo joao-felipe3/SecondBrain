@@ -87,20 +87,20 @@ export function useDay(initialDate: string = todayKey()) {
   /** A Quest presa traz a duração da tarefa de verdade; sem ela carregada, vale um pomodoro. */
   const prepared = computed(() =>
     stackedQuests(anchors.value).map(
-      (item) => taskStore.tasks.find((t: any) => String(t._id ?? t.id) === item.id) ?? item,
+      (item) => taskStore.tasks.find((t) => String(t._id ?? t.id) === item.id) ?? item,
     ),
   );
   /** Os focos aceitos da sugestão da noite: vêm primeiro, mesmo que o plano não os tenha escolhido. */
   const focusIds = ref<string[]>([]);
   const focuses = computed(() =>
     focusIds.value.flatMap(
-      (id) => taskStore.tasks.find((t: any) => String(t._id ?? t.id) === id && !t.isConcluded) ?? [],
+      (id) => taskStore.tasks.find((t) => String(t._id ?? t.id) === id && !t.isConcluded) ?? [],
     ),
   );
   /** A pesada que já tinha janela fica nela: o dia leve só tira das sugestões. */
   const kept = computed(() => {
     const held = plan.value.lightDay?.heldIds ?? [];
-    return taskStore.tasks.filter((t: any) => {
+    return taskStore.tasks.filter((t) => {
       const id = String(t._id ?? t.id);
       return held.includes(id) && assignments.value[id] !== undefined;
     });
@@ -151,12 +151,14 @@ export function useDay(initialDate: string = todayKey()) {
     const tz = new Date().getTimezoneOffset();
     const day = date.value;
     const [b, a] = await Promise.all([
-      useApi(`/routine/${userId}/budget?date=${day}`).get(),
-      useApi(`/anchors/${userId}/day?date=${day}&tzOffsetMinutes=${tz}`).get(),
+      useApi(`/routine/${userId}/budget?date=${day}`).get<DayBudgetView>(),
+      useApi(`/anchors/${userId}/day?date=${day}&tzOffsetMinutes=${tz}`).get<{
+        anchors?: AnchorDayItem[];
+      }>(),
     ]);
     if (day !== date.value) return; // mudou de dia no meio
-    budget.value = b.data && !b.error ? (b.data as DayBudgetView) : null;
-    anchors.value = a.data && !a.error ? ((a.data.anchors ?? []) as AnchorDayItem[]) : [];
+    budget.value = b.data && !b.error ? b.data : null;
+    anchors.value = a.data && !a.error ? (a.data.anchors ?? []) : [];
     loading.value = false;
   }
 

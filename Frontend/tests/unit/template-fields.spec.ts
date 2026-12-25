@@ -54,7 +54,7 @@ describe('taskToTemplateFields', () => {
 
   it('sem nome não vira modelo; campos inválidos viram null', () => {
     expect(taskToTemplateFields({ name: '  ' }, projects)).toBeNull();
-    const out = taskToTemplateFields({ name: 'X', priority: 'alta', difficult: 0 }, projects)!;
+    const out = taskToTemplateFields({ name: 'X', priority: 'alta' as never, difficult: 0 }, projects)!;
     expect(out.fields).toMatchObject({
       priority: null,
       difficulty: null,
@@ -93,7 +93,7 @@ describe('taskToTemplateFields', () => {
 
   it('isHabitTask: pelo tipo ou pela regra', () => {
     expect(isHabitTask({ microTaskType: 'habit' })).toBe(true);
-    expect(isHabitTask({ recurringRule: {} })).toBe(true);
+    expect(isHabitTask({ recurringRule: {} as never })).toBe(true);
     expect(isHabitTask({ name: 'x' })).toBe(false);
   });
 });

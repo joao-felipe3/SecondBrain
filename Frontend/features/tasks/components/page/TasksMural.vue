@@ -205,6 +205,7 @@ import { notify } from '~/composables/ui/useNotice';
 import { createDailyLog } from '~/composables/ui/browserNotify';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
 import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
+import type { Task, TaskLike } from '~/models/Task';
 
 // Route
 const route = useRoute();
@@ -240,12 +241,12 @@ const { isMuted, toggleMute } = useGuildAudio();
 // Estado local
 const zoomed = ref(false);
 const activeIcon = ref('goal');
-const newlyCreatedTask = ref<Record<string, any> | null>(null); // Garante que o Board nunca inicie com zoom
+const newlyCreatedTask = ref<Task | null>(null); // Garante que o Board nunca inicie com zoom
 
 // Store
 const taskStore = useTaskStore();
-const tasks = ref<Record<string, any>[]>([]);
-const allTasks = ref<Record<string, any>[]>([]); // All tasks including completed ones
+const tasks = ref<Task[]>([]);
+const allTasks = ref<Task[]>([]); // All tasks including completed ones
 const selectedProjectFilter = ref('');
 const selectedTypeFilter = ref('');
 const selectedPriorityFilter = ref('');
@@ -317,7 +318,7 @@ function syncFromStore() {
 }
 
 /** Sem prazo vai para o fim. */
-const dueTime = (task: any) =>
+const dueTime = (task: TaskLike) =>
   task.deadline ? new Date(task.deadline).getTime() : Number.MAX_SAFE_INTEGER;
 
 function handleTaskMoved() {
@@ -389,7 +390,10 @@ const { createNewTask } = useTaskHelpers();
 function handleTaskCreated() {
   const task = createNewTask();
   // a tarefa nova nasce no projeto filtrado ou, sem filtro, no Cotidiano (tarefas avulsas, sem prazo de projeto)
-  task.project = pickDefaultProject(selectedProjectFilter.value, projectStore.routineProject?._id);
+  task.project = pickDefaultProject(
+    selectedProjectFilter.value,
+    projectStore.routineProject?._id,
+  ) as Task['project'];
   tasks.value.push(task);
   newlyCreatedTask.value = task;
   void refreshHabitsDashboard();
@@ -405,7 +409,7 @@ function clearTaskLink() {
 /** Abre a folha de uma missão que já existe (endereço com `?taskId=`: alertas, busca, calendário). */
 function openTaskById(taskId: string) {
   // a store também tem as missões que o quadro esconde (ex.: de projeto arquivado)
-  const match = taskStore.tasks.find((t: any) => String(t._id || t.id) === taskId);
+  const match = taskStore.tasks.find((t) => String(t._id || t.id) === taskId);
   if (!match) {
     notify('Esta missão não existe mais.');
     clearTaskLink();

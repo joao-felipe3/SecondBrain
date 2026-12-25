@@ -91,12 +91,13 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
-import type { LeafNode } from '~/features/projects/composables/useConversionHelpers';
+import type { GeneratedTasks, LeafNode } from '~/features/projects/composables/useConversionHelpers';
 import { useConversionHelpers } from '~/features/projects/composables/useConversionHelpers';
+import type { TaskLike } from '~/models/Task';
 
 defineProps({
   currentLeaf: { type: Object as PropType<LeafNode | null>, default: null },
-  currentGeneratedResult: { type: Object as PropType<any | null>, default: null },
+  currentGeneratedResult: { type: Object as PropType<GeneratedTasks | null>, default: null },
   differencePercentage: { type: Number, required: true },
   differenceClass: { type: String, required: true },
   budgetAlertType: { type: String, required: true },
@@ -107,7 +108,7 @@ defineProps({
 });
 
 const emit = defineEmits<{
-  'task-clicked': [task: any];
+  'task-clicked': [task: TaskLike];
 }>();
 
 const { getTaskTypeIcon } = useConversionHelpers();

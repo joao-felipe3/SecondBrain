@@ -135,7 +135,7 @@ export function createHallSounds() {
 
   // 4. SOM DIEGÉTICO DE RANGER DE PORTA (Carrega .wav ou .wav com ajuste dinâmico de duração)
   let activeDoorAudio: HTMLAudioElement | null = null;
-  let activeDoorTimeout: any = null;
+  let activeDoorTimeout: ReturnType<typeof setTimeout> | null = null;
 
   function stopDoorSound() {
     if (activeDoorAudio) {

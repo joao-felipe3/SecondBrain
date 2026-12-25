@@ -127,8 +127,8 @@ const taskId = ref('');
 const taskStore = useTaskStore();
 const openTasks = computed(() =>
   taskStore.tasks
-    .filter((task: any) => !task.isConcluded && !task.shelf)
-    .map((task: any) => ({ id: String(task._id ?? task.id), name: String(task.name ?? '') })),
+    .filter((task) => !task.isConcluded && !task.shelf)
+    .map((task) => ({ id: String(task._id ?? task.id), name: String(task.name ?? '') })),
 );
 const taskOptions = (item: ProgressSuggestionView) => [
   item.task,

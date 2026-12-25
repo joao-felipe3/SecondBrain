@@ -2,6 +2,8 @@
 // palavras apareçam (no nome ou na descrição) e põe o nome na frente da descrição.
 import { taskStatusOf } from '~/composables/utils/taskFilters';
 import { isPutAway } from '~/composables/utils/taskShelf';
+import type { MaybeTask, TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 export type SearchKind = 'task' | 'project';
 
@@ -53,7 +55,7 @@ function scoreEntity(name: string, description: string, query: string, tokens: s
   return score;
 }
 
-const isRecurringTemplate = (task: any) =>
+const isRecurringTemplate = (task: MaybeTask) =>
   Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId;
 
 /**
@@ -63,8 +65,8 @@ const isRecurringTemplate = (task: any) =>
  */
 export function searchEntities(
   rawQuery: string,
-  tasks: any[],
-  projects: any[],
+  tasks: TaskLike[],
+  projects: Project[],
   limit: number = SEARCH_LIMIT,
 ): SearchHit[] {
   const query = normalizeText(rawQuery);

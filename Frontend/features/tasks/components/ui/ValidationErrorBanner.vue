@@ -25,7 +25,7 @@ async function loadErrors() {
   }
 
   const { get } = useApi(`/tasks/${props.taskId}/validation-errors`);
-  const { data, error } = await get();
+  const { data, error } = await get<{ errors?: string[] }>();
   if (!error && data?.errors) {
     errors.value = data.errors;
   }

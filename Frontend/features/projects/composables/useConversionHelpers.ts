@@ -1,3 +1,5 @@
+import type { TaskLike } from '~/models/Task';
+
 export type WBSNode = {
   _id?: string;
   name: string;
@@ -16,9 +18,28 @@ export type LeafNode = {
   sliceIndex?: number;
   sliceCount?: number;
   goal?: string;
-  generatedTasks?: any[];
+  generatedTasks?: TaskLike[];
   generatedHours?: number;
 };
+
+/** As missões geradas para um pacote, em revisão. */
+/** Tarefa gerada: o projeto pode vir em `project` ou em `projectId`. */
+export type GeneratedTask = TaskLike & { projectId?: string };
+
+export interface GeneratedTasks {
+  tasks: GeneratedTask[];
+  generatedHours: number;
+  pomodorosGenerated?: number;
+  dedupeRemoved?: number;
+}
+
+/** O que a auditoria de um pacote devolve. */
+export interface LeafAudit {
+  diagnosis?: string;
+  rationale?: string;
+  suggestedAction?: string;
+  suggestedEstimatedHours?: number;
+}
 
 export type ResolutionPayload =
   | { type: 'rebaseline'; hours: number; reason: string }
@@ -35,7 +56,10 @@ export type ResolutionPayload =
  * Converte o resultado da auditoria na ação a aplicar no pacote.
  * `regenerate` significa "tirar o repetido e gerar só o que falta".
  */
-export function buildAuditResolution(audit: any, generatedHours: number): ResolutionPayload | null {
+export function buildAuditResolution(
+  audit: LeafAudit | null | undefined,
+  generatedHours: number,
+): ResolutionPayload | null {
   if (!audit) return null;
 
   const genHours = Number(generatedHours || 0);
@@ -77,12 +101,12 @@ export function buildAuditResolution(audit: any, generatedHours: number): Resolu
 }
 
 export function useConversionHelpers() {
-  function getPriorityColor(priority: number): string {
+  function getPriorityColor(priority = 0): string {
     const colors: Record<number, string> = { 1: 'error', 2: 'warning', 3: 'info', 4: 'success' };
     return colors[priority] ?? 'grey';
   }
 
-  function getTaskTypeIcon(type: string): string {
+  function getTaskTypeIcon(type = ''): string {
     const icons: Record<string, string> = {
       practice: 'dumbbell',
       produce: 'pencil-box',
@@ -93,7 +117,7 @@ export function useConversionHelpers() {
     return icons[String(type || '').toLowerCase()] ?? 'checkbox-blank-circle-outline';
   }
 
-  function formatDate(dateValue: any): string {
+  function formatDate(dateValue: string | Date | null | undefined): string {
     if (!dateValue) return 'N/A';
     try {
       return new Date(dateValue).toLocaleDateString('pt-BR', {

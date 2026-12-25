@@ -99,7 +99,12 @@ import { apiErrorMessage } from '~/composables/api/http';
 import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
 import { buildAuditResolution as buildAuditResolutionFor } from '~/features/projects/composables/useConversionHelpers';
-import type { LeafNode, ResolutionPayload } from '~/features/projects/composables/useConversionHelpers';
+import type {
+  GeneratedTasks,
+  LeafAudit,
+  LeafNode,
+  ResolutionPayload,
+} from '~/features/projects/composables/useConversionHelpers';
 
 const AUTO_AUDIT_THRESHOLD_PCT = 60;
 
@@ -107,7 +112,7 @@ const props = defineProps({
   modelValue: { type: Boolean, required: true },
   projectId: { type: String, required: true },
   currentLeaf: { type: Object as PropType<LeafNode | null>, default: null },
-  currentGeneratedResult: { type: Object as PropType<any | null>, default: null },
+  currentGeneratedResult: { type: Object as PropType<GeneratedTasks | null>, default: null },
   differencePercentage: { type: Number, required: true },
 });
 
@@ -118,7 +123,7 @@ const emit = defineEmits<{
 
 const resolutionMode = ref<'rebaseline' | 'audit' | 'simplify'>('rebaseline');
 const resolutionProcessing = ref(false);
-const auditResult = ref<any>(null);
+const auditResult = ref<LeafAudit | null>(null);
 
 watch(
   () => props.modelValue,
@@ -138,11 +143,11 @@ async function runAudit() {
   resolutionProcessing.value = true;
   auditResult.value = null;
   try {
-    auditResult.value = await useWbsApi().auditLeafDiscrepancy(props.projectId, {
+    auditResult.value = await useWbsApi().auditLeafDiscrepancy<LeafAudit>(props.projectId, {
       leafNode: props.currentLeaf.node,
       nodePath: props.currentLeaf.path,
       generatedHours: props.currentGeneratedResult.generatedHours,
-      tasks: (props.currentGeneratedResult.tasks || []).map((t: any) => ({
+      tasks: (props.currentGeneratedResult.tasks || []).map((t) => ({
         name: t.name,
         pomodorosPlanned: t.pomodorosPlanned,
         priority: t.priority,

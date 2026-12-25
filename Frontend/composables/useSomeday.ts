@@ -74,8 +74,7 @@ export function useSomeday() {
       return;
     }
     void taskStore.loadTasks(true);
-    const closed =
-      item.projectId && archivedProjectIds(projectStore.projects as any[]).has(item.projectId);
+    const closed = item.projectId && archivedProjectIds(projectStore.projects).has(item.projectId);
     notify(
       closed
         ? `“${item.name}” voltou, mas o projeto dela está arquivado: ela aparece quando ele for reaberto.`

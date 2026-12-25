@@ -24,15 +24,17 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import TaskLineagePanel from '~/features/tasks/components/panels/TaskLineagePanel.vue';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task?: any;
-  tasks?: any[];
-  projects?: any[];
+  task?: TaskLike | null;
+  tasks?: TaskLike[];
+  projects?: Project[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  task: () => null,
+  task: null,
   tasks: () => [],
   projects: () => [],
 });
@@ -50,9 +52,11 @@ const emit = defineEmits<{
   ): void;
 }>();
 
+type Lineage = NonNullable<InstanceType<typeof TaskLineagePanel>['$props']['lineage']>;
+
 const loading = ref(false);
 const error = ref<string | null>(null);
-const lineage = ref<any>(null);
+const lineage = ref<Lineage | null>(null);
 
 const taskId = computed(() => props.task?._id ?? props.task?.id);
 
@@ -67,7 +71,7 @@ const loadLineage = async () => {
 
   try {
     const { get } = useApi(`/tasks/${taskId.value}/lineage`);
-    const { data, error: apiError } = await get();
+    const { data, error: apiError } = await get<Lineage>();
 
     if (apiError) {
       error.value = apiError.message || 'Falha ao carregar lineage';
@@ -76,8 +80,8 @@ const loadLineage = async () => {
     }
 
     lineage.value = data;
-  } catch (err: any) {
-    error.value = err?.message || 'Erro desconhecido';
+  } catch (err) {
+    error.value = (err as Error | null)?.message || 'Erro desconhecido';
     lineage.value = null;
   } finally {
     loading.value = false;

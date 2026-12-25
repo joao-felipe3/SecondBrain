@@ -1,4 +1,5 @@
 import { computed, onMounted } from 'vue';
+import type { Project } from '~/models/Project';
 import { useProjectStore } from '~/stores/project';
 
 export function useProjects() {
@@ -13,11 +14,11 @@ export function useProjects() {
     await projectStore.loadProjects();
   }
 
-  function updateProject(updated: any) {
+  function updateProject(updated: Project) {
     projectStore.addOrUpdateProject(updated);
   }
 
-  function removeProject(removed: any) {
+  function removeProject(removed: Project) {
     const id = removed._id ?? removed.id;
     if (id) {
       projectStore.removeProjectById(id);

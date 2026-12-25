@@ -97,7 +97,7 @@ describe('boardCounts', () => {
         { status: 'review' },
         { status: 'done' },
         { status: 'done', statusUpdatedAt: old },
-        { status: 'todo', recurringRule: {}, isRecurringInstance: false },
+        { status: 'todo', recurringRule: {} as never, isRecurringInstance: false },
       ]),
     ).toEqual({ todo: 1, doing: 1, done: 1 });
   });

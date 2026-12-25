@@ -116,11 +116,12 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
+import type { TaskLike } from '~/models/Task';
 import { useConversionHelpers } from '~/features/projects/composables/useConversionHelpers';
 
 defineProps({
   modelValue: { type: Boolean, required: true },
-  task: { type: Object as PropType<any | null>, default: null },
+  task: { type: Object as PropType<TaskLike | null>, default: null },
 });
 
 const emit = defineEmits<{

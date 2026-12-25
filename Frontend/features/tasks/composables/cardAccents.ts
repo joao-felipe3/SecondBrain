@@ -9,6 +9,7 @@
 import { dayKey } from '~/composables/utils/dayKeys';
 import { isOverdue } from '~/composables/utils/taskDates';
 import { isWaiting } from '~/composables/utils/waiting';
+import type { TaskLike } from '~/models/Task';
 export type AccentColumn = 'todo' | 'doing' | 'done';
 
 export interface CardAccents {
@@ -24,13 +25,17 @@ const SEAL_BY_COLUMN: Record<AccentColumn, CardAccents['seal']> = {
   done: 'green',
 };
 
-export function isTaskLate(task: any, now: Date = new Date()): boolean {
+export function isTaskLate(task: TaskLike, now: Date = new Date()): boolean {
   if (!task || task.isConcluded || task.status === 'done' || isWaiting(task)) return false;
   if (task.late === true) return true;
   return isOverdue(task, dayKey(now));
 }
 
-export function getCardAccents(task: any, column: AccentColumn, now: Date = new Date()): CardAccents {
+export function getCardAccents(
+  task: TaskLike,
+  column: AccentColumn,
+  now: Date = new Date(),
+): CardAccents {
   const done = column === 'done';
   return {
     seal: SEAL_BY_COLUMN[column],

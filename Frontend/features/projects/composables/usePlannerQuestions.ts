@@ -25,7 +25,7 @@ export function usePlannerQuestions({ getProjectId, getProjectContext }: Planner
     errorMessage: suggestionError,
     requestSuggestion,
     clearError: clearSuggestionError,
-  } = useAnswerSuggestion((url, body) => plannerApi.post(url, body));
+  } = useAnswerSuggestion((url, body) => plannerApi.post<{ suggestedAnswer?: unknown }>(url, body));
 
   // Ao mudar de pergunta, restaura a resposta salva e limpa o estado da sugestão
   watch(currentQuestionIndex, (newIndex) => {

@@ -64,6 +64,7 @@ import { init, use, type ECharts } from 'echarts/core';
 import { TreeChart } from 'echarts/charts';
 import { TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import type { TaskLike } from '~/models/Task';
 
 use([TreeChart, TooltipComponent, CanvasRenderer]);
 
@@ -80,7 +81,7 @@ interface LeafNode {
   node: WBSNode;
   path: string;
   level: number;
-  generatedTasks?: any[];
+  generatedTasks?: TaskLike[];
   generatedHours?: number;
 }
 
@@ -91,7 +92,7 @@ const props = defineProps({
 
 const emit = defineEmits<{
   (e: 'leaf-clicked', leafNode: LeafNode): void;
-  (e: 'task-clicked', task: any): void;
+  (e: 'task-clicked', task: TaskLike): void;
 }>();
 
 const chartContainer = ref<HTMLElement>();
@@ -117,7 +118,7 @@ function getPriorityColor(priority: number): string {
   return colors[priority] || '#7a6a58';
 }
 
-function getMicroTaskTypeIcon(type: string): string {
+function getMicroTaskTypeIcon(type = ''): string {
   const icons: Record<string, string> = {
     prepare: '📋',
     practice: '⚙️',
@@ -129,7 +130,7 @@ function getMicroTaskTypeIcon(type: string): string {
   return icons[type] || '•';
 }
 
-function handleChartClick(params: any) {
+function handleChartClick(params: { data?: unknown }) {
   // Check if clicked on a node
   if (params.data) {
     const currentLeaf = props.leafNodes[props.currentIndex];
@@ -160,7 +161,7 @@ function buildTreeData() {
   }
 
   // Group tasks by theme or type
-  const tasksByTheme = new Map<string, any[]>();
+  const tasksByTheme = new Map<string, TaskLike[]>();
   for (const task of currentLeaf.generatedTasks) {
     const theme = String(task.themeTag || 'Outros').trim() || 'Outros';
     if (!tasksByTheme.has(theme)) {
@@ -172,7 +173,7 @@ function buildTreeData() {
   // Build tree structure
   const children = Array.from(tasksByTheme.entries()).map(([theme, tasks]) => ({
     name: `${theme} (${tasks.length})`,
-    children: tasks.map((task: any) => ({
+    children: tasks.map((task) => ({
       name: `${getMicroTaskTypeIcon(task.microTaskType)} ${task.name}`,
       itemStyle: {
         color: getPriorityColor(task.priority || 3),
@@ -211,7 +212,7 @@ function buildChartOption() {
       backgroundColor: 'rgba(250, 240, 215, 0.97)',
       borderColor: 'rgba(110, 70, 30, 0.5)',
       textStyle: { color: INK },
-      formatter: (params: any) => {
+      formatter: (params: { name: string; data: { value?: string } }) => {
         if (params.data.value) {
           return `
             <div style="padding: 8px;">
@@ -301,10 +302,11 @@ function updateChart() {
 function zoomIn() {
   zoom.value = Math.min(2, zoom.value + 0.2);
   if (chart) {
-    const instance = chart.getOption() as any;
-    if (instance.series?.[0]) {
-      instance.series[0].symbolSize = (instance.series[0].symbolSize || 25) * 1.2;
-      chart.setOption(instance as any);
+    const instance = chart.getOption() as { series?: { symbolSize?: number | number[] }[] };
+    const tree = instance.series?.[0];
+    if (tree) {
+      tree.symbolSize = Number(tree.symbolSize || 25) * 1.2;
+      chart.setOption(instance);
     }
   }
 }
@@ -312,10 +314,11 @@ function zoomIn() {
 function zoomOut() {
   zoom.value = Math.max(0.5, zoom.value - 0.2);
   if (chart) {
-    const instance = chart.getOption() as any;
-    if (instance.series?.[0]) {
-      instance.series[0].symbolSize = Math.max(15, (instance.series[0].symbolSize || 25) * 0.8);
-      chart.setOption(instance as any);
+    const instance = chart.getOption() as { series?: { symbolSize?: number | number[] }[] };
+    const tree = instance.series?.[0];
+    if (tree) {
+      tree.symbolSize = Math.max(15, Number(tree.symbolSize || 25) * 0.8);
+      chart.setOption(instance);
     }
   }
 }

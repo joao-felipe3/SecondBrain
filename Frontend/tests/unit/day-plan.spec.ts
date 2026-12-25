@@ -12,9 +12,10 @@ import {
   suggestDay,
   topForToday,
 } from '~/composables/utils/dayPlan';
+import type { TaskLike } from '~/models/Task';
 
 const TODAY = '2026-12-03'; // quinta-feira
-const t = (id: string, day: string | null, extra: Record<string, unknown> = {}) => ({
+const t = (id: string, day: string | null, extra: Record<string, unknown> = {}): TaskLike => ({
   _id: id,
   name: `Tarefa ${id}`,
   status: 'todo',
@@ -180,8 +181,8 @@ describe('loadByDay e suggestDay', () => {
       t('mov', '2026-11-30', { pomodorosPlanned: 4 }),
     ];
     // hoje já está cheio (8 pomodoros): a tarefa de 4 vai para amanhã
-    expect(suggestDay(tasks[1], tasks, TODAY, cap)).toBe('2026-12-04');
-    expect(suggestDay(tasks[1], tasks, TODAY, 999)).toBe(TODAY);
+    expect(suggestDay(tasks[1]!, tasks, TODAY, cap)).toBe('2026-12-04');
+    expect(suggestDay(tasks[1]!, tasks, TODAY, 999)).toBe(TODAY);
   });
 
   it('cabe exatamente na capacidade: o dia ainda serve', () => {
@@ -189,18 +190,18 @@ describe('loadByDay e suggestDay', () => {
       t('a', TODAY, { pomodorosPlanned: 4 }),
       t('mov', '2026-11-30', { pomodorosPlanned: 4 }),
     ];
-    expect(suggestDay(tasks[1], tasks, TODAY, 240)).toBe(TODAY); // 4 + 4 pomodoros = 240 min
-    expect(suggestDay(tasks[1], tasks, TODAY, 239)).toBe('2026-12-04');
+    expect(suggestDay(tasks[1]!, tasks, TODAY, 240)).toBe(TODAY); // 4 + 4 pomodoros = 240 min
+    expect(suggestDay(tasks[1]!, tasks, TODAY, 239)).toBe('2026-12-04');
   });
 
   it('a própria tarefa não conta na carga do dia em que está', () => {
     const tasks = [t('a', TODAY, { pomodorosPlanned: 8 })];
-    expect(suggestDay(tasks[0], tasks, TODAY, cap)).toBe(TODAY);
+    expect(suggestDay(tasks[0]!, tasks, TODAY, cap)).toBe(TODAY);
   });
 
   it('se nenhum dia couber em 14 dias, devolve o primeiro', () => {
     const tasks = [t('grande', null, { pomodorosPlanned: 12 })];
-    expect(suggestDay(tasks[0], tasks, TODAY, 60)).toBe(TODAY);
+    expect(suggestDay(tasks[0]!, tasks, TODAY, 60)).toBe(TODAY);
   });
 
   it('pula os dias lotados em sequência', () => {
@@ -210,7 +211,7 @@ describe('loadByDay e suggestDay', () => {
       t('d2', '2026-12-05', { pomodorosPlanned: 7 }),
       t('mov', '2026-11-30', { pomodorosPlanned: 2 }),
     ];
-    expect(suggestDay(tasks[3], tasks, TODAY, cap)).toBe('2026-12-06');
+    expect(suggestDay(tasks[3]!, tasks, TODAY, cap)).toBe('2026-12-06');
   });
 });
 

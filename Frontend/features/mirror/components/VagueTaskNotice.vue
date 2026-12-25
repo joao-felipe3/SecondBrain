@@ -10,6 +10,7 @@
 // Aviso ao criar uma tarefa vaga (Fase 15B, item 16). Só aparece quando "Não estava claro o que fazer" virou padrão, e
 // nunca impede de salvar.
 import { computed, onMounted, ref } from 'vue';
+import type { TaskLike } from '~/models/Task';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { useApi } from '~/composables/api/useApi';
@@ -17,7 +18,7 @@ import { isVagueTask } from '~/features/mirror/utils/vagueTask';
 
 const { isOn } = useSuggestions();
 
-const props = defineProps<{ task: Record<string, any> }>();
+const props = defineProps<{ task: TaskLike }>();
 const emit = defineEmits<{ write: [] }>();
 
 const repeats = ref(false);

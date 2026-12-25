@@ -42,7 +42,7 @@ describe('taskStatusOf', () => {
     expect(taskStatusOf({})).toBe('todo');
     expect(taskStatusOf({ status: 'doing' })).toBe('doing');
     expect(taskStatusOf({ status: 'review' })).toBe('review');
-    expect(taskStatusOf({ status: 'qualquer' })).toBe('todo');
+    expect(taskStatusOf({ status: 'qualquer' as never })).toBe('todo');
   });
 });
 

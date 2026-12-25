@@ -17,8 +17,9 @@
 import { computed } from 'vue';
 import WoopCard from '~/features/cognitive/components/WoopCard.vue';
 import TaskTechniques from '~/features/mirror/components/TaskTechniques.vue';
+import type { TaskLike } from '~/models/Task';
 
-const props = defineProps<{ task?: Record<string, unknown> }>();
+const props = defineProps<{ task?: TaskLike | null }>();
 
 const taskId = computed(() => {
   const raw = props.task?._id ?? props.task?.id;

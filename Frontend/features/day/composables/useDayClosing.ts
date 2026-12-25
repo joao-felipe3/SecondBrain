@@ -227,23 +227,27 @@ export function useDayClosing() {
     suggestingId.value = task.id;
     suggestNotice.value = { ...suggestNotice.value, [task.id]: '' };
     const existing = stepsFromText(steps.value[task.id] ?? '');
-    const { data, error } = await useApi(`/closing/${getUserId()}/suggest-steps`).post({
+    const { data, error } = await useApi(`/closing/${getUserId()}/suggest-steps`).post<{
+      available: boolean;
+      reason?: string;
+      steps?: string[];
+    }>({
       taskId: task.id,
       day: day.value,
       hint: hints.value[task.id]?.trim() || undefined,
       existingSteps: existing,
     });
     suggestingId.value = null;
-    const ok = !error && data?.available === true && Array.isArray(data.steps) && data.steps.length > 0;
-    if (!ok) {
-      const reason = data?.available === false ? data.reason : 'ai-error';
+    const suggested = !error && data?.available === true && Array.isArray(data.steps) ? data.steps : [];
+    if (!suggested.length) {
+      const reason = (data?.available === false && data.reason) || 'ai-error';
       suggestNotice.value = {
         ...suggestNotice.value,
         [task.id]: SUGGEST_UNAVAILABLE[reason] ?? SUGGEST_UNAVAILABLE['ai-error']!,
       };
       return false;
     }
-    steps.value = { ...steps.value, [task.id]: [...existing, ...(data.steps as string[])].join('\n') };
+    steps.value = { ...steps.value, [task.id]: [...existing, ...suggested].join('\n') };
     return true;
   }
 

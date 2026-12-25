@@ -16,6 +16,8 @@ import {
   deadlineDay,
   type DayKey,
 } from '~/composables/utils/dayKeys';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 // Os ajudantes de dia moraram aqui; seguem exportados para quem já importa daqui.
 export { addDays, dayKey, dayToDate, dayToDeadline, deadlineDay, type DayKey };
@@ -131,7 +133,7 @@ export interface CalendarItem {
   priority?: 'high' | 'medium' | 'low';
   done?: boolean;
   /** tarefa de origem (só para os tipos `task` e `habit`) */
-  task?: any;
+  task?: TaskLike | null;
   /** só para o tipo `commitment` */
   commitment?: Commitment;
   /** só para o tipo `due`: o registro que vence */
@@ -152,9 +154,10 @@ export interface CalendarWave {
   status: 'planned' | 'active' | 'completed';
 }
 
-const idOf = (entity: any): string => String(entity?._id ?? entity?.id ?? '');
+const idOf = (entity: { _id?: unknown; id?: unknown } | null | undefined): string =>
+  String(entity?._id ?? entity?.id ?? '');
 
-export function taskItems(tasks: any[], projects: any[]): CalendarItem[] {
+export function taskItems(tasks: TaskLike[], projects: Project[]): CalendarItem[] {
   const byId = new Map(projects.map((p) => [idOf(p), p]));
   const items: CalendarItem[] = [];
   for (const task of tasks) {
@@ -167,7 +170,7 @@ export function taskItems(tasks: any[], projects: any[]): CalendarItem[] {
       id: idOf(task),
       kind: task.microTaskType === 'habit' ? 'habit' : 'task',
       day,
-      title: `${waiting ? `Cobrar ${task.waiting.for}: ` : ''}${task.name ?? 'Sem nome'}`,
+      title: `${waiting ? `Cobrar ${task.waiting?.for}: ` : ''}${task.name ?? 'Sem nome'}`,
       color: project?.color,
       projectId: project ? idOf(project) : undefined,
       projectName: project?.name,
@@ -206,7 +209,7 @@ export const dueCalendarItems = (items: readonly DueItem[]): CalendarItem[] =>
     }));
 
 /** Prazo final dos projetos em andamento (os encerrados não entram: seriam só ruído). */
-export function projectDeadlineItems(projects: any[]): CalendarItem[] {
+export function projectDeadlineItems(projects: Project[]): CalendarItem[] {
   const items: CalendarItem[] = [];
   for (const project of projects) {
     if (project?.status === 'completed' || project?.status === 'archived') continue;

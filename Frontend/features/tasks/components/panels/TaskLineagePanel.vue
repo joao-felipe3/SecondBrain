@@ -44,7 +44,7 @@
           :key="sibling._id"
           type="button"
           class="lineage-panel__sibling"
-          @click="navigateToTask(sibling._id)"
+          @click="navigateToTask(String(sibling._id))"
         >
           <strong>{{ sibling.name }}</strong>
           <span>{{ sibling.status || 'todo' }}</span>
@@ -56,6 +56,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface LineageNode {
   _id: string;
@@ -65,6 +67,15 @@ interface LineageNode {
 
 type LineageLevel = 'objective' | 'project' | 'wbs' | 'parent' | 'current';
 
+interface Crumb {
+  key: LineageLevel;
+  label: string;
+  meta?: string;
+  disabled: boolean;
+  current: boolean;
+  targetTaskId: string;
+}
+
 interface LineageNavigationContext {
   level: LineageLevel;
   targetTaskId: string;
@@ -73,9 +84,9 @@ interface LineageNavigationContext {
 }
 
 interface Props {
-  task?: any;
-  tasks?: any[];
-  projects?: any[];
+  task?: TaskLike | null;
+  tasks?: TaskLike[];
+  projects?: Project[];
   lineage?: {
     ancestors?: LineageNode[];
     children?: LineageNode[];
@@ -84,7 +95,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  task: () => null,
+  task: null,
   tasks: () => [],
   projects: () => [],
   lineage: null,
@@ -100,10 +111,11 @@ const showSiblings = ref(false);
 const currentTaskId = computed(() => props.task?._id ?? props.task?.id ?? '');
 
 function resolveProjectId() {
-  const project = props.task?.project;
+  const project: unknown = props.task?.project;
   if (!project) return '';
   if (typeof project === 'string') return project;
-  return String(project._id ?? project.id ?? '');
+  const { _id, id } = project as Project;
+  return String(_id ?? id ?? '');
 }
 
 const project = computed(() => {
@@ -163,7 +175,7 @@ const siblingTasks = computed(() => {
     });
 });
 
-const breadcrumb = computed(() => [
+const breadcrumb = computed<Crumb[]>(() => [
   {
     key: 'objective',
     label: 'Objetivo',
@@ -256,7 +268,7 @@ function navigateToTask(taskId: string) {
   emit('navigate-task', taskId);
 }
 
-function handleCrumbClick(item: any) {
+function handleCrumbClick(item: Crumb) {
   if (item.disabled) return;
 
   const payload: LineageNavigationContext = {

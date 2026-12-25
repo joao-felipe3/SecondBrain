@@ -45,14 +45,11 @@
 </template>
 
 <script setup lang="ts">
+import type { AgentJourney } from '~/features/projects/composables/useAgentRun';
+
 defineProps<{
   modelValue: boolean;
-  journey: {
-    links: { packagePath: string; packageName: string; item: string }[];
-    orphans: string[];
-    uncovered: string[];
-    totalPackages: number;
-  };
+  journey: AgentJourney;
   alerts: string[];
   disabled?: boolean;
 }>();

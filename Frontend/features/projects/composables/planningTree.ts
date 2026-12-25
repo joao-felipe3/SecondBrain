@@ -61,9 +61,10 @@ function sumLeafHours(nodes: WBSNodeUI[]): number {
 }
 
 /** Pacotes da resposta do servidor: em `nodes`, em `wbs` ou a própria resposta como lista. */
-export function extractWbsNodes(responseData: any): WBSNodeUI[] {
-  const nodes =
-    responseData.nodes || responseData.wbs || (Array.isArray(responseData) ? responseData : []);
+export function extractWbsNodes(
+  response: { nodes?: WBSNodeUI[]; wbs?: WBSNodeUI[] } | WBSNodeUI[],
+): WBSNodeUI[] {
+  const nodes = Array.isArray(response) ? response : response.nodes || response.wbs || [];
 
   if (!Array.isArray(nodes)) {
     throw new Error('Resposta inválida da geração WBS');

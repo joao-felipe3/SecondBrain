@@ -298,7 +298,7 @@ import type { PropType } from 'vue';
 import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
 import WbsDraftReview from '~/features/projects/components/WbsDraftReview.vue';
 import AgentRunDialog from '~/features/projects/components/dialogs/AgentRunDialog.vue';
-import { useWbsDraft } from '~/features/projects/composables/useWbsDraft';
+import { useWbsDraft, type GeneratedWbs } from '~/features/projects/composables/useWbsDraft';
 import { researchObjective, usePlanResearch } from '~/features/projects/composables/usePlanResearch';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
@@ -317,12 +317,11 @@ import {
 import { apiErrorMessage } from '~/composables/api/http';
 import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
+import type { Project } from '~/models/Project';
 import { useBookSaver } from '~/features/projects/composables/useBookSavers';
 
-type Project = Record<string, any>;
-
 const props = defineProps({
-  project: { type: Object as PropType<Project | null>, default: null },
+  project: { type: Object as PropType<Partial<Project> | null>, default: null },
   editing: { type: Boolean, default: false },
 });
 
@@ -383,7 +382,7 @@ async function onAgentApproved() {
 async function loadWBS() {
   if (!props.project?._id) return;
   try {
-    const saved = await useWbsApi().getWbs(props.project._id);
+    const saved = await useWbsApi().getWbs<{ nodes?: WBSNode[] } | null>(props.project._id);
 
     if (saved?.nodes && saved.nodes.length > 0) {
       // Criar uma cópia profunda para evitar mutações inesperadas
@@ -409,7 +408,7 @@ async function generateWBS() {
       return;
     }
 
-    const generated = await useWbsApi().generateWbs(props.project._id, {
+    const generated = await useWbsApi().generateWbs<GeneratedWbs>(props.project._id, {
       specific: smart.specific,
       measurable: smart.measurable,
       achievable: smart.achievable,
@@ -500,7 +499,7 @@ async function handleSuggestDecomposition(node: WBSNode) {
   suggestionTargetNode.value = null;
 
   try {
-    const suggested = await useWbsApi().suggestDecomposition(props.project._id, {
+    const suggested = await useWbsApi().suggestDecomposition<{ suggestion: string }>(props.project._id, {
       name: node.name,
       description: node.description,
       estimatedHours: node.estimatedHours,
@@ -529,7 +528,7 @@ async function applySuggestion() {
 const dismissSuggestion = clearSuggestion;
 
 // Node editing handlers
-function handleUpdateNode(payload: { nodeId?: string; field: string; value: any }) {
+function handleUpdateNode(payload: { nodeId?: string; field: string; value: unknown }) {
   if (updateNodeField(wbsNodes.value, payload.nodeId, payload.field, payload.value)) {
     dirty.value = true;
     refresh();

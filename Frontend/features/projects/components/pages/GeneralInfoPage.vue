@@ -156,8 +156,8 @@
             </button>
             <ProjectEndingDialog
               v-model="endingDialogOpen"
-              :project-id="project._id"
-              :project-name="project.name"
+              :project-id="projectId"
+              :project-name="project.name ?? ''"
               @saved="endingSealed = true"
             />
           </section>
@@ -276,9 +276,8 @@ import {
 import type { RiskBoard } from '~/features/projects/composables/useRisks';
 import type { JourneyBalance } from '~/features/projects/composables/useJourneyBalance';
 import { buildAttention, type ChapterId } from '~/features/projects/composables/useProjectToday';
+import type { Project } from '~/models/Project';
 import { projectDataVersion } from '~/features/projects/composables/useStudySession';
-
-type Project = Record<string, any>;
 
 const NEXT_STEPS_SHOWN = 3;
 const STATUS = [
@@ -303,7 +302,7 @@ const FIELDS = [
 ] as const;
 
 const props = defineProps({
-  project: { type: Object as PropType<Project | null>, default: null },
+  project: { type: Object as PropType<Partial<Project> | null>, default: null },
   editing: { type: Boolean, default: false },
   /** A página está visível (no livro de edição todas ficam montadas) */
   active: { type: Boolean, default: true },
@@ -319,19 +318,19 @@ const emit = defineEmits<{
 const { areas, ensure: ensureAreas } = useLifeAreas();
 void ensureAreas();
 
-const local = reactive<Record<string, any>>({});
+const local = reactive<Partial<Project>>({});
 
 watch(
   () => [props.project, props.editing] as const,
   ([project]) => {
     if (!project) return;
-    for (const field of FIELDS) local[field] = project[field];
+    for (const field of FIELDS) Object.assign(local, { [field]: project[field] });
   },
   { immediate: true },
 );
 
 function emitField(field: string, value: unknown) {
-  local[field] = value;
+  Object.assign(local, { [field]: value });
   emit('update-field', field, value);
 }
 

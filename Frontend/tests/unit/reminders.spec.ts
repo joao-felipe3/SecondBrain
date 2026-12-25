@@ -7,11 +7,12 @@ import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
-const task = (id: string, day: string | null, extra: Record<string, unknown> = {}) => ({
+const task = (id: string, day: string | null, extra: Record<string, unknown> = {}): TaskLike => ({
   _id: id,
   name: `Tarefa ${id}`,
   status: 'todo',

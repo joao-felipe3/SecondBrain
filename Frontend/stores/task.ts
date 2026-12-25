@@ -118,7 +118,7 @@ export const useTaskStore = defineStore('task', {
 
     async createTask(newTask: Partial<Task>) {
       const { post } = useApi('/tasks');
-      const payload: any = cleanPayload({
+      const payload = cleanPayload({
         ...newTask,
         pomodorosPlanned:
           newTask.pomodorosPlanned === null || newTask.pomodorosPlanned === undefined
@@ -127,7 +127,7 @@ export const useTaskStore = defineStore('task', {
       });
       keepUndated(newTask, payload);
 
-      const { data, error } = await post(payload);
+      const { data, error } = await post<Task>(payload);
 
       if (!error && data) {
         this.upsertTask(data);
@@ -140,7 +140,7 @@ export const useTaskStore = defineStore('task', {
 
     async createMicroTask(newTask: Partial<Task>) {
       const { post } = useApi('/tasks/micro');
-      const payload: any = cleanPayload({
+      const payload = cleanPayload({
         ...newTask,
         pomodorosPlanned:
           newTask.pomodorosPlanned === null || newTask.pomodorosPlanned === undefined
@@ -148,7 +148,7 @@ export const useTaskStore = defineStore('task', {
             : newTask.pomodorosPlanned,
       });
       keepUndated(newTask, payload);
-      const { data, error } = await post(payload);
+      const { data, error } = await post<Task>(payload);
 
       if (!error && data) {
         this.upsertTask(data);
@@ -172,14 +172,14 @@ export const useTaskStore = defineStore('task', {
       };
 
       const { post } = useApi('/tasks/habit/create');
-      const cleaned: any = cleanPayload({
+      const cleaned = cleanPayload({
         ...payload,
         pomodorosPlanned:
           payload.pomodorosPlanned === null || payload.pomodorosPlanned === undefined
             ? 1
             : payload.pomodorosPlanned,
       });
-      const { data, error } = await post(cleaned);
+      const { data, error } = await post<Task>(cleaned);
 
       if (!error && data) {
         this.upsertTask(data);
@@ -192,7 +192,7 @@ export const useTaskStore = defineStore('task', {
 
     async updateMicroTaskChecklist(id: string, checklist: Task['checklist']) {
       const { post } = useApi(`/tasks/${id}/checklist`);
-      const { data, error } = await post({ checklist });
+      const { data, error } = await post<Task>({ checklist });
 
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
@@ -211,7 +211,7 @@ export const useTaskStore = defineStore('task', {
      */
     async updateMicroTaskChecklistItem(taskId: string, itemIndex: number, completed: boolean) {
       const { patch } = useApi(`/tasks/${taskId}/checklist/${itemIndex}`);
-      const { data, error } = await patch({ completed });
+      const { data, error } = await patch<Task>({ completed });
 
       if (!error && data) {
         const taskIndex = this.tasks.findIndex((t) => t._id === taskId);
@@ -230,7 +230,7 @@ export const useTaskStore = defineStore('task', {
      */
     async updateMicroTaskChecklistFull(id: string, checklist: Task['checklist']) {
       const { post } = useApi(`/tasks/${id}/checklist`);
-      const { data, error } = await post({ checklist });
+      const { data, error } = await post<Task>({ checklist });
 
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
@@ -247,7 +247,7 @@ export const useTaskStore = defineStore('task', {
     async updateTask(id: string, updatedData: Partial<Task>) {
       const postponesBefore = this.tasks.find((t) => taskKey(t) === String(id))?.postponeCount ?? 0;
       const { patch } = useApi(`/tasks/${id}`);
-      const { data, error } = await patch(updatedData);
+      const { data, error } = await patch<Task>(updatedData);
 
       if (!error && data) {
         // troca todas as cópias do mesmo id (uma lista com a tarefa repetida não deixa uma delas velha)
@@ -312,7 +312,7 @@ export const useTaskStore = defineStore('task', {
     /** Conclui no servidor. Quem conclui pela tela usa `conclude`, que ainda dá para desfazer. */
     async sendCompletion(id: string): Promise<{ data: Task | null; error: ApiError | null }> {
       // `keepalive`: ao fechar a página, a conclusão em espera sai mesmo assim
-      const { data, error } = await useApi(`/tasks/${id}/conclude`).patch({}, { keepalive: true });
+      const { data, error } = await useApi(`/tasks/${id}/conclude`).patch<Task>({}, { keepalive: true });
       if (!error && data) {
         this.replaceTask(id, data);
         // a tarefa concluída rende XP no servidor: o herói e a ficha se atualizam sozinhos
@@ -380,7 +380,7 @@ export const useTaskStore = defineStore('task', {
 
     async incrementPomodoro(id: string) {
       const path = `/tasks/${id}/increment-pomodoro`;
-      const { data, error } = await useApi(path).patch();
+      const { data, error } = await useApi(path).patch<Task>();
 
       if (error && isUnreachable(error)) {
         // foco terminado sem internet: o pomodoro conta aqui e é somado no servidor quando a conexão voltar
@@ -414,7 +414,7 @@ export const useTaskStore = defineStore('task', {
     async setTaskStatus(id: string, toStatus: 'todo' | 'doing' | 'review' | 'done') {
       try {
         let data: Task | null = null;
-        let error: any = null;
+        let error: ApiError | null = null;
 
         if (toStatus === 'done') {
           const result = await this.conclude(id);
@@ -427,7 +427,7 @@ export const useTaskStore = defineStore('task', {
 
           // Moving to other status
           const { patch } = useApi(`/tasks/${id}/status`);
-          const result = await patch({ status: toStatus });
+          const result = await patch<Task>({ status: toStatus });
           data = result.data;
           error = result.error;
         }
@@ -440,7 +440,7 @@ export const useTaskStore = defineStore('task', {
           console.error('Erro ao mover tarefa para status:', detailed, error);
           return { success: false, error: detailed };
         }
-      } catch (err: any) {
+      } catch (err) {
         const detailed = toApiError(err).message || 'Unknown error';
         console.error('Erro ao setTaskStatus:', detailed, err);
         return { success: false, error: detailed };
@@ -456,7 +456,7 @@ export const useTaskStore = defineStore('task', {
 
     async skipRecurringTask(id: string) {
       const { post } = useApi(`/tasks/${id}/skip`);
-      const { data, error } = await post({});
+      const { data, error } = await post<Task>({});
 
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
@@ -477,7 +477,7 @@ export const useTaskStore = defineStore('task', {
 
     async updateRecurringRule(id: string, recurringRule: Task['recurringRule']) {
       const { patch } = useApi(`/tasks/${id}/recurring-rule`);
-      const { data, error } = await patch({ recurringRule });
+      const { data, error } = await patch<Task>({ recurringRule });
 
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
@@ -536,7 +536,7 @@ export const useTaskStore = defineStore('task', {
     /** Pausa, retoma ou encerra a série de um hábito. */
     async changeHabitSeries(id: string, action: 'pause' | 'resume' | 'end') {
       const { post } = useApi(`/tasks/${id}/series/${action}`);
-      const { data, error } = await post({});
+      const { data, error } = await post<Task>({});
       if (error || !data) {
         console.error(`Erro ao mudar o hábito (${action}):`, error);
         return { success: false, error: toApiError(error).message || 'Unknown error' };

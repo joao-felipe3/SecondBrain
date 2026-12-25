@@ -201,8 +201,10 @@ import { useTaskForm } from '~/features/tasks/composables/useTaskForm';
 import { HABIT_FREQUENCIES } from '~/composables/utils/habitRule';
 import { REPEAT_OPTIONS } from '~/composables/utils/repeat';
 import { dayKey } from '~/composables/utils/dayKeys';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
-const props = defineProps<{ task: any; projects: any[]; create: boolean }>();
+const props = defineProps<{ task: TaskLike; projects: Project[]; create: boolean }>();
 const emit = defineEmits<{ valid: [valid: boolean]; close: [] }>();
 
 const KINDS = [

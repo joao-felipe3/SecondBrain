@@ -208,10 +208,11 @@ import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { useSettings } from '~/composables/useSettings';
 import { useSuggestions } from '~/composables/useSuggestions';
 import EffortScale from '~/features/hero/components/EffortScale.vue';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 interface Props {
   isOpen: boolean;
-  task?: any;
+  task?: TaskLike | null;
 }
 
 interface Feedback {
@@ -281,10 +282,14 @@ function rateEffort(value: number) {
   void answerEffort(value);
 }
 
-function computeChecklistPercent(task: any): { percent: number; completed: number; total: number } {
+function computeChecklistPercent(task: MaybeTask): {
+  percent: number;
+  completed: number;
+  total: number;
+} {
   const checklist = Array.isArray(task?.checklist) ? task.checklist : [];
   if (checklist.length === 0) return { percent: 100, completed: 0, total: 0 };
-  const completed = checklist.filter((item: any) =>
+  const completed = checklist.filter((item) =>
     typeof item === 'object' && item !== null ? Boolean(item.completed) : false,
   ).length;
   return {
@@ -298,9 +303,7 @@ function buildLocalFallbackFeedback(): Feedback {
   const taskName = String(props.task?.name || 'Tarefa').trim() || 'Tarefa';
   const isUpkeep = props.task?.kind === 'upkeep';
   const { percent, completed, total } = computeChecklistPercent(props.task);
-  const actualMinutes =
-    Number(props.task?.actualTimeSpent) ||
-    (Number(props.task?.pomodorosDid) > 0 ? Number(props.task.pomodorosDid) * 25 : 0);
+  const actualMinutes = Number(props.task?.pomodorosDid) > 0 ? Number(props.task?.pomodorosDid) * 25 : 0;
   const timeNote = actualMinutes > 0 ? ` Tempo dedicado: ${Math.round(actualMinutes)} min.` : '';
 
   return {
@@ -406,10 +409,8 @@ const validationMetrics = computed(() => {
   if (!props.task) return null;
 
   const { percent: checklistPercent } = computeChecklistPercent(props.task);
-  const actualTime =
-    Number(props.task.actualTimeSpent) ||
-    (Number(props.task.pomodorosDid) > 0 ? Number(props.task.pomodorosDid) * 25 : 0);
-  const expectedTime = Number(props.task.pertExpectedMinutes || props.task.timeExpectedMinutes || 0);
+  const actualTime = Number(props.task.pomodorosDid) > 0 ? Number(props.task.pomodorosDid) * 25 : 0;
+  const expectedTime = Number(props.task.pertExpectedMinutes || 0);
 
   const formatMinutes = (minutes: number) => {
     if (minutes <= 0) return '—';

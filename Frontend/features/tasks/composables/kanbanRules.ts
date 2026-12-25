@@ -2,18 +2,18 @@
 // se uma troca de coluna é permitida e o "tremor" fixo da pilha de cartões. Usado por `KanbanBoard.vue`.
 import { isPutAway } from '~/composables/utils/taskShelf';
 import { isWaiting } from '~/composables/utils/waiting';
-import type { Task } from '~/models/Task';
+import type { MaybeTask, TaskLike } from '~/models/Task';
 
 export type KanbanColumnStatus = 'todo' | 'doing' | 'done';
 type TaskStatus = 'todo' | 'doing' | 'review' | 'done';
 
-export function getTaskId(task: Pick<Task, '_id' | 'id'> | null | undefined): string | null {
+export function getTaskId(task: Pick<TaskLike, '_id' | 'id'> | null | undefined): string | null {
   const id = task?._id || task?.id;
   return id ? String(id) : null;
 }
 
 /** Coluna de uma tarefa: concluída vai para "done", revisão conta como "doing" e o resto cai em "todo". */
-export const getEffectiveStatus = (task: any): KanbanColumnStatus => {
+export const getEffectiveStatus = (task: MaybeTask): KanbanColumnStatus => {
   if (task?.isConcluded) return 'done';
 
   const status: TaskStatus | undefined = task?.status;
@@ -25,7 +25,7 @@ export const getEffectiveStatus = (task: any): KanbanColumnStatus => {
 };
 
 /** Uma cumprida fica no quadro por 24 horas; sem data (ou com data inválida) ela continua visível. */
-export function isDoneVisible(task: any, now = Date.now()): boolean {
+export function isDoneVisible(task: MaybeTask, now = Date.now()): boolean {
   const updatedAt = task?.statusUpdatedAt || task?.updatedAt || task?.createdAt;
   if (!updatedAt) return true;
 
@@ -37,7 +37,7 @@ export function isDoneVisible(task: any, now = Date.now()): boolean {
 }
 
 /** Por que a troca de coluna não pode acontecer (texto para o aviso), ou `null` se pode. */
-export function getMoveBlockReason(task: any, toStatus: KanbanColumnStatus): string | null {
+export function getMoveBlockReason(task: MaybeTask, toStatus: KanbanColumnStatus): string | null {
   const isHabit =
     task?.microTaskType === 'habit' || Boolean(task?.parentRecurringId) || Boolean(task?.recurringRule);
 
@@ -59,7 +59,7 @@ export function getMoveBlockReason(task: any, toStatus: KanbanColumnStatus): str
       for (const entry of checklist) {
         total += 1;
         if (entry && typeof entry === 'object' && 'completed' in entry) {
-          if (Boolean((entry as any).completed)) completed += 1;
+          if (entry.completed) completed += 1;
         }
       }
 
@@ -88,15 +88,15 @@ export function getCardJitterStyle(idx: number) {
     '--jy': `${jy}px`,
     '--jr': `${jr}deg`,
     zIndex: String(200 + idx),
-  } as any;
+  };
 }
 
 /** Hábito (ou ocorrência de rotina): não conta para o limite de andamento e pode ir para "Em Andamento" sempre. */
-export const isHabitTask = (task: any): boolean =>
+export const isHabitTask = (task: MaybeTask): boolean =>
   task?.microTaskType === 'habit' || Boolean(task?.parentRecurringId) || Boolean(task?.recurringRule);
 
 /** Quantas tarefas estão mesmo em andamento, sem contar `ignore`, os hábitos e as que esperam por alguém. */
-export function countDoing(tasks: any[], ignore?: any): number {
+export function countDoing(tasks: TaskLike[], ignore?: MaybeTask): number {
   return tasks.filter(
     (t) =>
       t !== ignore &&
@@ -112,8 +112,8 @@ export function countDoing(tasks: any[], ignore?: any): number {
  * tarefas em andamento, devolve o aviso a mostrar (a pessoa pode mover mesmo assim). `limit` 0 desliga o limite.
  */
 export function getWipWarning(
-  tasks: any[],
-  task: any,
+  tasks: TaskLike[],
+  task: TaskLike,
   toStatus: KanbanColumnStatus,
   limit: number,
 ): string | null {
@@ -153,7 +153,7 @@ export function withoutArchivedOpenTasks<
 }
 
 /** Quantas missões há em cada situação, pela conta do mural: sem os modelos de hábito e as cumpridas antigas. */
-export function boardCounts(tasks: any[]): Record<KanbanColumnStatus, number> {
+export function boardCounts(tasks: TaskLike[]): Record<KanbanColumnStatus, number> {
   const counts = { todo: 0, doing: 0, done: 0 };
   for (const task of tasks) {
     if (task?.recurringRule && task.isRecurringInstance === false && !task.parentRecurringId) continue;

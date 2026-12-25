@@ -23,8 +23,8 @@ const MAX_NAMES = 4;
 const BATCH_MS = 300;
 
 async function fetchImpact(taskId: string): Promise<TaskImpact | null> {
-  const { data, error } = await useApi(`/tasks/${encodeURIComponent(taskId)}/impact`).get();
-  return !error && Array.isArray(data?.dependents) ? (data as TaskImpact) : null;
+  const { data, error } = await useApi(`/tasks/${encodeURIComponent(taskId)}/impact`).get<TaskImpact>();
+  return !error && Array.isArray(data?.dependents) ? data : null;
 }
 
 const shortDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;

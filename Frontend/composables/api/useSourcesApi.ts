@@ -4,9 +4,9 @@ import { apiRequest } from './http';
 const base = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`;
 
 export const useSourcesApi = () => ({
-  web: <T = any>(projectId: string) => apiRequest<T>(`${base(projectId)}/sources/web`),
+  web: <T = unknown>(projectId: string) => apiRequest<T>(`${base(projectId)}/sources/web`),
 
   /** Pesquisa o melhor método na web (modelo forte; 1 por dia; reaproveita a de até 30 dias). */
-  search: <T = any>(projectId: string) =>
+  search: <T = unknown>(projectId: string) =>
     apiRequest<T>(`${base(projectId)}/plan-research`, { method: 'POST', body: {} }),
 });

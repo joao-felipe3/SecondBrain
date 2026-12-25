@@ -2,11 +2,12 @@
 // checklist e, nos hábitos, a regra de repetição). Funções puras, usadas pelo formulário da tarefa.
 import { isWeeklyGoal, timesPerWeek } from '~/composables/utils/habitRule';
 import type { TaskTemplate, TemplateFields } from '~/composables/useTemplates';
+import type { MaybeTask, RecurringRule } from '~/models/Task';
 
 type ProjectLike = { _id?: string; id?: string; name?: string };
 
 const MAX_STEPS = 10;
-const HABIT_DEFAULT_RULE = { frequency: 'daily', interval: 1 };
+const HABIT_DEFAULT_RULE: RecurringRule = { frequency: 'daily', interval: 1 };
 
 const FREQUENCY_LABEL: Record<string, string> = {
   daily: 'todo dia',
@@ -38,7 +39,7 @@ export function habitRuleLabel(
   return interval > 1 ? `a cada ${interval}: ${base}` : base;
 }
 
-export const isHabitTask = (task: any): boolean =>
+export const isHabitTask = (task: MaybeTask): boolean =>
   task?.microTaskType === 'habit' || Boolean(task?.recurringRule);
 
 /** O formulário guarda o projeto como nome; a API, como id; às vezes vem o objeto. Devolve o id, se achar. */
@@ -55,7 +56,9 @@ export function projectIdOf(value: unknown, projects: ProjectLike[]): string | n
 
 const stepTexts = (checklist: unknown): string[] =>
   (Array.isArray(checklist) ? checklist : [])
-    .map((item: any) => String(typeof item === 'string' ? item : (item?.item ?? '')).trim())
+    .map((item: string | { item?: unknown } | null) =>
+      String(typeof item === 'string' ? item : (item?.item ?? '')).trim(),
+    )
     .filter(Boolean)
     .slice(0, MAX_STEPS);
 
@@ -66,7 +69,7 @@ const intOrNull = (value: unknown): number | null => {
 
 /** Os campos da tarefa que o modelo repete. Nome vazio não vira modelo (devolve `null`). */
 export function taskToTemplateFields(
-  task: any,
+  task: MaybeTask,
   projects: ProjectLike[] = [],
 ): { kind: 'task' | 'habit'; fields: TemplateFields } | null {
   const name = String(task?.name ?? '').trim();

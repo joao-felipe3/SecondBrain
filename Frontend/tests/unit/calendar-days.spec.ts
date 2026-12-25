@@ -246,7 +246,7 @@ describe('marcas dos dias', () => {
 
 describe('taskItems', () => {
   it('mostra as vezes do hábito, não o modelo da série', () => {
-    const rule = { microTaskType: 'habit', recurringRule: { frequency: 'weekly-goal' } };
+    const rule = { microTaskType: 'habit', recurringRule: { frequency: 'weekly-goal', interval: 1 } };
     const items = taskItems(
       [
         { _id: 'modelo', deadline: '2026-12-25', isRecurringInstance: false, ...rule },

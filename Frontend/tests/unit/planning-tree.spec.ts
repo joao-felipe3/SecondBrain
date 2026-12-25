@@ -49,7 +49,11 @@ describe('planningTree', () => {
   });
 
   it('extractWbsNodes recusa uma resposta que não é lista', () => {
-    expect(() => extractWbsNodes({ nodes: 'lixo' })).toThrow('Resposta inválida da geração WBS');
-    expect(() => extractWbsNodes({ wbs: { a: 1 } })).toThrow('Resposta inválida da geração WBS');
+    expect(() => extractWbsNodes({ nodes: 'lixo' as never })).toThrow(
+      'Resposta inválida da geração WBS',
+    );
+    expect(() => extractWbsNodes({ wbs: { a: 1 } as never })).toThrow(
+      'Resposta inválida da geração WBS',
+    );
   });
 });

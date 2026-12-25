@@ -70,10 +70,11 @@ import { computed } from 'vue';
 import { dayToDate, deadlineDay } from '~/composables/utils/dayKeys';
 import { isWeeklyGoal, timesPerWeek } from '~/composables/utils/habitRule';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
 interface Props {
-  task?: any;
-  tasks?: any[];
+  task?: TaskLike | null;
+  tasks?: TaskLike[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -132,7 +133,7 @@ const counts = computed(() => {
 
 const taskStore = useTaskStore();
 /** Os números da série vêm do servidor, que conhece também as datas que passaram em branco. */
-const summary = computed(() => taskStore.getHabitSummary(props.task?.parentRecurringId));
+const summary = computed(() => taskStore.getHabitSummary(props.task?.parentRecurringId ?? ''));
 const currentStreak = computed(() => summary.value?.currentStreak ?? 0);
 const longestStreak = computed(() => summary.value?.longestStreak ?? 0);
 const totalCompletions = computed(() => summary.value?.completedCount ?? counts.value.completed);
@@ -169,8 +170,7 @@ const trendWeeks = computed(() => {
     let total = 0;
     for (const occ of relatedOccurrences.value) {
       // na meta semanal, a feita vale no dia em que foi feita
-      const raw =
-        (weekly.value && occ?.recurringDate) || occ?.deadline || occ?.dueDate || occ?.createdAt;
+      const raw = (weekly.value && occ?.recurringDate) || occ?.deadline || occ?.createdAt;
       const day = deadlineDay(raw);
       if (!day) continue;
       const d = startOfDay(dayToDate(day));
@@ -185,7 +185,7 @@ const trendWeeks = computed(() => {
         total++;
       }
     }
-    if (weekly.value && total > 0) total = Math.max(done, timesPerWeek(props.task.recurringRule));
+    if (weekly.value && total > 0) total = Math.max(done, timesPerWeek(props.task?.recurringRule));
     weeks.push({
       label: `Sem ${w + 1}`,
       done,

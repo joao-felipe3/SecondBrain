@@ -27,8 +27,9 @@ import { computed, onMounted, ref } from 'vue';
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { notify } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
+import type { TaskLike } from '~/models/Task';
 
-const props = defineProps<{ task: any }>();
+const props = defineProps<{ task: TaskLike }>();
 /** A série mudou no servidor: a folha aberta mostra dados velhos (ou uma ocorrência que saiu) e deve fechar. */
 const emit = defineEmits<{ changed: [] }>();
 
@@ -52,7 +53,7 @@ onMounted(() => {
 async function run(action: 'pause' | 'resume' | 'end', done: string) {
   busy.value = true;
   try {
-    const result = await taskStore.changeHabitSeries(props.task._id ?? props.task.id, action);
+    const result = await taskStore.changeHabitSeries(String(props.task._id ?? props.task.id), action);
     if (result.success) {
       notify(done, 'success');
       emit('changed');

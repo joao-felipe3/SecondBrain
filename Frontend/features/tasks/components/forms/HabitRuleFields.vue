@@ -145,9 +145,10 @@ import {
   usesWeekdays,
 } from '~/composables/utils/habitRule';
 import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
+import type { RecurringRule, TaskLike } from '~/models/Task';
 
 // `seriesScope` só existe na tela: diz para onde vai o "Salvar" (ver `useTaskActions`).
-const props = defineProps<{ task: any; isSeries: boolean }>();
+const props = defineProps<{ task: TaskLike; isSeries: boolean }>();
 const { edit } = useTaskDraft(() => props.task);
 
 const SCOPES = [
@@ -155,7 +156,7 @@ const SCOPES = [
   { value: 'series', label: 'Toda a série' },
 ] as const;
 
-const rule = computed(() => props.task.recurringRule ?? {});
+const rule = computed<Partial<RecurringRule>>(() => props.task.recurringRule ?? {});
 const scope = computed({
   get: () => props.task.seriesScope ?? 'one',
   set: (value: 'one' | 'series') => edit({ seriesScope: value }),

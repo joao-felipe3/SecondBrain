@@ -45,10 +45,12 @@ import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
 import TemplatesManager from '~/features/tasks/components/forms/TemplatesManager.vue';
 import { taskToTemplateFields, templateToTaskPatch } from '~/composables/utils/templateFields';
 import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 const props = defineProps<{
-  task: any;
-  projects?: any[];
+  task: TaskLike;
+  projects?: Project[];
   /** Só ao criar uma tarefa nova faz sentido preencher com um modelo. */
   isCreate?: boolean;
 }>();

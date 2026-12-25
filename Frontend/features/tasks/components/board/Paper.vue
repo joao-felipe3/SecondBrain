@@ -67,21 +67,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue';
+import { ref, watch, onMounted, computed, type CSSProperties } from 'vue';
 import SvgProjectStamp from '~/components/ui/svg/ProjectStamp.vue';
 import ZoomedContent from '~/features/tasks/components/board/ZoomedContent.vue';
 import TaskPreview from '~/features/tasks/components/board/TaskPreview.vue';
 import HabitPreview from '~/features/tasks/components/board/HabitPreview.vue';
 import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
+import type { TaskLike } from '~/models/Task';
+import type { Project } from '~/models/Project';
 
 interface Props {
-  task: any;
-  tasks?: any[];
-  positionStyle: any;
-  colors: any;
+  task: TaskLike;
+  tasks?: TaskLike[];
+  positionStyle: CSSProperties;
+  colors: Record<string, string>;
   zoomed: boolean;
   create: boolean;
-  projects: any[];
+  projects: Project[];
 }
 
 const props = defineProps<Props>();
@@ -155,7 +157,7 @@ function handleZoomClick() {
   emit('zoom', props.task);
 }
 
-const deadline = ref(null);
+const deadline = ref<string | Date | null>(null);
 
 onMounted(() => {
   if (props.task?.deadline) deadline.value = props.task.deadline;
