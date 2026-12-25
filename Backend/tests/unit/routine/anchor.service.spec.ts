@@ -46,6 +46,13 @@ function fakeModel() {
     rows,
     find: (f: Record<string, any>) => lean(rows.filter((r) => match(r, f)).map((r) => ({ ...r }))),
     findOne: (f: Record<string, any>) => lean(rows.find((r) => match(r, f)) ?? null),
+    deleteOne: (f: Record<string, any>) => ({
+      exec: () => {
+        const at = rows.findIndex((r) => match(r, f));
+        if (at >= 0) rows.splice(at, 1);
+        return Promise.resolve({ deletedCount: at >= 0 ? 1 : 0 });
+      },
+    }),
     create: (doc: Record<string, any>) => {
       rows.push({ ...doc });
       return Promise.resolve(doc);
@@ -101,6 +108,48 @@ describe('AnchorService.complete', () => {
     );
     await service.complete(U, { blockId: 'manual:cafe', day: WED, label: 'Café' }, at(9));
     expect(model.rows[0]).toMatchObject({ blockId: 'manual:cafe', label: 'Café' });
+  });
+});
+
+describe('âncora marcada por engano', () => {
+  const tzOffsetMinutes = 180; // Brasília
+
+  it('recusa um dia que ainda não chegou, no relógio de quem toca', async () => {
+    const { service, model } = setup();
+    // 02:30 em UTC do dia 9 ainda é dia 8 em Brasília
+    await expect(
+      service.complete(U, { blockId: 'lunch', day: WED, tzOffsetMinutes }, at(2, 30)),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(model.rows).toHaveLength(0);
+    await service.complete(U, { blockId: 'lunch', day: WED, tzOffsetMinutes }, at(3));
+    expect(model.rows).toHaveLength(1);
+  });
+
+  it('sem o fuso, recusa só o dia que não começou em lugar nenhum', async () => {
+    const { service } = setup();
+    await expect(
+      service.complete(U, { blockId: 'lunch', day: '2026-12-11' }, at(12)),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.complete(U, { blockId: 'lunch', day: '2026-12-08' }, at(12)),
+    ).resolves.toBeDefined();
+  });
+
+  it('desfazer solta a âncora e avisa; de novo, não faz nada', async () => {
+    const { service, model, publish } = setup();
+    await service.complete(U, { blockId: 'lunch', day: WED }, at(9));
+    publish.mockClear();
+    expect(await service.undo(U, 'lunch', WED)).toEqual({ undone: true });
+    expect(model.rows).toHaveLength(0);
+    expect(publish).toHaveBeenCalledWith(
+      'anchor.undone',
+      expect.objectContaining({ blockId: 'lunch', day: WED, kind: 'meal', sameKindLeft: false }),
+    );
+    expect(await service.undo(U, 'lunch', WED)).toEqual({ undone: false });
+    expect(publish).toHaveBeenCalledTimes(1);
+    // e pode ser marcada de novo, na hora certa
+    const again = await service.complete(U, { blockId: 'lunch', day: WED }, at(12, 20));
+    expect(again).toMatchObject({ alreadyDone: false, completedAt: at(12, 20).toISOString() });
   });
 });
 

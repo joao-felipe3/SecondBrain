@@ -110,6 +110,36 @@ describe('ClosingService.view', () => {
     await expect(service.view(U, '09/12', 0)).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('o modelo de um hábito não é pendência nem sugestão; a ocorrência é', async () => {
+    const { service, tasks } = setup();
+    const rule = {
+      recurringRule: { frequency: 'daily', interval: 1 },
+      deadline: new Date('2026-12-09T15:00:00Z'),
+    };
+    const [template, instance] = tasks.seed(
+      { name: 'Ler (série)', status: 'todo', ...rule, isRecurringInstance: false },
+      { name: 'Ler', status: 'todo', ...rule, isRecurringInstance: true, parentRecurringId: 'x' },
+    );
+    const view = await service.view(U, WED, 0);
+    expect(view.pending.map((t) => t.id)).toEqual([instance.id]);
+    expect(view.suggestions).toEqual([]);
+
+    // nem se um aparelho antigo mandar guardar
+    await service.close(U, { day: WED, items: [{ taskId: template.id }] }, NOW);
+    expect(tasks.get(template.id)?.shelf).toBeFalsy();
+  });
+
+  it('presa a um dia que passou, a tarefa volta às sugestões; a de amanhã já está preparada', async () => {
+    const { service, tasks } = setup();
+    const quest = { status: 'todo', deadline: new Date('2026-12-30'), anchorBlockId: 'lunch' };
+    tasks.seed(
+      { name: 'Esquecida', ...quest, anchorDay: '2026-12-01' },
+      { name: 'Preparada', ...quest, anchorDay: THU },
+    );
+    const view = await service.view(U, WED, 0);
+    expect(view.suggestions.map((t) => t.name)).toEqual(['Esquecida']);
+  });
+
   it('não lista o que já está guardado', async () => {
     const { service, tasks } = setup();
     open(tasks, { name: 'Guardada', shelf: 'parked' });

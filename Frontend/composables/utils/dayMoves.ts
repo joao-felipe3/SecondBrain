@@ -2,6 +2,7 @@
 // que não couber em nenhuma volta para a bandeja. A ordem dentro da janela é a ordem das chaves em `Assignments`.
 import {
   MANAGER_MAX_MINUTES,
+  roomOf,
   type Assignments,
   type DayChip,
   type DayWindow,
@@ -21,7 +22,7 @@ const toAssignments = (lists: string[][]): Assignments =>
 export function canEnter(window: DayWindow, chip: DayChip): boolean {
   if (chip.notBefore !== undefined && window.start < chip.notBefore) return false;
   if (window.fit === 'manager' && chip.minutes > MANAGER_MAX_MINUTES) return false;
-  return chip.minutes <= window.minutes;
+  return chip.minutes <= roomOf(window.minutes);
 }
 
 /** Arredonda para os próximos 5 minutos: ninguém começa às 13:23. */
@@ -77,7 +78,7 @@ export function insertChip(
       lists[i] = [...entering, ...lists[i]!];
     }
     const out: string[] = [];
-    while (minutesOf(lists[i]!) > windows[i]!.minutes) {
+    while (minutesOf(lists[i]!) > roomOf(windows[i]!.minutes)) {
       let last = lists[i]!.length - 1;
       if (lists[i]![last] === id) last -= 1;
       if (last < 0) break;
@@ -104,7 +105,7 @@ export function rescheduleFrom(
   minute: number,
 ): MoveResult {
   const byId = new Map(chips.map((chip) => [chip.id, chip]));
-  const left = windows.map((w) => Math.max(0, w.end - Math.max(minute, w.start)));
+  const left = windows.map((w) => roomOf(Math.max(0, w.end - Math.max(minute, w.start))));
   const lists: string[][] = windows.map(() => []);
   const returned: string[] = [];
   for (const id of listsOf(windows, placed).flat()) {

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { TaskRepository } from '../tasks/repositories/task.repository';
-import { AnchorCompletedEvent, DomainEventBus, DomainEvents } from '../shared/events';
+import { AnchorCompletedEvent, AnchorUndoneEvent, DomainEventBus, DomainEvents } from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
 import { AnchorCompletion } from './anchor-completion.schema';
 import { RoutineService } from './routine.service';
@@ -43,6 +43,9 @@ export interface FirstQuestView {
   /** Quantas Quests abertas há na pilha (para o "trocar" saber quando acabou). */
   available: number;
 }
+
+/** `Date#getTimezoneOffset` do primeiro lugar do mundo a mudar de dia (UTC+14). */
+const EARLIEST_TZ_OFFSET = -840;
 
 /** Âncoras da rotina: o toque do usuário, a pilha de tarefas e a janela do Combo X2 (a conta do ganho fica na gamificação). */
 @Injectable()
@@ -127,10 +130,14 @@ export class AnchorService {
   /** Toque na âncora. Tocar de novo devolve o primeiro toque (não reinicia a janela do Combo). */
   async complete(
     userId: string | undefined,
-    input: { blockId: string; day: string; label?: string },
+    input: { blockId: string; day: string; label?: string; tzOffsetMinutes?: number },
     at: Date = new Date(),
   ): Promise<{ blockId: string; day: string; completedAt: string; alreadyDone: boolean }> {
     const owner = userIdOr(userId);
+    // sem o fuso do cliente, só recusa o que ainda não começou em lugar nenhum do mundo
+    if (minuteOfDay(at, input.day, input.tzOffsetMinutes ?? EARLIEST_TZ_OFFSET) < 0) {
+      throw new BadRequestException('Este dia ainda não chegou: a âncora só pode ser marcada nele');
+    }
     const manual = isManualAnchor(input.blockId);
     let name = (input.label ?? '').trim();
     let kind = 'manual';
@@ -164,6 +171,29 @@ export class AnchorService {
       new AnchorCompletedEvent(owner, input.blockId, input.day, name, at, kind),
     );
     return { blockId: input.blockId, day: input.day, completedAt: at.toISOString(), alreadyDone: false };
+  }
+
+  /** Desfaz o toque dado por engano: a âncora volta a esperar. O que já rendeu Combo continua valendo. */
+  async undo(userId: string | undefined, blockId: string, day: string): Promise<{ undone: boolean }> {
+    const owner = userIdOr(userId);
+    const removed = await this.model
+      .deleteOne({ userId: owner, blockId: String(blockId), day: String(day) })
+      .exec();
+    if (!removed.deletedCount) return { undone: false };
+    const [blocks, left] = await Promise.all([this.routine.list(owner), this.completionsOf(owner, day)]);
+    const kindOf = (id: string) => blocks.find((b) => b.id === id)?.kind ?? 'other';
+    const kind = kindOf(blockId);
+    this.events.publish(
+      DomainEvents.AnchorUndone,
+      new AnchorUndoneEvent(
+        owner,
+        blockId,
+        day,
+        kind,
+        left.some((c) => kindOf(c.blockId) === kind),
+      ),
+    );
+    return { undone: true };
   }
 
   /** Prende a tarefa à âncora do dia. Até 3 por âncora; trocar a própria âncora não conta em dobro. */

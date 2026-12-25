@@ -15,6 +15,20 @@ export class AnchorCompletedEvent extends DomainEvent {
   }
 }
 
+/** `anchor.undone`: o toque na âncora foi desfeito. */
+export class AnchorUndoneEvent extends DomainEvent {
+  constructor(
+    userId: string,
+    readonly blockId: string,
+    readonly day: string,
+    readonly kind: string,
+    /** Outra âncora do mesmo tipo continua marcada no dia (ex.: o jantar, ao desfazer o almoço). */
+    readonly sameKindLeft: boolean,
+  ) {
+    super(userId);
+  }
+}
+
 /** `day.closed`: o ritual "Encerrar o dia" foi concluído. Só auditoria; não gera ganho nem punição. */
 export class DayClosedEvent extends DomainEvent {
   constructor(

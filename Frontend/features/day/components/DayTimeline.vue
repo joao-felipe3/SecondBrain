@@ -34,7 +34,7 @@
           :data-zone="entry.index"
           :class="{
             'is-manager': entry.fit === 'manager',
-            'is-target': selected !== null,
+            'is-target': selected !== null && takes(entry.minutes),
             'cant-take': dragging !== null && !accepts(entry.index),
             'can-take': dragging !== null && accepts(entry.index),
           }"
@@ -47,14 +47,12 @@
           <div class="row window-head">
             <time class="when">{{ clock(entry.start) }}</time>
             <span class="what">
-              {{
-                !entry.minutes
-                  ? 'Já passou'
-                  : `${entry.fit === 'manager' ? 'Janela curta' : 'Janela livre'} até ${clock(entry.end)}`
-              }}
+              {{ !entry.minutes ? 'Já passou' : `${windowLabel(entry)} até ${clock(entry.end)}` }}
             </span>
-            <span class="len" :class="{ 'is-full': used(entry.index) > entry.minutes }">
-              {{ Math.max(0, entry.minutes - used(entry.index)) }} min livres
+            <span class="len" :class="{ 'is-full': used(entry.index) > roomOf(entry.minutes) }">
+              {{ Math.max(0, entry.minutes - used(entry.index)) }} min{{
+                takes(entry.minutes) ? ' livres' : ''
+              }}
             </span>
           </div>
           <div
@@ -129,9 +127,11 @@
           </div>
           <p v-if="!rowsIn(entry.index).length && entry.minutes" class="empty">
             {{
-              selected !== null
-                ? 'Toque aqui para colocar a missão escolhida.'
-                : 'Vazia. Arraste uma missão da bandeja.'
+              !takes(entry.minutes)
+                ? 'Curta demais para uma missão: fica de folga.'
+                : selected !== null
+                  ? 'Toque aqui para colocar a missão escolhida.'
+                  : 'Vazia. Arraste uma missão da bandeja.'
             }}
           </p>
         </div>
@@ -156,7 +156,7 @@
         <button
           type="button"
           class="anchor"
-          :disabled="anchor.status === 'done'"
+          :disabled="anchor.status === 'done' || future"
           :title="anchorTitle(anchor)"
           :aria-label="anchorTitle(anchor)"
           @click="$emit('complete-anchor', anchor.blockId)"
@@ -192,7 +192,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useSuggestions } from '~/composables/useSuggestions';
-import { clock, type DayChip } from '~/composables/utils/dayAllocation';
+import { MISSION_WINDOW_MINUTES, clock, roomOf, type DayChip } from '~/composables/utils/dayAllocation';
 import { doneByEntry, doneMinutes, type DoneBlock } from '~/composables/utils/dayDone';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 import type { AnchorDayItem, DayBudgetView } from '~/features/day/composables/useDay';
@@ -211,13 +211,15 @@ const props = withDefaults(
     /** Missão sendo arrastada, e se ela entraria em cada janela. */
     dragging: string | null;
     accepts: (index: number) => boolean;
+    /** O dia ainda não chegou: as âncoras não podem ser marcadas. */
+    future?: boolean;
     sortable: DaySortableOptions;
     /** Visão do dia inteiro (painel ampliado): entradas mais baixas para caber sem rolagem. */
     wide?: boolean;
     /** Hora de agora, quando o dia mostrado é hoje: marca a missão da vez. */
     now?: number | null;
   }>(),
-  { done: () => [], nameOf: () => 'foco livre', wide: false, now: null },
+  { done: () => [], nameOf: () => 'foco livre', future: false, wide: false, now: null },
 );
 defineEmits<{
   (e: 'select', chipId: string): void;
@@ -228,6 +230,11 @@ defineEmits<{
   (e: 'open-anchor', blockId: string): void;
 }>();
 
+/** Cabe uma missão numa janela deste tamanho? A menor é só um respiro entre um bloco e outro. */
+const takes = (minutes: number) => minutes >= MISSION_WINDOW_MINUTES;
+const windowLabel = ({ minutes, fit }: { minutes: number; fit: string }) =>
+  !takes(minutes) ? 'Respiro' : fit === 'manager' ? 'Janela curta' : 'Janela livre';
+
 /** Missões de uma janela, em fila a partir do começo dela; `spill` marca a que passa do fim. */
 const rowsIn = (index: number) => {
   const window = props.budget.windows[index];
@@ -235,7 +242,7 @@ const rowsIn = (index: number) => {
   return props.chipsIn(index).map((chip) => {
     const start = cursor;
     cursor += chip.minutes;
-    return { chip, start, spill: !!window && cursor > window.end };
+    return { chip, start, spill: !!window && cursor > window.start + roomOf(window.minutes) };
   });
 };
 
@@ -349,7 +356,7 @@ const substitute = computed(() =>
 
 const anchorTitle = (anchor: AnchorDayItem) =>
   `${anchor.name}, ${clock(anchor.start)}: ${STATUS_LABEL[anchor.status]}${
-    anchor.status === 'done' ? '' : '. Toque para registrar que aconteceu.'
+    anchor.status === 'done' || props.future ? '' : '. Toque para registrar que aconteceu.'
   }`;
 </script>
 

@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { dueTimeOf } from '../../tasks/domain/task-order';
 import type { TaskRecord } from '../../tasks/domain/task.types';
+import { isSeriesTemplate } from '../../tasks/services/workflow/utils/habit-series.utils';
 import { DayClosedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import { userIdOr } from '../../shared/user/default-user';
 import { AnchorService } from '../anchor.service';
@@ -116,19 +117,23 @@ export class ClosingService {
   ): Promise<ClosingView> {
     const owner = userIdOr(userId);
     this.assertDay(day);
-    const [closing, open, tomorrow, parkedCount, layout] = await Promise.all([
+    const [closing, rows, tomorrow, parkedCount, layout] = await Promise.all([
       this.closingOf(owner, day),
       this.tasks.find({ concluded: false, done: false, shelved: false }),
       this.tomorrowOf(owner, day, tz),
       this.tasks.count({ shelf: 'parked' }),
       this.layouts.get(owner, day),
     ]);
+    // o modelo de um hábito guarda a regra da série: quem se faz (ou se guarda) é a ocorrência
+    const open = rows.filter((t) => !isSeriesTemplate(t));
     // o plano salvo vale para todo aparelho; a lista do cliente só cobre o dia que ainda não subiu
     const extra = new Set(layout.savedAt ? layout.placements.map((p) => p.taskId) : extraIds);
     const pendingRows = open.filter((t) => isPendingOfDay(t, day, tz) || extra.has(t.id));
     const pendingIds = new Set(pendingRows.map((t) => t.id));
+    // presa a um dia que já passou, a tarefa está solta de novo
+    const heldAhead = (t: TaskRecord) => Boolean(t.anchorBlockId && t.anchorDay && t.anchorDay > day);
     const suggestions = open
-      .filter((t) => (t.kind ?? 'quest') === 'quest' && !pendingIds.has(t.id) && !t.anchorBlockId)
+      .filter((t) => (t.kind ?? 'quest') === 'quest' && !pendingIds.has(t.id) && !heldAhead(t))
       .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || dueTimeOf(a) - dueTimeOf(b))
       .slice(0, 8);
     return {
@@ -203,7 +208,7 @@ export class ClosingService {
           deadline: new Date(dayStartMs(tomorrow.day, tz) + 1439 * 60_000),
         });
       }
-      if (!task || task.isConcluded) continue;
+      if (!task || task.isConcluded || isSeriesTemplate(task)) continue;
       const anchored = await attach(task.id);
       prepared.push({ taskId: task.id, name: task.name, anchored });
     }
@@ -216,7 +221,7 @@ export class ClosingService {
       seen.add(entry.taskId);
       const task = await this.tasks.findById(entry.taskId);
       // concluída com o painel aberto (outra aba, uma sugestão aceita): não vai para a estante
-      if (!task || task.isConcluded) continue;
+      if (!task || task.isConcluded || isSeriesTemplate(task)) continue;
       let destination: ClosingDestination = destinationOf(entry.destination);
       if (destination === 'anchor' && !(await attach(task.id))) {
         notAnchored.push(task.id);

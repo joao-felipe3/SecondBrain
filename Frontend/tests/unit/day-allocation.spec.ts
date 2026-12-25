@@ -113,3 +113,14 @@ describe('clock', () => {
     expect(clock(1500)).toBe('01:00');
   });
 });
+
+describe('janela curta (25 a 29 min)', () => {
+  const chip = (id: string, minutes: number): DayChip => ({ id, name: id, minutes });
+  const at = (minutes: number): DayWindow[] => [{ start: 0, end: minutes, minutes, fit: 'manager' }];
+
+  it('recebe uma missão de um pomodoro, e só uma', () => {
+    const chips = [chip('a', 30), chip('b', 30)];
+    expect(allocateDay(at(25), chips, 300).assignments).toEqual({ a: 0 });
+    expect(allocateDay(at(24), chips, 300).assignments).toEqual({});
+  });
+});

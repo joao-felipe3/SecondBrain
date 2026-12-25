@@ -5,7 +5,12 @@
       <h2 class="title">{{ anchor.name }}</h2>
       <p class="quote">{{ clock(anchor.start) }} · {{ STATUS[anchor.status] }}</p>
 
-      <button v-if="anchor.status !== 'done'" type="button" class="btn main wide" @click="happened">
+      <p v-if="anchor.status === 'done'" class="undo">
+        <button type="button" class="link" @click="emit('undo', anchor.blockId)">
+          Desfazer: ainda não aconteceu
+        </button>
+      </p>
+      <button v-else-if="!future" type="button" class="btn main wide" @click="happened">
         Aconteceu
       </button>
 
@@ -100,6 +105,8 @@ const { isOn } = useSuggestions();
 
 const props = defineProps<{
   day: string;
+  /** O dia ainda não chegou: dá para prender tarefas, mas não para marcar. */
+  future: boolean;
   anchors: AnchorDayItem[];
   chips: DayChip[];
   windows: DayWindow[];
@@ -108,6 +115,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   (e: 'happened', blockId: string): void;
+  (e: 'undo', blockId: string): void;
   (e: 'start', taskId: string): void;
 }>();
 
@@ -199,6 +207,10 @@ function happened() {
   text-align: center;
   font-style: italic;
   color: #5a3414;
+}
+.undo {
+  margin: 0;
+  text-align: center;
 }
 .block {
   margin-top: 12px;

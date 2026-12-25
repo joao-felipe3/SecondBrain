@@ -1,6 +1,7 @@
 // Pilha de tarefas das âncoras (Fase 9): o que está bloqueado, o que se pode prender e qual é a primeira Quest depois
 // do evento. Funções puras.
-import { MANAGER_MAX_MINUTES, type DayChip, type DayWindow } from '~/composables/utils/dayAllocation';
+import { canEnter } from '~/composables/utils/dayMoves';
+import type { DayChip, DayWindow } from '~/composables/utils/dayAllocation';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
 export const ANCHOR_STACK_MAX = 3;
@@ -63,10 +64,7 @@ export function firstQuestCandidates(
     .map((task) => ({ id: task.id, name: task.name, stacked: true }));
   const taken = new Set(anchor.stack.map((task) => task.id));
   const next = windows.find((w) => w.start >= anchor.start);
-  const fits = (chip: DayChip) =>
-    next !== undefined &&
-    chip.minutes <= next.minutes &&
-    (next.fit !== 'manager' || chip.minutes <= MANAGER_MAX_MINUTES);
+  const fits = (chip: DayChip) => next !== undefined && canEnter(next, chip);
   const planned = chips
     .filter((chip) => !taken.has(chip.id) && !chip.lockedBy && fits(chip))
     .map((chip) => ({ id: chip.id, name: chip.name, stacked: false }));

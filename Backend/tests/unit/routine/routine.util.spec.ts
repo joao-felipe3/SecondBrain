@@ -4,6 +4,7 @@ import {
   buildDayBudget,
   isDayKey,
   overcommitState,
+  plannableAfter,
   segmentsAround,
   weekdayOf,
   weeklyCapacity,
@@ -175,6 +176,44 @@ describe('buildDayBudget', () => {
     expect(budget.wakeMinute).toBe(h(7));
     expect(budget.bedMinute).toBe(h(23));
     expect(budget.routineMinutes).toBe(40);
+  });
+
+  it('pular o sono de hoje não estica o dia até a noite seguinte', () => {
+    const skipped = buildDayBudget([sleep({ exceptions: [WED] })], WED);
+    expect(skipped).toMatchObject({ wakeMinute: h(7), bedMinute: h(23), awakeMinutes: h(16) });
+    // noite sem bloco de sono naquele dia da semana: a mesma coisa
+    const weekdaysOnly = buildDayBudget([sleep({ daysOfWeek: [2, 4] })], WED);
+    expect(weekdaysOnly.bedMinute).toBe(h(23));
+  });
+
+  it('a sesta longa não encerra o dia: ocupa o horário dela', () => {
+    const siesta = block('sesta', { kind: 'sleep', startMinute: h(13), durationMinutes: h(3) });
+    const budget = buildDayBudget([sleep(), siesta], WED);
+    expect(budget.bedMinute).toBe(h(23));
+    expect(budget.windows.map((w) => [w.start, w.end])).toEqual([
+      [h(7), h(13)],
+      [h(16), h(23)],
+    ]);
+    expect(buildDayBudget([sleep({ exceptions: [WED] }), siesta], WED).bedMinute).toBe(h(23));
+  });
+
+  it('quem dorme de manhã tem o dia do acordar até o sono seguinte', () => {
+    const night = sleep({ startMinute: h(8), durationMinutes: h(8) });
+    expect(buildDayBudget([night], WED)).toMatchObject({ wakeMinute: h(16), bedMinute: h(32) });
+  });
+
+  it('a janela em que não cabe nem uma missão aparece, mas não é tempo livre', () => {
+    const cut = (minutes: number) => [
+      sleep(),
+      block('dia', { startMinute: h(7) + minutes, durationMinutes: h(16) - minutes }),
+    ];
+    const short = buildDayBudget(cut(24), WED);
+    expect(short.windows).toHaveLength(1);
+    expect(short).toMatchObject({ freeMinutes: 0, plannableMinutes: 0 });
+    expect(buildDayBudget(cut(25), WED).freeMinutes).toBe(25);
+    // às 7:10 a janela de 30 min só tem mais 20
+    expect(plannableAfter(cut(30), WED, h(7, 10))).toBe(0);
+    expect(plannableAfter(cut(30), WED, h(7, 5))).toBe(20);
   });
 
   it('lista as âncoras do dia, com o horário', () => {

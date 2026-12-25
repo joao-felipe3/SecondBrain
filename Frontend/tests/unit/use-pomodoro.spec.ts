@@ -511,3 +511,65 @@ describe('usePomodoro: som de fim', () => {
     expect(sounds.break).not.toHaveBeenCalled();
   });
 });
+
+describe('Bloco Maker que sobrevive a fechar a página', () => {
+  /** A página fecha e abre: só fica o que está no `localStorage`. */
+  const reopen = () => {
+    resetPomodoroState();
+    const p = usePomodoro();
+    p.init();
+    return p;
+  };
+
+  it('terminado e sem o esfriamento, volta à espera e é enviado uma vez só', async () => {
+    usePomodoro().startMaker('t1', 60, { intention: 'Fechar a API' });
+    usePomodoro().addMakerInterruption('person', 'Porta');
+    vi.setSystemTime(T0 + 60 * 60_000);
+    usePomodoro().tick();
+    expect(sessions()).toEqual([]);
+
+    const p = reopen();
+    expect(p.pendingMakerRecord.value).toMatchObject({ taskId: 't1', actualSeconds: 3600 });
+    await vi.advanceTimersByTimeAsync(0); // a abertura termina de esvaziar a fila
+    await p.commitMaker({ progress: 'Feito' });
+    expect(sessions()).toHaveLength(1);
+    expect(sessions()[0]).toMatchObject({
+      kind: 'maker',
+      completed: true,
+      intention: 'Fechar a API',
+      interruptions: [{ reason: 'person', note: 'Porta' }],
+      debrief: { progress: 'Feito' },
+    });
+    expect(reopen().pendingMakerRecord.value).toBeNull();
+    expect(sessions()).toHaveLength(1);
+  });
+
+  it('recarregar no meio não perde a intenção, mesmo se o bloco acabar com a página fechada', () => {
+    usePomodoro().startMaker('t1', 60, { intention: 'Fechar a API' });
+    vi.setSystemTime(T0 + 3 * 60 * 60_000);
+    expect(reopen().pendingMakerRecord.value).toMatchObject({
+      intention: 'Fechar a API',
+      actualSeconds: 3600,
+    });
+  });
+
+  it('começar outro bloco envia o que estava à espera, em vez de jogar fora', async () => {
+    const p = usePomodoro();
+    p.startMaker('t1', 60);
+    vi.setSystemTime(T0 + 60 * 60_000);
+    p.tick();
+    expect(p.startMaker('t2', 90)).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions()).toMatchObject([{ kind: 'maker', taskId: 't1', completed: true }]);
+    expect(p.state.value.taskId).toBe('t2');
+  });
+
+  it('numa pausa, o bloco começa e a pausa termina; num foco, não', () => {
+    const p = usePomodoro();
+    p.startBreakNow('short-break');
+    expect(p.startMaker('t1', 60)).toBe(true);
+    expect(p.state.value).toMatchObject({ kind: 'maker', taskId: 't1', status: 'running' });
+    expect(p.startMaker('t2', 60)).toBe(false);
+    expect(p.state.value.taskId).toBe('t1');
+  });
+});

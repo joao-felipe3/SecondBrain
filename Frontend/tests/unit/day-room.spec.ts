@@ -4,15 +4,20 @@ import { createPinia, setActivePinia } from 'pinia';
 import { computed } from 'vue';
 import DayRoom from '~/features/day/components/DayRoom.vue';
 import { handleLiveMessage } from '~/composables/live/useLiveUpdates';
+import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
+import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
+import { resetMakerBlock, useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { useTaskStore } from '~/stores/task';
 import { addDays, todayKey } from '~/composables/utils/dayKeys';
 
 const TODAY = todayKey();
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
   useApi: (path: string) => ({
     get: () => api.get(path),
     post: (body: unknown) => api.post(path, body),
+    remove: () => api.remove(path),
   }),
 }));
 const push = vi.hoisted(() => vi.fn());
@@ -101,6 +106,9 @@ beforeEach(() => {
     Promise.resolve({ data: path.startsWith('/anchors') ? anchors() : budget(), error: null }),
   );
   api.post.mockResolvedValue({ data: {}, error: null });
+  api.remove.mockReset().mockResolvedValue({ data: {}, error: null });
+  resetPomodoroState();
+  resetMakerBlock();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -168,6 +176,33 @@ describe('Gabinete do Dia (/day)', () => {
       await w.find('.window-head').trigger('click');
       expect(w.find('.placed').attributes('data-chip')).toBe('b');
       expect(w.findAll('.quest')).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+      resetPhoneLayout();
+    }
+  });
+
+  it('no celular, a missão presa a uma âncora mostra o cadeado e o porquê', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    resetPhoneLayout();
+    const held = anchors();
+    held.anchors[0]!.stack = [
+      { id: 'b', name: 'Responder e-mails', kind: 'quest', concluded: false, state: 'waiting' },
+    ] as never;
+    api.get.mockImplementation((path: string) =>
+      Promise.resolve({ data: path.startsWith('/anchors') ? held : budget(), error: null }),
+    );
+    try {
+      const w = await mountRoom();
+      const locked = w.find('.quest[data-chip="b"]').text();
+      expect(locked).toContain('🔒');
+      expect(locked).toContain('disponível após Almoço');
+      expect(w.find('.quest[data-chip="a"]').text()).not.toContain('🔒');
+      expect(w.findAll('.window-head')[1]!.text()).toContain('20 min · respiro');
     } finally {
       vi.unstubAllGlobals();
       resetPhoneLayout();
@@ -253,10 +288,90 @@ describe('Gabinete do Dia (/day)', () => {
     expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/anchors/'), {
       blockId: 'lunch',
       day: TODAY,
+      tzOffsetMinutes: new Date().getTimezoneOffset(),
     });
     expect(api.get.mock.calls.filter((c) => String(c[0]).startsWith('/anchors')).length).toBeGreaterThan(
       1,
     );
+  });
+
+  it('a âncora marcada por engano pode ser desfeita, no aviso e no painel dela', async () => {
+    // sem missão que caiba depois do almoço, nenhum painel abre: só o aviso
+    const w = await mountRoom();
+    await w.find('.anchor').trigger('click');
+    await flushPromises();
+    // trocar de dia com o aviso aberto não muda o que ele desfaz
+    await w.find('[aria-label="Dia seguinte"]').trigger('click');
+    await flushPromises();
+    const undo = w.findAll('.notice-action').find((b) => b.text() === 'Desfazer')!;
+    await undo.trigger('click');
+    await flushPromises();
+    expect(api.remove).toHaveBeenCalledWith(
+      expect.stringMatching(new RegExp(`/anchors/.+/complete/lunch\\?date=${TODAY}$`)),
+    );
+
+    const done = anchors();
+    done.anchors[0]!.status = 'done';
+    api.get.mockImplementation((path: string) =>
+      Promise.resolve({ data: path.startsWith('/anchors') ? done : budget(), error: null }),
+    );
+    w.unmount();
+    const again = await mountRoom();
+    await again.find('.anchor-open').trigger('click');
+    expect(again.find('.ap').text()).not.toContain('Aconteceu');
+    await again.find('.ap .undo button').trigger('click');
+    expect(api.remove).toHaveBeenCalledTimes(2);
+    useAnchorPanel().dismiss();
+  });
+
+  it('a âncora de amanhã não pode ser marcada hoje, mas recebe tarefas', async () => {
+    const w = await mountRoom();
+    await w.find('[aria-label="Dia seguinte"]').trigger('click');
+    await flushPromises();
+    expect(w.find('.anchor').attributes('disabled')).toBeDefined();
+    await w.find('.anchor-open').trigger('click');
+    expect(w.find('.ap').text()).not.toContain('Aconteceu');
+    expect(w.find('.ap').text()).toContain('Prender uma tarefa');
+    useAnchorPanel().dismiss();
+  });
+
+  it('"Iniciar bloco" leva o kit da missão, e com um foco em andamento avisa', async () => {
+    useTaskStore().tasks = [
+      { ...task('a', 'Estudar redes', 3), kit: [{ label: 'Fone', ready: false }] },
+    ] as never;
+    const w = await mountRoom();
+    const start = () => w.findAll('.bench .plaque').find((b) => b.text() === 'Iniciar bloco')!;
+    await w.find('[data-chip="a"]').trigger('click');
+    await start().trigger('click');
+    const maker = useMakerBlock();
+    expect(maker.phase.value).toBe('kit');
+    expect(maker.kitItems.value).toEqual([{ label: 'Fone', ready: false }]);
+
+    maker.cancelSetup();
+    usePomodoro().startFocus('b');
+    await start().trigger('click');
+    expect(maker.phase.value).toBe('idle');
+    expect(w.find('.notice').text()).toContain('Já há um foco em andamento');
+  });
+
+  it('o modelo de um hábito não aparece entre as tarefas para prender', async () => {
+    useTaskStore().tasks = [
+      { ...task('s', 'Ler (série)'), recurringRule: 'FREQ=DAILY', isRecurringInstance: false },
+      { ...task('o', 'Ler hoje'), recurringRule: 'FREQ=DAILY', isRecurringInstance: true },
+    ] as never;
+    const w = await mountRoom();
+    await w.find('.anchor-open').trigger('click');
+    expect(w.findAll('.ap .option').map((o) => o.text())).toEqual(['Ler hoje']);
+    useAnchorPanel().dismiss();
+  });
+
+  it('a janela em que não cabe missão aparece como respiro', async () => {
+    const w = await mountRoom();
+    const short = w.findAll('.window')[1]!;
+    expect(short.text()).toContain('Respiro até 13:20');
+    expect(short.text()).toContain('Curta demais para uma missão');
+    await w.find('[data-chip="b"]').trigger('click');
+    expect(w.findAll('.window').map((el) => el.classes('is-target'))).toEqual([true, false]);
   });
 
   it('as setas trocam o dia e pedem os dados do novo dia', async () => {

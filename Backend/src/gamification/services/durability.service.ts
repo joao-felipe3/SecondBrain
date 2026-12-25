@@ -99,6 +99,16 @@ export class DurabilityService {
     await this.signals.updateOne(filter, update, { upsert: true });
   }
 
+  /** Tira a resposta manual de um pilar naquele dia: ele volta a não ter esse dado. */
+  async dropManualSignal(userId: string, pillar: Pillar, day: string): Promise<void> {
+    await this.signals.deleteOne({
+      userId: String(userId),
+      pillar: normalizePillar(pillar),
+      day: String(day),
+      source: 'manual',
+    });
+  }
+
   /** Registra o sinal de conclusão de um Upkeep (80 no dia do pilar correspondente). */
   async recordUpkeep(
     userId: string,

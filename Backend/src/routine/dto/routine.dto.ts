@@ -162,6 +162,18 @@ export class CompleteAnchorDto {
   @IsString()
   @MaxLength(80)
   label?: string;
+
+  /** `Date#getTimezoneOffset()` do cliente: diz que dia é hoje para quem toca. */
+  @IsOptional()
+  @IsInt()
+  @Min(-840)
+  @Max(840)
+  tzOffsetMinutes?: number;
+}
+
+export class UndoAnchorQueryDto {
+  @Matches(DAY_KEY, { message: DAY_MESSAGE })
+  date!: string;
 }
 
 export class AttachTaskDto {

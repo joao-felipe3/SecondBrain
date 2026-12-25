@@ -1,4 +1,5 @@
 // Orquestrador do Bloco Maker (Fase 9, Fatia 5): kit -> aquecimento (60 s) -> rodando -> esfriamento (45 s) -> pronto.
+// O estado é um só para o app: qualquer sala pede o bloco com `openMakerBlock`, e os diálogos ficam no widget do Pomodoro.
 import { computed, ref, watch } from 'vue';
 import { usePomodoro } from '~/composables/usePomodoro';
 import type { MakerDebrief } from '~/composables/utils/pomodoroMachine';
@@ -18,66 +19,75 @@ export interface MakerKitItem {
   ready: boolean;
 }
 
+const phase = ref<MakerPhase>('idle');
+const taskId = ref<string>('');
+const durationMin = ref<MakerDurationMin>(90);
+const kitItems = ref<MakerKitItem[]>([]);
+const intention = ref('');
+const firstTouch = ref('');
+const warmupRemaining = ref(WARMUP_SECONDS);
+const cooldownRemaining = ref(COOLDOWN_SECONDS);
+const cooldownSuggestionMinutes = ref<number | null>(null);
+
+let phaseTimer: ReturnType<typeof setInterval> | null = null;
+const stopPhaseTimer = () => {
+  if (phaseTimer !== null) {
+    clearInterval(phaseTimer);
+    phaseTimer = null;
+  }
+};
+
+const startCountdown = (targetRef: { value: number }, seconds: number) => {
+  stopPhaseTimer();
+  targetRef.value = seconds;
+  if (typeof window === 'undefined') return;
+  phaseTimer = setInterval(() => {
+    if (targetRef.value > 0) targetRef.value -= 1;
+    if (targetRef.value <= 0) stopPhaseTimer();
+  }, 1000);
+};
+
+const hasIncompleteKit = computed(() => kitItems.value.some((item) => !item.ready));
+
+/** Avança da checagem de kit para o aquecimento de 60 s (nunca bloqueia, mesmo com kit incompleto). */
+function beginWarmup() {
+  phase.value = 'warmup';
+  startCountdown(warmupRemaining, WARMUP_SECONDS);
+}
+
+/** Abre o fluxo do Bloco Maker para uma tarefa (vai para `kit` se houver item pendente, senão `warmup`). */
+export function openMakerBlock(
+  targetTaskId: string,
+  kit: MakerKitItem[] = [],
+  defaultDuration: MakerDurationMin = 90,
+) {
+  taskId.value = targetTaskId;
+  durationMin.value = defaultDuration;
+  kitItems.value = kit.map((item) => ({ ...item }));
+  intention.value = '';
+  firstTouch.value = '';
+  cooldownSuggestionMinutes.value = null;
+
+  if (hasIncompleteKit.value) {
+    phase.value = 'kit';
+  } else {
+    beginWarmup();
+  }
+}
+
+/** Volta ao estado inicial (usado nos testes). */
+export function resetMakerBlock() {
+  stopPhaseTimer();
+  phase.value = 'idle';
+  taskId.value = '';
+  kitItems.value = [];
+  cooldownSuggestionMinutes.value = null;
+}
+
 export function useMakerBlock() {
   const { state, pendingMakerRecord, startMaker, addMakerInterruption, commitMaker, skip } =
     usePomodoro();
-
-  const phase = ref<MakerPhase>('idle');
-  const taskId = ref<string>('');
   const nextStep = useNextStep(taskId);
-  const durationMin = ref<MakerDurationMin>(90);
-  const kitItems = ref<MakerKitItem[]>([]);
-  const intention = ref('');
-  const firstTouch = ref('');
-  const warmupRemaining = ref(WARMUP_SECONDS);
-  const cooldownRemaining = ref(COOLDOWN_SECONDS);
-  const cooldownSuggestionMinutes = ref<number | null>(null);
-
-  let phaseTimer: ReturnType<typeof setInterval> | null = null;
-  const stopPhaseTimer = () => {
-    if (phaseTimer !== null) {
-      clearInterval(phaseTimer);
-      phaseTimer = null;
-    }
-  };
-
-  const startCountdown = (targetRef: { value: number }, seconds: number) => {
-    stopPhaseTimer();
-    targetRef.value = seconds;
-    if (typeof window === 'undefined') return;
-    phaseTimer = setInterval(() => {
-      if (targetRef.value > 0) targetRef.value -= 1;
-      if (targetRef.value <= 0) stopPhaseTimer();
-    }, 1000);
-  };
-
-  const hasIncompleteKit = computed(() => kitItems.value.some((item) => !item.ready));
-
-  /** Abre o fluxo do Bloco Maker para uma tarefa (vai para `kit` se houver item pendente, senão `warmup`). */
-  function openForTask(
-    targetTaskId: string,
-    kit: MakerKitItem[] = [],
-    defaultDuration: MakerDurationMin = 90,
-  ) {
-    taskId.value = targetTaskId;
-    durationMin.value = defaultDuration;
-    kitItems.value = kit.map((item) => ({ ...item }));
-    intention.value = '';
-    firstTouch.value = '';
-    cooldownSuggestionMinutes.value = null;
-
-    if (kitItems.value.some((item) => !item.ready)) {
-      phase.value = 'kit';
-    } else {
-      beginWarmup();
-    }
-  }
-
-  /** Avança da checagem de kit para o aquecimento de 60 s (nunca bloqueia, mesmo com kit incompleto). */
-  function beginWarmup() {
-    phase.value = 'warmup';
-    startCountdown(warmupRemaining, WARMUP_SECONDS);
-  }
 
   /** Inicia efetivamente o Bloco Maker (pula o restante do aquecimento se ainda estiver contando). */
   function launchMaker() {
@@ -130,9 +140,9 @@ export function useMakerBlock() {
   watch(
     pendingMakerRecord,
     (rec) => {
-      if (rec && phase.value !== 'cooldown') {
-        openCooldown();
-      }
+      if (rec && phase.value !== 'cooldown') openCooldown();
+      // outro bloco começou e levou o registro: não há mais o que esfriar
+      else if (!rec && phase.value === 'cooldown') cancelSetup();
     },
     { immediate: true },
   );
@@ -160,7 +170,7 @@ export function useMakerBlock() {
     warmupRemaining,
     cooldownRemaining,
     cooldownSuggestionMinutes,
-    openForTask,
+    openForTask: openMakerBlock,
     beginWarmup,
     launchMaker,
     logInterruption,

@@ -42,6 +42,8 @@ import {
 
 export const POMODORO_STATE_KEY = 'secondbrain:pomodoro:state';
 export const POMODORO_QUEUE_KEY = 'secondbrain:pomodoro:queue';
+/** O Bloco Maker em curso (intenção, interrupções) e o que terminou e ainda espera o esfriamento. */
+export const POMODORO_MAKER_KEY = 'secondbrain:pomodoro:maker';
 /** Sessões que o servidor recusou: saem da fila, mas ficam guardadas aqui (as 20 últimas). */
 export const POMODORO_REJECTED_KEY = 'secondbrain:pomodoro:rejected';
 
@@ -69,11 +71,13 @@ const pendingMakerRecord = ref<SessionRecord | null>(null);
 let makerResumeAtMs = 0;
 /** Desde quando o combate está interrompido com o relógio andando. */
 let brokenSinceMs = 0;
-const makerMeta = ref<{
+interface MakerMeta {
   intention: string | null;
   firstTouch: string | null;
   interruptions: MakerInterruption[];
-}>({ intention: null, firstTouch: null, interruptions: [] });
+}
+const emptyMeta = (): MakerMeta => ({ intention: null, firstTouch: null, interruptions: [] });
+const makerMeta = ref<MakerMeta>(emptyMeta());
 const inSessionIntrusions = ref<string[]>([]);
 const deepWorkToday = ref<{
   minutesToday: number;
@@ -94,12 +98,14 @@ export function resetPomodoroState() {
   state.value = initialState();
   queue.value = [];
   pendingMakerRecord.value = null;
-  makerMeta.value = { intention: null, firstTouch: null, interruptions: [] };
+  makerMeta.value = emptyMeta();
   nowMs.value = Date.now();
 }
 
 const saveState = () => writeJson(POMODORO_STATE_KEY, state.value);
 const saveQueue = () => writeJson(POMODORO_QUEUE_KEY, queue.value);
+const saveMaker = () =>
+  writeJson(POMODORO_MAKER_KEY, { meta: makerMeta.value, pending: pendingMakerRecord.value });
 
 export const formatClock = (totalSeconds: number): string => {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -292,13 +298,15 @@ export function usePomodoro() {
         firstTouch: makerMeta.value.firstTouch,
         interruptions: [...makerMeta.value.interruptions],
       };
-      makerMeta.value = { intention: null, firstTouch: null, interruptions: [] };
+      makerMeta.value = emptyMeta();
+      // guardado antes de tudo: a página pode fechar sem o esfriamento, e o bloco não pode sumir
+      if (completed) pendingMakerRecord.value = enriched;
+      saveMaker();
       if (completed && record.taskId) {
         const units = Math.max(1, Math.round(record.actualSeconds / config.value.focusSeconds));
         for (let i = 0; i < units; i += 1) void taskStore.incrementPomodoro(record.taskId);
       }
       if (completed) {
-        pendingMakerRecord.value = enriched;
         const silenced = effective.value.silenceNotifications;
         if (effective.value.soundEnabled && !silenced) playFocusEndSound();
         if (!early && !silenced) vibrate('bell');
@@ -404,6 +412,12 @@ export function usePomodoro() {
       loaded = true;
       state.value = { ...initialState(), ...readJson<Partial<PomodoroState>>(POMODORO_STATE_KEY, {}) };
       queue.value = readJson(POMODORO_QUEUE_KEY, []);
+      const maker = readJson<{ meta?: MakerMeta; pending?: SessionRecord | null }>(
+        POMODORO_MAKER_KEY,
+        {},
+      );
+      makerMeta.value = { ...emptyMeta(), ...maker.meta };
+      pendingMakerRecord.value = maker.pending ?? null;
     }
     nowMs.value = Date.now();
     syncTimer();
@@ -430,19 +444,23 @@ export function usePomodoro() {
     return true;
   }
 
-  /** Começa um Bloco Maker (60, 90 ou 120 min) ligado a uma tarefa. */
+  /** Começa um Bloco Maker (60, 90 ou 120 min) ligado a uma tarefa. Uma pausa em curso termina aqui. */
   function startMaker(
     taskId: string,
     durationMinutes: 60 | 90 | 120,
     meta: { intention?: string | null; firstTouch?: string | null } = {},
   ): boolean {
-    if (!isIdle.value || !taskId) return false;
-    pendingMakerRecord.value = null;
+    if (!taskId) return false;
+    if (!isIdle.value && isBreak.value) void end(false);
+    if (!isIdle.value) return false;
+    // o bloco anterior ficou sem o esfriamento: vai para o servidor como está
+    if (pendingMakerRecord.value) void commitMaker();
     makerMeta.value = {
       intention: meta.intention?.trim() || null,
       firstTouch: meta.firstTouch?.trim() || null,
       interruptions: [],
     };
+    saveMaker();
     begin('maker', taskId, durationMinutes * 60);
     return true;
   }
@@ -460,6 +478,7 @@ export function usePomodoro() {
       ...(note?.trim() ? { note: note.trim().slice(0, 140) } : {}),
       source,
     });
+    saveMaker();
     if (combat) {
       makerResumeAtMs = Date.now() + AUTO_RESUME_MS;
       void combat.syncFocusEvent('combat:interrupt', { reason });
@@ -471,7 +490,10 @@ export function usePomodoro() {
     const pending = pendingMakerRecord.value;
     if (!pending) return;
     pendingMakerRecord.value = null;
-    await logSession({ ...pending, ...(debrief ? { debrief } : {}) });
+    // entra na fila (guardada) antes de sair daqui
+    const logged = logSession({ ...pending, ...(debrief ? { debrief } : {}) });
+    saveMaker();
+    await logged;
   }
 
   /** "Começar em 2 ou 5 minutos": um sprint curto na tarefa (não conta como pomodoro). */

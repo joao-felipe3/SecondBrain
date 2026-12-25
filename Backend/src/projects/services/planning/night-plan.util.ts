@@ -1,7 +1,7 @@
 // O plano da noite (Fase 16, ADR-036): até 3 focos para o dia, por regra. Função pura: a mesma entrada dá sempre o mesmo
 // plano, então a tela, a troca e a conferência refazem a conta em vez de guardar o resultado.
 import { periodOfMinute } from '../../../gamification/rules/effort.util';
-import type { FreeWindow } from '../../../routine/routine.util';
+import { ROUTINE_TUNING, usableMinutes, type FreeWindow } from '../../../routine/routine.util';
 import {
   MINUTES_PER_POMODORO,
   deadlineDayKey,
@@ -136,8 +136,12 @@ export function pickFocuses(
 ): Focus[] {
   const from = nextFive(morning.nowMinute);
   const starts = input.windows.map(({ start, end }) => Math.min(end, Math.max(start, from)));
-  const free = input.windows.map(({ minutes, end }, i) => Math.min(minutes, end - starts[i]));
-  const rest = free.reduce((sum, minutes) => sum + minutes, 0) * NIGHT_PLAN_TUNING.plannedShare;
+  const spans = input.windows.map(({ minutes, end }, i) => Math.min(minutes, end - starts[i]));
+  // de 25 min em diante cabe uma missão de um pomodoro
+  const free = spans.map((span) =>
+    span >= ROUTINE_TUNING.missionWindowMinutes ? Math.max(span, MINUTES_PER_POMODORO) : span,
+  );
+  const rest = usableMinutes(spans) * NIGHT_PLAN_TUNING.plannedShare;
   let left = Math.min(input.capacityMinutes * morning.factor, rest);
   const energy = morning.energy ?? input.energy;
   let energyLeft = energy === null ? Infinity : energy - input.routineCost;

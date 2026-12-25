@@ -6,6 +6,7 @@ import {
   AttachTaskDto,
   CompleteAnchorDto,
   FirstQuestQueryDto,
+  UndoAnchorQueryDto,
 } from './dto/routine.dto';
 
 @ApiTags('anchors')
@@ -29,6 +30,16 @@ export class AnchorController {
   @ApiOperation({ summary: 'Tocar na âncora: marca que o evento aconteceu e abre a janela do Combo X2' })
   complete(@Param('userId') userId: string, @Body() dto: CompleteAnchorDto) {
     return this.anchors.complete(userId, dto);
+  }
+
+  @Delete(':userId/complete/:blockId')
+  @ApiOperation({ summary: 'Desfazer o toque na âncora naquele dia' })
+  undo(
+    @Param('userId') userId: string,
+    @Param('blockId') blockId: string,
+    @Query() query: UndoAnchorQueryDto,
+  ) {
+    return this.anchors.undo(userId, blockId, query.date);
   }
 
   @Post(':userId/attach')

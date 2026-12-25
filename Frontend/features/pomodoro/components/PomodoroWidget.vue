@@ -655,6 +655,8 @@ function onLaunchMaker() {
     selectedTaskId.value = '';
     open.value = false;
     enter();
+  } else {
+    notify('Já há um foco em andamento. Encerre-o antes de começar o Bloco Maker.', 'error');
   }
 }
 
