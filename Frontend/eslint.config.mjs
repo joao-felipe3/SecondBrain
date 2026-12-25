@@ -29,8 +29,7 @@ export default tseslint.config(
     files: ['**/*.{ts,vue}'],
     rules: {
       'max-lines': ['warn', { max: 400, skipBlankLines: true, skipComments: true }],
-      // o código antigo usa muito `any`; fica visível, sem barrar
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
@@ -49,4 +48,6 @@ export default tseslint.config(
       'vue/v-on-event-hyphenation': 'off',
     },
   },
+  // nos testes os dados de mentira ainda usam `any`: fica visível, sem barrar
+  { files: ['tests/**/*.ts'], rules: { '@typescript-eslint/no-explicit-any': 'warn' } },
 );

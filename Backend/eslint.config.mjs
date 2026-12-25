@@ -4,10 +4,12 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-const REPO_HINT = 'use TaskRepository / ProjectRepository; o Model fica só em repositories/ (Fase 7, onda B)';
+const REPO_HINT =
+  'use TaskRepository / ProjectRepository; o Model fica só em repositories/ (Fase 7, onda B)';
 const TASK_PROJECT_MODEL = [
   {
-    selector: "Decorator CallExpression[callee.name='InjectModel'][arguments.0.value=/^(Task|Project)$/]",
+    selector:
+      "Decorator CallExpression[callee.name='InjectModel'][arguments.0.value=/^(Task|Project)$/]",
     message: `InjectModel de Task/Project fora de repositories/: ${REPO_HINT}`,
   },
   {
@@ -43,7 +45,7 @@ export default tseslint.config(
   },
   {
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
     },
@@ -68,6 +70,7 @@ export default tseslint.config(
   {
     files: ['tests/**/*.ts', '**/*.spec.ts', '**/*.test.ts'],
     rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-call': 'off',
