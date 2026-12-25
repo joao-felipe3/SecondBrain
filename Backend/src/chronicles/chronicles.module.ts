@@ -14,6 +14,7 @@ import { ChroniclesEventsListener } from './listeners/chronicles-events.listener
 import { MentorService } from './mentor.service';
 import { BardSong, BardSongSchema } from './schemas/bard-song.schema';
 import { ChronicleEntry, ChronicleEntrySchema } from './schemas/chronicle-entry.schema';
+import { TimelineService } from './timeline.service';
 
 @Module({
   imports: [
@@ -31,7 +32,13 @@ import { ChronicleEntry, ChronicleEntrySchema } from './schemas/chronicle-entry.
     ]),
   ],
   controllers: [ChroniclesController],
-  providers: [ChroniclesService, ChroniclesEventsListener, BardSongService, MentorService],
+  providers: [
+    ChroniclesService,
+    ChroniclesEventsListener,
+    BardSongService,
+    MentorService,
+    TimelineService,
+  ],
   exports: [ChroniclesService],
 })
 export class ChroniclesModule {}
