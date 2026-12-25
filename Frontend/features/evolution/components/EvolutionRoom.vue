@@ -7,14 +7,14 @@
   <div class="evolution">
     <!-- só depois de saber se é celular, para não montar a tela errada antes da certa -->
     <component :is="isPhone ? EvolutionPhone : EvolutionStage" v-if="isPhone !== null" v-model="tab">
-      <div v-if="hasPeriod" class="controls">
+      <template v-if="hasPeriod" #controls>
         <EvolutionSwitch v-model="period" label="Período" :options="PERIODS" />
         <span v-if="until">Semanas completas, até {{ longDay(until) }}</span>
-      </div>
+      </template>
 
       <main>
         <template v-if="tab === 'time'">
-          <TimePanel class="wide" :view="time.data.value" :state="time.state.value" @retry="time.load" />
+          <TimePanel :view="time.data.value" :state="time.state.value" @retry="time.load" />
           <WherePanel :view="time.data.value" :state="time.state.value" @retry="time.load" />
           <ProjectsPanel
             :view="projects.data.value"
@@ -49,8 +49,8 @@
           <PortraitSection />
         </template>
         <template v-else>
-          <TrainingLog class="wide" />
-          <TimelinePanel class="wide" />
+          <TrainingLog />
+          <TimelinePanel />
         </template>
       </main>
     </component>
@@ -109,34 +109,8 @@ html:has(.evolution) {
   font: 1rem/1.5 var(--font-guild-body);
 }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  align-items: center;
-  padding: 12px 26px 0;
-  color: #e6d6b8;
-  font-size: 0.875rem;
-}
-
-main {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 40px;
-  padding: 6px 26px 26px;
-  /* o risco de cima das primeiras perguntas fica para fora */
-  overflow: hidden;
-}
-
-.wide {
-  grid-column: 1 / -1;
-}
-
-html.is-phone .controls {
-  padding: 10px 14px 0;
-}
-
 html.is-phone main {
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   /* a folga lateral guarda as cantoneiras dos painéis */
