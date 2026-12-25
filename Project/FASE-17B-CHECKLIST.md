@@ -126,6 +126,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Ler as notas começa desligado e tem um botão na chave. As particulares nunca saem.
   - **Ctrl+Alt+D no Windows:** abre uma linha em qualquer programa, e o texto vai para a Descarga, com ou sem internet na hora. Fica no
     Guardião, que precisa ser gerado de novo.
+- **12, Google Agenda:** saiu dos requisitos em 25/12/2026, porque ele não é usado. Os compromissos são cadastrados no app (item 3).
 - **14, importar do outro app:** saiu dos requisitos em 25/12/2026. O app era o ColorNote, e as notas de lá já não são usadas.
 - **Corrigido junto:** o projeto com descrição ou objetivos em branco não salvava, e o livro fechava sem avisar. O calendário mostrava o
   hábito duas vezes no dia em que a série começou.
@@ -225,7 +226,6 @@ por isso não aparecem abaixo.
 
 ### Fatia 8: entradas de fora
 
-- [ ] Google Agenda só para leitura. Avaliar o endereço secreto da agenda (iCal), que dispensa login do Google (12).
 - [ ] Compartilhar do celular e voz, com a chave de captura que já existe (13). Depende da hospedagem.
 - [ ] Conectar o Claude do navegador e do celular, que exige OAuth e endereço público. Depende da hospedagem (25).
 
