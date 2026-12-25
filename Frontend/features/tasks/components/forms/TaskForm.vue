@@ -110,7 +110,13 @@
     <template v-if="isHabitLocal">
       <HabitSeriesControls v-if="isSeries" :task="task" @changed="emit('close')" />
       <HabitRuleFields :task="task" :is-series="isSeries" />
-      <CommonSelect v-model="areaId" label="Área da vida" :items="areaOptions" />
+      <!-- a área é do hábito, não de um dia dele -->
+      <CommonSelect
+        v-if="!isSeries || task.seriesScope === 'series'"
+        v-model="areaId"
+        label="Área da vida"
+        :items="areaOptions"
+      />
     </template>
 
     <RepeatDays v-else-if="repeatMode === 'after-done'" v-model="repeatDays" class="mb-2" />

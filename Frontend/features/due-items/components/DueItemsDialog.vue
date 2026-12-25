@@ -226,6 +226,8 @@ watch(
 }
 
 .due-icon {
+  width: 1.8rem;
+  text-align: center;
   font-size: 1.4rem;
 }
 

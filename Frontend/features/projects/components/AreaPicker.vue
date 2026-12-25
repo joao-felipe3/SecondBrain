@@ -48,8 +48,8 @@ select {
   padding: 0.15rem 0.4rem;
   border: 1.5px solid rgba(36, 16, 2, 0.5);
   border-radius: 6px;
-  background: rgba(255, 247, 222, 0.62);
-  color: inherit;
+  background: #f3e3bd;
+  color: #241002;
   font: inherit;
   font-size: 1rem;
 }
@@ -73,6 +73,10 @@ button:focus-visible {
 }
 
 @media (max-width: 600px) {
+  .area-picker {
+    margin-bottom: 0.6rem;
+  }
+
   select,
   button {
     min-height: 44px;

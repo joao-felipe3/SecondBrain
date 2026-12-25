@@ -264,7 +264,7 @@ onMounted(() => nameEl.value?.focus());
 
 @media (max-width: 600px) {
   .due-form {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .kind,
@@ -272,6 +272,10 @@ onMounted(() => nameEl.value?.focus());
   .plain,
   .field :is(input, select) {
     min-height: 44px;
+  }
+
+  .field :is(input, select, textarea) {
+    font-size: 1rem;
   }
 }
 </style>

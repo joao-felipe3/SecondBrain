@@ -242,6 +242,11 @@ button:disabled {
     font-size: 16px;
   }
 
+  /* os dois botões descem juntos */
+  details {
+    flex-basis: 100%;
+  }
+
   summary {
     line-height: 44px;
   }

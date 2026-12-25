@@ -204,6 +204,11 @@ export class EvolutionMonthService {
     const worked = [...new Set(rows.flatMap((row) => row.taskId ?? []))];
     const owners = worked.length ? await this.tasks.find({ ids: worked }) : [];
     const ownerOf = new Map(owners.map((task) => [task.id, task]));
+    // a área é da série: escolhida hoje, vale também para as vezes que já passaram
+    const series = [...new Set([...owners, ...finished].flatMap((t) => t.parentRecurringId ?? []))];
+    const seriesOf = new Map(
+      (series.length ? await this.tasks.find({ ids: series }) : []).map((task) => [task.id, task]),
+    );
 
     const byProject = new Map<string | null, ProjectShare>();
     const share = (id: string | null) => {
@@ -213,7 +218,7 @@ export class EvolutionMonthService {
     };
     const byArea = new Map<string | null, AreaShare>();
     const areaShare = (task?: TaskRecord) => {
-      const id = areaOf(task);
+      const id = areaOf(seriesOf.get(task?.parentRecurringId ?? '') ?? task);
       const row = byArea.get(id) ?? { seconds: 0, tasks: 0 };
       byArea.set(id, row);
       return row;

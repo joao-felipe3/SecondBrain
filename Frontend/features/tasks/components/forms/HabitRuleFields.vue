@@ -18,7 +18,8 @@
     </div>
 
     <p v-if="locked" class="rule-hint">
-      Repete: {{ shortRuleLabel(rule) }}. Para mudar a repetição ou o lembrete, escolha “Toda a série”.
+      Repete: {{ shortRuleLabel(rule) }}. Para mudar a repetição, o lembrete ou a área, escolha “Toda a
+      série”.
     </p>
 
     <template v-else>

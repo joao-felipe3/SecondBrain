@@ -54,7 +54,7 @@ describe('Áreas da vida e vencimentos', () => {
 
   const areas = async () => (await http.get('/life-areas').expect(200)).body as Area[];
 
-  const project = async (name: string, areaId: string) =>
+  const project = async (name: string, areaId: string, extra: object = {}) =>
     (
       await http
         .post('/projects')
@@ -70,6 +70,7 @@ describe('Áreas da vida e vencimentos', () => {
           shortTermGoal: 'a',
           midTermGoal: 'b',
           longTermGoal: 'c',
+          ...extra,
         })
         .expect(201)
     ).body._id as string;
@@ -93,6 +94,17 @@ describe('Áreas da vida e vencimentos', () => {
         .put(`/life-areas/${String(new Types.ObjectId())}`)
         .send({ name: 'X' })
         .expect(404);
+    });
+
+    it('o projeto com descrição e objetivos em branco também guarda a área', async () => {
+      const [health, home] = await areas();
+      const blank = { description: '', shortTermGoal: '', midTermGoal: '', longTermGoal: '' };
+      const id = await project('Correr', health.id, blank);
+      const { body } = await http
+        .patch(`/projects/${id}`)
+        .send({ ...blank, areaId: home.id })
+        .expect(200);
+      expect(body).toMatchObject({ ...blank, areaId: home.id });
     });
 
     it('são no máximo doze', async () => {
@@ -176,6 +188,14 @@ describe('Áreas da vida e vencimentos', () => {
         [null, 30, 0],
       ]);
       expect(rows.some(({ id }) => id === career.id)).toBe(false);
+    });
+
+    it('a área escolhida na série vale para as vezes que já passaram', async () => {
+      const [health] = await areas();
+      const template = await insert('tasks', { name: 'Treino', areaId: health.id });
+      const past = { name: 'Treino', parentRecurringId: new Types.ObjectId(template) };
+      await work(await insert('tasks', past), 45);
+      expect((await month()).areas).toMatchObject([{ name: 'Saúde', minutes: 45 }]);
     });
 
     it('sem nada em área nenhuma, a lista vem vazia', async () => {

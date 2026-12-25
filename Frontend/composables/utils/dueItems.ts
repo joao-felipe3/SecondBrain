@@ -33,7 +33,7 @@ interface KindInfo {
 export const DUE_KINDS: Readonly<Record<DueKind, KindInfo>> = {
   document: {
     title: 'Documento',
-    icon: '🪪',
+    icon: '📄',
     done: 'Renovei',
     everyMonths: null,
     noticeDays: 30,
@@ -49,7 +49,7 @@ export const DUE_KINDS: Readonly<Record<DueKind, KindInfo>> = {
   },
   subscription: {
     title: 'Assinatura',
-    icon: '🔄',
+    icon: '🔁',
     done: 'Resolvi',
     everyMonths: 1,
     noticeDays: 3,

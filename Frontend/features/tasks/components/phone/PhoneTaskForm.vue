@@ -147,7 +147,8 @@
         <option v-for="option in projectNames" :key="option" :value="option">{{ option }}</option>
       </select>
 
-      <template v-if="isHabitLocal">
+      <!-- a área é do hábito, não de um dia dele -->
+      <template v-if="isHabitLocal && (!isSeries || task.seriesScope === 'series')">
         <label class="ph-label" for="contract-area">Área da vida</label>
         <select id="contract-area" v-model="areaId" class="ph-input">
           <option v-for="option in areaOptions" :key="option.value ?? ''" :value="option.value">

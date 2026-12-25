@@ -132,8 +132,7 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
 
 .adds {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4cqw;
+  gap: 0.3cqw;
   margin: 0.5cqw 0;
 }
 
