@@ -154,9 +154,17 @@ describe('Monitoramento Fatia 1 ponta a ponta (Fase 11)', () => {
       })
       .expect(201);
 
-    await new Promise((r) => setTimeout(r, 250));
-    const signals = await conn.collection('context_signals').find({ userId: USER }).toArray();
-    expect(signals.some((s) => s.source === 'app' && s.classification === 'productive')).toBe(true);
+    // o sinal é gravado por um ouvinte, depois da resposta: espera por ele, e não por um tempo fixo
+    const recorded = () =>
+      conn
+        .collection('context_signals')
+        .findOne({ userId: USER, source: 'app', classification: 'productive' });
+    let signal = await recorded();
+    for (let i = 0; i < 40 && !signal; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      signal = await recorded();
+    }
+    expect(signal).not.toBeNull();
   });
 
   it('sanitiza caminhos com espaço e telefones sem mascarar palavras normais nem confundir video com ide', async () => {

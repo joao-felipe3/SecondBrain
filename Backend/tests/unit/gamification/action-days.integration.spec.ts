@@ -66,13 +66,13 @@ const track = (day: string, id: string) =>
 const losses = () => h.ledgerModel.countDocuments({ kind: 'hp-change' });
 
 describe('o que não cobra vida por prazo vencido (Fase 6, itens 4 e 13)', () => {
-  /** Seis dias de trabalho com uma tarefa vencida há muito tempo; devolve quantas perdas houve. */
+  /** Seis dias de trabalho com uma tarefa que vence no primeiro; devolve quantas perdas houve. */
   const lossesWith = async (task: Record<string, unknown>) => {
     await h.taskModel.collection.insertOne({
       name: 'Atrasada',
       status: 'todo',
       isConcluded: false,
-      deadline: at('2026-11-20'),
+      deadline: at(DAYS[0]),
       ...task,
     });
     for (const day of DAYS) {

@@ -95,6 +95,7 @@ import { repeatLabel, shortRepeatLabel } from '~/composables/utils/repeat';
 import { playTask } from '~/composables/usePlayTask';
 import { notify } from '~/composables/ui/useNotice';
 import { todayKey } from '~/composables/utils/dayKeys';
+import { daysUntilDue, dueDay, dueMoment, taskDayKey } from '~/composables/utils/taskDates';
 import { followUpDue, followUpText, isWaiting, waitingText } from '~/composables/utils/waiting';
 import { useTaskStore } from '~/stores/task';
 
@@ -177,21 +178,14 @@ const isChecklistDone = computed(
 
 const maxStars = computed(() => Math.min(Math.max(Number(task.pomodorosPlanned) || 1, 1), 6));
 
-const deadlineDayDiff = computed(() => {
-  if (!task.deadline) return null;
-  const now = new Date();
-  const d = new Date(task.deadline);
-  if (Number.isNaN(d.getTime())) return null;
-  d.setHours(0, 0, 0, 0);
-  now.setHours(0, 0, 0, 0);
-  return Math.round((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-});
+const deadlineDayDiff = computed(() => daysUntilDue(task, todayKey()));
 
 const isLate = computed(() => deadlineDayDiff.value !== null && deadlineDayDiff.value < 0);
 
 const hasThreat = computed(() => {
   if (isDone.value || waiting.value || task.kind === 'upkeep' || !task.deadline) return false;
-  const dueMs = new Date(task.deadline).getTime();
+  const inAbsence = dueDay(task) !== taskDayKey(task);
+  const dueMs = inAbsence ? dueMoment(task).getTime() : new Date(task.deadline).getTime();
   return Number.isFinite(dueMs) && (dueMs - Date.now()) / 3_600_000 < 24;
 });
 

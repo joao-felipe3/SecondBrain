@@ -38,6 +38,11 @@ export interface RecordResult {
 
 const DUPLICATE_KEY = 11000;
 
+/** De onde vêm as perdas dos dias fechados (`HpService`). */
+export const HP_SETTLE = 'hp.settle';
+
+const revertKey = (idempotencyKey: string) => `revert:${idempotencyKey}`;
+
 /**
  * Ganhos que viram "último ganho" no snapshot (para comemorar um bônus surpresa). Missões e conquistas ficam de fora:
  * são pagas na leitura do snapshot e apagariam o ganho da tarefa que acabou de ser concluída.
@@ -212,6 +217,23 @@ export class GameLedgerService {
       .lean();
   }
 
+  /** As perdas dos dias fechados que ainda estão de pé: as já devolvidas ficam de fora. */
+  async standingLosses(userId: string, from: string, to: string) {
+    const rows = await this.ledger
+      .find({
+        userId: String(userId),
+        dayKey: { $gte: from, $lte: to },
+        'source.event': HP_SETTLE,
+      })
+      .sort({ dayKey: 1 })
+      .select({ dayKey: 1, deltas: 1, idempotencyKey: 1 })
+      .lean();
+    const returned = new Set(rows.map(({ idempotencyKey }) => idempotencyKey));
+    return rows
+      .filter(({ deltas, idempotencyKey }) => deltas.hp < 0 && !returned.has(revertKey(idempotencyKey)))
+      .map(({ dayKey }) => ({ day: dayKey }));
+  }
+
   /** Lançamentos usados na verificação de evidência real da Skill Tree. */
   async evidenceEntries(userId: string) {
     return this.ledger
@@ -251,7 +273,7 @@ export class GameLedgerService {
       userId,
       kind: 'adjustment',
       deltas: { xp: -xp, coins: -coins, hp: -hp },
-      idempotencyKey: `revert:${idempotencyKey}`,
+      idempotencyKey: revertKey(idempotencyKey),
       dayKey: entry.dayKey,
       occurredAt: entry.occurredAt,
       source: entry.source,

@@ -129,6 +129,7 @@ export class WeekFitService implements OnModuleInit {
       this.goals(userId, noonOf(query)),
       this.answers.findOne({ userId: { $eq: userId } }).lean(),
     ]);
+    if (context.away?.has(query.date)) return NOTHING;
     const { capacity, leftToday } = await this.freeTime(userId, query, context);
     return fitWeek({
       tasks,
@@ -136,6 +137,7 @@ export class WeekFitService implements OnModuleInit {
       tzOffsetMinutes: context.tzOffsetMinutes,
       capacity,
       leftToday,
+      away: context.away,
       goals,
       ignored: new Set(
         (answers?.ignored ?? []).filter(({ until }) => until >= query.date).map(({ key }) => key),
@@ -151,13 +153,16 @@ export class WeekFitService implements OnModuleInit {
     { date, nowMinute, capacityMinutes: asked = DEFAULT_CAPACITY_MINUTES }: WeekFitQueryDto,
     context: PlanContext,
   ): Promise<{ capacity: number[]; leftToday: number }> {
-    const { capacityMinutes, todayCapacityMinutes, lightWeek } = context;
+    const { capacityMinutes, todayCapacityMinutes, lightWeek, away } = context;
     const mode = capacityMinutes ? (todayCapacityMinutes ?? capacityMinutes) / capacityMinutes : 1;
     const routine = await this.routine.freeTimeFrom(userId, date, WEEK_FIT_SPAN, nowMinute);
     // sem rotina, o número fixo das configurações, menos os compromissos de cada dia
     const taken = routine ? [] : await this.routine.commitmentMinutesFrom(userId, date, WEEK_FIT_SPAN);
-    const share = (day: string, i: number) =>
-      i === 0 ? mode : lightWeek && inLightWeek(lightWeek, day) ? lightWeek.factor : 1;
+    const share = (day: string, i: number) => {
+      if (away?.has(day)) return 0;
+      if (i === 0) return mode;
+      return lightWeek && inLightWeek(lightWeek, day) ? lightWeek.factor : 1;
+    };
     const capacity = Array.from({ length: WEEK_FIT_SPAN }, (_, i) =>
       Math.round((routine?.days[i] ?? Math.max(0, asked - taken[i])) * share(addDays(date, i), i)),
     );

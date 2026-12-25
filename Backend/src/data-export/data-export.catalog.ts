@@ -29,6 +29,7 @@ export const EXPORTED: Record<string, string> = {
   diarioECronicas: 'chronicle_entries',
   rotina: 'routine_blocks',
   compromissos: 'commitments',
+  ausencias: 'absences',
   diasEncerrados: 'day_closings',
   diasDistribuicao: 'day_layouts',
   diasAncoras: 'anchor_completions',

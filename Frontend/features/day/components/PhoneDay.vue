@@ -16,6 +16,10 @@
     <!-- a sugestão do dia, quando há uma à espera -->
     <slot />
 
+    <p v-if="day.plan.value.away" class="ph-paper away">
+      Você está fora até {{ shortDay(day.plan.value.away.to) }}. Nada vence nem é cobrado.
+    </p>
+
     <details class="ph-paper budget">
       <summary class="budget-head">
         <span>{{ budgetText }}</span>
@@ -192,6 +196,7 @@ import { offline } from '~/composables/offline/connection';
 import { computed } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import { clock } from '~/composables/utils/dayAllocation';
+import { shortDay } from '~/composables/utils/waiting';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
@@ -243,6 +248,10 @@ const budgetText = computed(() => {
   font-size: 1.9rem;
 }
 
+.away {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+}
 .plan-line {
   width: 100%;
   min-height: 48px;

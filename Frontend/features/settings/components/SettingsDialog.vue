@@ -270,6 +270,7 @@
               persistent-hint
               :color="ACCENT"
             />
+            <AbsenceSettings :active="dialog && section === 'planejamento'" />
           </section>
 
           <section
@@ -328,7 +329,7 @@
               </div>
               <div class="cfg-field">
                 <label class="cfg-label">
-                  Vida perdida por dia depois da graça:
+                  Vida perdida em cada perda:
                   <strong>{{ localSettings.hpLossPerDay }} HP</strong>
                 </label>
                 <v-slider
@@ -337,7 +338,7 @@
                   :max="25"
                   :step="1"
                   :color="ACCENT"
-                  hint="A vida nunca chega a zero e volta com tarefas concluídas e focos."
+                  hint="Um dia parado perde uma vez; uma tarefa vencida, uma vez só, e não todo dia. A vida nunca chega a zero e volta com tarefas concluídas e focos."
                   persistent-hint
                 />
               </div>
@@ -507,6 +508,7 @@ import MonitoringSettingsSection from '~/features/settings/components/Monitoring
 import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import ExportSettings from '~/features/settings/components/ExportSettings.vue';
+import AbsenceSettings from '~/features/absence/components/AbsenceSettings.vue';
 import MemorySettings from '~/features/settings/components/MemorySettings.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
 import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';

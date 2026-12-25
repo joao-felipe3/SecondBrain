@@ -61,6 +61,21 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Ficam de fora senhas, chaves, sessões, filas internas, a cópia que a memória usa na busca e o áudio do Bardo.
   - Toda coleção do banco está em uma lista, "sai" ou "fica de fora" (`data-export.catalog.ts`). Uma coleção nova sem lista derruba o
     teste.
+- **22, modo ausência.** Em Configurações, "Planejamento", marca-se de que dia a que dia (até um ano, também no passado).
+  - Nesses dias o jogo, os hábitos, a rotina, os avisos, o plano do dia, o da semana e o da noite param. Uma faixa pequena
+    diz até quando e tem "Voltei antes".
+  - O prazo gravado não muda: o que cai no período vence no primeiro dia de volta. A tela lista o que venceria, antes e depois de
+    marcar.
+  - Em dias que já passaram, a vida e a sequência voltam, com registro em "O que o app mudou". Apagar o período não tira de novo o
+    que voltou.
+  - O lembrete com a hora que a pessoa marcou continua tocando, e a tela diz isso.
+- **23, volta depois de sumir.** Com 3 dias inteiros sem abrir o app, ou no fim de uma ausência de 3 dias ou mais, abre uma tela só:
+  contar os dias como ausência (já vem marcado e devolve a sequência), escolher de 1 a 3 focos e remarcar o que venceu, tudo de uma
+  vez ou uma a uma. "Agora não" fecha e não pergunta de novo.
+  - Dias sem abrir o app não tiram vida, mesmo que a pessoa não os conte como ausência. A sequência só volta se contar.
+  - O foco vencido passa para hoje. Remarcar aqui não conta como adiar. Hábito não perde a data nem é arquivado.
+  - Tarefa vencida cobra vida uma vez só, ao sair da graça (decisão 4). Dia parado com o app aberto continua cobrando por dia, e
+    a Sanidade continua caindo com tarefas atrasadas.
 
 ## QA
 
@@ -95,11 +110,19 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Filtrar o mural por "Aguardando"
 - [ ] Exportar tudo e abrir o arquivo: as tarefas, os projetos e as notas estão lá
 - [ ] Compromisso e espera no celular
+- [ ] Marcar uma ausência de hoje até depois de amanhã: a faixa aparece, o Gabinete diz que você está fora e nada fica atrasado
+- [ ] Conferir a lista do que venceria e, depois, que os prazos continuam com a mesma data na ficha
+- [ ] "Voltei antes" na faixa: o plano do dia volta
+- [ ] Com as penalidades ligadas, marcar dias que já passaram: a vida e a sequência voltam, e "O que o app mudou" conta
+- [ ] Apagar um período e desfazer
+- [ ] Ficar 3 dias sem abrir o app: a tela da volta aparece; escolher os focos e remarcar o resto
+- [ ] "Agora não" na tela da volta: ela não aparece de novo
+- [ ] A ausência e a tela da volta no celular
 
 ## O que falta
 
 Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum), a
-Fatia 1 (1) e a Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem abaixo.
+Fatia 1 (1), a Fatia 2 (22 e 23) e a Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
 ([ADR-025](adr/025-single-owner-session.md)).
@@ -110,7 +133,6 @@ Fatia 1 (1) e a Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem 
 | --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
 | 1   | Qual é o app de notas atual, e em que formato exporta?   | Só a pessoa sabe. Um arquivo exportado, mesmo com poucas notas, já basta                                          | Fatia 3 |
 | 2   | Onde as notas ficam?                                     | Na Biblioteca, ao lado dos projetos, sem criar sala nova                                                          | Fatia 3 |
-| 4   | Tarefa vencida tira 5 de HP todo dia, ou uma vez só?     | Uma vez por tarefa: perder de novo pelo mesmo atraso não ajuda a resolver                                         | Fatia 2 |
 | 5   | Quais são as áreas da vida?                              | Começar com 5 (saúde, casa, carreira, estudos, pessoas), que dá para renomear e apagar                            | Fatia 7 |
 | 6   | Uma chave que só cria itens na Descarga, e outra do MCP? | Sim, separadas da do Guardião, cada uma com a sua lista curta de rotas. É decisão de segurança, a confirmar antes | Fatia 8 |
 
@@ -121,19 +143,9 @@ Fatia 1 (1) e a Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem 
 | Fila com hora marcada | `shared/jobs`, confere a cada 30 s                                   | Não perder nenhum aviso de vencimento se o servidor cair (9)  |
 | Lembrete com hora     | `Backend/src/reminders`, `Frontend/public/sw.js`                     | O aviso com antecedência do vencimento (9)                    |
 | Lixeira de 30 dias    | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                         |
-| Jogo e série em pausa | `gamificationPaused` e `seriesStatus: 'paused'`                      | O modo ausência liga e desliga por período (22)               |
-| Recomeço              | `fresh-start` e `FreshStartModal.vue`                                | O tipo `comeback` existe e nada o dispara (23)                |
 | Fila sem internet     | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                               |
 | Memória               | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
 | Chave por aparelho    | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                          |
-
-### Fatia 2: ausência e volta
-
-- [ ] Um período ("de tal dia a tal dia") que toda regra consulta: jogo, hábitos, rotina, avisos, plano do dia e da noite (22).
-- [ ] Prazos dentro do período não vencem, e a tela mostra o que venceria. Os prazos gravados não mudam (22).
-- [ ] Período que já passou: refazer a vida e a sequência daqueles dias, com registro na lista do que o app mudou (22).
-- [ ] Depois de 3 dias sem uso, uma tela curta para reagendar, escolher de 1 a 3 focos e recuperar a sequência (23).
-- [ ] Limitar a perda de HP por tarefa vencida, conforme a decisão 4 (23).
 
 ### Fatia 3: notas, para largar o outro app
 

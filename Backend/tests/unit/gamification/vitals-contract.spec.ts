@@ -3,6 +3,7 @@ import { interruptionCauseKey, type VitalOrigin } from '@src/gamification/rules/
 import { CharacterService } from '@src/gamification/services/character.service';
 import { EnergyReaderService } from '@src/gamification/services/energy-reader.service';
 import { VitalLogService } from '@src/gamification/services/vital-log.service';
+import { absencesOf } from '../helpers/absences';
 
 const U = 'ana';
 type Row = { userId: string; vital: string; causeKey: string | null } & Record<string, unknown>;
@@ -45,6 +46,7 @@ function setup(settings: Record<string, unknown> = {}) {
     energy,
     vitals,
     none,
+    absencesOf(),
   );
   return { extra, events, vitals, energy, character };
 }

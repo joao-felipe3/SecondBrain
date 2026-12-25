@@ -1,10 +1,11 @@
 // A semana ainda cabe nos dias que restam? (Fase 15B, item 24, ADR-032). Regras puras: comparam o que vence até cada dia com
 // o tempo livre até lá e, se faltar espaço, propõem mudar uma tarefa de dia ou baixar a meta do plano só nesta semana.
 import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
+import type { AbsentDays } from '../../../shared/absence/absence.util';
 import {
   MINUTES_PER_POMODORO,
   addDays,
-  deadlineDayKey,
+  dueDayKey,
   diffDays,
   isOpen,
   isStarted,
@@ -47,6 +48,7 @@ export interface WeekInput {
   tzOffsetMinutes: number;
   /** O tempo livre do dia inteiro, em minutos, a partir de hoje (`WEEK_FIT_SPAN` dias). */
   capacity: number[];
+  away?: AbsentDays;
   /** O que ainda resta de hoje, em minutos. */
   leftToday: number;
   goals: WeekGoal[];
@@ -102,7 +104,7 @@ export function fitWeek(input: WeekInput): WeekFit {
   let undated = 0;
   let overdue = 0;
   for (const task of input.tasks.filter(isOpen)) {
-    const key = deadlineDayKey(task.deadline, input.tzOffsetMinutes);
+    const key = dueDayKey(task, input);
     const day = key ? diffDays(today, key) : null;
     if (day === null) undated += 1;
     else if (day < 0) overdue += 1;

@@ -4,18 +4,27 @@ import { Types } from 'mongoose';
 import { TaskRepository } from '@src/tasks/repositories/task.repository';
 import { InMemoryTaskRepository } from '../../../helpers/repositories';
 import { TasksHabitsService } from '../../../../../src/tasks/services/monitoring/habits.service';
+import { absencesOf } from '../../../helpers/absences';
+import { AbsenceCalendar } from '@src/shared/absence/absence-calendar.service';
+import type { DaySpan } from '@src/shared/absence/absence.util';
 
 describe('TasksHabitsService', () => {
   let service: TasksHabitsService;
   let tasks: InMemoryTaskRepository;
+  let away: DaySpan[];
 
   const validParentId = new Types.ObjectId().toString();
 
   beforeEach(async () => {
     tasks = new InMemoryTaskRepository();
+    away = [];
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [TasksHabitsService, { provide: TaskRepository, useValue: tasks }],
+      providers: [
+        TasksHabitsService,
+        { provide: TaskRepository, useValue: tasks },
+        { provide: AbsenceCalendar, useValue: absencesOf(away) },
+      ],
     }).compile();
 
     service = module.get<TasksHabitsService>(TasksHabitsService);
@@ -68,6 +77,34 @@ describe('TasksHabitsService', () => {
       const streak = await service.getStreakData(validParentId);
       expect(streak.longestStreak).toBe(2);
       expect(streak.aderencePercent).toBeGreaterThan(0);
+    });
+  });
+
+  it('data perdida numa ausência não quebra a sequência nem baixa a aderência', async () => {
+    const rule = { frequency: 'daily', interval: 1 };
+    const occurrence = (day: number, over: object = {}) => ({
+      parentRecurringId: validParentId,
+      isRecurringInstance: true,
+      recurringRule: rule,
+      recurringDate: new Date(`2026-05-0${day}T12:00:00Z`),
+      deadline: new Date(`2026-05-0${day}T12:00:00Z`),
+      isConcluded: true,
+      recurringState: 'completed' as const,
+      ...over,
+    });
+    // feito nos dias 1 e 7; as datas de 2 a 6 passaram em branco
+    tasks.seed(occurrence(1), occurrence(7, { recurringMissedBefore: 5 }));
+    expect(await service.getStreakData(validParentId)).toMatchObject({
+      currentStreak: 1,
+      missedCount: 5,
+    });
+    away.push({ from: '2026-05-02', to: '2026-05-05' });
+    expect(await service.getStreakData(validParentId)).toMatchObject({ missedCount: 1 });
+    away.push({ from: '2026-05-06', to: '2026-05-06' });
+    expect(await service.getStreakData(validParentId)).toMatchObject({
+      currentStreak: 2,
+      missedCount: 0,
+      aderencePercent: 100,
     });
   });
 

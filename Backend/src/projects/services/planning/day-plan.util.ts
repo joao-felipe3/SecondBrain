@@ -4,6 +4,7 @@
 
 import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
 import { inLightWeek, type LightWeekPeriod } from '../../../mirror/rules/light-week.util';
+import type { AbsentDays, DaySpan } from '../../../shared/absence/absence.util';
 
 export const DAY_PLAN_WEIGHTS = {
   /** Atrasada: base + por dia de atraso (até o teto). */
@@ -97,6 +98,8 @@ export interface PlanContext {
   todayMax?: number;
   /** Skill "Radar de Ameaça" (Fase 10, Fatia 5): destaca tarefas com Threat_Level alto (<= 1 dia). */
   threatRadar?: boolean;
+  /** Dias em que a pessoa está fora: nada vence neles e nada cabe neles (Fase 17B, item 22). */
+  away?: AbsentDays;
   lightDay?: LightDayContext | null;
 }
 
@@ -141,6 +144,8 @@ export interface DayPlan {
   lightDay: { reason: LightDayContext['reason']; heldBack: number } | null;
   /** A última semana leve aceita, mesmo que não cubra `date`. */
   lightWeek: LightWeekPeriod | null;
+  /** A ausência que cobre `date`: o plano sai vazio. */
+  away: DaySpan | null;
 }
 
 // ------------------------------------------------------------------------------------------------ dias
@@ -172,8 +177,17 @@ export function deadlineDayKey(value: unknown, tzOffsetMinutes: number): string 
   return keyOfUtc(new Date(date.getTime() - tzOffsetMinutes * 60_000));
 }
 
+/** O dia em que a tarefa vence de fato: o prazo, ou a volta da ausência em que ele caiu. */
+export function dueDayKey(
+  task: PlanTask,
+  { tzOffsetMinutes, away }: Pick<PlanContext, 'tzOffsetMinutes' | 'away'>,
+): string | null {
+  const day = deadlineDayKey(task.deadline, tzOffsetMinutes);
+  return day && away ? away.dueOn(day) : day;
+}
+
 const daysUntilDue = (task: PlanTask, ctx: PlanContext): number | null => {
-  const day = deadlineDayKey(task.deadline, ctx.tzOffsetMinutes);
+  const day = dueDayKey(task, ctx);
   return day ? diffDays(ctx.today, day) : null;
 };
 
@@ -382,6 +396,7 @@ const capacityToday = (ctx: PlanContext) => ctx.todayCapacityMinutes ?? ctx.capa
 
 /** O modo do dia vale só para hoje; a semana leve, para todos os dias dela. */
 function capacityOn(day: string, ctx: PlanContext): number {
+  if (ctx.away?.has(day)) return 0;
   if (day === ctx.today) return capacityToday(ctx);
   const week = ctx.lightWeek;
   return week && inLightWeek(week, day) ? ctx.capacityMinutes * week.factor : ctx.capacityMinutes;
@@ -392,7 +407,7 @@ export function loadByDay(tasks: PlanTask[], ctx: PlanContext): Map<string, numb
   const load = new Map<string, number>();
   for (const task of tasks) {
     if (!isOpen(task)) continue;
-    const day = deadlineDayKey(task.deadline, ctx.tzOffsetMinutes);
+    const day = dueDayKey(task, ctx);
     if (!day) continue;
     load.set(day, (load.get(day) ?? 0) + remainingPomodoros(task) * MINUTES_PER_POMODORO);
   }
@@ -465,10 +480,12 @@ export function suggestBlocks(tasks: PlanTask[], ctx: PlanContext, max: number =
 }
 
 /** O plano completo do dia. */
-export function buildDayPlan(tasks: PlanTask[], ctx: PlanContext): DayPlan {
+export function buildDayPlan(all: PlanTask[], ctx: PlanContext): DayPlan {
+  const away = ctx.away?.spanOn(ctx.today) ?? null;
+  const tasks = away ? [] : all;
   return {
     date: ctx.today,
-    capacityMinutes: capacityToday(ctx),
+    capacityMinutes: away ? 0 : capacityToday(ctx),
     baseCapacityMinutes: ctx.capacityMinutes,
     top: topForToday(tasks, ctx),
     blocks: suggestBlocks(tasks, ctx),
@@ -476,5 +493,6 @@ export function buildDayPlan(tasks: PlanTask[], ctx: PlanContext): DayPlan {
     today: minimalToday(tasks, ctx, ctx.todayMax ?? MINIMAL_TODAY_MAX),
     lightDay: ctx.lightDay ? { reason: ctx.lightDay.reason, heldBack: heldBackCount(tasks, ctx) } : null,
     lightWeek: ctx.lightWeek ?? null,
+    away,
   };
 }

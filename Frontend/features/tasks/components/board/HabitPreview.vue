@@ -81,6 +81,8 @@ import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue'
 import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
 import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
 import { shortRuleLabel, streakUnit } from '~/composables/utils/habitRule';
+import { todayKey } from '~/composables/utils/dayKeys';
+import { daysUntilDue } from '~/composables/utils/taskDates';
 import { useTaskStore } from '~/stores/task';
 
 const { habit } = defineProps({
@@ -114,15 +116,7 @@ const checklistCompleted = computed(() => {
     .length;
 });
 
-const deadlineDayDiff = computed(() => {
-  if (!habit?.deadline) return null;
-  const now = new Date();
-  const d = new Date(habit.deadline);
-  if (Number.isNaN(d.getTime())) return null;
-  d.setHours(0, 0, 0, 0);
-  now.setHours(0, 0, 0, 0);
-  return Math.round((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-});
+const deadlineDayDiff = computed(() => daysUntilDue(habit, todayKey()));
 
 const isLate = computed(
   () => !isPaused.value && deadlineDayDiff.value !== null && deadlineDayDiff.value < 0,

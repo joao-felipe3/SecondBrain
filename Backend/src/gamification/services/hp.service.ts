@@ -2,14 +2,25 @@ import { Injectable } from '@nestjs/common';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import type { CharacterState } from '../schemas/character-state.schema';
-import { GameLedgerService } from './game-ledger.service';
+import { GameLedgerService, HP_SETTLE } from './game-ledger.service';
 import { tasksOnBoard } from './tasks-on-board';
 import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
 import { activeModifiers } from '../rules/active-modifiers';
 import { applyModifiers } from '../rules/reward-modifiers';
 import { addDays, deadlineDay, localDayKey, noonOf, normalizeTzOffset } from '../rules/game-days.util';
-import { dayPenalty, daysToSettle, lastActionUntil } from '../rules/hp-rules.util';
+import {
+  dayPenalty,
+  daysToSettle,
+  graceDays,
+  lastActionUntil,
+  type DayPenalty,
+} from '../rules/hp-rules.util';
+import { AbsenceCalendar } from '../../shared/absence/absence-calendar.service';
+import type { AbsentDays, DaySpan } from '../../shared/absence/absence.util';
+import { withUnusedGap } from '../rules/unused-days.util';
+
+const keyOf = (userId: string, day: string) => `hp.day:${userId}:${day}`;
 
 /**
  * Acerto do HP (item 4), sob demanda: a cada leitura do snapshot, os dias fechados ainda não acertados são avaliados e
@@ -22,6 +33,7 @@ export class HpService {
     private readonly ledger: GameLedgerService,
     private readonly tasks: TaskRepository,
     private readonly projects: ProjectRepository,
+    private readonly absences: AbsenceCalendar,
   ) {}
 
   /** Marca até ontem como acertado, sem perdas (início do jogo, pausa, penalidades desligadas, volta da pausa). */
@@ -59,31 +71,13 @@ export class HpService {
     const days = daysToSettle(settled, today);
     if (!days.length) return 0;
 
-    const first = days[0];
-    const last = days[days.length - 1];
-    const before = await this.ledger.lastActionDayBefore(userId, first);
-    const actionDays = [
-      ...(before ? [before] : []),
-      ...(await this.ledger.actionDays(userId, first, last)),
-    ];
-    const openDeadlinesByDay = await this.openDeadlines(days, tz);
-    const startedDay = typeof extra.startedDay === 'string' ? extra.startedDay : first;
+    const absent = withUnusedGap(await this.absences.excused(userId), extra.lastVisitDay, today);
+    const penalties = await this.penaltiesOf(userId, days, settings, state, absent);
     const modifiers = activeModifiers(settings);
 
     let losses = 0;
-    for (const day of days) {
-      const penalty = dayPenalty(
-        {
-          day,
-          lastActionDay: lastActionUntil(actionDays, day),
-          startedDay,
-          openDeadlineDays: openDeadlinesByDay.get(day) ?? [],
-        },
-        Number(settings.hpGraceHours ?? 48),
-        Number(settings.hpLossPerDay ?? 5),
-      );
-      if (!penalty) continue;
-      const key = `hp.day:${userId}:${day}`;
+    for (const [day, penalty] of penalties) {
+      const key = keyOf(userId, day);
       const { reward, applied } = applyModifiers(
         { xp: 0, coins: 0, hp: penalty.hp, explanation: penalty.explanation },
         { source: 'hp-change', dayKey: day, seed: key },
@@ -97,14 +91,73 @@ export class HpService {
         idempotencyKey: key,
         dayKey: day,
         occurredAt: noonOf(day),
-        source: { event: 'hp.settle' },
+        source: { event: HP_SETTLE },
         explanation: reward.explanation,
         modifiers: applied,
       });
       if (result) losses += 1;
     }
-    await this.ledger.setExtra(userId, { hpSettledThrough: last });
+    await this.ledger.setExtra(userId, { hpSettledThrough: days[days.length - 1] });
     return losses;
+  }
+
+  /**
+   * Um período de ausência marcado depois: devolve a vida que aqueles dias tiraram, e a dos dias logo depois que só
+   * perderam porque a graça tinha acabado nele. Devolve quanto voltou.
+   */
+  async refund(userId: string, settings: GameSettings, { from, to }: DaySpan): Promise<number> {
+    const state = await this.ledger.getState(userId);
+    const settled = state.extra?.hpSettledThrough;
+    if (typeof settled !== 'string') return 0;
+    const lost = await this.ledger.standingLosses(userId, from, settled);
+    if (!lost.length) return 0;
+    const absent = await this.absences.excused(userId);
+    const affected = addDays(to, graceDays(Number(settings.hpGraceHours ?? 48)) + 1);
+    const after = lost.map(({ day }) => day).filter((day) => day > to && day <= affected);
+    const stillDue = after.length
+      ? await this.penaltiesOf(userId, after, settings, state, absent)
+      : new Map<string, DayPenalty>();
+    for (const { day } of lost) {
+      if (day > affected || stillDue.has(day)) continue;
+      await this.ledger.revert(userId, keyOf(userId, day), 'Dia de ausência: a vida perdida voltou');
+    }
+    // a vida tem piso e teto: o que voltou é a diferença, e não a soma das perdas
+    return (await this.ledger.getState(userId)).hp - state.hp;
+  }
+
+  /** Os dias, entre os pedidos (em ordem), que têm motivo para perda. */
+  private async penaltiesOf(
+    userId: string,
+    days: string[],
+    settings: GameSettings,
+    state: CharacterState,
+    absent: AbsentDays,
+  ): Promise<Map<string, DayPenalty>> {
+    const first = days[0];
+    const last = days[days.length - 1];
+    const before = await this.ledger.lastActionDayBefore(userId, first);
+    const actionDays = [
+      ...(before ? [before] : []),
+      ...(await this.ledger.actionDays(userId, first, last)),
+    ];
+    const openDeadlinesByDay = await this.openDeadlines(days, normalizeTzOffset(state.tzOffsetMinutes));
+    const startedDay = state.extra?.startedDay;
+    const penalties = new Map<string, DayPenalty>();
+    for (const day of days) {
+      const penalty = dayPenalty(
+        {
+          day,
+          lastActionDay: lastActionUntil(actionDays, day),
+          startedDay: typeof startedDay === 'string' ? startedDay : first,
+          openDeadlineDays: openDeadlinesByDay.get(day) ?? [],
+        },
+        Number(settings.hpGraceHours ?? 48),
+        Number(settings.hpLossPerDay ?? 5),
+        absent,
+      );
+      if (penalty) penalties.set(day, penalty);
+    }
+    return penalties;
   }
 
   /** Para cada dia, os dias de prazo das tarefas que estavam abertas nele. */
