@@ -43,6 +43,18 @@ na janela do Guardião. Ela abre só as rotas que o Guardião usa e pode ser can
 - Trocar o endereço do servidor descarta a credencial, para ela não ir para outro lugar.
 - Sem HTTPS, só o próprio computador (`localhost`). Qualquer outro endereço é recusado antes de mandar algo.
 
+## Captura rápida (Fase 17B)
+
+Ctrl+Alt+D, ou "Anotar na Descarga" na bandeja, abre uma linha. Enter guarda e fecha; Esc fecha. O combinado está na
+[ADR-040](../Project/adr/040-outside-keys.md).
+
+- Usa a chave de captura, criada em Configurações, Vigília, "Acesso de fora do app", e colada na janela do Guardião. Não é a credencial do
+  aparelho, e é pedida mesmo sem `AUTH_REQUIRED`.
+- A chave (`capture-key.bin`) e o que espera envio (`capture-queue.bin`) ficam cifrados pelo Windows. Nada disso vai para o log.
+- Só sai da fila o que o servidor aceitou. Tenta de novo a cada 30 s.
+- Funciona com o Guardião pausado: não olha a janela ativa.
+- Sem a chave, a tecla não é registrada.
+
 ## Como conta uma visita
 
 - Menos de 3 s não conta. Sair e voltar em menos de 10 s é a mesma visita, sem somar o tempo fora.

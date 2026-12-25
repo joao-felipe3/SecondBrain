@@ -9,6 +9,7 @@ use ureq::{
 };
 
 use crate::{
+    capture::Thought,
     clock::tz_offset_minutes,
     lock::PassAsk,
     model::{Notice, Outgoing, SourceLock, SyncData},
@@ -89,12 +90,12 @@ fn status_failure(code: u16) -> Failure {
 }
 
 /// A credencial só sai por conexão segura, mesmo que o endereço tenha sido gravado por uma versão antiga.
-fn check(settings: &Settings) -> Result<(), Failure> {
-    is_safe(&settings.backend_url).then_some(()).ok_or_else(|| Failure::Other(INSECURE.into()))
+fn check(server: &str) -> Result<(), Failure> {
+    is_safe(server).then_some(()).ok_or_else(|| Failure::Other(INSECURE.into()))
 }
 
-fn sign<B>(request: RequestBuilder<B>, settings: &Settings) -> RequestBuilder<B> {
-    match &settings.token {
+fn sign<B>(request: RequestBuilder<B>, token: Option<&str>) -> RequestBuilder<B> {
+    match token {
         Some(token) => request.header("Authorization", format!("Bearer {token}")),
         None => request,
     }
@@ -102,7 +103,7 @@ fn sign<B>(request: RequestBuilder<B>, settings: &Settings) -> RequestBuilder<B>
 
 impl Backend {
     pub fn sync(&self, settings: &Settings, presence: Presence) -> Result<SyncData, Failure> {
-        check(settings)?;
+        check(&settings.backend_url)?;
         let mut query = Vec::new();
         if let Some(offset) = tz_offset_minutes() {
             query.push(format!("tzOffsetMinutes={offset}"));
@@ -115,14 +116,15 @@ impl Backend {
         }
         let Settings { backend_url, user_id, .. } = settings;
         let url = format!("{backend_url}/monitoring/{user_id}/guardian/sync?{}", query.join("&"));
-        let mut response = sign(self.agent.get(url), settings).call().map_err(|e| failure(&e))?;
+        let mut response =
+            sign(self.agent.get(url), settings.token.as_deref()).call().map_err(|e| failure(&e))?;
         response.body_mut().read_json().map_err(|_| Failure::Other("resposta inesperada do servidor".into()))
     }
 
     /// Começa um passe. Só com rede: é o servidor que confere o limite do dia. O erro já vem pronto para a tela.
     pub fn start_pass(&self, settings: &Settings, ask: &PassAsk) -> Result<SourceLock, String> {
         let offline = || "Sem conexão com o SecondBrain. O passe precisa dela para começar.".to_string();
-        check(settings).map_err(|_| INSECURE.to_string())?;
+        check(&settings.backend_url).map_err(|_| INSECURE.to_string())?;
         let base = format!("{}/monitoring/{}/guardian/lock", settings.backend_url, settings.user_id);
         let (url, body) = match ask {
             PassAsk::PassId(id) if is_id(id) => (format!("{base}/passes/{id}/start"), json!({})),
@@ -131,7 +133,8 @@ impl Backend {
         };
         // a recusa traz o motivo no corpo, e o padrão do cliente o jogaria fora
         let request = self.agent.post(url).config().http_status_as_error(false).build();
-        let mut response = sign(request, settings).send_json(&body).map_err(|_| offline())?;
+        let mut response =
+            sign(request, settings.token.as_deref()).send_json(&body).map_err(|_| offline())?;
         if response.status().is_success() {
             return response.body_mut().read_json().map_err(|_| offline());
         }
@@ -143,11 +146,19 @@ impl Backend {
     }
 
     pub fn send(&self, settings: &Settings, item: &Outgoing) -> Delivery {
-        if let Err(error) = check(settings) {
+        self.post(&settings.backend_url, &item.path(&settings.user_id), settings.token.as_deref(), item)
+    }
+
+    /// Com a chave de captura, que não é a credencial do aparelho (ADR-040).
+    pub fn send_thought(&self, server: &str, key: &str, thought: &Thought) -> Delivery {
+        self.post(server, "outside/brain-dump", Some(key), thought)
+    }
+
+    fn post(&self, server: &str, path: &str, token: Option<&str>, body: &impl serde::Serialize) -> Delivery {
+        if let Err(error) = check(server) {
             return Delivery::Retry(error);
         }
-        let url = format!("{}/{}", settings.backend_url, item.path(&settings.user_id));
-        match sign(self.agent.post(url), settings).send_json(item) {
+        match sign(self.agent.post(format!("{server}/{path}")), token).send_json(body) {
             Ok(response) if response.status().is_redirection() => {
                 Delivery::Retry(status_failure(response.status().as_u16()))
             }

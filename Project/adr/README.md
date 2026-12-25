@@ -43,6 +43,7 @@
 | **ADR-037** | As tarefas e os projetos ligados na conversa do projeto (Fase 16)                               | Backend e Frontend                  |  ✅ Aceito  | [037-linked-context.md](037-linked-context.md)                                                                           |
 | **ADR-038** | Cada sala responde a uma pergunta: aliviar o Gabinete do Dia                                    | Frontend                            | 📝 Proposto | [038-rooms-by-purpose.md](038-rooms-by-purpose.md)                                                                       |
 | **ADR-039** | As notas têm lugar próprio, texto puro e ficam fora da IA                                       | Backend e Frontend                  |  ✅ Aceito  | [039-notes.md](039-notes.md)                                                                                             |
+| **ADR-040** | Chaves de fora, uma para cada entrada, e o Claude só consulta e cria                            | Backend, Frontend e Desktop         |  ✅ Aceito  | [040-outside-keys.md](040-outside-keys.md)                                                                               |
 
 ---
 

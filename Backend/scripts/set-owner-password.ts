@@ -74,9 +74,11 @@ async function main(): Promise<void> {
       );
     }
     if (password !== repeated) throw new Error('As duas senhas não são iguais.');
-    const { closedSessions, revokedDevices } = await app.get(AuthService).setPassword(password);
+    const { closedSessions, revokedDevices, revokedKeys } = await app
+      .get(AuthService)
+      .setPassword(password);
     console.log(
-      `Senha gravada. Sessões encerradas: ${closedSessions}. Credenciais do Guardião canceladas: ${revokedDevices}.`,
+      `Senha gravada. Sessões encerradas: ${closedSessions}. Credenciais do Guardião canceladas: ${revokedDevices}. Chaves de fora canceladas: ${revokedKeys}.`,
     );
   } finally {
     await app.close();

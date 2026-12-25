@@ -54,6 +54,28 @@
       <p id="autostart-error" role="alert" hidden></p>
     </section>
 
+    <details id="capture">
+      <summary>Captura rápida</summary>
+      <p class="note">
+        Ctrl+Alt+D, em qualquer programa, abre uma linha. O que você escrever vai para a Descarga, com ou sem
+        internet na hora. Precisa de uma chave: no SecondBrain, em Configurações, Vigília, Acesso de fora do app.
+      </p>
+      <form id="capture-form">
+        <label
+          >Chave de captura
+          <input
+            id="capture-key"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="capture-hint"
+        /></label>
+        <p id="capture-hint" class="note"></p>
+        <button type="submit">Salvar a chave</button>
+        <p id="capture-message" role="status"></p>
+      </form>
+    </details>
+
     <details id="connection">
       <summary>Conexão</summary>
       <form id="form">

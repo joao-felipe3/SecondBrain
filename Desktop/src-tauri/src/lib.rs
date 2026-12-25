@@ -5,6 +5,7 @@ mod autostart;
 mod backend;
 mod block;
 mod bridge;
+mod capture;
 mod clock;
 mod contract;
 mod documents;
@@ -29,6 +30,7 @@ use tauri::{
 
 use agent::{Guardian, Status};
 use autostart::Autostart;
+use capture::{Capture, CaptureStatus};
 use clock::{now_ms, pulse};
 use intention::{Choice, PromptView};
 use lock::PassAsk;
@@ -38,10 +40,13 @@ use store::Store;
 const MAIN: &str = "main";
 const INTENTION: &str = "intention";
 const NOTICE: &str = "notice";
+const CAPTURE: &str = "capture";
 /// Distância do cartão da cota até a borda da tela.
 const NOTICE_MARGIN: f64 = 16.0;
 const END_CONTRACT: &str = "Emergência: encerrar o contrato";
 const OPEN_ALL: &str = "Emergência: abrir as fontes até o fim do dia";
+/// Sem a chave, o atalho não é tomado de outros programas.
+const KEY_CHECK_EVERY: Duration = Duration::from_secs(2);
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 /// Pasta de dados alternativa, para testar sem tocar nos dados de uso nem no Guardião que já está aberto.
 const DIR_ENV: &str = "SECONDBRAIN_GUARDIAN_DIR";
@@ -157,6 +162,49 @@ fn dismiss_notice(app: AppHandle, guardian: State<'_, Arc<Guardian>>) {
     close(&app, NOTICE);
 }
 
+#[tauri::command]
+fn capture_status(guardian: State<'_, Arc<Guardian>>, capture: State<'_, Arc<Capture>>) -> CaptureStatus {
+    capture.status(&guardian.server())
+}
+
+#[tauri::command]
+fn set_capture_key(
+    key: String,
+    guardian: State<'_, Arc<Guardian>>,
+    capture: State<'_, Arc<Capture>>,
+) -> Result<(), String> {
+    capture.set_key(&guardian.server(), &key)
+}
+
+#[tauri::command]
+fn add_thought(text: String, app: AppHandle, capture: State<'_, Arc<Capture>>) -> Result<(), String> {
+    capture.add(&text, now_ms())?;
+    close(&app, CAPTURE);
+    Ok(())
+}
+
+#[tauri::command]
+fn close_capture(app: AppHandle) {
+    close(&app, CAPTURE);
+}
+
+/// O atalho e o envio da captura, cada um na sua thread: a rede parada não segura a tecla.
+fn start_capture(app: &AppHandle, guardian: Arc<Guardian>, capture: Arc<Capture>) {
+    let (handle, keys) = (app.clone(), capture.clone());
+    thread::spawn(move || {
+        while !keys.has_any_key() {
+            thread::sleep(KEY_CHECK_EVERY);
+        }
+        if !capture::listen(|| show(&handle, CAPTURE)) {
+            keys.set_shortcut_taken(true);
+        }
+    });
+    thread::spawn(move || loop {
+        capture.send(&guardian.server());
+        capture.wait();
+    });
+}
+
 fn close(app: &AppHandle, label: &str) {
     if let Some(window) = app.get_webview_window(label) {
         let _ = window.destroy();
@@ -234,7 +282,8 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
     let hour = MenuItem::with_id(app, "pause-hour", "Pausar por 1 hora", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
     let emergency = MenuItem::with_id(app, "emergency", END_CONTRACT, false, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &hour, &pause_item, &emergency, &quit])?;
+    let note = MenuItem::with_id(app, "capture", "Anotar na Descarga (Ctrl+Alt+D)", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &note, &hour, &pause_item, &emergency, &quit])?;
     app.manage(Tray { pause: pause_item, hour, emergency, quit });
 
     let mut tray = TrayIconBuilder::with_id("main")
@@ -243,6 +292,7 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "open" => show(app, MAIN),
+            "capture" => show(app, CAPTURE),
             "pause" => {
                 pause(&guardian, &app.state::<Tray>(), !guardian.is_paused(), None);
             }
@@ -299,7 +349,11 @@ pub fn run() {
             emergency,
             start_pass,
             notice,
-            dismiss_notice
+            dismiss_notice,
+            capture_status,
+            set_capture_key,
+            add_thought,
+            close_capture
         ])
         .setup(|app| {
             let dir = match test_dir() {
@@ -307,8 +361,12 @@ pub fn run() {
                 None => app.path().app_data_dir()?,
             };
             let first_run = !dir.join("settings.json").exists();
-            let guardian = Arc::new(Guardian::new(Store::new(dir)?));
+            let store = Store::new(dir)?;
+            let guardian = Arc::new(Guardian::new(store.clone()));
             app.manage(guardian.clone());
+            let capture = Arc::new(Capture::new(store));
+            app.manage(capture.clone());
+            start_capture(app.handle(), guardian.clone(), capture);
             build_tray(app, guardian.clone())?;
             if first_run {
                 show(app.handle(), MAIN);

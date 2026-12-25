@@ -41,6 +41,12 @@ const GUARDIAN = [
   'post /progress/guardian/writing',
 ];
 
+/** O que cada chave de fora abre (ADR-040). A de captura só põe na Descarga; a do Claude só fala com o MCP. */
+const OUTSIDE = {
+  capture: ['post /outside/brain-dump'],
+  claude: ['get /mcp', 'post /mcp'],
+};
+
 interface Route {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
@@ -176,6 +182,32 @@ describe('Sessão exigida no app inteiro (ADR-025)', () => {
       .set('Cookie', cookie)
       .expect(204);
     await sync().expect(401);
+  });
+
+  it('cada chave de fora só abre a lista dela, e a sessão do navegador não abre as rotas de fora', async () => {
+    const open = async (header: [string, string]) => {
+      const reached: string[] = [];
+      for (const route of routes) {
+        const name = `${route.method} ${route.path}`;
+        if (PUBLIC.includes(name)) continue;
+        const { status } = await send(route).set(...header);
+        if (status !== 401) reached.push(name);
+      }
+      return reached.sort();
+    };
+    for (const kind of ['capture', 'claude'] as const) {
+      const { body } = await request(app.getHttpServer())
+        .post('/auth/keys')
+        .set('Cookie', cookie)
+        .send({ kind, name: 'Teste' })
+        .expect(201);
+      const { token } = body as { token: string };
+      expect(await open(['Authorization', `Bearer ${token}`])).toEqual(OUTSIDE[kind]);
+    }
+    for (const name of Object.values(OUTSIDE).flat()) {
+      const [method, path] = name.split(' ') as [Route['method'], string];
+      expect((await send({ method, path }).set('Cookie', cookie)).status).toBe(401);
+    }
   });
 
   it('trocar a senha cancela os aparelhos, e com o app aberto não se cria credencial', async () => {

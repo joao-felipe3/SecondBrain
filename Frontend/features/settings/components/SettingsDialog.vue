@@ -450,6 +450,7 @@
               :accent="ACCENT"
             />
             <GuardianDevices :active="dialog && section === 'vigilia'" />
+            <OutsideKeys :active="dialog && section === 'vigilia'" />
             <MemorySettings :active="dialog && section === 'vigilia'" />
             <ExportSettings />
             <ProgressSourcesSection
@@ -507,6 +508,7 @@ import InstallAppSettings from '~/features/settings/components/InstallAppSetting
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
 import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
+import OutsideKeys from '~/features/session/components/OutsideKeys.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import ExportSettings from '~/features/settings/components/ExportSettings.vue';
 import LifeAreasSettings from '~/features/areas/components/LifeAreasSettings.vue';

@@ -37,7 +37,7 @@ A tela separa as linhas (`readNote`) e monta os elementos do Vue. Não existe HT
 
 ### O que vai para a IA
 
-Nada. "Particular" já é guardado desde agora, para a nota continuar de fora quando a Fatia 5 levar as outras à busca por sentido.
+Nada sai sozinho. O Claude lê as que não são particulares se a pessoa ligar isso na chave dele ([ADR-040](040-outside-keys.md)). "Particular" já é guardado desde agora, para a nota continuar de fora quando a Fatia 5 levar as outras à busca por sentido.
 
 O pensamento da Descarga que vira nota sai da memória ([ADR-035](035-memory-of-what-was-done.md)). Sem isso, o texto de uma nota
 particular continuaria lá.

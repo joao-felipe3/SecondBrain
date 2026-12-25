@@ -88,6 +88,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   owner_credentials: 'senha',
   auth_sessions: 'sessões abertas',
   device_credentials: 'chaves dos aparelhos',
+  outside_keys: 'chaves de acesso de fora',
   push_subscriptions: 'chaves de aviso do navegador',
   reminder_keys: 'chaves dos botões dos lembretes',
   memory_items: 'cópia das tarefas e da Descarga, preparada para a busca',

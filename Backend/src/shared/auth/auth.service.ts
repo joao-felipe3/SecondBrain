@@ -5,6 +5,8 @@ import type { Model } from 'mongoose';
 import { DEFAULT_USER_ID } from '../user/default-user';
 import { AuthSession, type AuthSessionDocument } from './auth-session.schema';
 import { DeviceCredential, type DeviceCredentialDocument } from './device-credential.schema';
+import type { OutsideKeyKind } from './outside-key.schema';
+import { OutsideKeysService, type OutsideAccess } from './outside-keys.service';
 import { OwnerCredential, type OwnerCredentialDocument } from './owner-credential.schema';
 import { hashPassword, verifyPassword } from './password-hash';
 import { SESSION_MS, sessionTokenOf } from './session-cookie';
@@ -38,15 +40,18 @@ export class AuthService extends SessionResolver {
     @InjectModel(OwnerCredential.name) private readonly owners: Model<OwnerCredentialDocument>,
     @InjectModel(AuthSession.name) private readonly sessions: Model<AuthSessionDocument>,
     @InjectModel(DeviceCredential.name) private readonly devices: Model<DeviceCredentialDocument>,
+    private readonly outsideKeys: OutsideKeysService,
   ) {
     super();
   }
 
   /**
-   * Cria ou troca a senha, encerra as sessões e cancela os aparelhos: quem entrou sem permissão pode ter criado uma
+   * Cria ou troca a senha, encerra as sessões e cancela os aparelhos e as chaves de fora: quem entrou sem permissão pode ter criado uma
    * credencial. Só o comando do servidor chama.
    */
-  async setPassword(password: string): Promise<{ closedSessions: number; revokedDevices: number }> {
+  async setPassword(
+    password: string,
+  ): Promise<{ closedSessions: number; revokedDevices: number; revokedKeys: number }> {
     const passwordHash = await hashPassword(password);
     await this.owners.updateOne(
       { userId: DEFAULT_USER_ID },
@@ -55,7 +60,8 @@ export class AuthService extends SessionResolver {
     );
     const { deletedCount } = await this.sessions.deleteMany({ userId: DEFAULT_USER_ID });
     const devices = await this.devices.deleteMany({ userId: DEFAULT_USER_ID });
-    return { closedSessions: deletedCount, revokedDevices: devices.deletedCount };
+    const revokedKeys = await this.outsideKeys.revokeAll(DEFAULT_USER_ID);
+    return { closedSessions: deletedCount, revokedDevices: devices.deletedCount, revokedKeys };
   }
 
   /** O token da sessão nova, ou `null` se a senha não confere. */
@@ -96,6 +102,10 @@ export class AuthService extends SessionResolver {
       await this.devices.updateOne({ _id: device._id }, { $set: { lastUsedAt: new Date(now) } });
     }
     return device.userId;
+  }
+
+  override resolveOutside(request: SessionSource, kind: OutsideKeyKind): Promise<OutsideAccess | null> {
+    return this.outsideKeys.resolve(request, kind);
   }
 
   async listDevices(userId: string): Promise<DeviceView[]> {

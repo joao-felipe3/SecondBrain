@@ -849,6 +849,10 @@ impl Guardian {
         self.store.save(SETTINGS, &state.settings);
     }
 
+    pub fn server(&self) -> String {
+        lock(&self.state).settings.backend_url.clone()
+    }
+
     pub fn is_paused(&self) -> bool {
         lock(&self.state).settings.paused
     }
