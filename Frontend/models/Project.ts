@@ -22,5 +22,7 @@ export interface Project {
   kind?: 'goal' | 'routine';
   /** Tipo de trabalho que as tarefas do projeto herdam. */
   workType?: WorkType | null;
+  /** Área da vida. */
+  areaId?: string | null;
   [key: string]: any;
 }

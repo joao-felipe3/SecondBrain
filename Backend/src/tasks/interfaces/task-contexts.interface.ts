@@ -97,6 +97,7 @@ export interface TaskRecurrence {
   recurringRule?: TaskRecurringRule;
   recurringDate?: Date;
   recurringMissedBefore?: number;
+  goalLeft?: number;
   seriesStatus?: 'active' | 'paused' | 'ended';
   habitReminder?: { enabled: boolean; hour?: number; minute?: number };
 }

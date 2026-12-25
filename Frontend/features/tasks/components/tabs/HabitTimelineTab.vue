@@ -23,7 +23,11 @@
       <div v-for="week in weeks" :key="week.id" class="week-card">
         <div class="week-header">
           <span class="week-label">{{ week.label }}</span>
-          <span class="week-completion">{{ week.completions }}/{{ week.trackedDays || 0 }}</span>
+          <span class="week-completion"
+            >{{ week.completions }}/{{
+              weekly ? timesPerWeek(task.recurringRule) : week.trackedDays || 0
+            }}</span
+          >
         </div>
 
         <div class="days-row">
@@ -79,6 +83,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { addDays, dayToDate, deadlineDay } from '~/composables/utils/dayKeys';
+import { isWeeklyGoal, mondayOf, timesPerWeek } from '~/composables/utils/habitRule';
 import { useTaskStore } from '~/stores/task';
 
 interface Props {
@@ -129,12 +135,15 @@ const relatedOccurrences = computed(() => {
   return matched;
 });
 
+/** Meta semanal: cada feita aparece no dia em que foi feita, e nenhum dia livre vira falha. */
+const weekly = computed(() => isWeeklyGoal(props.task?.recurringRule));
+
 const statusByDay = computed(() => {
   const map = new Map<string, DayStatus>();
-  const today = startOfDay(new Date());
-
   for (const occ of relatedOccurrences.value) {
-    const key = toDayKey(occ?.deadline || occ?.dueDate || occ?.createdAt);
+    const key = deadlineDay(
+      (weekly.value && occ?.recurringDate) || occ?.deadline || occ?.dueDate || occ?.createdAt,
+    );
     if (!key) continue;
     // a pulada também fica concluída no servidor: o que a distingue é o `recurringState`
     const isSkipped = occ?.recurringState === 'skipped';
@@ -144,9 +153,8 @@ const statusByDay = computed(() => {
       map.set(key, 'completed');
     } else if (isSkipped && map.get(key) !== 'completed') {
       map.set(key, 'skipped');
-    } else if (!map.has(key)) {
-      const occDate = startOfDay(new Date(occ?.deadline || occ?.dueDate || occ?.createdAt));
-      map.set(key, occDate < today ? 'missed' : 'pending');
+    } else if (!map.has(key) && !weekly.value) {
+      map.set(key, key < todayKey.value ? 'missed' : 'pending');
     }
   }
   return map;
@@ -161,8 +169,14 @@ const hasRealHistory = computed(() => {
   return false;
 });
 
+/** O último dia mostrado: hoje, ou o domingo desta semana na meta semanal, que conta de segunda a domingo. */
+function lastDay(): Date {
+  const today = startOfDay(new Date());
+  return weekly.value ? startOfDay(dayToDate(addDays(mondayOf(toDayKey(today)), 6))) : today;
+}
+
 const periodLabel = computed(() => {
-  const endDate = startOfDay(new Date());
+  const endDate = lastDay();
   endDate.setDate(endDate.getDate() - currentPeriodOffset.value * 28);
   const startDate = new Date(endDate);
   startDate.setDate(startDate.getDate() - 27);
@@ -180,7 +194,7 @@ const STATUS_META: Record<DayStatus, { text: string; marker: string }> = {
 
 const weeks = computed(() => {
   const today = startOfDay(new Date());
-  const baseDate = new Date(today);
+  const baseDate = lastDay();
   baseDate.setDate(baseDate.getDate() - currentPeriodOffset.value * 28);
 
   const list = [];

@@ -198,6 +198,7 @@ import { summarizeTasks } from '~/features/tasks/composables/taskStats';
 import { archivedProjectIds, withoutArchivedOpenTasks } from '~/features/tasks/composables/kanbanRules';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
+import { useLifeAreas } from '~/composables/useLifeAreas';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { describeActiveFilters } from '~/composables/utils/taskFilterOptions';
 import { notify } from '~/composables/ui/useNotice';
@@ -248,6 +249,7 @@ const allTasks = ref<Record<string, any>[]>([]); // All tasks including complete
 const selectedProjectFilter = ref('');
 const selectedTypeFilter = ref('');
 const selectedPriorityFilter = ref('');
+const { areas } = useLifeAreas();
 const { state: extraFilterState, extraFilters, activeExtraCount } = useTaskFilterState();
 const activeFilterCount = computed(
   () =>
@@ -264,6 +266,7 @@ const activeFilterLabels = computed(() =>
       priorityFilter: selectedPriorityFilter.value,
     },
     projectStore.projects,
+    areas.value,
   ),
 );
 
@@ -277,6 +280,7 @@ function clearFilters() {
     difficultyFilter: '',
     dueFilter: '',
     searchQuery: '',
+    areaFilter: '',
   });
 }
 

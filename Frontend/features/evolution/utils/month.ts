@@ -26,6 +26,15 @@ export interface EvolutionMonthView {
     minutesBefore: number | null;
     done: string[];
   }>;
+  /** Vazio enquanto nada tem área da vida. */
+  areas?: Array<{
+    id: string | null;
+    name: string | null;
+    minutes: number;
+    minutesBefore: number | null;
+    /** Tudo o que foi concluído, com a rotina. */
+    tasks: number;
+  }>;
 }
 
 const dateOf = (month: string) => new Date(`${month}-15T12:00:00`);
@@ -90,3 +99,17 @@ export function monthRows(view: EvolutionMonthView): RankedRow[] {
     detail: before === null ? clock(minutes) : `${clock(minutes)}. Antes: ${clock(before)}`,
   }));
 }
+
+/** O mês por área: o tempo, e quantas coisas foram concluídas (muitos hábitos não têm tempo marcado). */
+export const areaRows = ({ areas = [] }: EvolutionMonthView): RankedRow[] =>
+  areas.map(({ id, name, minutes, minutesBefore, tasks }) => {
+    const done = tasks ? plural(tasks, 'concluída', 'concluídas') : '';
+    const before = minutesBefore === null ? '' : `antes ${clock(minutesBefore)}`;
+    return {
+      key: id ?? 'none',
+      name: name ?? 'Sem área',
+      value: minutes,
+      text: [clock(minutes), done, before].filter(Boolean).join(' · '),
+      detail: [clock(minutes), done, before].filter(Boolean).join('\n'),
+    };
+  });

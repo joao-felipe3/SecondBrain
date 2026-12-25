@@ -28,6 +28,8 @@ export interface TaskCriteria {
   /** `false`: ocorrência que não foi pulada. */
   skipped?: boolean;
   microTaskType?: string;
+  /** Hábito desta área da vida. */
+  areaId?: string;
   createdSince?: Date;
   /** Só tarefas com checklist em lista. */
   withChecklist?: boolean;

@@ -58,12 +58,21 @@ export function toListItem(project: Project, now = new Date()): ProjectListItem 
   };
 }
 
-/** Abertos primeiro, pelo prazo mais próximo; depois os encerrados. Filtra pelo nome. */
-export function buildProjectList(projects: Project[], query = '', now = new Date()): ProjectListItem[] {
+/** No filtro por área: só os que não têm nenhuma. */
+export const NO_AREA = 'none';
+
+/** Abertos primeiro, pelo prazo mais próximo; depois os encerrados. Filtra pelo nome e pela área da vida. */
+export function buildProjectList(
+  projects: Project[],
+  query = '',
+  now = new Date(),
+  area = '',
+): ProjectListItem[] {
   const wanted = plain(query);
   const sortableDay = (item: ProjectListItem) =>
     item.deadline ? item.deadline.split('/').reverse().join('') : '99999999';
   return projects
+    .filter(({ areaId }) => !area || (area === NO_AREA ? !areaId : areaId === area))
     .map((p) => toListItem(p, now))
     .filter((item) => !wanted || plain(item.name).includes(wanted))
     .sort(

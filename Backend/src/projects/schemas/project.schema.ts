@@ -51,20 +51,23 @@ export interface ProjectDocument extends Document {
   narrativeMode?: 'journey' | 'training-arc';
   /** Tipo de trabalho das tarefas do projeto (ADR-026). */
   workType?: WorkType;
+  /** Área da vida (`life_areas`). */
+  areaId?: string;
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
   userId: { type: String, default: DEFAULT_USER_ID },
   name: { type: String, required: true },
-  description: { type: String, required: true },
+  // só o nome é obrigatório na tela: `required` recusaria estes textos em branco
+  description: { type: String, default: '' },
   color: { type: String, required: true },
   startDate: { type: Date, required: true },
   deadline: { type: Date, required: true },
   totalHoursWorked: { type: Number, required: true, default: 0 },
   plannedHours: { type: Number, required: true },
-  shortTermGoal: { type: String, required: true },
-  midTermGoal: { type: String, required: true },
-  longTermGoal: { type: String, required: true },
+  shortTermGoal: { type: String, default: '' },
+  midTermGoal: { type: String, default: '' },
+  longTermGoal: { type: String, default: '' },
   smartObjective: {
     type: {
       specific: { type: String },
@@ -126,6 +129,7 @@ export const ProjectSchema = new Schema<ProjectDocument>({
   githubRepo: { type: String, required: false, default: undefined },
   narrativeMode: { type: String, enum: ['journey', 'training-arc'], default: 'journey' },
   workType: { type: String, enum: WORK_TYPES },
+  areaId: { type: String },
 });
 
 // avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)

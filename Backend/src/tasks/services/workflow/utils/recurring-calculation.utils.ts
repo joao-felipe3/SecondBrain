@@ -1,6 +1,7 @@
 import { RecurringRuleDto } from '../../../dto/task/create-task.dto';
 import { normalizeRecurringRule } from './recurring-validation.utils';
 import { isRecurringDateExcluded } from './recurring-exception.utils';
+import { isWeeklyGoal } from './weekly-goal.utils';
 import { addDays, addMonths, toDateKey } from './recurring-dates.utils';
 
 const WORKDAYS = [1, 2, 3, 4, 5];
@@ -154,8 +155,9 @@ export function planNextOccurrence(
   return null;
 }
 
-/** Fixa o dia do mês da série mensal a partir da data de referência, se a regra ainda não o tem. */
+/** Fixa o que a regra tira da data de referência: o dia do mês da série mensal, ou desde quando vale a meta semanal. */
 export function withSeriesDay(rule: RecurringRuleDto, reference: Date | string): RecurringRuleDto {
+  if (isWeeklyGoal(rule)) return { ...rule, goalSince: rule.goalSince ?? new Date(reference) };
   if (rule.frequency !== 'monthly') return { ...rule, dayOfMonth: undefined };
   return { ...rule, dayOfMonth: rule.dayOfMonth ?? new Date(reference).getUTCDate() };
 }
@@ -182,7 +184,7 @@ export function isAfterRecurringEnd(date: Date, endDate?: Date): boolean {
 
 export function getRecurringStepDays(rule: RecurringRuleDto): number {
   if (rule.frequency === 'weekdays') return 1;
-  if (rule.frequency === 'weekly') return rule.interval * 7;
+  if (rule.frequency === 'weekly' || isWeeklyGoal(rule)) return rule.interval * 7;
   if (rule.frequency === 'biweekly') return rule.interval * 14;
   return rule.interval;
 }

@@ -80,7 +80,7 @@
 import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue';
 import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
 import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
-import { shortRuleLabel, streakUnit } from '~/composables/utils/habitRule';
+import { goalStatus, shortRuleLabel, streakUnit } from '~/composables/utils/habitRule';
 import { todayKey } from '~/composables/utils/dayKeys';
 import { daysUntilDue } from '~/composables/utils/taskDates';
 import { useTaskStore } from '~/stores/task';
@@ -125,6 +125,8 @@ const isLate = computed(
 const displayDeadline = computed(() => {
   if (isPaused.value) return 'Em pausa';
   if (!habit?.deadline) return 'Sem data';
+  const goal = isDone.value ? null : goalStatus(habit, todayKey());
+  if (goal) return goal;
   const diff = deadlineDayDiff.value;
   if (diff === null) return '—';
   if (isDone.value) {

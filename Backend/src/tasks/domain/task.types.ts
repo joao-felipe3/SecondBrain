@@ -28,6 +28,10 @@ export interface TaskRecurrenceRule {
   daysOfWeek?: number[];
   /** Mensal: o dia em que a série cai, mesmo depois de um mês mais curto. */
   dayOfMonth?: number;
+  /** `weekly-goal`: quantas vezes por semana, em qualquer dia. */
+  timesPerWeek?: number;
+  /** `weekly-goal`: desde quando a meta vale. Uma semana que começou pela metade não conta como falha. */
+  goalSince?: Date;
   endDate?: Date;
   exceptions?: Array<Date | { date: Date; reason?: string }>;
 }
@@ -99,6 +103,8 @@ export interface TaskCoreContext {
   recurringDate?: Date;
   /** Datas da regra que passaram em branco antes desta ocorrência. */
   recurringMissedBefore?: number;
+  /** Meta semanal: quantas vezes ainda faltam na semana, contando esta. */
+  goalLeft?: number;
   /** Só no modelo da série. */
   seriesStatus?: SeriesStatus;
   habitReminder?: HabitReminder;
@@ -173,6 +179,8 @@ export interface TaskClassificationContext {
   pillar?: TaskPillar;
   /** Escolhido só para esta tarefa; sem ele, vale o do projeto (`resolveWorkType`). */
   workType?: WorkType;
+  /** Área da vida só deste hábito; sem ela, vale a do projeto. */
+  areaId?: string;
   /** Âncora a que a tarefa está presa (Fase 9, Fatia 2): id do bloco da rotina ou `manual:...`, e o dia dela. */
   anchorBlockId?: string;
   anchorDay?: string;

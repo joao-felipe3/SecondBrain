@@ -18,6 +18,8 @@ export type ChangeSource =
   | 'commitment'
   | 'absence'
   | 'week-priorities'
+  | 'life-areas'
+  | 'due-items'
   | 'wellbeing';
 
 export interface DataChange {

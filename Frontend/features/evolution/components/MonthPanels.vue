@@ -23,6 +23,9 @@
     <EvolutionPanel v-if="rows.length" title="Onde ficaram as horas?" state="ready">
       <SwordBars :rows="rows" />
     </EvolutionPanel>
+    <EvolutionPanel v-if="byArea.length" title="Como foi cada área da vida?" state="ready">
+      <SwordBars :rows="byArea" />
+    </EvolutionPanel>
     <EvolutionPanel v-if="finished.length" title="O que ficou pronto?" state="ready">
       <div v-for="project in finished" :key="project.id ?? 'none'" class="project">
         <h3>
@@ -49,6 +52,7 @@ import SwordBars from '~/features/evolution/components/SwordBars.vue';
 import type { LoadState } from '~/features/evolution/composables/useEvolution';
 import { clock } from '~/features/evolution/utils/evolution';
 import {
+  areaRows,
   comparedWith,
   isEmptyMonth,
   monthFinding,
@@ -65,6 +69,7 @@ const emit = defineEmits<{ retry: [] }>();
 const SHOWN = 6;
 
 const rows = computed(() => (props.view ? monthRows(props.view) : []));
+const byArea = computed(() => (props.view ? areaRows(props.view) : []));
 const finished = computed(() =>
   (props.view?.projects ?? [])
     .filter(({ done }) => done.length)

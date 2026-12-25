@@ -14,7 +14,12 @@ export interface TemplateFields {
   checklist: string[];
   description?: string;
   /** Só nos modelos de hábito. */
-  recurringRule?: { frequency: string; interval: number; daysOfWeek?: number[] };
+  recurringRule?: {
+    frequency: string;
+    interval: number;
+    daysOfWeek?: number[];
+    timesPerWeek?: number;
+  };
   target?: number;
   category?: string;
 }

@@ -8,6 +8,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsMongoId,
   Max,
   MaxLength,
   Min,
@@ -62,6 +63,19 @@ export class RecurringRuleDto {
   @Min(1)
   @Max(31)
   dayOfMonth?: number;
+
+  /** `weekly-goal`: quantas vezes por semana (1 a 7), em qualquer dia. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  timesPerWeek?: number;
+
+  /** `weekly-goal`: desde quando a meta vale. Preenchido pelo servidor. */
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  goalSince?: Date;
 
   @IsOptional()
   @Type(() => Date)
@@ -265,6 +279,15 @@ export class CreateTaskDto {
   @IsIn([...WORK_TYPES])
   workType?: WorkType;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Área da vida só deste hábito; null volta a valer a do projeto',
+  })
+  @IsOptional()
+  @IsMongoId()
+  areaId?: string;
+
   @ApiPropertyOptional({ description: 'Kit opcional de equipamento da Quest profunda' })
   @IsOptional()
   @IsArray()
@@ -407,4 +430,6 @@ export class RecurringTaskOccurrenceDto extends CreateTaskDto {
   recurringDate?: Date;
   /** Datas da regra que passaram em branco antes desta ocorrência. */
   recurringMissedBefore?: number;
+  /** Meta semanal: quantas vezes faltam na semana, contando esta. */
+  goalLeft?: number;
 }

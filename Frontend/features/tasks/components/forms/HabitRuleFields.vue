@@ -18,7 +18,8 @@
     </div>
 
     <p v-if="locked" class="rule-hint">
-      Repete: {{ shortRuleLabel(rule) }}. Para mudar a repetição ou o lembrete, escolha “Toda a série”.
+      Repete: {{ shortRuleLabel(rule) }}. Para mudar a repetição, o lembrete ou a área, escolha “Toda a
+      série”.
     </p>
 
     <template v-else>
@@ -35,6 +36,30 @@
         />
         <span>{{ intervalUnit(rule) }}</span>
       </label>
+
+      <template v-if="isWeeklyGoal(rule)">
+        <div class="rule-line">
+          <span class="rule-label">Meta</span>
+          <div class="days" role="group" aria-label="Vezes por semana">
+            <button
+              v-for="n in 7"
+              :key="n"
+              type="button"
+              class="day-chip"
+              :class="{ 'is-active': timesPerWeek(rule) === n }"
+              :aria-pressed="timesPerWeek(rule) === n"
+              :aria-label="`${n} ${n === 1 ? 'vez' : 'vezes'} por semana`"
+              @click="change({ timesPerWeek: n })"
+            >
+              {{ n }}x
+            </button>
+          </div>
+        </div>
+        <p class="rule-hint">
+          Em qualquer dia, de segunda a domingo. Dia livre não conta como falha: só a semana que terminar
+          abaixo da meta.
+        </p>
+      </template>
 
       <div v-if="usesWeekdays(rule)" class="rule-line">
         <span class="rule-label">Nos dias</span>
@@ -66,7 +91,7 @@
         <span v-if="!rule.endDate" class="rule-note">sem data final</span>
       </label>
 
-      <div class="rule-line">
+      <div v-if="!isWeeklyGoal(rule)" class="rule-line">
         <span class="rule-label">Exceto em</span>
         <input v-model="newException" class="rule-input" type="date" aria-label="Data a pular" />
         <button type="button" class="rule-btn" :disabled="!newException" @click="addException">
@@ -87,7 +112,7 @@
         <select v-model="reminder" class="rule-input" aria-label="Lembrete do hábito">
           <option value="default">Como nas configurações</option>
           <option value="off">Não lembrar</option>
-          <option value="on">No dia, às</option>
+          <option value="on">{{ isWeeklyGoal(rule) ? 'Sem dia de folga, às' : 'No dia, às' }}</option>
         </select>
         <input
           v-if="reminder === 'on'"
@@ -98,7 +123,10 @@
           @change="setReminderTime(($event.target as HTMLInputElement).value)"
         />
       </div>
-      <p v-if="reminder === 'on'" class="rule-hint">Toca mesmo no seu horário de silêncio.</p>
+      <p v-if="reminder === 'on' && isWeeklyGoal(rule)" class="rule-hint">
+        Toca nos dias em que não sobra mais folga para bater a meta, mesmo no seu horário de silêncio.
+      </p>
+      <p v-else-if="reminder === 'on'" class="rule-hint">Toca mesmo no seu horário de silêncio.</p>
     </template>
   </section>
 </template>
@@ -106,11 +134,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import {
+  DEFAULT_TIMES_PER_WEEK,
   HABIT_WEEKDAYS,
   dayLabel,
   intervalUnit,
+  isWeeklyGoal,
   ruleDay,
   shortRuleLabel,
+  timesPerWeek,
   usesWeekdays,
 } from '~/composables/utils/habitRule';
 import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
@@ -142,6 +173,13 @@ watch(
     const patch: Record<string, unknown> = {};
     if (!usesWeekdays(rule.value) && rule.value.daysOfWeek?.length) patch.daysOfWeek = undefined;
     if (!intervalUnit(rule.value) && (rule.value.interval ?? 1) !== 1) patch.interval = 1;
+    if (isWeeklyGoal(rule.value)) {
+      if (!rule.value.timesPerWeek) patch.timesPerWeek = DEFAULT_TIMES_PER_WEEK;
+      if (rule.value.exceptions?.length) patch.exceptions = undefined;
+    } else if (rule.value.timesPerWeek) {
+      patch.timesPerWeek = undefined;
+      patch.goalSince = undefined;
+    }
     if (Object.keys(patch).length) change(patch);
   },
 );

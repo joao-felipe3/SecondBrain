@@ -66,6 +66,7 @@ const CORE_FIELDS = [
   'recurringRule',
   'recurringDate',
   'recurringMissedBefore',
+  'goalLeft',
   'seriesStatus',
   'habitReminder',
   'createdAt',
@@ -102,6 +103,7 @@ const CLASSIFICATION_FIELDS = [
   'kind',
   'pillar',
   'workType',
+  'areaId',
   'anchorBlockId',
   'anchorDay',
   'shelf',
@@ -147,6 +149,8 @@ function recurrenceRuleOf(value: unknown): TaskRecurrenceRule | undefined {
     interval: Number(rule.interval) || 1,
     daysOfWeek: Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek.map(Number) : undefined,
     dayOfMonth: numberOf(rule.dayOfMonth),
+    timesPerWeek: numberOf(rule.timesPerWeek),
+    goalSince: dateOf(rule.goalSince),
     endDate: dateOf(rule.endDate),
     exceptions,
   });
@@ -226,6 +230,7 @@ export function toTaskCore(raw: Raw): TaskCoreContext {
     recurringRule: recurrenceRuleOf(raw.recurringRule),
     recurringDate: dateOf(raw.recurringDate),
     recurringMissedBefore: numberOf(raw.recurringMissedBefore) || undefined,
+    goalLeft: numberOf(raw.goalLeft) || undefined,
     seriesStatus: SERIES_STATUSES.includes(raw.seriesStatus as SeriesStatus)
       ? (raw.seriesStatus as SeriesStatus)
       : undefined,
@@ -293,8 +298,10 @@ export function toTaskClassification(raw: Raw): TaskClassificationContext {
   const shelvedDay = textOf(raw.shelvedDay);
   const waiting = raw.shelf === 'waiting' ? waitingOf(raw.waiting) : undefined;
   const workType = workTypeOf(raw.workType);
+  const areaId = textOf(raw.areaId);
   const extras = {
     ...(workType ? { workType } : {}),
+    ...(areaId ? { areaId } : {}),
     ...(anchorBlockId && anchorDay ? { anchorBlockId, anchorDay } : {}),
     ...(TASK_SHELVES.includes(raw.shelf as TaskShelf)
       ? { shelf: raw.shelf as TaskShelf, ...(shelvedDay ? { shelvedDay } : {}) }

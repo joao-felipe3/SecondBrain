@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsDate, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsDate, IsIn, IsMongoId } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { WORK_TYPES, type WorkType } from '../../shared/domain/work-type';
@@ -93,4 +93,9 @@ export class CreateProjectDto {
   @IsOptional()
   @IsIn([...WORK_TYPES])
   workType?: WorkType;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Área da vida; null tira' })
+  @IsOptional()
+  @IsMongoId()
+  areaId?: string;
 }

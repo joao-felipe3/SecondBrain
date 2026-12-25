@@ -8,6 +8,7 @@ import { onBeforeUnmount, onMounted } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useSettings } from '~/composables/useSettings';
 import { absencesKnown } from '~/features/absence/composables/useAbsence';
+import { useDueItems } from '~/composables/useDueItems';
 import { useReminders } from '~/composables/useReminders';
 
 const taskStore = useTaskStore();
@@ -16,7 +17,7 @@ const reminders = useReminders();
 
 onMounted(async () => {
   // as configurações, as tarefas e as ausências vêm antes do primeiro aviso, para respeitar o silêncio e a hora
-  await Promise.all([ensureSettings(), taskStore.loadTasks(), absencesKnown()]);
+  await Promise.all([ensureSettings(), taskStore.loadTasks(), absencesKnown(), useDueItems().ensure()]);
   reminders.start();
 });
 onBeforeUnmount(() => reminders.stop());
