@@ -1,7 +1,7 @@
 // O ator do herói: estados e reações, separados do desenho. O resto do app diz O QUE aconteceu (tarefa concluída,
 // foco em andamento, nível novo); aqui se decide o que o herói faz (parâmetros do corpo e gesto). O desenho
-// (`HeroAvatar` + o boneco do `GuildPuppetCanvas`) só executa. A Fase 10 liga o servidor (FSM de combate) à
-// `COMBAT_STATE_MAP` sem mexer no desenho (ver Project/adr/015-hero-actor-and-stage.md).
+// (`HeroAvatar` + o boneco do `GuildPuppetCanvas`) só executa (ver Project/adr/015-hero-actor-and-stage.md). No
+// combate, quem escolhe as ações a partir do estado do servidor é o `useCombatChoreography`.
 import type { HeroWound } from '~/composables/utils/character';
 import type { HeroBodyParams } from '~/features/hero/composables/useWellbeing';
 
@@ -78,28 +78,6 @@ export const HERO_ACTIONS = [
   'hide',
 ] as const;
 export type HeroAction = (typeof HERO_ACTIONS)[number];
-
-export interface CombatPose {
-  actor: ActorState;
-  action: HeroAction;
-  /** gesto a tocar na entrada do estado; `null` = nenhum ainda */
-  gesture: string | null;
-  /** a arte do gesto ainda não existe (a Fase 10 entrega o rig de combate); hoje cai no `actor` */
-  pendingArt: boolean;
-}
-
-/**
- * Como o herói traduz cada estado de combate. As linhas que dizem `pendingArt` só ganham gesto quando houver rig de
- * combate (dano, ataque, vitória): a Fase 10 acrescenta o rig e troca `gesture`, sem mexer em quem chama.
- */
-export const COMBAT_STATE_MAP: Record<CombatState, CombatPose> = {
-  IDLE: { actor: 'idle', action: 'idle', gesture: null, pendingArt: false },
-  CHARGING: { actor: 'focus', action: 'gather', gesture: null, pendingArt: false },
-  FLOW_STATE: { actor: 'energized', action: 'attack', gesture: 'animado', pendingArt: false },
-  INTERRUPTED: { actor: 'tired', action: 'defend', gesture: null, pendingArt: false },
-};
-
-export const actorForCombat = (state: CombatState): CombatPose => COMBAT_STATE_MAP[state];
 
 export function reactionToHeroAction(reaction: ReactionKind | null): HeroAction {
   if (!reaction) return 'idle';

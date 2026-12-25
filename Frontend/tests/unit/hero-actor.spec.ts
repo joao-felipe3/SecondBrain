@@ -2,13 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { nextTick } from 'vue';
 import {
-  COMBAT_STATE_MAP,
   REACTIONS,
-  actorForCombat,
   actorStateOf,
   deriveActorParams,
   reactionForGain,
-  type CombatState,
 } from '~/features/hero/composables/heroActor';
 import { heroBodyParams } from '~/features/hero/composables/useWellbeing';
 import { useHeroActorStore } from '~/stores/heroActor';
@@ -53,17 +50,6 @@ describe('ator do herói', () => {
   it('toda reação tem entrada na tabela', () => {
     for (const kind of ['task-done', 'focus-done', 'level-up', 'cheer'] as const)
       expect(REACTIONS[kind]).toBeDefined();
-  });
-
-  it('os estados de combate da Fase 10 já têm tradução; os sem arte avisam e caem num estado existente', () => {
-    const states: CombatState[] = ['IDLE', 'CHARGING', 'FLOW_STATE', 'INTERRUPTED'];
-    expect(Object.keys(COMBAT_STATE_MAP).sort()).toEqual([...states].sort());
-    expect(actorForCombat('CHARGING').actor).toBe('focus');
-    expect(actorForCombat('FLOW_STATE').gesture).toBe('animado');
-    const interrupted = actorForCombat('INTERRUPTED');
-    expect(interrupted.pendingArt).toBe(false);
-    expect(interrupted.gesture).toBeNull();
-    expect(interrupted.actor).toBe('tired');
   });
 });
 
