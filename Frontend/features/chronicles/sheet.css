@@ -1,0 +1,159 @@
+/* As folhas do Mestre e do Bardo: no computador, pregadas no quadro da sala; no celular, papel solto. */
+
+/* as folhas são as da pintura da sala (scripts/chronicles_parchments.py): o miolo estica, as bordas não */
+.sheet {
+  --ink: #2e1503;
+  --seal: #8e1408;
+  font-size: 1rem;
+  /* traço grosso: tinta pequena sobre papel pintado precisa de corpo para ler */
+  font-weight: 600;
+  min-height: 250px;
+  border-style: solid;
+  color: var(--ink);
+  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.55));
+  text-align: center;
+}
+.sheet--pinned {
+  border-width: 40px 28px 52px;
+  border-image: url('/imagens/chronicles/folha.webp') 68 42 78 42 fill stretch;
+}
+.sheet--scroll {
+  border-width: 30px 48px 38px;
+  border-image: url('/imagens/chronicles/rolo.webp') 50 68 62 68 fill stretch;
+}
+/* título de cada folha em letra de livro bem carregada: a IM Fell só tem um peso e sumia no papel */
+.sheet h2 {
+  margin: 0 0 6px;
+  font-family: 'Alegreya SC', Georgia, serif;
+  font-size: 1.3em;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: #1e0b01;
+}
+.sheet h2::after {
+  content: '❦';
+  display: block;
+  font-size: 0.9em;
+  color: var(--seal);
+}
+.sheet-note {
+  margin: 0 0 8px;
+  font-style: italic;
+  font-size: 0.9em;
+}
+/* aviso escrito em tinta vermelha: o recado da folha e o rótulo do campo que ficou vazio */
+.sheet .is-warning,
+.ink-field:has([aria-invalid]) span {
+  color: var(--seal);
+}
+
+/* escrever direto no papel: linha de tinta no lugar da caixa */
+.ink-field {
+  display: block;
+  margin-bottom: 8px;
+  text-align: left;
+}
+.ink-field span {
+  display: block;
+  font-size: 0.9em;
+}
+.ink-field textarea,
+.ink-field select {
+  appearance: auto;
+  display: block;
+  width: 100%;
+  border: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: inherit;
+}
+.ink-field textarea {
+  /* a pauta acompanha o espaço entre as linhas */
+  --line: 1.5em;
+  resize: none;
+  line-height: var(--line);
+  background-image: repeating-linear-gradient(
+    transparent 0 calc(var(--line) - 1px),
+    rgba(46, 21, 3, 0.45) calc(var(--line) - 1px) var(--line)
+  );
+  background-attachment: local;
+}
+.ink-field select {
+  appearance: auto;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(46, 21, 3, 0.45);
+  cursor: pointer;
+}
+.ink-field option {
+  background: #f0ddb0;
+}
+/* no campo, o foco é uma mancha de tinta leve, sem caixa em volta */
+.ink-field textarea:focus-visible,
+.ink-field select:focus-visible {
+  outline: none;
+  background-color: rgba(142, 20, 8, 0.09);
+}
+
+/* No computador a folha é a da direita, desenhada em `ChroniclesRoom.vue`; aqui só entra a tinta. */
+@media (min-width: 960px) and (orientation: landscape) {
+  .sheet {
+    position: absolute;
+    left: 50.2%;
+    top: 25.6%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 19.9%;
+    height: 40.4%;
+    min-height: 0;
+    /* em cima, o botão de fechar precisa de uma linha só dele */
+    padding: max(2.3cqw, 28px) 2cqw 2.7cqw;
+    border: 0;
+    filter: none;
+    font-size: max(0.96cqw, 12px);
+    /* só um texto muito longo da pessoa passa da folha */
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .sheet h2 {
+    margin-bottom: 0.25em;
+  }
+  .sheet h2::after {
+    display: none;
+  }
+  .sheet :deep(.wax-seal) {
+    align-self: center;
+    margin-top: auto;
+  }
+  .sheet--scroll {
+    padding: 2.6cqw 3.1cqw 3cqw;
+  }
+  .ink-field {
+    margin-bottom: 0.45em;
+  }
+  .ink-field textarea {
+    --line: 1.4em;
+  }
+  .sheet--mentor .sheet-note {
+    margin-bottom: 0.3em;
+    line-height: 1.2;
+  }
+}
+
+/* janela baixa: o nome do Mestre já está na plaquinha, e a linha dele fica para a conversa, ao lado do "Fechar" */
+@media (min-width: 960px) and (orientation: landscape) and (max-height: 700px) {
+  .sheet--mentor {
+    padding-top: max(1.1cqw, 12px);
+    padding-bottom: 1.8cqw;
+  }
+  .sheet--mentor h2 {
+    display: none;
+  }
+  .sheet--mentor .sheet-note {
+    padding-right: 5em;
+    text-align: left;
+  }
+}

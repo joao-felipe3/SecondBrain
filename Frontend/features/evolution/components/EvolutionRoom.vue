@@ -48,10 +48,7 @@
           />
           <PortraitSection />
         </template>
-        <template v-else>
-          <TrainingLog />
-          <TimelinePanel />
-        </template>
+        <TrainingLog v-else />
       </main>
     </component>
     <ChartTip />
@@ -71,7 +68,6 @@ import FocusPanels from '~/features/evolution/components/FocusPanels.vue';
 import HelpPanel from '~/features/evolution/components/HelpPanel.vue';
 import ProjectsPanel from '~/features/evolution/components/ProjectsPanel.vue';
 import TasksPanels from '~/features/evolution/components/TasksPanels.vue';
-import TimelinePanel from '~/features/evolution/components/TimelinePanel.vue';
 import TimePanel from '~/features/evolution/components/TimePanel.vue';
 import WherePanel from '~/features/evolution/components/WherePanel.vue';
 import { useEvolution } from '~/features/evolution/composables/useEvolution';

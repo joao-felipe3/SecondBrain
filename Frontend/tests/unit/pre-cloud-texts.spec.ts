@@ -11,7 +11,6 @@ vi.mock('~/composables/api/useApi', () => ({
 import TaskForm from '~/features/tasks/components/forms/TaskForm.vue';
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
 import HistoryFocusTab from '~/features/tasks/components/tabs/HistoryFocusTab.vue';
-import { kindLabel } from '~/features/chronicles/composables/useChronicles';
 
 const field = defineComponent({ props: ['label'], setup: (p) => () => h('span', String(p.label)) });
 const newTask = () =>
@@ -67,14 +66,5 @@ describe('ficha do contrato', () => {
       global: { stubs: { FeedbackTab: true, WoopTab: true } },
     });
     expect(wrapper.findAll('.subtab-pill').map((b) => b.text())).toEqual(['💬 Feedback', '🧠 WOOP']);
-  });
-});
-
-describe('Diário', () => {
-  it('a nota da Caixa de Descarga é da pessoa, não um conselho', () => {
-    const entry = { kind: 'mentor-note', title: 'Nota', body: '', generationSource: 'local' } as any;
-    expect(kindLabel({ ...entry, metadata: { brainDumpId: 'b1' } })).toBe('Sua nota');
-    expect(kindLabel(entry)).toBe('Conselho do Mestre');
-    expect(kindLabel({ ...entry, kind: 'outro' })).toBe('Registro');
   });
 });

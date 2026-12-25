@@ -1,10 +1,10 @@
 <!--
-  Salão de Crônicas no celular: uma folha de cada vez (Diário, Memórias, Bardo, Mestre), escolhida nas abas. No
-  computador as folhas ficam pregadas no quadro da sala (`ChroniclesRoom.vue`).
+  Salão de Crônicas no celular: o Diário (a linha do tempo, um cartão por dia), o Bardo e o Mestre, uma folha de cada
+  vez. Com o jogo desligado fica só o Diário, sem abas. No computador é a `ChroniclesRoom.vue`.
 -->
 <template>
   <PhoneRoom title="Crônicas" art="chronicles" planks>
-    <div class="ph-tabs" role="tablist" aria-label="Folhas do Salão de Crônicas">
+    <div v-if="game" class="ph-tabs" role="tablist" aria-label="Folhas do Salão de Crônicas">
       <button
         v-for="item in TABS"
         :key="item.id"
@@ -18,129 +18,149 @@
       </button>
     </div>
 
-    <template v-if="tab === 'diary' || tab === 'memories'">
-      <article v-for="entry in shown" :key="entry._id" class="ph-paper chronicle-entry">
-        <p class="entry-kind">
-          {{ kindLabel(entry) }}
-          <template v-if="entry.createdAt"> · {{ dateText(entry.createdAt) }}</template>
-          <template v-if="entry.generationSource === 'ai'"> · escrito por IA</template>
-        </p>
-        <h2 class="entry-title">{{ entry.title }}</h2>
-        <p class="entry-body">{{ entry.body }}</p>
-      </article>
-      <p v-if="!shown.length" class="ph-empty">
-        {{
-          tab === 'memories'
-            ? 'A cada 5 níveis, o Bardo guarda aqui o que você fez.'
-            : 'As páginas ainda estão em branco.'
-        }}
-      </p>
-    </template>
-
-    <section v-else-if="tab === 'bard'" class="ph-paper chronicle-bard" aria-label="Crônica do Bardo">
-      <p class="bard-verse" :class="{ 'is-warning': bardNote?.warn && !singing }" role="status">
-        {{ singing && songLine ? songLine.text : (bardNote?.text ?? BARD_VERSE) }}
-      </p>
-      <WaxSealButton
-        v-if="song"
-        emblem="note"
-        :label="singing ? 'Parar o canto' : 'Ouvir o canto'"
-        busy-label="Afinando…"
-        :busy="tuning"
-        @click="toggleSong"
+    <div v-show="tab === 'diary' || !game" class="diary">
+      <div class="filters" role="group" aria-label="O que mostrar">
+        <button
+          v-for="item in TIMELINE_FILTERS"
+          :key="item.id"
+          type="button"
+          :aria-pressed="filter === item.id"
+          @click="filter = item.id"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+      <TimelineDays
+        :days="days"
+        :state="state"
+        :older="older"
+        :has-older="hasOlder"
+        :empty="emptyText(filter, game)"
+        @retry="load"
+        @older="loadOlder"
       />
-      <WaxSealButton
-        v-else
-        emblem="note"
-        label="Compor crônica"
-        busy-label="Compondo…"
-        :busy="generatingBard"
-        @click="generateBard"
-      />
-    </section>
-
-    <!-- `v-show`: trocar de aba no meio da conversa não apaga o que já foi escrito -->
-    <div v-show="tab === 'mentor'" class="ph-paper chronicle-mentor">
-      <MentorSheet @recorded="loadEntries().catch(() => undefined)" />
     </div>
+
+    <template v-if="game">
+      <section v-if="tab === 'bard'" class="ph-paper bard" aria-label="Crônica do Bardo">
+        <BardVerse :bard="bard" />
+      </section>
+      <!-- `v-show`: trocar de aba no meio da conversa não apaga o que já foi escrito -->
+      <div v-show="tab === 'mentor'" class="ph-paper">
+        <MentorSheet @recorded="load" />
+      </div>
+    </template>
   </PhoneRoom>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import BardVerse from '~/features/chronicles/components/BardVerse.vue';
 import MentorSheet from '~/features/chronicles/components/MentorSheet.vue';
-import WaxSealButton from '~/features/chronicles/components/WaxSealButton.vue';
-import { BARD_VERSE, kindLabel, useChronicles } from '~/features/chronicles/composables/useChronicles';
+import TimelineDays from '~/features/chronicles/components/TimelineDays.vue';
+import { useChronicles } from '~/features/chronicles/composables/useChronicles';
+import { useGameSwitch } from '~/features/chronicles/composables/useGameSwitch';
+import { TIMELINE_FILTERS, emptyText, useTimeline } from '~/features/chronicles/composables/useTimeline';
 
 const TABS = [
   { id: 'diary', label: 'Diário' },
-  { id: 'memories', label: 'Memórias' },
   { id: 'bard', label: 'Bardo' },
   { id: 'mentor', label: 'Mestre' },
 ] as const;
 
-const {
-  entries,
-  memories,
-  generatingBard,
-  bardNote,
-  singing,
-  songLine,
-  song,
-  tuning,
-  loadEntries,
-  generateBard,
-  toggleSong,
-} = useChronicles();
+const { filter, days, hasOlder, state, older, load, loadOlder } = useTimeline();
+const bard = useChronicles({ onComposed: load });
+const { game } = useGameSwitch();
 const tab = ref<(typeof TABS)[number]['id']>('diary');
-const shown = computed(() => (tab.value === 'memories' ? memories.value : entries.value));
-
-const dateText = (value: string) =>
-  new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 </script>
 
 <style scoped>
-.chronicle-entry {
-  margin-bottom: 8px;
+.diary {
+  --more: #ffe19a;
 }
 
-.entry-kind {
-  color: #8e1408;
-  font-size: 0.82rem;
-  font-weight: 600;
+.filters {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
 }
 
-.entry-title {
-  margin: 2px 0 4px;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.entry-body {
+.filters button {
+  flex: auto;
+  min-height: 44px;
+  border: 1px solid #a98457;
+  border-radius: 22px;
+  background: #1d1714;
+  color: #f3e6cc;
   font-size: 0.94rem;
-  line-height: 1.5;
-  white-space: pre-line;
 }
 
-.chronicle-bard {
+.filters button[aria-pressed='true'] {
+  background: #ecd6a8;
+  color: #2d1a0c;
+  font-weight: 600;
+}
+
+.filters button:focus-visible {
+  outline: 3px solid #ffd98a;
+  outline-offset: 1px;
+}
+
+.diary :deep(.day) {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: linear-gradient(#f7e9c9, #ecd6a8);
+  color: #2d1a0c;
+}
+
+.diary :deep(h2) {
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.diary :deep(small) {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.diary :deep(li) {
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 0.96rem;
+  line-height: 1.4;
+}
+
+.diary :deep(strong) {
+  font-weight: 600;
+}
+
+.diary :deep(li p) {
+  font-size: 0.94rem;
+}
+
+.diary :deep(.note) {
+  margin: 28px 12px;
+  color: #dcc6a0;
+  text-align: center;
+}
+
+.diary :deep(.more) {
+  display: block;
+  min-height: 44px;
+  margin: 6px auto;
+  padding: 0 12px;
+}
+
+.bard {
   padding: 24px 20px;
   text-align: center;
 }
 
-.bard-verse {
-  margin-bottom: 20px;
-  font-size: 1.05rem;
-  font-style: italic;
-  line-height: 1.55;
-}
-
-.bard-verse.is-warning {
-  color: #8e1408;
-}
-
-.chronicle-bard :deep(.wax-seal) {
+.bard :deep(.wax-seal) {
   font-size: 1.15rem;
 }
 </style>
