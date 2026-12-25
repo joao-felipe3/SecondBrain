@@ -45,7 +45,7 @@ import type { LengthMark } from '~/features/evolution/utils/focus';
 const props = defineProps<{ marks: LengthMark[] }>();
 const { tipOn } = useChartTip();
 
-const HEIGHT = 250;
+const HEIGHT = 215;
 const LEFT = 46;
 const TOP = 52;
 const BOTTOM = 34;

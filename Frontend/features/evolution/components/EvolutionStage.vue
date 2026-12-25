@@ -1,6 +1,7 @@
 <!--
-  A Oficina do Alquimista, no computador: o título na placa, as visões na viga da moldura e o conteúdo escrito na
-  lousa. Só a lousa rola.
+  A Oficina do Alquimista, no computador: o título na placa, as visões na viga de cima da moldura e o conteúdo
+  escrito na lousa. Nada rola: o que não cabe vai para outra página, e a viga de baixo tem o período e os
+  botões de virar.
 -->
 <template>
   <div class="stage">
@@ -14,7 +15,26 @@
     <SceneFlames :flames="EVOLUTION_FLAMES" :image="EVOLUTION_IMAGE" />
     <h1 class="sign">Evolução</h1>
     <EvolutionSwitch v-model="tab" title class="tabs" label="Visão" :options="EVOLUTION_TABS" />
-    <div ref="slate" class="slate"><slot /></div>
+    <div ref="slate" class="slate" :style="{ '--page': page }" @focusin="follow" @wheel="roll">
+      <slot />
+    </div>
+    <div class="foot">
+      <div v-if="$slots.controls" class="controls"><slot name="controls" /></div>
+      <div v-if="count > 1" class="pager" role="group" aria-label="Páginas da lousa">
+        <button type="button" aria-label="Página anterior" :disabled="!page" @click="turn(-1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" /></svg>
+        </button>
+        <span role="status">Página {{ page + 1 }} de {{ count }}</span>
+        <button
+          type="button"
+          aria-label="Próxima página"
+          :disabled="page === count - 1"
+          @click="turn(1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L17 12L9 20" /></svg>
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -28,12 +48,13 @@ import {
   EVOLUTION_FLAMES,
   EVOLUTION_IMAGE,
 } from '~/features/evolution/composables/useEvolutionScene';
+import { useSlatePages } from '~/features/evolution/composables/useSlatePages';
 
 const tab = defineModel<EvolutionTab>({ required: true });
 const slate = ref<HTMLElement | null>(null);
-// cada visão começa do alto da lousa
+const { page, count, turn, follow, roll } = useSlatePages(slate);
 watch(tab, () => {
-  if (slate.value) slate.value.scrollTop = 0;
+  page.value = 0;
 });
 </script>
 
@@ -150,20 +171,169 @@ watch(tab, () => {
   top: calc(210 * var(--u));
   left: calc(387 * var(--u));
   width: calc(571 * var(--u));
-  /* numa janela muito larga o pé da moldura passa da tela, mas o fim da lista não */
-  height: min(329 * var(--u), 100dvh - var(--slate-y) - 8px);
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #7d7880 transparent;
+  /* numa janela muito larga o pé da moldura passa da tela, mas as páginas e os botões delas não */
+  height: min(329 * var(--u), 100dvh - var(--slate-y) - 25 * var(--u) - 12px);
+  display: flex;
+  flex-direction: column;
+  /* `clip`, e não `hidden`: nem o foco do teclado desloca a lousa por conta própria */
+  overflow: clip;
 }
 
-/* na lousa os painéis perdem a pedra e o ferro: um risco de giz separa as perguntas */
+/* duas colunas por página; a página seguinte fica à direita, fora da lousa */
+.slate :deep(main) {
+  flex: 1;
+  min-height: 0;
+  margin: 14px 26px 8px;
+  columns: 2;
+  /* mais do que as duas margens: o risco entre as páginas não aparece */
+  column-gap: 56px;
+  column-rule: 2px solid #efe6d21f;
+  column-fill: auto;
+  translate: calc(var(--page) * (-100% - 56px));
+  transition: translate 0.35s ease;
+}
+
+.slate :deep(:is(.evo-panel, li, svg, table, .gems, .figures, .numbers, .actions, .evo-switch, label)) {
+  break-inside: avoid;
+}
+
+/* mais enxuto do que no celular: cada pergunta cabe numa coluna */
+.slate :deep(h2) {
+  font-size: 1.35rem;
+}
+
+.slate :deep(.evo-line) {
+  margin: 2px 0 10px;
+}
+
+.slate :deep(.evo-panel .switch) {
+  margin: 8px 0 10px;
+}
+
+.slate :deep(:is(.btn, .link)) {
+  min-height: 40px;
+}
+
+.slate :deep(.chip) {
+  min-height: 34px;
+  padding: 0 0.6rem;
+  font-size: 0.875rem;
+}
+
+.slate :deep(.gems .cell) {
+  height: 30px;
+}
+
+.slate :deep(details) {
+  margin-top: 2px;
+}
+
+.slate :deep(:is(h2, h4, .evo-line, .evo-switch, .day > .hint)) {
+  break-after: avoid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slate :deep(main) {
+    transition: none;
+  }
+}
+
+/* a viga de baixo */
+.foot {
+  position: absolute;
+  top: min(543.5 * var(--u), 100dvh - var(--y) - 25 * var(--u) - 4px);
+  left: calc(411 * var(--u));
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: calc(523 * var(--u));
+  height: calc(25 * var(--u));
+  color: #ffe9bd;
+  text-shadow:
+    0 1px 3px #2a0f05,
+    0 0 2px #2a0f05;
+}
+
+.controls,
+.pager {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 100%;
+}
+
+.controls :deep(.evo-switch) {
+  height: calc(100% - 4px);
+  border-radius: 6px;
+}
+
+.controls :deep(button) {
+  min-height: 0;
+  padding: 0 11px;
+  font-size: 0.875rem;
+  text-shadow: none;
+}
+
+.controls > :deep(span:not(.evo-switch)) {
+  max-width: 12em;
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+/* janela baixa: os botões do canto da tela cobririam o período; ele sobe para o lado da barra das salas */
+@media (max-height: 819px) {
+  .controls {
+    position: fixed;
+    top: 20px;
+    right: max(16px, min(50vw - 318 * var(--u), 100vw - 1010px));
+    height: 38px;
+  }
+}
+
+.pager {
+  gap: 4px;
+  margin-left: auto;
+  font: 400 calc(12.5 * var(--u)) / 1 var(--font-guild-title);
+  white-space: nowrap;
+}
+
+.pager button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 100%;
+  border-radius: 5px;
+}
+
+.pager svg {
+  width: calc(12 * var(--u));
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #2a0f05);
+}
+
+.pager button:hover:enabled {
+  color: #fff;
+}
+
+.pager button:disabled {
+  opacity: 0.35;
+}
+
+.pager button:focus-visible {
+  outline: 3px solid #ffe19a;
+  outline-offset: -3px;
+}
+
+/* na lousa os painéis perdem a pedra e o ferro */
 .slate :deep(.evo-panel) {
-  margin-top: -10px;
-  padding: 22px 0 14px;
+  /* margem, e não padding: ela some quando a coluna acaba */
+  margin-bottom: 24px;
+  padding: 0;
   border: 0;
-  border-top: 2px solid #efe6d21f;
   border-radius: 0;
   background: none;
   box-shadow: none;
