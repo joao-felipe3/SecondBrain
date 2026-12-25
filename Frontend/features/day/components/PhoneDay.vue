@@ -59,8 +59,13 @@
           :aria-pressed="selected === chip.id"
           @click="$emit('select', chip.id)"
         >
-          <span class="quest-name">{{ chip.name }}</span>
-          <span class="quest-min">{{ minutesText(chip.minutes) }}</span>
+          <span class="quest-name">
+            <span v-if="chip.lockedBy" aria-hidden="true">🔒 </span>{{ chip.name }}
+          </span>
+          <span class="quest-min">
+            {{ minutesText(chip.minutes)
+            }}<template v-if="chip.lockedBy"> · disponível após {{ chip.lockedBy }}</template>
+          </span>
         </button>
       </div>
     </section>
@@ -74,18 +79,21 @@
           v-show="window.minutes || day.chipsIn(index).length"
           :key="index"
           class="ph-paper window"
-          :class="{ 'is-target': selected !== null }"
+          :class="{ 'is-target': selected !== null && takes(window) }"
         >
           <button
             type="button"
             class="window-head"
-            :disabled="selected === null"
+            :disabled="selected === null || !takes(window)"
             @click="$emit('pick-window', index)"
           >
             <strong>{{ clock(window.start) }} às {{ clock(window.end) }}</strong>
             <span>
-              {{ minutesText(day.used(index)) || '0 min' }} de {{ minutesText(window.minutes) }}
-              <template v-if="window.fit === 'manager'"> · curta</template>
+              <template v-if="!takes(window)">{{ minutesText(window.minutes) }} · respiro</template>
+              <template v-else>
+                {{ minutesText(usedOf(window, index)) || '0 min' }} de {{ minutesText(window.minutes) }}
+                <template v-if="window.fit === 'manager'"> · curta</template>
+              </template>
             </span>
           </button>
           <ol v-day-sortable="sortable" class="queue" :data-zone="index">
@@ -160,6 +168,7 @@
             Tarefas{{ anchor.stack.length ? ` (${anchor.stack.length})` : '' }}
           </button>
           <button
+            v-if="!day.isFuture.value"
             type="button"
             class="ph-btn"
             :disabled="anchor.status === 'done'"
@@ -196,7 +205,12 @@
 import { offline } from '~/composables/offline/connection';
 import { computed } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
-import { clock } from '~/composables/utils/dayAllocation';
+import {
+  MISSION_WINDOW_MINUTES,
+  clock,
+  roomOf,
+  type DayWindow,
+} from '~/composables/utils/dayAllocation';
 import { shortDay } from '~/composables/utils/waiting';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
@@ -225,6 +239,14 @@ defineEmits<{
   (e: 'open-plan'): void;
   (e: 'edit-routine'): void;
 }>();
+
+/** A janela menor que um pomodoro é um respiro: aparece, mas não recebe missão. */
+const takes = (window: DayWindow) => window.minutes >= MISSION_WINDOW_MINUTES;
+/** Um pomodoro numa janela de 26 min a enche: nada de "30 min de 26 min". */
+const usedOf = (window: DayWindow, index: number) => {
+  const used = props.day.used(index);
+  return used <= roomOf(window.minutes) ? Math.min(used, window.minutes) : used;
+};
 
 const commitments = computed(
   () => props.day.budget.value?.fixed.filter((block) => block.isCommitment) ?? [],

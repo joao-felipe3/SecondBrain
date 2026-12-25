@@ -107,6 +107,18 @@ describe('pickFocuses', () => {
     expect(pickFocuses(input({ windows, candidates }), morning()).map((f) => f.window)).toEqual([2, 1]);
   });
 
+  it('a janela de 25 min recebe uma missão de um pomodoro; a de 20, nenhuma', () => {
+    const at = (minutes: number) => [
+      { start: 480, end: 480 + minutes, minutes, fit: 'manager' as const },
+      { start: 600, end: 720, minutes: 120, fit: 'maker' as const },
+    ];
+    const candidates = [task('curta', { minutes: 30 })];
+    const windowOf = (minutes: number) =>
+      pickFocuses(input({ windows: at(minutes), candidates }), morning())[0]?.window;
+    expect(windowOf(25)).toBe(0);
+    expect(windowOf(20)).toBe(1);
+  });
+
   it('diz o que mudou entre dois planos', () => {
     const before = pickFocuses(input(), morning());
     const after = pickFocuses(input(), morning(), new Set(['b']));

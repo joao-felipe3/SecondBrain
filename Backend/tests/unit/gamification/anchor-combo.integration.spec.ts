@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { AnchorCompletedEvent, TaskCompletedEvent } from '@src/shared/events';
+import { AnchorCompletedEvent, AnchorUndoneEvent, TaskCompletedEvent } from '@src/shared/events';
 
 jest.setTimeout(60_000);
 
@@ -134,5 +134,17 @@ describe('Combo X2 (Fase 9, Fatia 2)', () => {
     expect(rows[0].pillar).toBe('food');
     expect(rows[0].value).toBe(100);
     expect(rows[0].source).toBe('manual');
+  });
+
+  it('desfazer a refeição tira o sinal, menos quando outra refeição do dia o sustenta', async () => {
+    const signals = () => h.durabilitySignalModel.countDocuments({ userId: U, day: DAY });
+    await h.listener.onAnchorCompleted(
+      new AnchorCompletedEvent(U, 'lunch', DAY, 'Almoço', at(12, 0), 'meal'),
+    );
+    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'dinner', DAY, 'meal', true));
+    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'home', DAY, 'commute', false));
+    expect(await signals()).toBe(1);
+    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'lunch', DAY, 'meal', false));
+    expect(await signals()).toBe(0);
   });
 });

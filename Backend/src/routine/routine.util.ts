@@ -14,6 +14,8 @@ export const ROUTINE_TUNING = {
   defaultBedMinute: 23 * 60,
   /** Vão menor que isto é transição, não janela: não conta como tempo livre. */
   minWindowMinutes: 15,
+  /** Uma missão de um pomodoro (25 min de foco) cabe daqui para cima; janela menor aparece, mas não é tempo livre. */
+  missionWindowMinutes: 25,
   /** Janela com menos que isto só aceita missão curta ("Manager"), nunca Bloco Maker. */
   makerWindowMinutes: 30,
   /** Fração do tempo livre que fica sem missão, como folga (o dia real atrasa e o plano subestima). */
@@ -164,7 +166,11 @@ export function dayBounds(segments: RoutineSegment[]): {
   // acordar: o último sono principal que começa antes do meio-dia (do dia ou da véspera)
   const morning = sleeps.filter((s) => s.start < 720 && s.end > 0).sort((a, b) => b.end - a.end)[0];
   const wake = morning ? Math.max(0, morning.end) : ROUTINE_TUNING.defaultWakeMinute;
-  const evening = sleeps.filter((s) => s.start > wake).sort((a, b) => a.start - b.start)[0];
+  // dormir: só o sono desta noite. O que termina antes da meia-noite é sesta (ainda se acorda hoje), e o da noite
+  // seguinte não estica o dia até lá quando esta foi pulada
+  const evening = sleeps
+    .filter((s) => s.start > wake && s.end > 1440 && s.start < 1440 + 720)
+    .sort((a, b) => a.start - b.start)[0];
   const bed = evening ? evening.start : ROUTINE_TUNING.defaultBedMinute;
   if (bed <= wake) {
     return {
@@ -188,15 +194,18 @@ function merge(intervals: Array<[number, number]>): Array<[number, number]> {
   return out;
 }
 
+/** O tempo em que cabe alguma missão: a brecha curta demais fica de fora. */
+export const usableMinutes = (spans: number[]): number =>
+  spans.reduce((sum, span) => (span >= ROUTINE_TUNING.missionWindowMinutes ? sum + span : sum), 0);
+
 /** Orçamento do dia: do acordar ao dormir, o que a rotina ocupa, as janelas livres e quanto cabe planejar. */
 export function buildDayBudget(blocks: RoutineBlockData[], date: string): DayBudget {
   const segments = segmentsAround(blocks, date);
   const { wake, bed, from } = dayBounds(segments);
   const awake = bed - wake;
 
-  // o que ocupa o dia acordado: tudo menos o sono principal que o delimita
+  // o que ocupa o dia acordado: o sono que o delimita fica de fora no corte, e a sesta longa conta
   const inside: RoutineSegment[] = segments
-    .filter((s) => !isMainSleep(s))
     .map((s) => ({ ...s, start: Math.max(s.start, wake), end: Math.min(s.end, bed) }))
     .filter((s) => s.end > s.start);
 
@@ -220,7 +229,7 @@ export function buildDayBudget(blocks: RoutineBlockData[], date: string): DayBud
       fit: b - a >= ROUTINE_TUNING.makerWindowMinutes ? 'maker' : 'manager',
     }));
 
-  const freeMinutes = windows.reduce((sum, w) => sum + w.minutes, 0);
+  const freeMinutes = usableMinutes(windows.map((w) => w.minutes));
   const reserveMinutes = Math.round(freeMinutes * ROUTINE_TUNING.reserveFraction);
   return {
     date,
@@ -261,9 +270,8 @@ export function overcommitState(plannedMinutes: number, freeMinutes: number): Ov
 
 /** O que ainda cabe planejar no dia depois de `minute`, com a mesma folga. */
 export function plannableAfter(blocks: RoutineBlockData[], date: string, minute: number): number {
-  const left = buildDayBudget(blocks, date).windows.reduce(
-    (sum, { start, end }) => sum + Math.max(0, end - Math.max(start, minute)),
-    0,
+  const left = usableMinutes(
+    buildDayBudget(blocks, date).windows.map(({ start, end }) => end - Math.max(start, minute)),
   );
   return Math.round(left * (1 - ROUTINE_TUNING.reserveFraction));
 }

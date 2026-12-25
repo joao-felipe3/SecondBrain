@@ -5,6 +5,7 @@ import {
   OnDomainEvent,
   idText,
   type AnchorCompletedEvent,
+  type AnchorUndoneEvent,
   type LoggedSession,
   type PomodoroSessionLoggedEvent,
   type PomodoroSessionTrackedEvent,
@@ -146,6 +147,13 @@ export class GameEventsListener {
       event.day,
       new Date(event.completedAt ?? Date.now()),
     );
+  }
+
+  /** O toque na refeição foi desfeito: o sinal dele sai, a não ser que outra refeição do dia o sustente. */
+  @OnDomainEvent(DomainEvents.AnchorUndone, { retry: true })
+  async onAnchorUndone(event: AnchorUndoneEvent): Promise<void> {
+    if (!event?.userId || event.kind !== 'meal' || event.sameKindLeft) return;
+    await this.durability.dropManualSignal(event.userId, 'food', event.day);
   }
 
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged, { retry: true })

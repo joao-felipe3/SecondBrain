@@ -1,5 +1,10 @@
 // A visão "agora" da tela do dia: dada a hora, diz uma coisa só — o que fazer neste momento. Regras puras, sem rede.
-import type { DayWindow, DayChip, Assignments } from '~/composables/utils/dayAllocation';
+import {
+  roomOf,
+  type DayWindow,
+  type DayChip,
+  type Assignments,
+} from '~/composables/utils/dayAllocation';
 
 export interface NowBlock {
   name: string;
@@ -43,7 +48,7 @@ export function nowState(
   const rank = (c: DayChip) => {
     if (placed[c.id] === at) return 0;
     const prepared = c.stackedAt !== undefined && c.stackedAt <= window.start;
-    if (c.minutes <= minutesLeft) return prepared ? 1 : 2;
+    if (c.minutes <= roomOf(minutesLeft)) return prepared ? 1 : 2;
     return prepared ? 3 : 4;
   };
   // empate: vale a ordem que o usuário deu dentro da janela

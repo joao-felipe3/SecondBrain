@@ -13,6 +13,7 @@ import {
   overcommitOf,
   plannedMinutes,
   usedMinutes,
+  MISSION_WINDOW_MINUTES,
   type Assignments,
   type DayWindow,
 } from '~/composables/utils/dayAllocation';
@@ -232,7 +233,10 @@ export function useDay(initialDate: string = todayKey()) {
    */
   function distribute(minute?: number) {
     const left = minute === undefined ? [] : reschedule(minute).returned;
-    const free = windows.value.reduce((sum, w) => sum + w.minutes, 0);
+    const free = windows.value.reduce(
+      (sum, w) => (w.minutes >= MISSION_WINDOW_MINUTES ? sum + w.minutes : sum),
+      0,
+    );
     const capacity =
       minute === undefined
         ? capacityMinutes.value
@@ -259,7 +263,17 @@ export function useDay(initialDate: string = todayKey()) {
     const { error } = await useApi(`/anchors/${getUserId()}/complete`).post({
       blockId,
       day: date.value,
+      tzOffsetMinutes: new Date().getTimezoneOffset(),
     });
+    if (error) return false;
+    await load();
+    return true;
+  }
+
+  /** Desfaz o toque dado por engano. */
+  async function undoAnchor(blockId: string, day = date.value): Promise<boolean> {
+    const path = `/anchors/${getUserId()}/complete/${encodeURIComponent(blockId)}?date=${day}`;
+    const { error } = await useApi(path).remove();
     if (error) return false;
     await load();
     return true;
@@ -267,6 +281,8 @@ export function useDay(initialDate: string = todayKey()) {
 
   const go = (days: number) => (date.value = addDays(date.value, days));
   const isToday = computed(() => date.value === todayKey());
+  /** O dia ainda não chegou: dá para planejar, mas não para marcar uma âncora. */
+  const isFuture = computed(() => date.value > todayKey());
 
   watch(date, () => {
     openLayout();
@@ -284,6 +300,7 @@ export function useDay(initialDate: string = todayKey()) {
   return {
     date,
     isToday,
+    isFuture,
     budget,
     anchors,
     loading,
@@ -317,6 +334,7 @@ export function useDay(initialDate: string = todayKey()) {
     distribute,
     clearDay,
     completeAnchor,
+    undoAnchor,
     go,
     goToday: () => (date.value = todayKey()),
   };

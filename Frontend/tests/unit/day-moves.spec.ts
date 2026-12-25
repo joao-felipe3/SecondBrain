@@ -51,6 +51,27 @@ describe('insertChip', () => {
   });
 });
 
+describe('janela de 25 min', () => {
+  const short: DayWindow[] = [
+    { start: 540, end: 565, minutes: 25, fit: 'manager' },
+    { start: 800, end: 920, minutes: 120, fit: 'maker' },
+  ];
+  const quests = [chip('x', 30), chip('y', 30)];
+
+  it('aceita uma missão de um pomodoro, e a segunda empurra a primeira', () => {
+    expect(insertChip(short, quests, {}, 'x', 0)!.assignments).toEqual({ x: 0 });
+    const result = insertChip(short, quests, { x: 0 }, 'y', 0)!;
+    expect(result.assignments).toEqual({ y: 0, x: 1 });
+    expect(insertChip(short, [chip('longa', 60)], {}, 'longa', 0)).toBeNull();
+  });
+
+  it('ao reorganizar, a missão continua nela', () => {
+    expect(rescheduleFrom(short, quests, { x: 0, y: 1 }, 0).assignments).toEqual({ x: 0, y: 1 });
+    // passaram 5 min: já não cabe
+    expect(rescheduleFrom(short, quests, { x: 0 }, 545).assignments).toEqual({ x: 1 });
+  });
+});
+
 describe('rescheduleFrom', () => {
   it('refaz na mesma ordem com o tempo que resta e devolve o que não cabe', () => {
     // 10:00: restam 60 min na primeira janela

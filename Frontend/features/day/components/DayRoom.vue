@@ -85,6 +85,7 @@
             :dragging="dragging"
             :accepts="accepts"
             :sortable="sortable"
+            :future="day.isFuture.value"
             :wide="expanded"
             :now="day.isToday.value ? minute : null"
             @select="toggleSelected"
@@ -278,32 +279,17 @@
     <DayClosing @progress="day.loadDone()" />
     <AnchorPanel
       :day="day.date.value"
+      :future="day.isFuture.value"
       :anchors="day.anchors.value"
       :chips="day.chips.value"
       :windows="day.windows.value"
       :tasks="openTasks"
       @happened="onCompleteAnchor"
+      @undo="onUndoAnchor"
       @start="startQuest"
     />
     <RoutineEditor :day="day.date.value" />
 
-    <MakerBlockDialog
-      v-model:duration="maker.durationMin.value"
-      v-model:intention="maker.intention.value"
-      v-model:first-touch="maker.firstTouch.value"
-      :phase="maker.phase.value"
-      :kit="maker.kitItems.value"
-      :next-step="maker.nextStep.value?.text"
-      :warmup-remaining="maker.warmupRemaining.value"
-      @next="maker.beginWarmup()"
-      @launch="maker.launchMaker()"
-      @cancel="maker.cancelSetup()"
-    />
-    <MakerCooldownDialog
-      :open="maker.phase.value === 'cooldown'"
-      :remaining="maker.cooldownRemaining.value"
-      @submit="maker.finishCooldown($event)"
-    />
     <FreshStartModal :open="freshStartOpen" @close="freshStartOpen = false" @applied="onFreshStart" />
   </div>
 </template>
@@ -355,11 +341,10 @@ import AnchorPanel from '~/features/day/components/AnchorPanel.vue';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
 import { firstQuestCandidates } from '~/composables/utils/anchorStack';
 import { useTaskStore } from '~/stores/task';
+import { isRecurringTemplate } from '~/stores/task.helpers';
 import RoutineEditor from '~/features/day/components/RoutineEditor.vue';
 import { useRoutineEditor } from '~/features/day/composables/useRoutineEditor';
 import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
-import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
-import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import { useDurability } from '~/composables/useDurability';
 import { useHelpOffer } from '~/composables/useHelpOffer';
 
@@ -381,7 +366,8 @@ const { get: apiGet } = useApiFetch();
 /** O recomeço não disputa com a ajuda de um dia ruim; o ritual continua na placa da sala. */
 const { help } = useHelpOffer();
 const { ensureCharacter } = useCharacter();
-import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { openMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { usePomodoro } from '~/composables/usePomodoro';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { currentCharacter, useCharacter } from '~/composables/useCharacter';
 
@@ -450,14 +436,14 @@ watch(routine.version, () => void day.load());
 const anchorPanel = useAnchorPanel();
 watch(anchorPanel.version, () => void day.load());
 const taskStore = useTaskStore();
-/** O que se pode prender a uma âncora: tarefas abertas e fora da estante. */
+/** O que se pode prender a uma âncora: tarefas abertas, fora da estante e que não são o modelo de um hábito. */
 const openTasks = computed(() =>
   taskStore.tasks
-    .filter((t: any) => !t.isConcluded && !t.shelf)
+    .filter((t: any) => !t.isConcluded && !t.shelf && !isRecurringTemplate(t))
     .map((t: any) => ({ id: String(t._id ?? t.id), name: String(t.name ?? '') })),
 );
 const durability = useDurability();
-const maker = useMakerBlock();
+const pomodoro = usePomodoro();
 
 /** Só decidido no cliente (nulo no servidor), para o HTML do servidor não divergir do da hidratação. */
 const { isPhone } = usePhoneLayout();
@@ -525,9 +511,17 @@ const makerTargetId = computed(
   () => selected.value ?? Object.keys(day.placed.value)[0] ?? day.tray.value[0]?.id ?? null,
 );
 
+/** Prepara o Bloco Maker com o kit da missão; os diálogos são os do widget do Pomodoro. */
+function prepareMaker(taskId: string) {
+  if (!pomodoro.isIdle.value && !pomodoro.isBreak.value) {
+    return say('Já há um foco em andamento. Encerre-o antes de começar outro bloco.');
+  }
+  const task: any = taskStore.tasks.find((t: any) => String(t._id ?? t.id) === taskId);
+  openMakerBlock(taskId, Array.isArray(task?.kit) ? task.kit : []);
+}
+
 function openMaker() {
-  if (!makerTargetId.value) return;
-  maker.openForTask(makerTargetId.value);
+  if (makerTargetId.value) prepareMaker(makerTargetId.value);
 }
 
 const nameOfTask = (taskId: string | null): string => {
@@ -617,6 +611,7 @@ function distribute() {
 
 async function onCompleteAnchor(blockId: string) {
   const anchor = day.anchors.value.find((a) => a.blockId === blockId);
+  const touchedDay = day.date.value;
   if (!(await day.completeAnchor(blockId))) return say('Não deu para registrar a âncora agora.');
   // "Chegar em casa" também dispara o ritual de encerramento (o dia de hoje, com o app aberto)
   if (isHomeAnchor(anchor) && day.isToday.value) {
@@ -628,12 +623,20 @@ async function onCompleteAnchor(blockId: string) {
   const done = day.anchors.value.find((a) => a.blockId === blockId);
   if (done && firstQuestCandidates(done, day.chips.value, day.windows.value).length) {
     anchorPanel.show(blockId);
+    return;
   }
+  say(`${anchor?.name ?? 'Âncora'}: âncora registrada.`, [
+    { label: 'Desfazer', run: () => void onUndoAnchor(blockId, touchedDay) },
+  ]);
+}
+
+async function onUndoAnchor(blockId: string, on = day.date.value) {
+  if (!(await day.undoAnchor(blockId, on))) say('Não deu para desfazer agora.');
 }
 
 function startQuest(taskId: string) {
   anchorPanel.dismiss();
-  maker.openForTask(taskId);
+  prepareMaker(taskId);
 }
 
 /** O "agora" só existe para hoje: outro dia mostra sempre a linha do tempo. */

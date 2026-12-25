@@ -27,6 +27,13 @@ export interface DayChip {
 /** Missão que cabe numa janela "manager" (curta): até um pomodoro. */
 export const MANAGER_MAX_MINUTES = MINUTES_PER_POMODORO;
 
+/** Um pomodoro (25 min de foco) cabe daqui para cima; a janela menor é um respiro, e não recebe missão. */
+export const MISSION_WINDOW_MINUTES = 25;
+
+/** Quantos minutos de missão a janela aceita: a de 25 a 29 min recebe uma de um pomodoro (30 com a pausa). */
+export const roomOf = (minutes: number): number =>
+  minutes >= MISSION_WINDOW_MINUTES ? Math.max(minutes, MINUTES_PER_POMODORO) : minutes;
+
 export const chipOf = (task: any): DayChip => ({
   id: String(task?._id ?? task?.id),
   name: String(task?.name ?? ''),
@@ -67,7 +74,7 @@ export function fitsWindow(
   if (chip.notBefore !== undefined && window.start < chip.notBefore) return false;
   if (window.fit === 'manager' && chip.minutes > MANAGER_MAX_MINUTES) return false;
   const others = chips.filter((c) => c.id !== chip.id);
-  return usedMinutes(index, assignments, others) + chip.minutes <= window.minutes;
+  return usedMinutes(index, assignments, others) + chip.minutes <= roomOf(window.minutes);
 }
 
 export interface AllocationResult {

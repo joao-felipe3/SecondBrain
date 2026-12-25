@@ -4,7 +4,11 @@ import { createPinia, setActivePinia } from 'pinia';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';
-import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import {
+  openMakerBlock,
+  resetMakerBlock,
+  useMakerBlock,
+} from '~/features/pomodoro/composables/useMakerBlock';
 import { INTERRUPTION_COOLDOWN_MIN, sessionMode, windowMode } from '~/features/pomodoro/makerMode';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
@@ -22,7 +26,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-09T14:00:00.000Z'));
   setActivePinia(createPinia());
+  window.localStorage.clear();
   resetPomodoroState();
+  resetMakerBlock();
   resetSettingsState();
   http.post.mockReset().mockResolvedValue({});
   http.patch.mockReset().mockResolvedValue({});
@@ -120,6 +126,22 @@ describe('Bloco Maker (Frontend)', () => {
     maker.logInterruption('person', 'Chamado rápido');
     expect(maker.cooldownSuggestionMinutes.value).toBe(INTERRUPTION_COOLDOWN_MIN);
     expect(maker.phase.value).toBe('running');
+  });
+
+  it('o bloco pedido por uma sala é o do widget: um diálogo e um esfriamento só', async () => {
+    const widget = useMakerBlock();
+    openMakerBlock('task-1', [{ label: 'Fone', ready: false }]);
+    expect(widget.phase.value).toBe('kit');
+    expect(widget.kitItems.value).toEqual([{ label: 'Fone', ready: false }]);
+
+    widget.launchMaker();
+    vi.advanceTimersByTime(90 * 60 * 1000 + 1000);
+    usePomodoro().tick();
+    await Promise.resolve();
+    expect(widget.phase.value).toBe('cooldown');
+    await widget.finishCooldown(null);
+    expect(useMakerBlock().phase.value).toBe('done');
+    expect(http.post.mock.calls.filter(([, body]) => body.kind === 'maker')).toHaveLength(1);
   });
 
   it('ao preparar outro bloco, o próximo passo anotado volta e pode virar o primeiro toque', async () => {
