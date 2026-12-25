@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CharacterState } from '../schemas/character-state.schema';
+import { AbsenceCalendar } from '../../shared/absence/absence-calendar.service';
+import type { AbsentDays, DaySpan } from '../../shared/absence/absence.util';
 import { GameLedgerService } from './game-ledger.service';
 import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
@@ -96,6 +98,9 @@ function smallWinsCovered(stored: StoredSmallWins | undefined, day: string, tz: 
   return localDayKey(new Date(stored.startedAt), tz) <= day && localDayKey(new Date(end), tz) >= day;
 }
 
+/** Até onde a sequência é refeita antes de uma ausência. */
+const RESTORE_LOOKBACK_DAYS = 400;
+
 /** Um foco completo é o pomodoro comum ou o Bloco Maker; o sprint é curto demais. */
 const FULL_FOCUS_KINDS = ['focus', 'maker'];
 
@@ -118,7 +123,10 @@ const DEEP_WORK_ENTRIES = [
  */
 @Injectable()
 export class ConsistencyService {
-  constructor(private readonly ledger: GameLedgerService) {}
+  constructor(
+    private readonly ledger: GameLedgerService,
+    private readonly absences: AbsenceCalendar,
+  ) {}
 
   // ---------------------------------------------------------------------------------------------- métricas
 
@@ -189,7 +197,10 @@ export class ConsistencyService {
     await this.ledger.setExtra(userId, { streakSettledThrough: addDays(today, -1) });
   }
 
-  /** Acerta o streak nos dias fechados: ação soma; pausa e hábito pulado protegem; dia vazio gasta um congelamento. */
+  /**
+   * Acerta o streak nos dias fechados: ação soma; pausa, ausência e hábito pulado protegem; dia vazio gasta um
+   * congelamento.
+   */
   async settleStreak(
     userId: string,
     settings: GameSettings,
@@ -212,16 +223,19 @@ export class ConsistencyService {
       unlockedSkills.includes(id),
     ).length;
     const perMonth = Math.max(0, Number(settings.streakFreezesPerMonth ?? 2)) + extraFreeze;
+    const away = await this.absences.away(userId);
 
     if (!settled) {
       await this.ledger.setExtra(userId, { streak, streakSettledThrough: addDays(today, -1) });
     } else {
-      const days = daysToSettle(settled, today);
+      // os dias de ausência não gastam a janela de acerto
+      const window = MAX_SETTLE_DAYS + away.count(addDays(settled, 1), addDays(today, -1));
+      const days = daysToSettle(settled, today, window);
       if (days.length) {
         const active = gameStatus(settings) === 'active';
         // ausência maior que a janela de acerto: o streak já tinha quebrado (a não ser pausado)
-        if (active && diffDays(settled, addDays(today, -1)) > MAX_SETTLE_DAYS) streak.current = 0;
         const first = days[0];
+        if (active && away.elapsed(settled, addDays(first, -1)) > 0) streak.current = 0;
         const last = days[days.length - 1];
         const [acted, skipped] = await Promise.all([
           this.ledger.actionDays(userId, first, last),
@@ -237,8 +251,11 @@ export class ConsistencyService {
           // a ação sempre conta; a pausa só protege os dias vazios
           if (actionDays.has(day)) outcome = 'action';
           else if (!active) outcome = 'protected';
-          else if (skipDays.has(day)) outcome = 'protected';
-          else if (streak.current > 0 && (await this.freezesUsed(userId, monthOf(day))) < perMonth) {
+          else if (away.has(day) || skipDays.has(day)) outcome = 'protected';
+          else if (
+            streak.current > 0 &&
+            (await this.freezesUsed(userId, monthOf(day), away)) < perMonth
+          ) {
             await this.ledger.record({
               userId,
               kind: 'streak-freeze',
@@ -260,7 +277,7 @@ export class ConsistencyService {
 
     const [todayActions, usedThisMonth] = await Promise.all([
       this.ledger.actionDays(userId, today, today),
-      this.freezesUsed(userId, monthOf(today)),
+      this.freezesUsed(userId, monthOf(today), away),
     ]);
     const actionToday = todayActions.length > 0;
     const shown = displayedStreak(streak, actionToday);
@@ -272,8 +289,44 @@ export class ConsistencyService {
     };
   }
 
-  private freezesUsed(userId: string, month: string): Promise<number> {
-    return this.ledger.count(userId, { kind: 'streak-freeze', 'meta.month': month });
+  /** O congelamento gasto num dia que virou ausência não conta. */
+  private freezesUsed(userId: string, month: string, away: AbsentDays): Promise<number> {
+    return this.ledger.count(userId, {
+      kind: 'streak-freeze',
+      'meta.month': month,
+      dayKey: { $nin: away.list(`${month}-01`, `${month}-31`) },
+    });
+  }
+
+  /**
+   * Um período de ausência marcado depois: refaz a sequência de trás para a frente, sem contar aqueles dias. Nunca
+   * diminui a que existe. Devolve a sequência recuperada, ou `null` se nada mudou.
+   */
+  async restoreStreak(userId: string, span: DaySpan): Promise<number | null> {
+    const { extra = {} } = await this.ledger.getState(userId);
+    const settled = extra.streakSettledThrough;
+    if (typeof settled !== 'string' || settled < span.from) return null;
+    const streak = { current: 0, best: 0, ...(extra.streak as Partial<StreakState> | undefined) };
+    const first = addDays(span.from, -RESTORE_LOOKBACK_DAYS);
+    const [away, acted, kept] = await Promise.all([
+      this.absences.away(userId),
+      this.ledger.actionDays(userId, first, settled),
+      this.ledger.distinctDays(userId, {
+        kind: { $in: ['habit-skipped', 'streak-freeze'] },
+        dayKey: { $gte: first, $lte: settled },
+      }),
+    ]);
+    const [actionDays, keptDays] = [new Set(acted), new Set(kept)];
+    let current = 0;
+    for (let day = settled; day >= first; day = addDays(day, -1)) {
+      if (actionDays.has(day)) current += 1;
+      else if (!away.has(day) && !keptDays.has(day)) break;
+    }
+    if (current <= streak.current) return null;
+    await this.ledger.setExtra(userId, {
+      streak: { current, best: Math.max(streak.best, current) },
+    });
+    return current;
   }
 
   // ---------------------------------------------------------------------------------------------- missões

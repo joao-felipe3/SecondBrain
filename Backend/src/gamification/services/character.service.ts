@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Injectable,
 } from '@nestjs/common';
+import { AbsenceCalendar } from '../../shared/absence/absence-calendar.service';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { VARIABLE_REWARD_TIERS_TUNING, isActiveTier, noiseStatus } from '../rules/bonus-rules.util';
 import { SettingsService } from '../../settings/settings.service';
@@ -80,6 +81,7 @@ export class CharacterService {
     private readonly energy: EnergyReaderService,
     private readonly vitals: VitalLogService,
     private readonly dayEnergy: DayEnergyService,
+    private readonly absences: AbsenceCalendar,
   ) {}
 
   /** Estado que liga modificadores com janela (vitórias pequenas, Durabilidade e Classe). */
@@ -136,11 +138,13 @@ export class CharacterService {
   }
 
   /**
-   * Perda de Sanidade (respeita Modo Gentil e penalidades). Devolve quanto saiu de fato: 0 se a mesma causa já cobrou.
+   * Perda de Sanidade (respeita ausência, Modo Gentil e penalidades). Devolve quanto saiu de fato: 0 se a mesma causa já cobrou.
    */
   async drainSanity(userId: string, amount: number, origin: VitalOrigin): Promise<number> {
     const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
     if (gameStatus(settings) !== 'active') return 0;
+    const today = localDayKey(new Date(), normalizeTzOffset(state.tzOffsetMinutes));
+    if ((await this.absences.away(userId)).has(today)) return 0;
     const current = clampSanity(state.extra?.sanity);
     const next = applySanityDelta(current, -Math.abs(amount), {
       penaltiesEnabled: settings.penaltiesEnabled,

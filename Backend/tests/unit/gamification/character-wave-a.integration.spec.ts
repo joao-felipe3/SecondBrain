@@ -152,9 +152,9 @@ describe('HP with grace period (item 4)', () => {
     for (const day of ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']) await complete(day);
     await snap('2026-12-06');
     const entries = await hpEntries();
-    // prazo 12-01 + graça de 2 dias: cobra a partir de 12-04
-    expect(entries.map((e) => e.dayKey)).toEqual(['2026-12-04', '2026-12-05']);
-    expect(entries[0].explanation).toEqual(['Uma tarefa vencida há mais que o período de graça']);
+    // prazo 12-01 + graça de 2 dias: cobra em 12-04, uma vez só
+    expect(entries.map((e) => e.dayKey)).toEqual(['2026-12-04']);
+    expect(entries[0].explanation).toEqual(['Uma tarefa vencida passou do período de graça']);
   });
 
   it('should not charge for a task already done that day, nor for a recurring template', async () => {

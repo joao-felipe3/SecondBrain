@@ -11,9 +11,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { Model } from 'mongoose';
 import { envString } from '../config/env';
-import { normalizeTzOffset } from '../gamification/rules/game-days.util';
+import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { PushService, type PushPayload } from '../notifications-push/push.service';
+import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
 import { JobQueue } from '../shared/jobs/job-queue.service';
 import type { TaskRecord } from '../tasks/domain/task.types';
 import { TaskRepository } from '../tasks/repositories/task.repository';
@@ -48,6 +49,7 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     private readonly push: PushService,
     private readonly queue: JobQueue,
     private readonly ledger: GameLedgerService,
+    private readonly absences: AbsenceCalendar,
     @InjectModel(ReminderKey.name) private readonly keys: Model<ReminderKey>,
   ) {}
 
@@ -85,14 +87,16 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     return due.length;
   }
 
-  /** O hábito guarda só a hora; quando ela chega, a ocorrência do dia ganha o aviso. */
+  /** O hábito guarda só a hora; quando ela chega, a ocorrência do dia ganha o aviso, menos numa ausência. */
   private async markHabits(now: Date): Promise<void> {
     const habits = await this.tasks.find({ ownReminder: true, concluded: false, shelved: false });
     const offsets = new Map<string, number>();
     for (const habit of habits) {
       if (!offsets.has(habit.userId)) offsets.set(habit.userId, await this.offsetOf(habit.userId));
-      const at = dueHabitReminder(habit, now, offsets.get(habit.userId)!);
-      if (at) await this.tasks.update(habit.id, { reminder: { at } });
+      const offset = offsets.get(habit.userId)!;
+      const at = dueHabitReminder(habit, now, offset);
+      const isAway = async () => (await this.absences.away(habit.userId)).has(localDayKey(now, offset));
+      if (at && !(await isAway())) await this.tasks.update(habit.id, { reminder: { at } });
     }
   }
 

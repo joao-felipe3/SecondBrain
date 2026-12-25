@@ -169,7 +169,7 @@ export class SourceLockService {
     const today = localDayKey(now, tzOffsetMinutes);
     const days = [-1, 0, 1].map((offset) => addDays(today, offset));
     const [routine, closed, settings] = await Promise.all([
-      this.routine.list(userId),
+      this.routine.inForce(userId, addDays(today, -1), 2),
       this.closing.closedAtOf(userId, days),
       this.settings.getSettings(userId),
     ]);

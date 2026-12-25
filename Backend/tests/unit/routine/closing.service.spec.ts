@@ -43,7 +43,8 @@ function setup(withAnchor = true) {
   const closingModel = fakeModel();
   const tasks = new InMemoryTaskRepository();
   const publish = jest.fn();
-  const routine = { list: jest.fn().mockResolvedValue(withAnchor ? blocks : []) };
+  const list = jest.fn().mockResolvedValue(withAnchor ? blocks : []);
+  const routine = { list, inForce: list };
   const anchors = new AnchorService(anchorModel as never, routine as never, tasks, { publish } as never);
   const stepsAi = {
     suggest: jest

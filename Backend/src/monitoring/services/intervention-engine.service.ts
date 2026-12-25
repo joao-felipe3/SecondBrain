@@ -6,6 +6,7 @@ import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-da
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { isMuted } from '../../settings/muted-suggestions';
 import { SettingsService } from '../../settings/settings.service';
+import { AbsenceCalendar } from '../../shared/absence/absence-calendar.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import type { TaskRecord } from '../../tasks/domain/task.types';
@@ -52,6 +53,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
     private readonly tasks: TaskRepository,
     @Optional() private readonly settingsService?: SettingsService,
     @Optional() private readonly ledger?: GameLedgerService,
+    @Optional() private readonly absences?: AbsenceCalendar,
   ) {}
 
   onModuleInit(): void {
@@ -323,6 +325,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
     const shifted = new Date(now.getTime() - tz * 60_000);
     const currentMinutes = shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
     const todayKey = localDayKey(now, tz);
+    if ((await this.absences?.away(userId))?.has(todayKey)) return;
 
     for (const rule of rules) {
       const hhmm = rule.trigger?.hhmm?.trim();

@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { envString } from '../../config/env';
-import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
+import { deadlineDay, localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { resolveCharacterClass } from '../../gamification/rules/character-classes';
 import { clampSanity } from '../../gamification/rules/sanity-rules.util';
 import { tasksOnBoard } from '../../gamification/services/tasks-on-board';
@@ -9,6 +9,7 @@ import { VitalLogService } from '../../gamification/services/vital-log.service';
 import { PushService } from '../../notifications-push/push.service';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { SettingsService } from '../../settings/settings.service';
+import { AbsenceCalendar } from '../../shared/absence/absence-calendar.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { computeThreatLevel } from '../rules/threat-roguelite.util';
@@ -20,6 +21,13 @@ export interface ThreatScanSummary {
   drainedSanity: number;
   alertsSent: number;
 }
+
+const NOTHING: ThreatScanSummary = {
+  scanned: 0,
+  furiousTasks: [],
+  drainedSanity: 0,
+  alertsSent: 0,
+};
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
@@ -34,6 +42,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
     private readonly ledger: GameLedgerService,
     private readonly settingsService: SettingsService,
     private readonly push: PushService,
+    private readonly absences: AbsenceCalendar,
     private readonly roguelite?: RogueliteService,
     private readonly vitals?: VitalLogService,
   ) {}
@@ -57,16 +66,25 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
   async scanNow(userId: string = DEFAULT_USER_ID, now: Date = new Date()): Promise<ThreatScanSummary> {
     const settings = await this.settingsService.getSettings(userId).catch(() => null);
     if (settings?.gamificationEnabled === false || settings?.gamificationPaused === true) {
-      return { scanned: 0, furiousTasks: [], drainedSanity: 0, alertsSent: 0 };
+      return NOTHING;
     }
+    const state = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const dayKey = localDayKey(now, tz);
+    const away = await this.absences.away(userId);
+    if (away.has(dayKey)) return NOTHING;
+    /** O prazo que caiu numa ausência vale até o fim do primeiro dia de volta. */
+    const dueOf = (deadline: Date): Date => {
+      const day = deadlineDay(deadline, tz);
+      const due = day && away.dueOn(day);
+      return due === day ? deadline : new Date(Date.parse(`${due}T23:59:00.000Z`) + tz * 60_000);
+    };
 
     const openTasks = await tasksOnBoard(
       (await this.tasks.find({})).filter((t) => t.status !== 'done'),
       this.projects,
     );
 
-    const state = await this.ledger.getState(userId);
-    const dayKey = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
     const canDrain = !settings?.gentleMode && settings?.penaltiesEnabled !== false;
     const charClass = resolveCharacterClass(state.extra?.classId);
     const classDrainFactor = charClass.id === 'guardian' ? 0.6 : charClass.id === 'rogue' ? 0.75 : 1;
@@ -80,12 +98,12 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
       : [];
     const pending = new Set(pendingBefore);
     const furiousCount = openTasks.filter(
-      (t) => t.kind !== 'upkeep' && t.deadline && computeThreatLevel(t.deadline, now).inFury,
+      (t) => t.kind !== 'upkeep' && t.deadline && computeThreatLevel(dueOf(t.deadline), now).inFury,
     ).length;
 
     for (const task of openTasks) {
       if (task.kind === 'upkeep' || !task.deadline) continue;
-      const threat = computeThreatLevel(task.deadline, now);
+      const threat = computeThreatLevel(dueOf(task.deadline), now);
       if (!threat.inFury) continue;
 
       const effectiveDrain =

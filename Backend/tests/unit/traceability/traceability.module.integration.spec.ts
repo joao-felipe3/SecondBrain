@@ -5,6 +5,7 @@ import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Types } from 'mongoose';
 import { DomainEventsModule } from '@src/shared/events/domain-events.module';
+import { AbsenceCalendarModule } from '@src/shared/absence/absence-calendar.module';
 import { CacheModule } from '@src/shared/cache/cache.module';
 import { AIModule } from '@src/ai/ai.module';
 import { GeminiExecutorService } from '@src/ai/services/core/gemini-executor.service';
@@ -31,6 +32,7 @@ describe('TraceabilityModule (subir o módulo)', () => {
         MongooseModule.forRoot(mongo.getUri()),
         DomainEventsModule,
         CacheModule,
+        AbsenceCalendarModule,
         AIModule,
         TraceabilityModule,
       ],

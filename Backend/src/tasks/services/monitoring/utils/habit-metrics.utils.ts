@@ -1,4 +1,6 @@
 import { TaskRecord } from '../../../domain/task.types';
+import { NEVER_ABSENT, type AbsentDays } from '../../../../shared/absence/absence.util';
+import { calculateNextRecurringDate } from '../../workflow/utils/recurring-calculation.utils';
 import { isSeriesTemplate, scheduledDateOf } from '../../workflow/utils/habit-series.utils';
 import { toDateKey } from '../../workflow/utils/recurring-dates.utils';
 
@@ -19,13 +21,30 @@ export function occurrencesOf(series: TaskRecord[]): TaskRecord[] {
     .sort((a, b) => scheduledDateOf(a).getTime() - scheduledDateOf(b).getTime());
 }
 
+/** Quantas datas da regra, entre as duas ocorrências, caíram numa ausência. */
+function awayDatesBetween(from: TaskRecord, to: TaskRecord, away: AbsentDays): number {
+  if (!to.recurringMissedBefore || !to.recurringRule || !away.spans.length) return 0;
+  const end = toDateKey(scheduledDateOf(to));
+  let count = 0;
+  let date = calculateNextRecurringDate(scheduledDateOf(from), to.recurringRule);
+  while (date && toDateKey(date) < end) {
+    if (away.has(toDateKey(date))) count += 1;
+    date = calculateNextRecurringDate(date, to.recurringRule);
+  }
+  return count;
+}
+
 /**
  * Sequência e aderência de um hábito.
  * - feita: aumenta a sequência; pulada: não aumenta nem quebra, e não entra na aderência;
  * - perdida (vencida e aberta, ou data que passou em branco): quebra a sequência e baixa a aderência;
- * - ainda no prazo, adiada para a frente ou pausada: não conta.
+ * - ainda no prazo, adiada para a frente, pausada ou de um dia de ausência: não conta.
  */
-export function habitMetrics(series: TaskRecord[], todayKey: string): HabitMetrics {
+export function habitMetrics(
+  series: TaskRecord[],
+  todayKey: string,
+  away: AbsentDays = NEVER_ABSENT,
+): HabitMetrics {
   let run = 0;
   let longestStreak = 0;
   let completedCount = 0;
@@ -33,9 +52,13 @@ export function habitMetrics(series: TaskRecord[], todayKey: string): HabitMetri
   let missedCount = 0;
   let lastCompletedDate: Date | null = null;
 
+  let previous: TaskRecord | null = null;
   for (const task of occurrencesOf(series)) {
-    if (task.recurringMissedBefore) {
-      missedCount += task.recurringMissedBefore;
+    const missedBefore =
+      (task.recurringMissedBefore ?? 0) - (previous ? awayDatesBetween(previous, task, away) : 0);
+    previous = task;
+    if (missedBefore > 0) {
+      missedCount += missedBefore;
       run = 0;
     }
     if (task.recurringState === 'skipped') {
@@ -45,7 +68,7 @@ export function habitMetrics(series: TaskRecord[], todayKey: string): HabitMetri
       run += 1;
       longestStreak = Math.max(longestStreak, run);
       lastCompletedDate = task.deadline ?? task.createdAt ?? null;
-    } else if (!task.shelf && task.deadline && toDateKey(task.deadline) < todayKey) {
+    } else if (!task.shelf && task.deadline && away.dueOn(toDateKey(task.deadline)) < todayKey) {
       missedCount += 1;
       run = 0;
     }

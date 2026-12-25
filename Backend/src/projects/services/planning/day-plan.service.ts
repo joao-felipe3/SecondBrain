@@ -29,6 +29,7 @@ import { CyclePlanService } from '../../../mirror/services/cycle-plan.service';
 import { LightWeekService } from '../../../mirror/services/light-week.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
+import { AbsenceCalendar } from '../../../shared/absence/absence-calendar.service';
 import { userIdOr } from '../../../shared/user/default-user';
 import {
   CapacitySource,
@@ -98,6 +99,7 @@ export class DayPlanService {
     private readonly explainAi: DayPlanExplainAiService,
     private readonly settings: SettingsService,
     private readonly routine: RoutineService,
+    private readonly absences: AbsenceCalendar,
     private readonly ledger?: GameLedgerService,
     private readonly dayEnergy?: DayEnergyService,
     private readonly effort?: EffortService,
@@ -235,8 +237,9 @@ export class DayPlanService {
   ): Promise<{ tasks: PlanTask[]; context: PlanContext; capacitySource: CapacitySource }> {
     const userId = userIdOr(query.userId);
     const reading = this.settingsOf(userId);
-    const [capacity, { factor, week }, cycleFocus, threatRadar, { tasks, ...fromTasks }] =
+    const [away, capacity, { factor, week }, cycleFocus, threatRadar, { tasks, ...fromTasks }] =
       await Promise.all([
+        this.absences.away(userId),
         this.capacityOf(query),
         this.dayFactor(userId, query.date, reading),
         this.cycleFocus(query, reading),
@@ -258,6 +261,7 @@ export class DayPlanService {
       },
       todayMax: query.todayMax,
       threatRadar,
+      away,
       ...fromTasks,
     };
     return { tasks, context, capacitySource: capacity.source };
