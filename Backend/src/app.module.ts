@@ -22,6 +22,7 @@ import { CognitiveModule } from './cognitive/cognitive.module';
 import { RecoveryModule } from './recovery/recovery.module';
 import { DataExportModule } from './data-export/data-export.module';
 import { AbsenceModule } from './absence/absence.module';
+import { WeekPrioritiesModule } from './week-priorities/week-priorities.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { WellbeingModule } from './wellbeing/wellbeing.module';
 import { VitalAlertsModule } from './vital-alerts/vital-alerts.module';
@@ -129,6 +130,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     DataExportModule,
     RemindersModule,
     AbsenceModule,
+    WeekPrioritiesModule,
   ],
   controllers: [HealthController],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)

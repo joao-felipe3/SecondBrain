@@ -6,6 +6,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Types, type Connection } from 'mongoose';
 import * as request from 'supertest';
 import { EvolutionFocusService } from '@src/evolution/services/evolution-focus.service';
+import { EvolutionMonthService } from '@src/evolution/services/evolution-month.service';
 import { EvolutionTasksService } from '@src/evolution/services/evolution-tasks.service';
 import { EvolutionTimeService } from '@src/evolution/services/evolution-time.service';
 
@@ -23,6 +24,7 @@ describe('Evolução (Fase 17)', () => {
   let time: EvolutionTimeService;
   let focus: EvolutionFocusService;
   let tasks: EvolutionTasksService;
+  let month: EvolutionMonthService;
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create();
@@ -37,6 +39,7 @@ describe('Evolução (Fase 17)', () => {
     time = app.get(EvolutionTimeService);
     focus = app.get(EvolutionFocusService);
     tasks = app.get(EvolutionTasksService);
+    month = app.get(EvolutionMonthService);
   });
 
   afterAll(async () => {
@@ -260,6 +263,70 @@ describe('Evolução (Fase 17)', () => {
     expect(estimates.before).toEqual({ tasks: 1, close: 0, planned: 25, actual: 50 });
   });
 
+  describe('resumo do mês', () => {
+    const done = (at: string, extra: object = {}) =>
+      task({ isConcluded: true, status: 'done', statusUpdatedAt: new Date(at), ...extra });
+
+    it('sem registro, abre vazio e sem comparação', async () => {
+      expect(await month.view(USER, undefined, NOW)).toEqual({
+        month: '2026-12',
+        from: '2026-12-01',
+        to: '2026-12-23',
+        running: true,
+        firstMonth: null,
+        thisMonth: '2026-12',
+        now: { minutes: 0, tasks: 0, routine: 0 },
+        before: null,
+        projects: [],
+      });
+    });
+
+    it('junta horas e conclusões por projeto e compara com o mesmo trecho do mês anterior', async () => {
+      const thesis = new Types.ObjectId();
+      await conn.collection('projects').insertOne({ _id: thesis, name: 'Monografia', userId: USER });
+      await done('2026-10-05T12:00:00.000Z');
+      const chapter = await done('2026-12-10T18:00:00.000Z', { name: 'Capítulo 2', project: thesis });
+      await done('2026-12-02T18:00:00.000Z', { name: 'Capítulo 1', project: thesis });
+      await done('2026-12-03T18:00:00.000Z', { name: 'Comprar pão', project: new Types.ObjectId() });
+      await done('2026-12-03T19:00:00.000Z', { name: 'Louça', kind: 'upkeep' });
+      await done('2026-11-10T18:00:00.000Z', { name: 'Esboço', project: thesis });
+      await done('2026-11-28T18:00:00.000Z', { name: 'Depois do dia 23' });
+      await work('2026-12-09T12:00:00.000Z', 90, { taskId: chapter });
+      await work('2026-12-09T15:00:00.000Z', 30);
+      await work('2026-12-09T16:00:00.000Z', 50, { userId: 'outra-pessoa' });
+      await work('2026-12-09T17:00:00.000Z', 10, { kind: 'short-break' });
+      await work('2026-11-09T12:00:00.000Z', 45, { taskId: chapter });
+      await work('2026-11-29T12:00:00.000Z', 500, { taskId: chapter });
+
+      expect(await month.view(USER, '2026-12', NOW)).toMatchObject({
+        running: true,
+        firstMonth: '2026-10',
+        now: { minutes: 120, tasks: 3, routine: 1 },
+        before: { month: '2026-11', from: '2026-11-01', to: '2026-11-23', minutes: 45, tasks: 1 },
+        projects: [
+          {
+            id: String(thesis),
+            name: 'Monografia',
+            minutes: 90,
+            minutesBefore: 45,
+            done: ['Capítulo 1', 'Capítulo 2'],
+          },
+          { id: null, name: null, minutes: 30, minutesBefore: 0, done: ['Comprar pão'] },
+        ],
+      });
+    });
+
+    it('um mês fechado se compara com o anterior inteiro; o primeiro não tem com que comparar', async () => {
+      await work('2026-10-01T12:00:00.000Z', 10);
+      await work('2026-10-31T12:00:00.000Z', 20);
+      await work('2026-11-30T12:00:00.000Z', 60);
+      const november = await month.view(USER, '2026-11', NOW);
+      expect(november).toMatchObject({ running: false, to: '2026-11-30', now: { minutes: 60 } });
+      expect(november.before).toMatchObject({ to: '2026-10-31', minutes: 30 });
+      expect((await month.view(USER, '2026-10', NOW)).before).toBeNull();
+    });
+  });
+
   it('as rotas respondem e recusam um período que não existe', async () => {
     const http = request(app.getHttpServer());
     const ok = await http.get('/evolution/time').expect(200);
@@ -277,6 +344,11 @@ describe('Evolução (Fase 17)', () => {
       stuck: [],
       helped: [],
     });
+    expect((await http.get('/evolution/month?month=2026-10').expect(200)).body).toMatchObject({
+      month: '2026-10',
+      projects: [],
+    });
+    await http.get('/evolution/month?month=2026-13').expect(400);
     expect((await http.get('/evolution/projects').expect(200)).body).toEqual({
       projects: [],
       unmeasured: [],

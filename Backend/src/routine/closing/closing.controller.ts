@@ -32,22 +32,4 @@ export class ClosingController {
   suggestSteps(@Param('userId') userId: string, @Body() dto: SuggestStepsDto) {
     return this.closing.suggestSteps(userId, dto);
   }
-
-  @Get(':userId/shelf')
-  @ApiOperation({ summary: 'Tarefas guardadas na estante (parking lot)' })
-  shelf(@Param('userId') userId: string) {
-    return this.closing.shelf(userId);
-  }
-
-  @Post(':userId/shelf/:taskId/return')
-  @ApiOperation({ summary: 'Trazer a tarefa de volta da estante' })
-  returnFromShelf(@Param('taskId') taskId: string) {
-    return this.closing.returnFromShelf(taskId);
-  }
-
-  @Post(':userId/shelf/:taskId/archive')
-  @ApiOperation({ summary: 'Arquivar uma tarefa guardada' })
-  archive(@Param('taskId') taskId: string, @Body() body: { day: string }) {
-    return this.closing.archive(taskId, body?.day);
-  }
 }
