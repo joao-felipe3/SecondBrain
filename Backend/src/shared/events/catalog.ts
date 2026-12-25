@@ -24,7 +24,12 @@ import type {
 } from './pomodoro.events';
 import type { AdventureRegionFinishedEvent } from './adventure.events';
 import type { SettingsUpdatedEvent } from './settings.events';
-import type { AnchorCompletedEvent, AnchorUndoneEvent, DayClosedEvent } from './routine.events';
+import type {
+  AnchorCompletedEvent,
+  AnchorSkippedEvent,
+  AnchorUndoneEvent,
+  DayClosedEvent,
+} from './routine.events';
 import type { VitalChangedEvent } from './vital.events';
 import type { AiBudgetReachedEvent } from './ai.events';
 import type { GithubActivityEvent } from './github.events';
@@ -55,6 +60,7 @@ export const DomainEvents = {
   CycleClosed: 'cycle.closed',
   CycleReopened: 'cycle.reopened',
   AnchorCompleted: 'anchor.completed',
+  AnchorSkipped: 'anchor.skipped',
   AnchorUndone: 'anchor.undone',
   DayClosed: 'day.closed',
   AdventureRegionFinished: 'adventure.region_finished',
@@ -88,6 +94,7 @@ export interface DomainEventMap {
   'cycle.closed': CycleClosedEvent;
   'cycle.reopened': CycleReopenedEvent;
   'anchor.completed': AnchorCompletedEvent;
+  'anchor.skipped': AnchorSkippedEvent;
   'anchor.undone': AnchorUndoneEvent;
   'day.closed': DayClosedEvent;
   'adventure.region_finished': AdventureRegionFinishedEvent;

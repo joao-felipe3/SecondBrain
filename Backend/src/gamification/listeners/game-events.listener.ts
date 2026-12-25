@@ -5,6 +5,7 @@ import {
   OnDomainEvent,
   idText,
   type AnchorCompletedEvent,
+  type AnchorSkippedEvent,
   type AnchorUndoneEvent,
   type LoggedSession,
   type PomodoroSessionLoggedEvent,
@@ -14,7 +15,7 @@ import {
   type TaskCompletedEvent,
   type TaskRecurringSkippedEvent,
 } from '../../shared/events';
-import { DURABILITY_TUNING } from '../rules/durability-rules.util';
+import { foodDayValue } from '../rules/durability-rules.util';
 import { SANITY_TUNING } from '../rules/sanity-rules.util';
 import { AnchorService } from '../../routine/anchor.service';
 import { comboActive } from '../../routine/anchor.util';
@@ -77,8 +78,8 @@ export class GameEventsListener {
     private readonly character: CharacterService,
     private readonly hp: HpService,
     private readonly consistency: ConsistencyService,
-    // só a pergunta "quando a âncora foi tocada?"; a gamificação não conhece o resto da rotina
-    @Inject(AnchorService) private readonly anchors: Pick<AnchorService, 'completionAt'>,
+    // só as respostas às âncoras; a gamificação não conhece o resto da rotina
+    @Inject(AnchorService) private readonly anchors: Pick<AnchorService, 'comboFrom' | 'mealsOn'>,
     private readonly durability: DurabilityService,
     private readonly pressure: SanityPressureService,
     private readonly effort: EffortService,
@@ -135,25 +136,30 @@ export class GameEventsListener {
     await this.effort.onTaskCompleted(userId, task!, completedAt);
   }
 
-  /** Âncora de refeição tocada registra o sinal diário de Alimentação (Q21). */
   @OnDomainEvent(DomainEvents.AnchorCompleted, { retry: true })
   async onAnchorCompleted(event: AnchorCompletedEvent): Promise<void> {
-    if (!event?.userId || event.kind !== 'meal') return;
-    await this.durability.recordSignal(
-      event.userId,
-      'food',
-      DURABILITY_TUNING.food.ate,
-      'manual',
-      event.day,
-      new Date(event.completedAt ?? Date.now()),
-    );
+    await this.syncFood(event);
   }
 
-  /** O toque na refeição foi desfeito: o sinal dele sai, a não ser que outra refeição do dia o sustente. */
+  @OnDomainEvent(DomainEvents.AnchorSkipped, { retry: true })
+  async onAnchorSkipped(event: AnchorSkippedEvent): Promise<void> {
+    await this.syncFood(event);
+  }
+
   @OnDomainEvent(DomainEvents.AnchorUndone, { retry: true })
   async onAnchorUndone(event: AnchorUndoneEvent): Promise<void> {
-    if (!event?.userId || event.kind !== 'meal' || event.sameKindLeft) return;
-    await this.durability.dropManualSignal(event.userId, 'food', event.day);
+    await this.syncFood(event);
+  }
+
+  /**
+   * O sinal diário de Alimentação (Q21) acompanha as refeições respondidas do dia. Lê a situação de agora, e não a do
+   * evento: repetido ou fora de ordem, o resultado é o mesmo.
+   */
+  private async syncFood(event: { userId?: string; kind?: string; day: string }): Promise<void> {
+    if (!event?.userId || event.kind !== 'meal') return;
+    const value = foodDayValue(await this.anchors.mealsOn(event.userId, event.day));
+    if (value === null) await this.durability.dropManualSignal(event.userId, 'food', event.day);
+    else await this.durability.recordSignal(event.userId, 'food', value, 'manual', event.day);
   }
 
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged, { retry: true })
@@ -345,7 +351,7 @@ export class GameEventsListener {
     return result !== null;
   }
 
-  /** A tarefa está presa a uma âncora tocada dentro da janela da classe antes da conclusão? (Combo X2) */
+  /** A tarefa está presa a uma âncora tocada na hora e dentro da janela da classe? (Combo X2) */
   private async anchorComboOf(
     userId: string,
     task: Record<string, unknown>,
@@ -355,11 +361,7 @@ export class GameEventsListener {
     const blockId = typeof task.anchorBlockId === 'string' ? task.anchorBlockId : '';
     const day = typeof task.anchorDay === 'string' ? task.anchorDay : '';
     if (!blockId || !day) return false;
-    return comboActive(
-      await this.anchors.completionAt(userId, blockId, day),
-      completedAt,
-      windowMinutes,
-    );
+    return comboActive(await this.anchors.comboFrom(userId, blockId, day), completedAt, windowMinutes);
   }
 
   /**

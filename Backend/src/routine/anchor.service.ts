@@ -2,7 +2,13 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { TaskRepository } from '../tasks/repositories/task.repository';
-import { AnchorCompletedEvent, AnchorUndoneEvent, DomainEventBus, DomainEvents } from '../shared/events';
+import {
+  AnchorCompletedEvent,
+  AnchorSkippedEvent,
+  AnchorUndoneEvent,
+  DomainEventBus,
+  DomainEvents,
+} from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
 import { AnchorCompletion } from './anchor-completion.schema';
 import { RoutineService } from './routine.service';
@@ -10,6 +16,7 @@ import {
   anchoredTaskState,
   anchorOccurrences,
   canStackMore,
+  isLateTouch,
   isManualAnchor,
   minuteOfDay,
   substituteAnchor,
@@ -36,6 +43,15 @@ export interface AnchorView extends AnchorOccurrence {
 export interface AnchorDayView {
   day: string;
   anchors: AnchorView[];
+}
+
+export interface AnchorAnswer {
+  blockId: string;
+  day: string;
+  /** Quando foi respondida (feita ou pulada). */
+  completedAt: string;
+  skipped: boolean;
+  alreadyDone: boolean;
 }
 
 export interface FirstQuestView {
@@ -66,16 +82,48 @@ export class AnchorService {
       blockId: String(row.blockId),
       completedAt: new Date(row.completedAt as Date),
       label: (row.label as string | null) ?? null,
+      skipped: row.skipped === true,
+      late: row.late === true,
     }));
   }
 
-  /** O instante em que a âncora foi tocada naquele dia, ou `null`. É o que o Combo X2 consulta ao concluir a tarefa. */
-  async completionAt(userId: string, blockId: string, day: string): Promise<Date | null> {
-    const row = await this.model
+  private async answerOf(userId: string, blockId: string, day: string) {
+    const row = (await this.model
       .findOne({ userId: userIdOr(userId), blockId: String(blockId), day: String(day) })
       .lean()
-      .exec();
-    return row ? new Date((row as unknown as { completedAt: Date }).completedAt) : null;
+      .exec()) as unknown as { completedAt: Date; skipped?: boolean; late?: boolean } | null;
+    return (
+      row && {
+        at: new Date(row.completedAt),
+        skipped: row.skipped === true,
+        late: row.late === true,
+      }
+    );
+  }
+
+  /** O instante em que a âncora aconteceu naquele dia, ou `null` (sem toque ou pulada). */
+  async completionAt(userId: string, blockId: string, day: string): Promise<Date | null> {
+    const answer = await this.answerOf(userId, blockId, day);
+    return answer && !answer.skipped ? answer.at : null;
+  }
+
+  /** De quando corre a janela do Combo X2, ou `null`: sem toque, pulada ou tocada muito depois do horário. */
+  async comboFrom(userId: string, blockId: string, day: string): Promise<Date | null> {
+    const answer = await this.answerOf(userId, blockId, day);
+    return answer && !answer.skipped && !answer.late ? answer.at : null;
+  }
+
+  /** Quantas refeições do dia foram feitas e quantas foram puladas, entre as respondidas. */
+  async mealsOn(userId: string, day: string): Promise<{ ate: number; skipped: number }> {
+    const owner = userIdOr(userId);
+    const [blocks, answers] = await Promise.all([
+      this.routine.list(owner),
+      this.completionsOf(owner, day),
+    ]);
+    const meals = new Set(blocks.filter((b) => b.kind === 'meal').map((b) => b.id));
+    const answered = answers.filter((a) => meals.has(a.blockId));
+    const skipped = answered.filter((a) => a.skipped).length;
+    return { ate: answered.length - skipped, skipped };
   }
 
   /** As âncoras do dia, com a pilha de tarefas de cada uma e a substituta sugerida. */
@@ -127,12 +175,21 @@ export class AnchorService {
     }));
   }
 
-  /** Toque na âncora. Tocar de novo devolve o primeiro toque (não reinicia a janela do Combo). */
+  /**
+   * Resposta à âncora: aconteceu ou, numa refeição, `skipped` (pulei). Tocar de novo devolve a primeira resposta (não
+   * reinicia a janela do Combo); para trocar, desfaz-se antes.
+   */
   async complete(
     userId: string | undefined,
-    input: { blockId: string; day: string; label?: string; tzOffsetMinutes?: number },
+    input: {
+      blockId: string;
+      day: string;
+      label?: string;
+      tzOffsetMinutes?: number;
+      skipped?: boolean;
+    },
     at: Date = new Date(),
-  ): Promise<{ blockId: string; day: string; completedAt: string; alreadyDone: boolean }> {
+  ): Promise<AnchorAnswer> {
     const owner = userIdOr(userId);
     // sem o fuso do cliente, só recusa o que ainda não começou em lugar nenhum do mundo
     if (minuteOfDay(at, input.day, input.tzOffsetMinutes ?? EARLIEST_TZ_OFFSET) < 0) {
@@ -141,6 +198,8 @@ export class AnchorService {
     const manual = isManualAnchor(input.blockId);
     let name = (input.label ?? '').trim();
     let kind = 'manual';
+    let late = false;
+    const skipped = input.skipped === true;
     if (manual) {
       if (!name) throw new BadRequestException('A âncora avulsa precisa de um nome');
     } else {
@@ -149,13 +208,19 @@ export class AnchorService {
       if (!block.isAnchor) throw new BadRequestException('Este bloco não é uma âncora');
       name = block.name;
       kind = block.kind;
+      // sem o fuso do cliente não se sabe a hora do toque: na dúvida, vale
+      late =
+        input.tzOffsetMinutes !== undefined &&
+        isLateTouch(block, input.day, minuteOfDay(at, input.day, input.tzOffsetMinutes));
     }
-    const existing = await this.completionAt(owner, input.blockId, input.day);
+    if (skipped && kind !== 'meal') throw new BadRequestException('Só uma refeição pode ser pulada');
+    const existing = await this.answerOf(owner, input.blockId, input.day);
     if (existing) {
       return {
         blockId: input.blockId,
         day: input.day,
-        completedAt: existing.toISOString(),
+        completedAt: existing.at.toISOString(),
+        skipped: existing.skipped,
         alreadyDone: true,
       };
     }
@@ -165,34 +230,38 @@ export class AnchorService {
       day: input.day,
       completedAt: at,
       label: manual ? name : null,
+      skipped,
+      late,
     });
-    this.events.publish(
-      DomainEvents.AnchorCompleted,
-      new AnchorCompletedEvent(owner, input.blockId, input.day, name, at, kind),
-    );
-    return { blockId: input.blockId, day: input.day, completedAt: at.toISOString(), alreadyDone: false };
+    if (skipped) {
+      this.events.publish(
+        DomainEvents.AnchorSkipped,
+        new AnchorSkippedEvent(owner, input.blockId, input.day, kind),
+      );
+    } else {
+      this.events.publish(
+        DomainEvents.AnchorCompleted,
+        new AnchorCompletedEvent(owner, input.blockId, input.day, name, at, kind),
+      );
+    }
+    return {
+      blockId: input.blockId,
+      day: input.day,
+      completedAt: at.toISOString(),
+      skipped,
+      alreadyDone: false,
+    };
   }
 
-  /** Desfaz o toque dado por engano: a âncora volta a esperar. O que já rendeu Combo continua valendo. */
+  /** Desfaz a resposta dada por engano (aconteceu ou pulei): a âncora volta a esperar. O que já rendeu Combo continua valendo. */
   async undo(userId: string | undefined, blockId: string, day: string): Promise<{ undone: boolean }> {
     const owner = userIdOr(userId);
     const removed = await this.model
       .deleteOne({ userId: owner, blockId: String(blockId), day: String(day) })
       .exec();
     if (!removed.deletedCount) return { undone: false };
-    const [blocks, left] = await Promise.all([this.routine.list(owner), this.completionsOf(owner, day)]);
-    const kindOf = (id: string) => blocks.find((b) => b.id === id)?.kind ?? 'other';
-    const kind = kindOf(blockId);
-    this.events.publish(
-      DomainEvents.AnchorUndone,
-      new AnchorUndoneEvent(
-        owner,
-        blockId,
-        day,
-        kind,
-        left.some((c) => kindOf(c.blockId) === kind),
-      ),
-    );
+    const kind = (await this.routine.list(owner)).find((b) => b.id === blockId)?.kind ?? 'other';
+    this.events.publish(DomainEvents.AnchorUndone, new AnchorUndoneEvent(owner, blockId, day, kind));
     return { undone: true };
   }
 

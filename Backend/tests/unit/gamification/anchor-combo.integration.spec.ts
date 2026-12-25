@@ -1,7 +1,12 @@
 import { Types } from 'mongoose';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { AnchorCompletedEvent, AnchorUndoneEvent, TaskCompletedEvent } from '@src/shared/events';
+import {
+  AnchorCompletedEvent,
+  AnchorSkippedEvent,
+  AnchorUndoneEvent,
+  TaskCompletedEvent,
+} from '@src/shared/events';
 
 jest.setTimeout(60_000);
 
@@ -122,6 +127,7 @@ describe('Combo X2 (Fase 9, Fatia 2)', () => {
   });
 
   it('âncora de refeição registra sinal de Alimentação (100), e outras âncoras não', async () => {
+    h.anchors.meals = { ate: 1, skipped: 0 };
     await h.listener.onAnchorCompleted(
       new AnchorCompletedEvent(U, 'lunch', DAY, 'Almoço', at(12, 0), 'meal'),
     );
@@ -136,15 +142,28 @@ describe('Combo X2 (Fase 9, Fatia 2)', () => {
     expect(rows[0].source).toBe('manual');
   });
 
-  it('desfazer a refeição tira o sinal, menos quando outra refeição do dia o sustenta', async () => {
-    const signals = () => h.durabilitySignalModel.countDocuments({ userId: U, day: DAY });
+  it('a Alimentação do dia é a média das refeições respondidas, e desfazer refaz a conta', async () => {
+    const food = async () =>
+      (await h.durabilitySignalModel.findOne({ userId: U, day: DAY, pillar: 'food' }).lean())?.value ??
+      null;
+    h.anchors.meals = { ate: 1, skipped: 0 };
     await h.listener.onAnchorCompleted(
       new AnchorCompletedEvent(U, 'lunch', DAY, 'Almoço', at(12, 0), 'meal'),
     );
-    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'dinner', DAY, 'meal', true));
-    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'home', DAY, 'commute', false));
-    expect(await signals()).toBe(1);
-    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'lunch', DAY, 'meal', false));
-    expect(await signals()).toBe(0);
+    expect(await food()).toBe(100);
+
+    h.anchors.meals = { ate: 1, skipped: 1 };
+    await h.listener.onAnchorSkipped(new AnchorSkippedEvent(U, 'dinner', DAY, 'meal'));
+    expect(await food()).toBe(65);
+
+    h.anchors.meals = { ate: 0, skipped: 1 };
+    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'lunch', DAY, 'meal'));
+    expect(await food()).toBe(30);
+
+    h.anchors.meals = { ate: 0, skipped: 0 };
+    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'home', DAY, 'commute'));
+    expect(await food()).toBe(30);
+    await h.listener.onAnchorUndone(new AnchorUndoneEvent(U, 'dinner', DAY, 'meal'));
+    expect(await food()).toBeNull();
   });
 });

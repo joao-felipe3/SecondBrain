@@ -1,7 +1,7 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 
-/** O toque do usuário numa âncora num dia. Um por âncora e dia; tocar de novo não muda o horário do primeiro toque. */
+/** A resposta do usuário a uma âncora num dia (aconteceu ou pulei). Uma por âncora e dia; tocar de novo não muda a primeira. */
 @Schema({ collection: 'anchor_completions', timestamps: true })
 export class AnchorCompletion extends Document {
   @Prop({ required: true, index: true })
@@ -21,6 +21,14 @@ export class AnchorCompletion extends Document {
   /** Nome de uma âncora avulsa. */
   @Prop({ type: String, default: null, maxlength: 80 })
   label: string | null;
+
+  /** A refeição foi pulada: fica respondida, sem Combo. */
+  @Prop({ default: false })
+  skipped: boolean;
+
+  /** Tocada muito depois do horário: vale como feita, sem Combo. */
+  @Prop({ default: false })
+  late: boolean;
 }
 
 export const AnchorCompletionSchema = SchemaFactory.createForClass(AnchorCompletion);

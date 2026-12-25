@@ -27,13 +27,15 @@ export class AnchorController {
   }
 
   @Post(':userId/complete')
-  @ApiOperation({ summary: 'Tocar na âncora: marca que o evento aconteceu e abre a janela do Combo X2' })
+  @ApiOperation({
+    summary: 'Responder à âncora: aconteceu (abre a janela do Combo X2) ou, numa refeição, pulei',
+  })
   complete(@Param('userId') userId: string, @Body() dto: CompleteAnchorDto) {
     return this.anchors.complete(userId, dto);
   }
 
   @Delete(':userId/complete/:blockId')
-  @ApiOperation({ summary: 'Desfazer o toque na âncora naquele dia' })
+  @ApiOperation({ summary: 'Desfazer a resposta à âncora naquele dia' })
   undo(
     @Param('userId') userId: string,
     @Param('blockId') blockId: string,

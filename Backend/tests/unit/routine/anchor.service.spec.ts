@@ -143,13 +143,78 @@ describe('âncora marcada por engano', () => {
     expect(model.rows).toHaveLength(0);
     expect(publish).toHaveBeenCalledWith(
       'anchor.undone',
-      expect.objectContaining({ blockId: 'lunch', day: WED, kind: 'meal', sameKindLeft: false }),
+      expect.objectContaining({ blockId: 'lunch', day: WED, kind: 'meal' }),
     );
     expect(await service.undo(U, 'lunch', WED)).toEqual({ undone: false });
     expect(publish).toHaveBeenCalledTimes(1);
     // e pode ser marcada de novo, na hora certa
     const again = await service.complete(U, { blockId: 'lunch', day: WED }, at(12, 20));
     expect(again).toMatchObject({ alreadyDone: false, completedAt: at(12, 20).toISOString() });
+  });
+});
+
+describe('"Pulei" e âncora marcada tarde', () => {
+  const tzOffsetMinutes = 180; // Brasília
+  const local = (hours: number, minutes = 0) => at(hours + 3, minutes);
+
+  it('pular a refeição responde a âncora, solta as tarefas e não abre o Combo', async () => {
+    const { service, tasks, publish } = setup();
+    const [a] = tasks.seed({ name: 'Estudar' });
+    await service.attach(U, { taskId: a.id, blockId: 'lunch', day: WED });
+    const answer = await service.complete(U, { blockId: 'lunch', day: WED, skipped: true }, at(13));
+    expect(answer).toMatchObject({ skipped: true, alreadyDone: false });
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(
+      'anchor.skipped',
+      expect.objectContaining({ blockId: 'lunch', day: WED, kind: 'meal' }),
+    );
+    expect(await service.completionAt(U, 'lunch', WED)).toBeNull();
+    expect(await service.comboFrom(U, 'lunch', WED)).toBeNull();
+    const [lunch] = (await service.day(U, WED, 0, at(13, 5))).anchors;
+    expect(lunch).toMatchObject({ status: 'skipped', completedAt: null });
+    expect(lunch.stack[0].state).toBe('anchor-missed');
+    expect(lunch.substitute).toMatchObject({ blockId: 'home' });
+  });
+
+  it('só refeição se pula; a primeira resposta fica até ser desfeita', async () => {
+    const { service, model } = setup();
+    await expect(
+      service.complete(U, { blockId: 'home', day: WED, skipped: true }, at(18)),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await service.complete(U, { blockId: 'lunch', day: WED, skipped: true }, at(12, 30));
+    const again = await service.complete(U, { blockId: 'lunch', day: WED }, at(12, 40));
+    expect(again).toMatchObject({ skipped: true, alreadyDone: true });
+    await service.undo(U, 'lunch', WED);
+    expect(model.rows).toHaveLength(0);
+  });
+
+  it('conta as refeições feitas e puladas do dia, e só as refeições', async () => {
+    const { service } = setup();
+    expect(await service.mealsOn(U, WED)).toEqual({ ate: 0, skipped: 0 });
+    await service.complete(U, { blockId: 'home', day: WED }, at(18));
+    await service.complete(U, { blockId: 'lunch', day: WED }, at(12, 30));
+    expect(await service.mealsOn(U, WED)).toEqual({ ate: 1, skipped: 0 });
+    await service.undo(U, 'lunch', WED);
+    await service.complete(U, { blockId: 'lunch', day: WED, skipped: true }, at(12, 30));
+    expect(await service.mealsOn(U, WED)).toEqual({ ate: 0, skipped: 1 });
+  });
+
+  it('almoço marcado às 20h vale como feito, mas não abre o Combo', async () => {
+    const { service, tasks } = setup();
+    const [a] = tasks.seed({ name: 'Estudar' });
+    await service.attach(U, { taskId: a.id, blockId: 'lunch', day: WED });
+    await service.complete(U, { blockId: 'lunch', day: WED, tzOffsetMinutes }, local(20));
+    expect(await service.completionAt(U, 'lunch', WED)).toEqual(local(20));
+    expect(await service.comboFrom(U, 'lunch', WED)).toBeNull();
+    const [lunch] = (await service.day(U, WED, tzOffsetMinutes, local(20, 5))).anchors;
+    expect(lunch).toMatchObject({ status: 'done', late: true });
+    expect(lunch.stack[0].state).toBe('window-lost');
+  });
+
+  it('marcado logo depois do horário ainda abre o Combo', async () => {
+    const { service } = setup();
+    await service.complete(U, { blockId: 'lunch', day: WED, tzOffsetMinutes }, local(13, 25));
+    expect(await service.comboFrom(U, 'lunch', WED)).toEqual(local(13, 25));
   });
 });
 

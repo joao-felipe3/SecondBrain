@@ -3,10 +3,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { DEFAULT_UPKEEP_PILLAR, TASK_PILLARS } from '../../tasks/domain/task.types';
+import { AbsenceCalendar } from '../../shared/absence/absence-calendar.service';
 import type { GameSettings } from '../game-settings.types';
 import {
   DURABILITY_TUNING,
   durabilityOn,
+  idleOrderDays,
   maintenanceStatus,
   type DurabilitySignalPoint,
   type Pillar,
@@ -15,7 +17,9 @@ import {
   type SleepAnswer,
 } from '../rules/durability-rules.util';
 import { sleepAnswerOf } from '../rules/day-energy.util';
+import { gameStatus } from '../rules/character-snapshot.util';
 import { addDays, localDayKey, normalizeTzOffset } from '../rules/game-days.util';
+import { withUnusedGap } from '../rules/unused-days.util';
 import { DurabilitySignal } from '../schemas/durability-signal.schema';
 import type { CharacterState } from '../schemas/character-state.schema';
 import { GameLedgerService } from './game-ledger.service';
@@ -58,6 +62,7 @@ export class DurabilityService {
     @InjectModel(DurabilitySignal.name) private readonly signals: Model<DurabilitySignal>,
     private readonly ledger: GameLedgerService,
     private readonly tasks: TaskRepository,
+    private readonly absences: AbsenceCalendar,
   ) {}
 
   private async dayKeyOf(userId: string, now: Date): Promise<string> {
@@ -70,9 +75,6 @@ export class DurabilityService {
    *
    * - `manual`: usa `$set` (a última resposta do dia prevalece, permitindo corrigir).
    * - `upkeep` / `health`: usa `$max` (repetir no mesmo dia não infla a nota).
-   *
-   * Contrato com a Fatia 2 (Âncoras): ao confirmar a âncora da refeição, chamar
-   * `recordSignal(userId, 'food', value, 'manual', day)`.
    */
   async recordSignal(
     userId: string,
@@ -137,6 +139,48 @@ export class DurabilityService {
     await this.ledger.setExtra(userId, { durabilityBypassDay: today });
   }
 
+  /**
+   * O dia a partir do qual a falta de Upkeep pesa na Ordem, ou `null` com a Durabilidade desligada ou o jogo em pausa.
+   * Ligar ou voltar da pausa recomeça a contagem: o passado não é cobrado.
+   */
+  private async idleSince(
+    userId: string,
+    settings: GameSettings,
+    today: string,
+    stored: unknown,
+  ): Promise<string | null> {
+    // sem as configurações na mão não se sabe se está ligada: não mexe no que está guardado
+    if (settings?.durabilityEnabled === undefined) return null;
+    const active = settings.durabilityEnabled && gameStatus(settings) === 'active';
+    if (active && typeof stored === 'string') return stored;
+    const next = active ? today : null;
+    if ((stored ?? null) !== next) await this.ledger.setExtra(userId, { orderIdleSince: next });
+    return next;
+  }
+
+  /** Os sinais gravados e os dias sem Upkeep, de `first` até ontem. Hoje ainda dá tempo, então não conta. */
+  private async withIdleOrder(
+    userId: string,
+    rows: DurabilitySignalPoint[],
+    {
+      since,
+      first,
+      today,
+      lastVisitDay,
+    }: Record<'first' | 'today', string> & {
+      since: unknown;
+      lastVisitDay: unknown;
+    },
+  ): Promise<DurabilitySignalPoint[]> {
+    const yesterday = addDays(today, -1);
+    if (typeof since !== 'string' || since >= yesterday) return rows;
+    // o dia em que a conta começou já ia pela metade
+    const start = addDays(since, 1);
+    const absent = withUnusedGap(await this.absences.excused(userId), lastVisitDay, today);
+    const idle = idleOrderDays(rows, start > first ? start : first, yesterday, (day) => absent.has(day));
+    return [...rows, ...idle];
+  }
+
   /** Estado completo da Durabilidade para o painel, o snapshot e o modificador de penalidade. */
   async state(
     userId: string,
@@ -158,8 +202,15 @@ export class DurabilityService {
       .find({ userId: String(userId), day: { $gte: since, $lte: today } })
       .lean()) as unknown as DurabilitySignalPoint[];
 
-    const snap = durabilityOn(rows, today, forgivenFrom);
-    const maintenance = maintenanceStatus(rows, today, forgivenFrom);
+    const points = await this.withIdleOrder(userId, rows, {
+      since: await this.idleSince(userId, settings, today, extra.orderIdleSince),
+      first: since,
+      today,
+      lastVisitDay: extra.lastVisitDay,
+    });
+
+    const snap = durabilityOn(points, today, forgivenFrom);
+    const maintenance = maintenanceStatus(points, today, forgivenFrom);
     const sleepAnsweredToday = rows.some(
       (r) =>
         r.pillar === 'sleep' &&
@@ -196,9 +247,10 @@ export class DurabilityService {
   }
 
   /** Durabilidade no fim de cada dia pedido e os sinais desse período, do mais novo para o mais antigo. */
-  async history(userId: string, days: readonly string[]) {
+  async history(userId: string, days: readonly string[], now: Date = new Date()) {
     const state = await this.ledger.getState(userId);
-    const forgiven = state.extra?.durabilityForgivenFrom;
+    const extra = state.extra ?? {};
+    const forgiven = extra.durabilityForgivenFrom;
     const forgivenFrom = typeof forgiven === 'string' ? forgiven : null;
     const [first, last] = [days[0], days[days.length - 1]];
     // o primeiro dia também precisa da sua própria janela de sinais
@@ -207,28 +259,33 @@ export class DurabilityService {
       .find({ userId: String(userId), day: { $gte: since, $lte: last } })
       .sort({ day: -1, updatedAt: -1 })
       .lean()) as unknown as DurabilitySignalPoint[];
+    const points = await this.withIdleOrder(userId, rows, {
+      since: extra.orderIdleSince,
+      first: since,
+      today: localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes)),
+      lastVisitDay: extra.lastVisitDay,
+    });
     return {
-      trend: days.map((day) => ({ day, value: durabilityOn(rows, day, forgivenFrom).value })),
+      trend: days.map((day) => ({ day, value: durabilityOn(points, day, forgivenFrom).value })),
       recent: rows.filter((r) => r.day >= first && (!forgivenFrom || r.day >= forgivenFrom)),
     };
   }
 
   private async debtSuggestions(weakestPillars: Pillar[]): Promise<DebtSuggestion[]> {
     const rows = (await this.tasks.find(
-      { concluded: false, done: false },
+      { kind: 'upkeep', concluded: false, done: false, shelved: false },
       {
         sort: [
           ['priority', -1],
           ['id', 1],
         ],
-        limit: 30,
       },
     )) as unknown as Array<Record<string, unknown>>;
 
     const picked: DebtSuggestion[] = [];
     for (const task of rows) {
       if (picked.length >= 3) break;
-      if (task.kind !== 'upkeep' || isRecurringTemplate(task) || task.shelf) continue;
+      if (isRecurringTemplate(task)) continue;
       const pillar = normalizePillar(task.pillar);
       if (!weakestPillars.includes(pillar)) continue;
       const id = (task._id as { toString?: () => string } | undefined)?.toString?.() ?? null;

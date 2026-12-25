@@ -4,6 +4,7 @@ import {
   anchorOccurrences,
   canStackMore,
   comboActive,
+  isLateTouch,
   minuteOfDay,
   substituteAnchor,
 } from '@src/routine/anchor.util';
@@ -103,23 +104,42 @@ describe('comboActive (janela de 30 min)', () => {
   });
 });
 
+describe('isLateTouch', () => {
+  it('só passa a ser tarde mais de 30 min depois do fim do horário', () => {
+    expect(isLateTouch(lunch, WED, h(11))).toBe(false);
+    expect(isLateTouch(lunch, WED, h(13, 30))).toBe(false);
+    expect(isLateTouch(lunch, WED, h(13, 31))).toBe(true);
+    // marcada no dia seguinte
+    expect(isLateTouch(lunch, WED, h(24 + 9))).toBe(true);
+  });
+
+  it('bloco que vira a noite conta até o fim dele; em dia sem o bloco, não há horário', () => {
+    const night = block({ startMinute: h(23), durationMinutes: 120 });
+    expect(isLateTouch(night, WED, h(25, 20))).toBe(false);
+    expect(isLateTouch(night, WED, h(25, 40))).toBe(true);
+    expect(isLateTouch(block({ daysOfWeek: [0] }), WED, h(20))).toBe(false);
+  });
+});
+
 describe('anchoredTaskState', () => {
   const now = at(12, 10);
   it('espera enquanto a âncora não foi tocada', () => {
-    expect(anchoredTaskState({ status: 'upcoming', completedAt: null }, now)).toBe('waiting');
-    expect(anchoredTaskState({ status: 'due', completedAt: null }, now)).toBe('waiting');
+    const open = { completedAt: null, late: false };
+    expect(anchoredTaskState({ status: 'upcoming', ...open }, now)).toBe('waiting');
+    expect(anchoredTaskState({ status: 'due', ...open }, now)).toBe('waiting');
     expect(anchoredTaskState(undefined, now)).toBe('waiting');
   });
   it('fica pronta com a âncora tocada e a janela aberta', () => {
-    expect(anchoredTaskState({ status: 'done', completedAt: at(12, 0).toISOString() }, now)).toBe(
-      'ready',
-    );
+    const done = { status: 'done', completedAt: at(12, 0).toISOString() } as const;
+    expect(anchoredTaskState({ ...done, late: false }, now)).toBe('ready');
+    expect(anchoredTaskState({ ...done, late: true }, now)).toBe('window-lost');
   });
   it('perde a janela sem ser bloqueada nem punida: só deixa de ser "ready"', () => {
-    expect(anchoredTaskState({ status: 'done', completedAt: at(11, 0).toISOString() }, now)).toBe(
-      'window-lost',
-    );
-    expect(anchoredTaskState({ status: 'unregistered', completedAt: null }, now)).toBe('anchor-missed');
+    const early = { status: 'done', completedAt: at(11, 0).toISOString(), late: false } as const;
+    expect(anchoredTaskState(early, now)).toBe('window-lost');
+    for (const status of ['unregistered', 'skipped'] as const) {
+      expect(anchoredTaskState({ status, completedAt: null, late: false }, now)).toBe('anchor-missed');
+    }
   });
 });
 

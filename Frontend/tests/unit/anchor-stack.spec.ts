@@ -5,7 +5,13 @@ import {
   type DayChip,
   type DayWindow,
 } from '~/composables/utils/dayAllocation';
-import { firstQuestCandidates, lockedTasks, withLocks } from '~/composables/utils/anchorStack';
+import {
+  canSkipAnchor,
+  firstQuestCandidates,
+  isAnsweredAnchor,
+  lockedTasks,
+  withLocks,
+} from '~/composables/utils/anchorStack';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
 
@@ -50,6 +56,19 @@ describe('bloqueio pela âncora', () => {
     expect(lockedTasks([anchor({ stack, status: 'due' })])).toHaveProperty('a');
     expect(lockedTasks([anchor({ stack, status: 'done' })])).toEqual({});
     expect(lockedTasks([anchor({ stack, status: 'unregistered' })])).toEqual({});
+    expect(lockedTasks([anchor({ stack, status: 'skipped' })])).toEqual({});
+  });
+
+  it('"Pulei" só existe numa refeição que já chegou e ainda não foi respondida', () => {
+    const can = (over: Partial<AnchorDayItem>) => canSkipAnchor(anchor(over));
+    expect(can({ status: 'due' })).toBe(true);
+    expect(can({ status: 'unregistered' })).toBe(true);
+    expect(can({ status: 'upcoming' })).toBe(false);
+    expect(can({ status: 'done' })).toBe(false);
+    expect(can({ status: 'skipped' })).toBe(false);
+    expect(can({ status: 'due', kind: 'commute' })).toBe(false);
+    expect(isAnsweredAnchor(anchor({ status: 'skipped' }))).toBe(true);
+    expect(isAnsweredAnchor(anchor({ status: 'due' }))).toBe(false);
   });
 
   it('a ficha bloqueada não entra em janela antes da âncora', () => {

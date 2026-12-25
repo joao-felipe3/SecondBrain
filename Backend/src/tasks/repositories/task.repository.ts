@@ -28,6 +28,8 @@ export interface TaskCriteria {
   /** `false`: ocorrência que não foi pulada. */
   skipped?: boolean;
   microTaskType?: string;
+  /** Quest ou Upkeep (Fase 9); tarefa antiga, sem o campo, é Quest. */
+  kind?: 'quest' | 'upkeep';
   /** Hábito desta área da vida. */
   areaId?: string;
   createdSince?: Date;

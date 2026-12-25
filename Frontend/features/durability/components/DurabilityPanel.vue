@@ -16,7 +16,8 @@
             Armadura avariada (abaixo de 40%): missões profundas rendem metade do XP.
           </p>
           <p v-else class="armor-subtitle">
-            Manutenção da base firme. Reforce os pilares com Upkeeps e rotina.
+            Base firme. Sono e refeições contam quando você responde; a Ordem baixa nos dias sem nenhum
+            Upkeep.
           </p>
         </div>
       </div>

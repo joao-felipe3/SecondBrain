@@ -3,7 +3,7 @@
     <v-checkbox
       v-model="durabilityEnabledModel"
       label="Ativar Durabilidade (Sono, Alimentação e Ordem)"
-      hint="Desligada por padrão e separada da Vida. Ao ligar, o passado é perdoado."
+      hint="Desligada por padrão e separada da Vida. Ao ligar, o passado é perdoado. A Ordem baixa nos dias sem nenhum Upkeep; ausência e pausa não contam."
       persistent-hint
       :color="accent"
       :disabled="!gamificationEnabled"

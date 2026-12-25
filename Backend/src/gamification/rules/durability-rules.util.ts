@@ -1,5 +1,6 @@
 // Regras puras da Durabilidade (Fase 9, Fatia 4): três pilares (Sono, Alimentação, Ordem), média móvel de 7 dias
-// ignorando dias sem dado, penalidade abaixo de 40 em missões profundas e dívida de manutenção após 3 dias ruins.
+// ignorando dias sem dado (menos a Ordem, que cai no dia sem Upkeep), penalidade abaixo de 40 em missões profundas e
+// dívida de manutenção após 3 dias ruins.
 import { TASK_PILLARS, type TaskPillar } from '../../tasks/domain/task.types';
 import { addDays } from './game-days.util';
 import { PENALTY_FLOOR, type RewardModifier } from './reward-modifiers';
@@ -27,6 +28,8 @@ export const DURABILITY_TUNING = {
   upkeepSignal: 80,
   sleep: { good: 85, ok: 60, bad: 30 },
   food: { ate: 100, skipped: 30 },
+  /** O que um dia sem nenhum Upkeep vale na Ordem. */
+  idleOrder: 30,
   defaultDeepMinDifficulty: 3,
   defaultDeepMinPomodoros: 3,
 } as const;
@@ -36,6 +39,8 @@ export interface DurabilitySignalPoint {
   day: string;
   value: number;
   source?: SignalSource;
+  /** Deduzido da falta de Upkeep, e não registrado: pesa na conta, mas não prova que houve dado no dia. */
+  idle?: true;
 }
 
 export interface PillarStatus {
@@ -70,6 +75,35 @@ export function dayValue(signalsOfDay: ReadonlyArray<{ value: number }>): number
     if (Number.isFinite(v) && v > max) max = v;
   }
   return max === -Infinity ? null : Math.min(100, Math.max(0, max));
+}
+
+/** A nota de Alimentação do dia: a média das refeições respondidas. `null`: nenhuma. */
+export function foodDayValue({ ate, skipped }: { ate: number; skipped: number }): number | null {
+  const total = ate + skipped;
+  if (!total) return null;
+  const { food } = DURABILITY_TUNING;
+  return Math.round((ate * food.ate + skipped * food.skipped) / total);
+}
+
+/**
+ * Os dias entre `from` e `to` (incluídos) em que a Ordem cai: nenhum Upkeep, de pilar algum, e nenhum outro sinal de
+ * Ordem. `excused`: ausência, ou dias em que o app nem foi aberto.
+ */
+export function idleOrderDays(
+  signals: readonly DurabilitySignalPoint[],
+  from: string,
+  to: string,
+  excused: (day: string) => boolean = () => false,
+): DurabilitySignalPoint[] {
+  const cared = new Set(
+    signals.filter((s) => s.source === 'upkeep' || s.pillar === 'order').map((s) => s.day),
+  );
+  const idle: DurabilitySignalPoint[] = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    if (cared.has(day) || excused(day)) continue;
+    idle.push({ pillar: 'order', day, value: DURABILITY_TUNING.idleOrder, idle: true });
+  }
+  return idle;
 }
 
 /** Valor de um pilar em `day`: média dos dias com dado na janela de 7 dias (70 enquanto houver < 3 dias). */
@@ -188,7 +222,9 @@ export function maintenanceStatus(
   const days = [addDays(today, -2), addDays(today, -1), today];
   const validSignals = forgivenFrom ? signals.filter((s) => s.day >= forgivenFrom) : signals;
 
-  const daysWithAnyData = new Set(validSignals.filter((s) => days.includes(s.day)).map((s) => s.day));
+  const daysWithAnyData = new Set(
+    validSignals.filter((s) => !s.idle && days.includes(s.day)).map((s) => s.day),
+  );
   if (daysWithAnyData.size === 0) {
     return { debt: false, weakestPillars: [], noDataDays: DURABILITY_TUNING.debtStreakDays };
   }

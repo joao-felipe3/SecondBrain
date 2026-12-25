@@ -67,6 +67,7 @@
           :away-until="day.plan.value.away?.to"
           @start="startQuest"
           @happened="onCompleteAnchor"
+          @skipped="onSkipAnchor"
           @full-day="setView('day')"
           :can-reschedule="hasPlaced"
           @reschedule="reschedule"
@@ -231,6 +232,7 @@
       @reschedule="reschedule"
       @pick-window="onPickWindow"
       @complete-anchor="onCompleteAnchor"
+      @skip-anchor="onSkipAnchor"
       @distribute="
         selected = null;
         distribute();
@@ -285,6 +287,7 @@
       :windows="day.windows.value"
       :tasks="openTasks"
       @happened="onCompleteAnchor"
+      @skipped="onSkipAnchor"
       @undo="onUndoAnchor"
       @start="startQuest"
     />
@@ -339,7 +342,7 @@ import { getUserId } from '~/composables/utils/userId';
 import DayClosing from '~/features/day/components/DayClosing.vue';
 import AnchorPanel from '~/features/day/components/AnchorPanel.vue';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
-import { firstQuestCandidates } from '~/composables/utils/anchorStack';
+import { firstQuestCandidates, isAnsweredAnchor } from '~/composables/utils/anchorStack';
 import { useTaskStore } from '~/stores/task';
 import { isRecurringTemplate } from '~/stores/task.helpers';
 import RoutineEditor from '~/features/day/components/RoutineEditor.vue';
@@ -609,10 +612,17 @@ function distribute() {
   );
 }
 
+/** A refeição mexe na Alimentação: a placa dos pilares acompanha. */
+function refreshPillars(blockId: string) {
+  const kind = day.anchors.value.find((a) => a.blockId === blockId)?.kind;
+  if (kind === 'meal') void durability.fetchDurability();
+}
+
 async function onCompleteAnchor(blockId: string) {
   const anchor = day.anchors.value.find((a) => a.blockId === blockId);
   const touchedDay = day.date.value;
   if (!(await day.completeAnchor(blockId))) return say('Não deu para registrar a âncora agora.');
+  refreshPillars(blockId);
   // "Chegar em casa" também dispara o ritual de encerramento (o dia de hoje, com o app aberto)
   if (isHomeAnchor(anchor) && day.isToday.value) {
     anchorPanel.dismiss();
@@ -630,8 +640,21 @@ async function onCompleteAnchor(blockId: string) {
   ]);
 }
 
+async function onSkipAnchor(blockId: string) {
+  const anchor = day.anchors.value.find((a) => a.blockId === blockId);
+  const touchedDay = day.date.value;
+  if (!(await day.completeAnchor(blockId, true))) return say('Não deu para registrar agora.');
+  refreshPillars(blockId);
+  // com tarefas presas, o painel fica: elas podem passar para outra âncora
+  if (!anchor?.stack.some((task) => !task.concluded)) anchorPanel.dismiss();
+  say(`${anchor?.name ?? 'Refeição'}: anotado que você pulou.`, [
+    { label: 'Desfazer', run: () => void onUndoAnchor(blockId, touchedDay) },
+  ]);
+}
+
 async function onUndoAnchor(blockId: string, on = day.date.value) {
-  if (!(await day.undoAnchor(blockId, on))) say('Não deu para desfazer agora.');
+  if (!(await day.undoAnchor(blockId, on))) return say('Não deu para desfazer agora.');
+  refreshPillars(blockId);
 }
 
 function startQuest(taskId: string) {
@@ -656,7 +679,7 @@ const now = computed(() =>
   ),
 );
 const dueAnchor = computed(
-  () => day.anchors.value.filter((a) => a.status !== 'done' && a.end <= minute.value).at(-1) ?? null,
+  () => day.anchors.value.filter((a) => !isAnsweredAnchor(a) && a.end <= minute.value).at(-1) ?? null,
 );
 
 watch(

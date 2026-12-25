@@ -6,9 +6,17 @@ import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
 export const ANCHOR_STACK_MAX = 3;
 
-/** Antes do evento acontecer, as tarefas presas ficam bloqueadas. "Não registrada" libera, sem bônus. */
+/** Antes do evento acontecer, as tarefas presas ficam bloqueadas. "Não registrada" e "pulada" liberam, sem bônus. */
 export const isLockedAnchor = (anchor: AnchorDayItem): boolean =>
   anchor.status === 'upcoming' || anchor.status === 'due';
+
+/** Já foi respondida: aconteceu ou foi pulada. */
+export const isAnsweredAnchor = (anchor: AnchorDayItem): boolean =>
+  anchor.status === 'done' || anchor.status === 'skipped';
+
+/** Dá para dizer "Pulei": só refeição, e só depois de chegar a hora dela. */
+export const canSkipAnchor = (anchor: AnchorDayItem): boolean =>
+  anchor.kind === 'meal' && (anchor.status === 'due' || anchor.status === 'unregistered');
 
 /** Tarefas ainda bloqueadas no dia, por id, com a âncora que as destrava. */
 export function lockedTasks(anchors: AnchorDayItem[]): Record<string, { name: string; start: number }> {
