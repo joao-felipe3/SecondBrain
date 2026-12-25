@@ -3,16 +3,29 @@
     <section class="ap" role="dialog" aria-modal="true" :aria-label="`Âncora ${anchor.name}`">
       <button type="button" class="x" aria-label="Fechar" @click="panel.dismiss()">✕</button>
       <h2 class="title">{{ anchor.name }}</h2>
-      <p class="quote">{{ clock(anchor.start) }} · {{ STATUS[anchor.status] }}</p>
+      <p class="quote">
+        {{ clock(anchor.start) }} · {{ STATUS[anchor.status]
+        }}{{ anchor.late && anchor.stack.length ? ', marcada fora do horário: sem Combo' : '' }}
+      </p>
 
-      <p v-if="anchor.status === 'done'" class="undo">
+      <p v-if="isAnsweredAnchor(anchor)" class="undo">
         <button type="button" class="link" @click="emit('undo', anchor.blockId)">
-          Desfazer: ainda não aconteceu
+          {{ anchor.status === 'done' ? 'Desfazer: ainda não aconteceu' : 'Desfazer: não pulei' }}
         </button>
       </p>
-      <button v-else-if="!future" type="button" class="btn main wide" @click="happened">
-        Aconteceu
-      </button>
+      <div v-else-if="!future" class="answers">
+        <button type="button" class="btn main" @click="emit('happened', anchor.blockId)">
+          Aconteceu
+        </button>
+        <button
+          v-if="canSkipAnchor(anchor)"
+          type="button"
+          class="btn"
+          @click="emit('skipped', anchor.blockId)"
+        >
+          Pulei
+        </button>
+      </div>
 
       <!-- a primeira Quest depois da âncora: uma só, para não ter de escolher na hora -->
       <div v-if="!locked && suggestion" class="block first">
@@ -97,7 +110,13 @@
 import { computed, ref, watch } from 'vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { clock, type DayChip, type DayWindow } from '~/composables/utils/dayAllocation';
-import { ANCHOR_STACK_MAX, firstQuestCandidates, isLockedAnchor } from '~/composables/utils/anchorStack';
+import {
+  ANCHOR_STACK_MAX,
+  canSkipAnchor,
+  firstQuestCandidates,
+  isAnsweredAnchor,
+  isLockedAnchor,
+} from '~/composables/utils/anchorStack';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
 
@@ -114,8 +133,7 @@ const props = defineProps<{
   tasks: Array<{ id: string; name: string }>;
 }>();
 const emit = defineEmits<{
-  (e: 'happened', blockId: string): void;
-  (e: 'undo', blockId: string): void;
+  (e: 'happened' | 'skipped' | 'undo', blockId: string): void;
   (e: 'start', taskId: string): void;
 }>();
 
@@ -123,6 +141,7 @@ const STATUS: Record<AnchorDayItem['status'], string> = {
   upcoming: 'em breve',
   due: 'na hora',
   done: 'aconteceu',
+  skipped: 'pulada',
   unregistered: 'não registrada',
 };
 const MAX_OPTIONS = 6;
@@ -154,10 +173,6 @@ watch(
     skip.value = 0;
   },
 );
-
-function happened() {
-  if (anchor.value) emit('happened', anchor.value.blockId);
-}
 </script>
 
 <style scoped>
@@ -307,9 +322,10 @@ function happened() {
 .btn.main {
   background: #d9a959;
 }
-.btn.wide {
-  display: block;
-  margin: 0 auto;
+.answers {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }
 .link {
   border: 0;

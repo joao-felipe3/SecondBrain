@@ -324,6 +324,48 @@ describe('Gabinete do Dia (/day)', () => {
     useAnchorPanel().dismiss();
   });
 
+  it('"Pulei" responde a refeição pelo painel e pode ser desfeito', async () => {
+    const meal = anchors();
+    api.get.mockImplementation((path: string) =>
+      Promise.resolve({ data: path.startsWith('/anchors') ? meal : budget(), error: null }),
+    );
+    const w = await mountRoom();
+    await w.find('.anchor-open').trigger('click');
+    meal.anchors[0]!.status = 'skipped';
+    await w
+      .findAll('.ap .answers .btn')
+      .find((b) => b.text() === 'Pulei')!
+      .trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith(
+      expect.stringContaining('/complete'),
+      expect.objectContaining({ blockId: 'lunch', day: TODAY, skipped: true }),
+    );
+    expect(w.find('.ap').exists()).toBe(false);
+    expect(w.find('.anchor').text()).toContain('pulada');
+    expect(w.find('.anchor').attributes('disabled')).toBeDefined();
+    await w
+      .findAll('.notice-action')
+      .find((b) => b.text() === 'Desfazer')!
+      .trigger('click');
+    await flushPromises();
+    expect(api.remove).toHaveBeenCalledWith(expect.stringContaining('/complete/lunch'));
+    useAnchorPanel().dismiss();
+  });
+
+  it('no "agora", a pergunta da refeição que passou aceita "Pulei"', async () => {
+    window.localStorage.removeItem('day-view');
+    vi.setSystemTime(new Date(`${TODAY}T13:10:00`));
+    const w = await mountRoom();
+    expect(w.find('.due').text()).toContain('Almoço já aconteceu?');
+    await w.find('.due .skip').trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith(
+      expect.stringContaining('/complete'),
+      expect.objectContaining({ blockId: 'lunch', skipped: true }),
+    );
+  });
+
   it('a âncora de amanhã não pode ser marcada hoje, mas recebe tarefas', async () => {
     const w = await mountRoom();
     await w.find('[aria-label="Dia seguinte"]').trigger('click');

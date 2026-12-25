@@ -156,7 +156,7 @@
         <button
           type="button"
           class="anchor"
-          :disabled="anchor.status === 'done' || future"
+          :disabled="isAnsweredAnchor(anchor) || future"
           :title="anchorTitle(anchor)"
           :aria-label="anchorTitle(anchor)"
           @click="$emit('complete-anchor', anchor.blockId)"
@@ -193,6 +193,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { MISSION_WINDOW_MINUTES, clock, roomOf, type DayChip } from '~/composables/utils/dayAllocation';
+import { isAnsweredAnchor } from '~/composables/utils/anchorStack';
 import { doneByEntry, doneMinutes, type DoneBlock } from '~/composables/utils/dayDone';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 import type { AnchorDayItem, DayBudgetView } from '~/features/day/composables/useDay';
@@ -346,17 +347,20 @@ const STATUS_LABEL: Record<AnchorDayItem['status'], string> = {
   upcoming: 'em breve',
   due: 'agora',
   done: 'feita',
+  skipped: 'pulada',
   unregistered: 'não registrada',
 };
 
 /** A primeira substituta sugerida entre as âncoras sem registro. */
 const substitute = computed(() =>
-  isOn('anchor-substitute') ? (props.anchors.find((a) => a.substitute)?.substitute ?? null) : null,
+  isOn('anchor-substitute')
+    ? (props.anchors.find((a) => a.status === 'unregistered' && a.substitute)?.substitute ?? null)
+    : null,
 );
 
 const anchorTitle = (anchor: AnchorDayItem) =>
   `${anchor.name}, ${clock(anchor.start)}: ${STATUS_LABEL[anchor.status]}${
-    anchor.status === 'done' || props.future ? '' : '. Toque para registrar que aconteceu.'
+    isAnsweredAnchor(anchor) || props.future ? '' : '. Toque para registrar que aconteceu.'
   }`;
 </script>
 
@@ -716,6 +720,7 @@ const anchorTitle = (anchor: AnchorDayItem) =>
 .is-done .anchor .diamond {
   color: #3b7a2a;
 }
+.is-skipped .anchor .diamond,
 .is-unregistered .anchor .diamond {
   color: #9b9185;
 }

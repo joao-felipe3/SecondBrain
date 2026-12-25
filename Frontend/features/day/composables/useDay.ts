@@ -55,8 +55,10 @@ export interface AnchorDayItem {
   kind: string;
   start: number;
   end: number;
-  status: 'upcoming' | 'due' | 'done' | 'unregistered';
+  status: 'upcoming' | 'due' | 'done' | 'skipped' | 'unregistered';
   completedAt: string | null;
+  /** Marcada muito depois do horário: vale como feita, sem Combo. */
+  late?: boolean;
   stack: Array<{
     id: string;
     name: string;
@@ -259,18 +261,20 @@ export function useDay(initialDate: string = todayKey()) {
     replace(snapshot.placed);
   }
 
-  async function completeAnchor(blockId: string): Promise<boolean> {
+  /** Responde à âncora: aconteceu ou, numa refeição, `skipped` (pulei). */
+  async function completeAnchor(blockId: string, skipped = false): Promise<boolean> {
     const { error } = await useApi(`/anchors/${getUserId()}/complete`).post({
       blockId,
       day: date.value,
       tzOffsetMinutes: new Date().getTimezoneOffset(),
+      ...(skipped && { skipped }),
     });
     if (error) return false;
     await load();
     return true;
   }
 
-  /** Desfaz o toque dado por engano. */
+  /** Desfaz a resposta dada por engano. */
   async function undoAnchor(blockId: string, day = date.value): Promise<boolean> {
     const path = `/anchors/${getUserId()}/complete/${encodeURIComponent(blockId)}?date=${day}`;
     const { error } = await useApi(path).remove();

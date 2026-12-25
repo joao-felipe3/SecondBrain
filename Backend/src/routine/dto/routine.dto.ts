@@ -163,12 +163,17 @@ export class CompleteAnchorDto {
   @MaxLength(80)
   label?: string;
 
-  /** `Date#getTimezoneOffset()` do cliente: diz que dia é hoje para quem toca. */
+  /** `Date#getTimezoneOffset()` do cliente: diz que dia e que horas são para quem toca. */
   @IsOptional()
   @IsInt()
   @Min(-840)
   @Max(840)
   tzOffsetMinutes?: number;
+
+  /** A refeição foi pulada (só âncoras de refeição). */
+  @IsOptional()
+  @IsBoolean()
+  skipped?: boolean;
 }
 
 export class UndoAnchorQueryDto {

@@ -3,6 +3,8 @@ import {
   dayValue,
   durabilityOn,
   durabilityPenaltyModifier,
+  foodDayValue,
+  idleOrderDays,
   isDeepMission,
   maintenanceStatus,
   pillarValue,
@@ -68,6 +70,30 @@ describe('durability rules & penalty pipeline', () => {
     const snap = durabilityOn(lowSignals, '2026-12-09');
     expect(snap.value).toBe(30);
     expect(snap.damaged).toBe(true);
+  });
+
+  it('nota de Alimentação é a média das refeições respondidas', () => {
+    expect(foodDayValue({ ate: 0, skipped: 0 })).toBeNull();
+    expect(foodDayValue({ ate: 2, skipped: 0 })).toBe(100);
+    expect(foodDayValue({ ate: 0, skipped: 2 })).toBe(30);
+    expect(foodDayValue({ ate: 1, skipped: 1 })).toBe(65);
+    expect(foodDayValue({ ate: 2, skipped: 1 })).toBe(77);
+  });
+
+  it('a Ordem cai no dia sem Upkeep nenhum; Upkeep de outro pilar e dia de ausência não contam', () => {
+    const signals = [
+      { pillar: 'order' as const, day: '2026-12-03', value: 80, source: 'upkeep' as const },
+      { pillar: 'food' as const, day: '2026-12-05', value: 80, source: 'upkeep' as const },
+      { pillar: 'sleep' as const, day: '2026-12-06', value: 85, source: 'manual' as const },
+    ];
+    const idle = idleOrderDays(signals, '2026-12-03', '2026-12-08', (day) => day === '2026-12-07');
+    expect(idle.map((s) => s.day)).toEqual(['2026-12-04', '2026-12-06', '2026-12-08']);
+    expect(durabilityOn([...signals, ...idle], '2026-12-08').pillars.order.value).toBe(43);
+  });
+
+  it('dia sem Upkeep não prova que houve dado: sem nenhum registro, nada de dívida', () => {
+    const idle = idleOrderDays([], '2026-12-03', '2026-12-09');
+    expect(maintenanceStatus(idle, '2026-12-09')).toMatchObject({ debt: false, noDataDays: 3 });
   });
 
   it('identifies deep missions by difficulty or planned pomodoros, never Upkeep (Q29)', () => {

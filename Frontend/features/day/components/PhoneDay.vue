@@ -161,20 +161,28 @@
           v-for="anchor in day.anchors.value"
           :key="anchor.blockId"
           class="ph-paper anchor"
-          :class="`is-${anchor.status}`"
+          :class="[`is-${anchor.status}`, { 'has-skip': !day.isFuture.value && canSkipAnchor(anchor) }]"
         >
           <span class="anchor-name">{{ clock(anchor.start) }} · {{ anchor.name }}</span>
           <button type="button" class="ph-btn is-outline" @click="$emit('open-anchor', anchor.blockId)">
             Tarefas{{ anchor.stack.length ? ` (${anchor.stack.length})` : '' }}
           </button>
           <button
+            v-if="!day.isFuture.value && canSkipAnchor(anchor)"
+            type="button"
+            class="ph-btn is-outline"
+            @click="$emit('skip-anchor', anchor.blockId)"
+          >
+            Pulei
+          </button>
+          <button
             v-if="!day.isFuture.value"
             type="button"
             class="ph-btn"
-            :disabled="anchor.status === 'done'"
+            :disabled="isAnsweredAnchor(anchor)"
             @click="$emit('complete-anchor', anchor.blockId)"
           >
-            {{ anchor.status === 'done' ? 'Feita' : 'Aconteceu' }}
+            {{ ANSWER[anchor.status] ?? 'Aconteceu' }}
           </button>
         </li>
       </ul>
@@ -211,13 +219,14 @@ import {
   roomOf,
   type DayWindow,
 } from '~/composables/utils/dayAllocation';
+import { canSkipAnchor, isAnsweredAnchor } from '~/composables/utils/anchorStack';
 import { shortDay } from '~/composables/utils/waiting';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
-import type { useDay } from '~/features/day/composables/useDay';
+import type { AnchorDayItem, useDay } from '~/features/day/composables/useDay';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 
 const props = defineProps<{
@@ -232,13 +241,15 @@ defineEmits<{
   (e: 'move', chipId: string, index: number, position: number): void;
   (e: 'reschedule'): void;
   (e: 'pick-window', index: number): void;
-  (e: 'complete-anchor', blockId: string): void;
+  (e: 'complete-anchor' | 'skip-anchor', blockId: string): void;
   (e: 'distribute'): void;
   (e: 'close-day'): void;
   (e: 'open-anchor', blockId: string): void;
   (e: 'open-plan'): void;
   (e: 'edit-routine'): void;
 }>();
+
+const ANSWER: Partial<Record<AnchorDayItem['status'], string>> = { done: 'Feita', skipped: 'Pulada' };
 
 /** A janela menor que um pomodoro é um respiro: aparece, mas não recebe missão. */
 const takes = (window: DayWindow) => window.minutes >= MISSION_WINDOW_MINUTES;
@@ -483,13 +494,21 @@ const budgetText = computed(() => {
   padding: 10px 12px;
 }
 
+.anchor.has-skip {
+  grid-template-columns: 1.2fr 0.8fr 1.1fr;
+}
+.anchor.has-skip .ph-btn {
+  padding-inline: 6px;
+}
+
 .anchor-name {
   grid-column: 1 / -1;
   font-size: 0.94rem;
   font-weight: 600;
 }
 
-.anchor.is-done {
+.anchor.is-done,
+.anchor.is-skipped {
   opacity: 0.75;
 }
 

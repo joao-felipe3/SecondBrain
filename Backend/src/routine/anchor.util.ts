@@ -6,6 +6,8 @@ import { segmentsAround, type RoutineBlockData, type RoutineKind } from './routi
 export const ANCHOR_TUNING = {
   /** Depois de concluir a âncora, o Combo X2 vale por tantos minutos. */
   comboWindowMinutes: 30,
+  /** Tocada mais do que isto depois do fim do horário, a âncora vale como feita, mas não dá Combo. */
+  lateAfterMinutes: 30,
   /** Tarefas presas à mesma âncora no mesmo dia. */
   stackMax: 3,
 } as const;
@@ -16,15 +18,17 @@ export const isManualAnchor = (blockId: string) => blockId.startsWith(MANUAL_ANC
 
 /**
  * `upcoming`: ainda não chegou a hora; `due`: no horário e sem toque; `done`: o usuário tocou;
- * `unregistered`: o horário passou sem toque (não pune: só não vale o Combo).
+ * `skipped`: a refeição foi pulada; `unregistered`: o horário passou sem toque (não pune: só não vale o Combo).
  */
-export type AnchorStatus = 'upcoming' | 'due' | 'done' | 'unregistered';
+export type AnchorStatus = 'upcoming' | 'due' | 'done' | 'skipped' | 'unregistered';
 
 export interface AnchorCompletionData {
   blockId: string;
   completedAt: Date;
   /** Nome de uma âncora avulsa. */
   label?: string | null;
+  skipped?: boolean;
+  late?: boolean;
 }
 
 export interface AnchorOccurrence {
@@ -35,7 +39,10 @@ export interface AnchorOccurrence {
   start: number;
   end: number;
   status: AnchorStatus;
+  /** Quando foi feita; `null` se ainda não foi, ou se foi pulada. */
   completedAt: string | null;
+  /** Feita muito depois do horário: sem Combo. */
+  late: boolean;
 }
 
 /** Meia-noite do dia local em milissegundos UTC. `tzOffsetMinutes` é o de `Date#getTimezoneOffset` do cliente. */
@@ -49,8 +56,19 @@ export function minuteOfDay(at: Date, day: string, tzOffsetMinutes = 0): number 
   return Math.floor((at.getTime() - dayStartMs(day, tzOffsetMinutes)) / 60_000);
 }
 
-function statusOf(done: boolean, start: number, end: number, nowMinute: number): AnchorStatus {
-  if (done) return 'done';
+/** O toque veio muito depois do horário desta âncora? Num dia em que ela não acontece, não há horário a comparar. */
+export function isLateTouch(block: RoutineBlockData, day: string, touchedMinute: number): boolean {
+  const seg = segmentsAround([block], day).find((s) => s.start >= 0 && s.start < 1440);
+  return seg !== undefined && touchedMinute > seg.end + ANCHOR_TUNING.lateAfterMinutes;
+}
+
+function statusOf(
+  answer: AnchorCompletionData | undefined,
+  start: number,
+  end: number,
+  nowMinute: number,
+): AnchorStatus {
+  if (answer) return answer.skipped ? 'skipped' : 'done';
   if (nowMinute >= end) return 'unregistered';
   return nowMinute >= start ? 'due' : 'upcoming';
 }
@@ -77,8 +95,9 @@ export function anchorOccurrences(
       kind: seg.kind,
       start: seg.start,
       end: seg.end,
-      status: statusOf(Boolean(completion), seg.start, seg.end, nowMinute),
-      completedAt: completion ? completion.completedAt.toISOString() : null,
+      status: statusOf(completion, seg.start, seg.end, nowMinute),
+      completedAt: completion && !completion.skipped ? completion.completedAt.toISOString() : null,
+      late: completion?.late === true,
     });
   }
   for (const completion of completions) {
@@ -92,6 +111,7 @@ export function anchorOccurrences(
       end: at,
       status: 'done',
       completedAt: completion.completedAt.toISOString(),
+      late: false,
     });
   }
   return list.sort((a, b) => a.start - b.start || a.end - b.end);
@@ -109,14 +129,14 @@ export function comboActive(
 }
 
 /**
- * Âncora substituta (Q33): quando a original ficou sem registro, sugere a próxima âncora do dia que ainda não passou.
+ * Âncora substituta (Q33): quando a original ficou sem registro ou foi pulada, sugere a próxima âncora do dia que ainda não passou.
  * Nunca move nada sozinha; quem aceita é o usuário.
  */
 export function substituteAnchor(
   missed: AnchorOccurrence,
   occurrences: AnchorOccurrence[],
 ): AnchorOccurrence | null {
-  if (missed.status !== 'unregistered') return null;
+  if (missed.status !== 'unregistered' && missed.status !== 'skipped') return null;
   return (
     occurrences.find(
       (o) =>
@@ -129,18 +149,18 @@ export function substituteAnchor(
 
 /**
  * A situação de uma tarefa presa a uma âncora: `waiting` (âncora pendente), `ready` (âncora feita e Combo valendo),
- * `window-lost` (âncora feita, mas a janela passou) e `anchor-missed` (âncora sem registro). Só `ready` rende o Combo;
+ * `window-lost` (âncora feita, mas fora da janela) e `anchor-missed` (sem registro ou pulada). Só `ready` rende o Combo;
  * nenhuma das outras bloqueia a conclusão da tarefa.
  */
 export type AnchoredTaskState = 'waiting' | 'ready' | 'window-lost' | 'anchor-missed';
 
 export function anchoredTaskState(
-  anchor: Pick<AnchorOccurrence, 'status' | 'completedAt'> | undefined,
+  anchor: Pick<AnchorOccurrence, 'status' | 'completedAt' | 'late'> | undefined,
   now: Date,
 ): AnchoredTaskState {
   if (!anchor || anchor.status === 'upcoming' || anchor.status === 'due') return 'waiting';
-  if (anchor.status === 'unregistered') return 'anchor-missed';
-  return comboActive(anchor.completedAt ? new Date(anchor.completedAt) : null, now)
+  if (anchor.status !== 'done') return 'anchor-missed';
+  return !anchor.late && comboActive(anchor.completedAt ? new Date(anchor.completedAt) : null, now)
     ? 'ready'
     : 'window-lost';
 }

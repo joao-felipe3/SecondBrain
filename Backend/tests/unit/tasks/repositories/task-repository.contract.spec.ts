@@ -195,6 +195,14 @@ describe.each(implementations)('TaskRepository (%s)', (_label, build) => {
     ]);
   });
 
+  it('separa Quest de Upkeep; tarefa sem o campo é Quest', async () => {
+    await add('Lavar louça', { kind: 'upkeep' });
+    await add('Relatório', { kind: 'quest' });
+    await add('Antiga');
+    expect(names(await repo.find({ kind: 'upkeep' }))).toEqual(['Lavar louça']);
+    expect(names(await repo.find({ kind: 'quest' })).sort()).toEqual(['Antiga', 'Relatório']);
+  });
+
   it('ordena, inclusive com campo faltando, e limita', async () => {
     await add('Dois', { kanbanOrder: 2, priority: 1 });
     await add('Um', { kanbanOrder: 1, priority: 1 });

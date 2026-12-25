@@ -107,6 +107,7 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
       ],
     });
   }
+  if (criteria.kind) filter.kind = criteria.kind === 'upkeep' ? 'upkeep' : { $ne: 'upkeep' };
   if (criteria.shelved === false) filter.shelf = { $in: [null] };
   if (criteria.shelved === true) filter.shelf = { $in: ['parked', 'archived'] };
   if (criteria.shelf) filter.shelf = criteria.shelf;
