@@ -57,7 +57,7 @@ import {
 const props = defineProps<{ points: EstimatePoint[] }>();
 const { tipOn } = useChartTip();
 
-const HEIGHT = 260;
+const HEIGHT = 210;
 const TOP = 26;
 const BOTTOM = 28;
 const LEFT = 42;

@@ -53,8 +53,8 @@ já existe continua, mas ele some da tela: sem a placa, não haveria como voltar
 ### A sala
 
 A Evolução era a única tela sem uma sala pintada. Ganhou a **Oficina do Alquimista**: o título na placa, as visões na viga da
-moldura e o conteúdo escrito na lousa, que é a única parte que rola. No celular fica a mesa da oficina no topo, e os painéis
-continuam de pedra e ferro.
+moldura e o conteúdo escrito na lousa, em páginas de duas colunas, sem rolagem: o período e os botões de virar ficam na viga
+de baixo. No celular fica a mesa da oficina no topo, e os painéis continuam de pedra e ferro.
 
 A arte foi gerada pela pessoa e teve as cores acertadas por material (pedra, madeira, tecido, lousa) para combinar com as outras
 salas, sem um filtro por cima de tudo. `Frontend/scripts/evolution-scene/build_evolution.py` prepara os arquivos.

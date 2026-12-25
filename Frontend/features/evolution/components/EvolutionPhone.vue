@@ -27,6 +27,7 @@
       </svg>
     </header>
     <EvolutionSwitch v-model="tab" title class="tabs" label="Visão" :options="EVOLUTION_TABS" />
+    <div v-if="$slots.controls" class="controls"><slot name="controls" /></div>
     <slot />
   </div>
 </template>
@@ -172,6 +173,16 @@ h1 {
 .tabs :deep(button) {
   padding: 0 4px;
   font-size: 1.15rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 10px 14px 0;
+  color: #e6d6b8;
+  font-size: 0.875rem;
 }
 
 /* celular deitado */

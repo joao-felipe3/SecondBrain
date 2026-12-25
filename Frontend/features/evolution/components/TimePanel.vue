@@ -82,46 +82,27 @@ const figures = computed(() => {
 <style scoped>
 .body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
-  gap: 24px;
+  gap: 14px;
 }
 
 .figures {
   display: grid;
-  gap: 14px;
-  align-content: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .figures dt,
 .figures .before {
   color: #c9bfb6;
-  font-size: 0.875rem;
+  font-size: 0.82rem;
   font-weight: 400;
   line-height: 1.35;
 }
 
 .figures dd {
   margin: 0;
-  font-size: 1.88rem;
+  font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.15;
-}
-
-html.is-phone .body {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-html.is-phone .figures {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-html.is-phone .figures dd {
-  font-size: 1.4rem;
-}
-
-html.is-phone .figures dt,
-html.is-phone .figures .before {
-  font-size: 0.82rem;
 }
 </style>

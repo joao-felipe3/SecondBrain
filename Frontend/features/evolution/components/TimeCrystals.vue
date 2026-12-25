@@ -58,7 +58,7 @@ import { clock, timeTicks, type TimePoint } from '~/features/evolution/utils/evo
 const props = defineProps<{ points: TimePoint[]; usual: number | null }>();
 const { tipOn } = useChartTip();
 
-const HEIGHT = 250;
+const HEIGHT = 196;
 const TOP = 26;
 const BOTTOM = 28;
 const RIGHT = 8;
