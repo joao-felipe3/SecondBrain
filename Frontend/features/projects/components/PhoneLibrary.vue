@@ -6,6 +6,10 @@
   <PhoneRoom title="Projetos" art="library" planks>
     <template #status>{{ countText }}</template>
 
+    <button type="button" class="ph-btn is-wood library-notes" @click="openNotes">
+      <span aria-hidden="true">🗒️</span> Notas
+    </button>
+
     <input
       v-if="projects.length >= SEARCH_FROM"
       v-model="query"
@@ -15,7 +19,7 @@
       aria-label="Procurar projeto pelo nome"
     />
 
-    <AreaPicker v-model="area" :projects="projects" class="library-area" />
+    <AreaPicker v-model="area" :items="projects" class="library-area" />
 
     <button
       v-for="item in items"
@@ -67,8 +71,9 @@ import {
   progressText,
   type ProjectListItem,
 } from '~/features/projects/composables/useProjectList';
-import AreaPicker from '~/features/projects/components/AreaPicker.vue';
+import AreaPicker from '~/features/areas/components/AreaPicker.vue';
 import { useLifeAreas } from '~/composables/useLifeAreas';
+import { openNotes } from '~/composables/useNotes';
 import { areaName } from '~/composables/utils/lifeAreas';
 import type { Project } from '~/models/Project';
 
@@ -93,6 +98,7 @@ function deadlineText(item: ProjectListItem) {
 </script>
 
 <style scoped>
+.library-notes,
 .library-search {
   margin-bottom: 10px;
 }

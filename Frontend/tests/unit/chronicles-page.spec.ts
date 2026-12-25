@@ -170,7 +170,7 @@ describe('a linha do tempo', () => {
     const days = groupByDay(
       [
         item('a', { occurredAt: at(24, 9) }),
-        item('n', { kind: 'note', occurredAt: at(24, 8) }),
+        item('n', { kind: 'memory', occurredAt: at(24, 8) }),
         item('b', { occurredAt: at(24, 7) }),
         item('c', { occurredAt: at(23, 7) }),
       ],
@@ -242,20 +242,20 @@ describe('a linha do tempo', () => {
     let answerAll!: (page: unknown) => void;
     serve((query) =>
       query.get('kind')
-        ? { timeline: [item('nota', { kind: 'note' })], nextBefore: null }
+        ? { timeline: [item('lembrança', { kind: 'memory' })], nextBefore: null }
         : new Promise((resolve) => (answerAll = resolve)),
     );
     const w = await mountPage();
-    await click('Notas');
+    await click('Memórias');
     answerAll({ timeline: [item('tarefa')], nextBefore: null });
     await flushPromises();
-    expect(w.findAll('.day strong').map((s) => s.text())).toEqual(['nota']);
+    expect(w.findAll('.day strong').map((s) => s.text())).toEqual(['lembrança']);
   });
 
   it('sem registros, cada filtro diz o que apareceria ali', async () => {
     serve(() => ({ timeline: [], nextBefore: null }));
     const w = await mountPage();
-    expect(w.find('.flow').text()).toContain('O que você concluir e anotar aparece aqui');
+    expect(w.find('.flow').text()).toContain('O que você concluir aparece aqui');
     await click('Memórias');
     expect(w.find('.flow').text()).toContain('A cada 5 níveis');
   });

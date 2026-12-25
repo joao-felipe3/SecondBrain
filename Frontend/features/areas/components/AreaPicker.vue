@@ -1,5 +1,5 @@
 <template>
-  <!-- Biblioteca: ver só os projetos de uma área da vida. Aparece quando algum projeto tem área. -->
+  <!-- Biblioteca: ver só os projetos, ou as notas, de uma área da vida. Aparece quando algum deles tem área. -->
   <div v-if="used.length" class="area-picker">
     <select v-model="picked" aria-label="Mostrar só uma área da vida">
       <option value="">Todas as áreas</option>
@@ -14,17 +14,16 @@
 import { computed, watch } from 'vue';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { openSettings } from '~/composables/ui/useSettingsDialog';
-import { NO_AREA } from '~/features/projects/composables/useProjectList';
-import type { Project } from '~/models/Project';
+import { NO_AREA } from '~/composables/utils/lifeAreas';
 
-const props = defineProps<{ projects: Project[] }>();
+const props = defineProps<{ items: ReadonlyArray<{ areaId?: string | null }> }>();
 /** O id da área, `NO_AREA`, ou vazio para todas. */
 const picked = defineModel<string>({ required: true });
 
 const { areas, ensure } = useLifeAreas();
 void ensure();
 const used = computed(() =>
-  areas.value.filter(({ id }) => props.projects.some((project) => project.areaId === id)),
+  areas.value.filter(({ id }) => props.items.some((item) => item.areaId === id)),
 );
 // a área escolhida deixou de existir ou ficou vazia
 watch(used, (list) => {

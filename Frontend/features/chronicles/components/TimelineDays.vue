@@ -51,7 +51,6 @@ const OLDER = {
 
 const KINDS: Record<TimelineItem['kind'], { label: string; path: string }> = {
   task: { label: 'Tarefa concluída', path: 'M4 12.5L10 18L20 6' },
-  note: { label: 'Nota', path: 'M4 20L6 14L17 3L21 7L10 18Z M6 14L10 18' },
   memory: {
     label: 'Memória',
     path: 'M12 3L14.6 9L21 9.6L16.2 14L17.6 20.5L12 17L6.4 20.5L7.8 14L3 9.6L9.4 9Z',

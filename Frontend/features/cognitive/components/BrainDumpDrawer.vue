@@ -1,11 +1,16 @@
 <template>
   <aside
-    v-if="isEnabled"
     class="bd-dock"
     :style="{ left: monitoringEnabled ? '320px' : '126px' }"
-    aria-label="Caixa de Descarga"
+    :aria-label="isEnabled ? 'Caixa de Descarga' : 'Notas'"
   >
+    <!-- com a Descarga desligada, a nota nova continua a um toque de qualquer sala -->
+    <button v-if="!isEnabled" type="button" class="bd-pill" title="Nova nota (N)" @click="newNote">
+      <span aria-hidden="true">🗒️</span>
+      <span>Nova nota</span>
+    </button>
     <button
+      v-else
       type="button"
       class="bd-pill"
       :title="'Caixa de Descarga (Ctrl+Shift+B)'"
@@ -18,7 +23,7 @@
       </span>
     </button>
 
-    <section v-if="isOpen" class="bd-panel" role="dialog" aria-label="Caixa de Descarga">
+    <section v-if="isEnabled && isOpen" class="bd-panel" role="dialog" aria-label="Caixa de Descarga">
       <header class="bd-head">
         <div>
           <strong>Caixa de Descarga</strong>
@@ -42,6 +47,9 @@
       <div class="bd-tabs">
         <strong class="bd-tab active">Entrada ({{ counts.inbox + waiting.length }})</strong>
         <button type="button" class="bd-tab" @click="showSomeday">Um dia ›</button>
+        <button type="button" class="bd-tab" title="Nova nota (N)" @click="writeNote">
+          Nova nota ›
+        </button>
       </div>
       <BrainDumpInbox />
     </section>
@@ -52,6 +60,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useMonitoring } from '~/composables/useMonitoring';
+import { newNote } from '~/composables/useNotes';
 import { openTaskArchive } from '~/composables/useTaskArchive';
 import BrainDumpInbox from '~/features/cognitive/components/BrainDumpInbox.vue';
 
@@ -70,6 +79,11 @@ async function submitCapture() {
 function showSomeday() {
   toggleOpen(false);
   openTaskArchive();
+}
+
+function writeNote() {
+  toggleOpen(false);
+  newNote();
 }
 
 function onKeydown(e: KeyboardEvent) {

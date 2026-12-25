@@ -110,6 +110,7 @@ describe('PhoneBar', () => {
     expect(bar.findAll('.more-tile').map((t) => t.text().replace(/^\S+\s+/, ''))).toEqual([
       'Buscar',
       'Descarga',
+      'Nova nota',
       'Meu dia',
       'Projetos',
       'Crônicas',

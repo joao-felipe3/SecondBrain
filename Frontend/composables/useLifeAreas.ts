@@ -4,6 +4,7 @@ import { apiErrorMessage, apiRequest } from '~/composables/api/http';
 import { onLiveView } from '~/composables/live/useLiveUpdates';
 import { notify } from '~/composables/ui/useNotice';
 import { offerUndo } from '~/composables/ui/useUndo';
+import { refreshNotes } from '~/composables/useNotes';
 import type { LifeArea } from '~/composables/utils/lifeAreas';
 import { useProjectStore } from '~/stores/project';
 import { useTaskStore } from '~/stores/task';
@@ -59,7 +60,7 @@ export function useLifeAreas() {
   const add = (name: string) => send('/life-areas', 'POST', { name });
   const rename = (id: string, name: string) => send(`/life-areas/${id}`, 'PUT', { name });
 
-  /** Some da lista já; só é apagada quando o prazo do "Desfazer" acaba. Os projetos e hábitos dela ficam. */
+  /** Some da lista já; só é apagada quando o prazo do "Desfazer" acaba. Os projetos, hábitos e notas dela ficam. */
   function remove(area: LifeArea) {
     if (leaving.value.includes(area.id)) return;
     leaving.value = [...leaving.value, area.id];
@@ -73,6 +74,7 @@ export function useLifeAreas() {
         if (problem) return notify(problem, 'error');
         void useProjectStore().loadProjects(true);
         void useTaskStore().loadTasks(true);
+        refreshNotes();
       },
     });
   }

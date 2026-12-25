@@ -5,7 +5,7 @@ import { getUserId } from '~/composables/utils/userId';
 
 export interface TimelineItem {
   id: string;
-  kind: 'task' | 'note' | 'memory' | 'bard' | 'mentor' | 'relic';
+  kind: 'task' | 'memory' | 'bard' | 'mentor' | 'relic';
   title: string;
   body: string | null;
   project: string | null;
@@ -30,15 +30,13 @@ export interface TimelineDay {
 export const TIMELINE_FILTERS = [
   { id: 'all', label: 'Tudo' },
   { id: 'task', label: 'Tarefas' },
-  { id: 'note', label: 'Notas' },
   { id: 'memory', label: 'Memórias' },
 ] as const;
 export type TimelineFilter = (typeof TIMELINE_FILTERS)[number]['id'];
 
 const EMPTY: Record<TimelineFilter, string> = {
-  all: 'O que você concluir e anotar aparece aqui, dia por dia.',
+  all: 'O que você concluir aparece aqui, dia por dia.',
   task: 'Nenhuma tarefa concluída ainda.',
-  note: 'Nenhuma nota ainda. Na Descarga, escolha guardar como nota.',
   memory: 'O fim de cada projeto fica guardado aqui.',
 };
 

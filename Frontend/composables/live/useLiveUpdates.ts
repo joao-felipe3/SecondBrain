@@ -21,6 +21,7 @@ export type LiveView =
   | 'week-priorities'
   | 'life-areas'
   | 'due-items'
+  | 'notes'
   | 'wellbeing';
 
 export interface ViewUpdatedMessage {

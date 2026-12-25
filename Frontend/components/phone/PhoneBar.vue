@@ -109,6 +109,7 @@ import { openSettings } from '~/composables/ui/useSettingsDialog';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useGameOn } from '~/composables/useGameSwitch';
+import { newNote } from '~/composables/useNotes';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
@@ -143,6 +144,7 @@ const moreItems = computed<MoreItem[]>(() => [
   ...(brainDump.isEnabled.value
     ? [{ icon: '🧠', label: 'Descarga', run: () => brainDump.toggleOpen(true) }]
     : []),
+  { icon: '🗒️', label: 'Nova nota', run: newNote },
   { icon: '⏳', label: 'Meu dia', to: '/day' },
   { icon: '📚', label: 'Projetos', to: '/projects' },
   { icon: '📖', label: 'Crônicas', to: '/chronicles' },
