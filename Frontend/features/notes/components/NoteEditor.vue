@@ -61,7 +61,7 @@
         <span>
           Particular
           <small
-            >Hoje nenhuma nota vai para a IA. Esta continua fora mesmo se as outras passarem a ir.</small
+            >Nunca vai para a IA. O Claude só lê as outras, e só se você deixar nas Configurações.</small
           >
         </span>
       </label>
