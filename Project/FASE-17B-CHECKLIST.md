@@ -28,8 +28,8 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
     cria a próxima ocorrência do hábito, derrota o monstro e soma horas no projeto, e nada disso tem volta. Por isso o XP chega uns
     segundos depois. Mexer no painel de conclusão, fechar o dia, trocar de aba ou fechar a página confirma na hora.
   - **Apagar (8 s):** traz a tarefa de volta da lixeira.
-  - **Arquivar (8 s):** vale para "Encerrar o dia", o recomeço e a Estante. No recomeço, desfazer só traz as arquivadas de volta;
-    as tarefas em foco continuam como ficaram.
+  - **Guardar em "Um dia" (8 s):** vale para o recomeço. Desfazer só traz as guardadas de volta; as tarefas em foco continuam
+    como ficaram.
   - **Pensamento da Descarga (8 s):** também dá para desfazer, embora não tenha lixeira.
   - Projeto apagado continua sem volta, porque a lixeira só guarda tarefas.
 - **5, tarefa sem prazo.** O prazo deixou de ser obrigatório na ficha: contrato novo sem data nasce sem prazo (antes virava hoje).
@@ -55,7 +55,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Continua no mural, com quem falta, o dia de cobrar e o botão "Chegou". O filtro de status ganhou "Aguardando".
   - No calendário, aparece no dia de cobrar, e não no do prazo. Nesse dia sai um aviso, junto com os de prazo, com o app aberto.
   - "Chegou" devolve a tarefa. O prazo que passou durante a espera vira hoje e não conta como adiamento.
-  - Hábito não espera. A lista na Revisão da semana é da Fatia 6.
+  - Hábito não espera. A Revisão da semana mostra a lista.
 - **7, exportar tudo.** Em Configurações, "Vigília e privacidade", o botão baixa um JSON com tarefas, hábitos, projetos, Descarga,
   diário, rotina, compromissos, registros e configurações.
   - Ficam de fora senhas, chaves, sessões, filas internas, a cópia que a memória usa na busca e o áudio do Bardo.
@@ -76,6 +76,27 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - O foco vencido passa para hoje. Remarcar aqui não conta como adiar. Hábito não perde a data nem é arquivado.
   - Tarefa vencida cobra vida uma vez só, ao sair da graça (decisão 4). Dia parado com o app aberto continua cobrando por dia, e
     a Sanidade continua caindo com tarefas atrasadas.
+- **20, um só "guardar para depois".** Existe a Entrada da Descarga, com o que ainda não tem destino, e uma lista só, "Um dia".
+  - Nela ficam juntos o que estava no Parking Lot, na Estante e nas arquivadas. Nada foi convertido no banco: só a leitura mudou.
+  - Abre pela Descarga, pela Revisão da semana e pelos filtros do mural ("Um dia e lixeira"). Cada item tem "Trazer de volta" e
+    "Apagar", este com "Desfazer". O pensamento volta para a Entrada; a tarefa, para o mural.
+  - "Encerrar o dia" ficou com três destinos: Amanhã, Um dia e Quebrar.
+- **11, revisão que esvazia a Descarga e escolhe prioridades.** A Revisão da semana tem sete passos: Semana, Ritmo, Descarga,
+  Prazos (atrasadas e sem prazo juntas), Aguardando, Um dia e Próxima semana. Sem a Descarga ligada, são seis.
+  - Até três prioridades, tiradas do que vence, de qualquer tarefa aberta ou escritas na hora. Cada mudança já fica guardada.
+  - Aparecem no Gabinete do Dia (na vista "agora"), no celular e na aba Plano da Sala de Campanhas. Sem nenhuma escolhida, não
+    ocupam lugar.
+  - Só mostram: não mudam a ordem do plano nem valem XP. Somem depois de uma semana, e concluir a revisão renova as que ficaram.
+- **24, "Aguardando" na revisão.** Em ordem de cobrar, com "Chegou" e "Cobrar em" (sete dias depois).
+- **21, modo simples.** Com "Gamificação ligada" desmarcada, a Taverna sai da navegação, do celular e do Saguão, e o nível, o XP, os
+  vitais e a sequência somem. A ficha do herói vira "Como estou", com check-in, alertas e corpo.
+  - As Crônicas continuam, porque guardam o diário e as notas ([ADR-038](adr/038-rooms-by-purpose.md)); nelas só somem as entradas do
+    jogo.
+  - Os números dos atalhos das outras salas não mudam.
+- **26, resumo do mês.** Aba "Mês" na Evolução: horas, missões e rotina, horas por projeto e o que ficou pronto, com o mês anterior ao
+  lado. Também abre pelo primeiro passo da Revisão da semana.
+  - O mês em andamento é comparado com o mesmo trecho do anterior. Do dia 1 ao 7, abre no mês que acabou.
+  - Falta a visão por área, que depende da Fatia 7.
 
 ## QA
 
@@ -94,7 +115,6 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Marcar um hábito como feito e desfazer: não aparece a ocorrência de amanhã
 - [ ] Concluir no foco e pelo calendário, e desfazer
 - [ ] Excluir uma tarefa e desfazer: ela volta como estava
-- [ ] Arquivar pela Estante, na Revisão da semana, e desfazer
 - [ ] No celular: concluir, trocar de app antes de 6 s e voltar: a tarefa está concluída
 - [ ] Criar um contrato sem prazo, e tirar o prazo de outro: os dois mostram "Sem prazo" e ficam no fim da lista
 - [ ] Capturar um pensamento e tocar em "Deixar sem prazo" antes de criar
@@ -118,11 +138,19 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Ficar 3 dias sem abrir o app: a tela da volta aparece; escolher os focos e remarcar o resto
 - [ ] "Agora não" na tela da volta: ela não aparece de novo
 - [ ] A ausência e a tela da volta no celular
+- [ ] Abrir "Um dia": o que estava no Parking Lot, na Estante e nas arquivadas está lá
+- [ ] Trazer de volta uma tarefa e um pensamento; apagar outro e desfazer
+- [ ] Fazer a Revisão da semana inteira, esvaziando a Descarga e escolhendo três prioridades
+- [ ] As prioridades aparecem no Gabinete do Dia, na aba Plano e no celular; concluir uma tarefa da lista a marca como feita
+- [ ] Desligar o jogo em Configurações: a Taverna e o nível somem, e o resto continua funcionando; ligar de novo
+- [ ] Abrir "Mês" na Evolução, voltar um mês e conferir as horas
+- [ ] A revisão, "Um dia" e o "Mês" no celular
 
 ## O que falta
 
 Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum), a
-Fatia 1 (1), a Fatia 2 (22 e 23) e a Fatia 4 (3, 7 e 24) já estão feitos, e por isso não aparecem abaixo.
+Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 4 (3, 7 e 24) e a Fatia 6 (11, 20, 21, 24 e 26) já estão feitos, e por isso não aparecem
+abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
 ([ADR-025](adr/025-single-owner-session.md)).
@@ -166,17 +194,9 @@ Fatia 1 (1), a Fatia 2 (22 e 23) e a Fatia 4 (3, 7 e 24) já estão feitos, e po
 - [ ] Um trecho vira tarefa com 1 toque e fica ligado (18).
 - [ ] Notas na memória da conversa do projeto, menos as particulares. Fecha a pendência da [Fase 16](FASE-16-CHECKLIST.md) (19).
 
-### Fatia 6: simplificar e revisar
-
-- [ ] Um só "guardar para depois", sem perder o que está na Descarga, no Parking Lot, na Estante e nas arquivadas (20).
-- [ ] Revisão semanal: esvaziar a Descarga e escolher até 3 prioridades, à vista no plano de cada dia (11).
-- [ ] A revisão mostra a lista "Aguardando" (24).
-- [ ] Modo simples: com o jogo desligado, Taverna, Crônicas e nível somem da navegação, e o trabalho fica (21).
-- [ ] Resumo do mês, sem nota nem cobrança. Por projeto agora, por área depois da Fatia 7 (26).
-
 ### Fatia 7: áreas, vencimentos e metas da semana
 
-- [ ] Áreas da vida em projetos, hábitos e notas (8, 16).
+- [ ] Áreas da vida em projetos, hábitos e notas, e o resumo do mês por área (8, 16, 26).
 - [ ] Registro com vencimento, repetição e antecedência do aviso, usando o lembrete da Fatia 1 (9).
 - [ ] Hábito "3 vezes por semana", sem falha nos dias livres (10).
 
