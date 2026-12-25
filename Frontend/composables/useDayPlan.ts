@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { currentCharacter } from '~/composables/useCharacter';
 import { capacityFactorFor } from '~/composables/utils/dayEnergy';
-import { lightDayFor, type LightDayReason } from '~/composables/utils/effort';
+import { lightDayFor, type LightDayView } from '~/composables/utils/effort';
 import { absenceOn, absences, type DaySpan } from '~/composables/utils/absence';
 import { cyclePlanVersion } from '~/composables/useCyclePlan';
 import { currentLightWeek, withLightWeek } from '~/composables/useLightWeek';
@@ -17,6 +17,7 @@ import {
   MINIMAL_TODAY_MAX,
   TOP_LIMIT,
   atRisk,
+  heldBackIds,
   minimalToday,
   suggestBlocks,
   topForToday,
@@ -37,8 +38,8 @@ export interface DayPlanView {
   blocks: Block[];
   risks: RiskItem[];
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
-  /** Survival ou Sanidade crítica: quantas missões pesadas saíram das sugestões. */
-  lightDay: { reason: LightDayReason; heldBack: number } | null;
+  /** Survival, Sanidade crítica ou dívida de manutenção: as missões pesadas que saíram das sugestões. */
+  lightDay: LightDayView | null;
   /** A ausência que cobre o dia: o plano fica vazio. */
   away: DaySpan | null;
   /** De onde veio: o servidor (mais completo) ou o cálculo local. */
@@ -100,6 +101,8 @@ export function useDayPlan(date: Ref<string>) {
     const away = absenceOn(date.value);
     const tasks = away ? [] : (taskStore.tasks as any[]);
     const today = away ? 0 : Math.round(capacity.value * dayFactor.value);
+    const reason = lightDay.value;
+    const heldIds = reason ? heldBackIds(tasks, date.value) : [];
     return {
       date: date.value,
       capacityMinutes: today,
@@ -108,7 +111,7 @@ export function useDayPlan(date: Ref<string>) {
       blocks: suggestBlocks(tasks, date.value, today, MAX_BLOCKS, !!lightDay.value),
       risks: atRisk(tasks, date.value, capacity.value),
       today: minimalToday(tasks, date.value, todayMax.value),
-      lightDay: null,
+      lightDay: reason && { reason, heldBack: heldIds.length, heldIds },
       away,
       source: 'local',
     };

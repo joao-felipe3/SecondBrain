@@ -41,6 +41,7 @@
 
     <CyclePlanLine class="ph-paper plan-line" @open="$emit('open-plan')" />
     <WeekFitLine class="ph-paper plan-line" @open="$emit('open-plan')" />
+    <HeldHeavyLine class="ph-paper plan-line" :light="day.plan.value.lightDay" />
 
     <section class="tray" aria-label="Missões para distribuir">
       <h2 class="heading">
@@ -225,6 +226,7 @@ import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
+import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import type { AnchorDayItem, useDay } from '~/features/day/composables/useDay';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';

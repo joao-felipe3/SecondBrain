@@ -15,6 +15,7 @@ const baseState: DurabilityState = {
   bypassToday: false,
   sleepAnsweredToday: false,
   debt: null,
+  holdsHeavy: false,
   noDataDays: null,
 };
 

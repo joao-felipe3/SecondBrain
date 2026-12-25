@@ -70,6 +70,7 @@
           @skipped="onSkipAnchor"
           @full-day="setView('day')"
           :can-reschedule="hasPlaced"
+          :light="day.plan.value.lightDay"
           @reschedule="reschedule"
           @close-day="closing.show(day.date.value)"
           @open-plan="openPlan"
@@ -174,6 +175,7 @@
         :chips="day.tray.value"
         :selected="selected"
         :sortable="traySortable"
+        :light="day.plan.value.lightDay"
         @select="toggleSelected"
       />
       <!-- no "agora" o rolo de baixo está livre: as prioridades da semana -->

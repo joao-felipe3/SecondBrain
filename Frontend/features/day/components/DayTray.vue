@@ -7,6 +7,7 @@
     aria-label="Missões para distribuir"
     @wheel="onWheel"
   >
+    <HeldHeavyLine class="held" short :light="light" />
     <p v-if="!chips.length" class="empty">Todas as missões do dia já têm janela.</p>
     <button
       v-for="chip in chips"
@@ -33,9 +34,16 @@
 
 <script setup lang="ts">
 import type { DayChip } from '~/composables/utils/dayAllocation';
+import type { LightDayView } from '~/composables/utils/effort';
+import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 
-defineProps<{ chips: DayChip[]; selected: string | null; sortable: DaySortableOptions }>();
+defineProps<{
+  chips: DayChip[];
+  selected: string | null;
+  sortable: DaySortableOptions;
+  light?: LightDayView | null;
+}>();
 defineEmits<{ (e: 'select', id: string): void }>();
 
 /** A roda do mouse corre a bandeja de lado (não há barra de rolagem: a bandeja é um rolo de pergaminho). */
@@ -106,6 +114,16 @@ function onWheel(event: WheelEvent) {
 .chip.is-selected {
   background: linear-gradient(180deg, #fde68a, #e0b030);
   outline: 2px solid #8a5a10;
+}
+.held {
+  flex: none;
+  border: 0;
+  background: none;
+  color: #35190a;
+  font: inherit;
+  font-size: max(10px, 0.72cqw);
+  white-space: nowrap;
+  cursor: pointer;
 }
 .chip-name {
   overflow: hidden;

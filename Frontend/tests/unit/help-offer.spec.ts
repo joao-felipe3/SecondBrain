@@ -111,6 +111,7 @@ describe('nas telas', () => {
       weakestPillars: ['sleep'],
       suggestions: [{ taskId: null, pillar: 'sleep', title: 'Deitar cedo' }],
     },
+    holdsHeavy: false,
     noDataDays: 4,
   };
   const sheet = () =>

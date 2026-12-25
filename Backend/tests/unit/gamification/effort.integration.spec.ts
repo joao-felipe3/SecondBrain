@@ -250,6 +250,35 @@ describe('Dia leve (item 12)', () => {
     expect(await light()).toBeNull();
   });
 
+  it('com dívida de manutenção também, até a pessoa pedir para mostrar', async () => {
+    for (let d = 14; d <= 21; d += 1) {
+      for (const pillar of ['sleep', 'food'] as const)
+        await h.durability.recordSignal(U, pillar, 0, 'manual', `2026-12-${d}`);
+    }
+    // desligada, a dívida não mexe em nada
+    expect(await light()).toBeNull();
+    h.settings.durabilityEnabled = true;
+    const result = await light();
+    expect(result?.reason).toBe('debt');
+    expect([...result!.heavy]).toEqual(['dificil']);
+    h.settings.noiseWarnings = true;
+    jest.spyOn(h.ledger, 'count').mockResolvedValue(99);
+    expect((await h.character.snapshot(U)).noise).toMatchObject({ warning: false });
+    jest.restoreAllMocks();
+
+    await h.durability.showHeavyToday(U);
+    expect(await light()).toBeNull();
+    // a dívida continua lá, e a escolha vale só hoje
+    const state = await h.durability.state(U, h.settings);
+    expect(state.debt).not.toBeNull();
+    expect(state.holdsHeavy).toBe(false);
+    await h.ledger.setExtra(U, { heavyShownDay: '2026-12-20' });
+    expect((await light())?.reason).toBe('debt');
+    // Sanidade crítica fala primeiro
+    await h.ledger.setExtra(U, { sanity: 20 });
+    expect((await light())?.reason).toBe('sanity');
+  });
+
   it('o aviso de ruído não empurra missão profunda num dia leve', async () => {
     h.settings.noiseWarnings = true;
     jest.spyOn(h.ledger, 'count').mockResolvedValue(99);

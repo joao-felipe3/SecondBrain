@@ -97,12 +97,21 @@ export function useDay(initialDate: string = todayKey()) {
       (id) => taskStore.tasks.find((t: any) => String(t._id ?? t.id) === id && !t.isConcluded) ?? [],
     ),
   );
+  /** A pesada que já tinha janela fica nela: o dia leve só tira das sugestões. */
+  const kept = computed(() => {
+    const held = plan.value.lightDay?.heldIds ?? [];
+    return taskStore.tasks.filter((t: any) => {
+      const id = String(t._id ?? t.id);
+      return held.includes(id) && assignments.value[id] !== undefined;
+    });
+  });
   const planChips = computed(() =>
     chipsFrom(
       focuses.value,
       plan.value.top.map((item) => item.task),
       plan.value.blocks.map((block) => block.task),
       plan.value.today.shown.map((item) => item.task),
+      kept.value,
       prepared.value,
     ),
   );

@@ -48,4 +48,13 @@ export class DurabilityController {
     await this.durability.bypassToday(userId);
     return this.durability.state(userId, await this.character.settingsOf(userId));
   }
+
+  @Post(':userId/show-heavy')
+  @ApiOperation({
+    summary: 'Mostrar hoje as missões pesadas nas sugestões, mesmo com dívida de manutenção',
+  })
+  async showHeavy(@Param('userId') userId: string) {
+    await this.durability.showHeavyToday(userId);
+    return this.durability.state(userId, await this.character.settingsOf(userId));
+  }
 }

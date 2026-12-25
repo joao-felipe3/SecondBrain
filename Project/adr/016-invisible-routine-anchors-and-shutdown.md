@@ -26,6 +26,9 @@ precisava de um orçamento real, de gatilhos por evento da rotina e de um jeito 
    com limite diário e queda para o preenchimento manual (ADR-014).
 7. **A tela `/day` segue o padrão de cena** (arte 3840×2161, retângulos em fração). As engrenagens são WebGL próprio,
    com geometria pura separada do desenho; sem WebGL a parede fica lisa e o editor da rotina abre por botões.
+8. **A dívida de manutenção só mexe nas sugestões.** Enquanto ela durar, as missões pesadas saem do plano do dia pela
+   mesma regra do dia leve (Survival e Sanidade crítica) e dão lugar à manutenção. As que vencem hoje, estão atrasadas
+   ou já têm janela ficam. "Mostrar mesmo assim" vale até amanhã, e abrir ou começar uma missão nunca é bloqueado.
 
 ## Drivers
 
