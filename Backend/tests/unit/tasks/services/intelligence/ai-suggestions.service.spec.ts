@@ -49,24 +49,6 @@ describe('TasksAiSuggestionsService', () => {
     service = module.get<TasksAiSuggestionsService>(TasksAiSuggestionsService);
   });
 
-  describe('generateAiSuggestions', () => {
-    it('deve inicializar estado e gerar sugestoes', async () => {
-      const dto = {
-        projectId: 'proj-1',
-        desiredHoursPerWeek: 10,
-        deadline: '2026-06-01',
-      };
-
-      mockLoopRunner.runGenerationLoop = jest.fn().mockResolvedValue({
-        suggestions: [{ name: 'Task Sugerida', pomodorosPlanned: 2 }],
-        totalHours: 1,
-      });
-
-      const result = await service.generateAiSuggestions(dto as any);
-      expect(result).toBeDefined();
-    });
-  });
-
   describe('generateAiSuggestionsWithProgress', () => {
     it('deve disparar callbacks de progresso e conclusao', async () => {
       const dto = {

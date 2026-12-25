@@ -268,15 +268,6 @@ export class TasksController {
     return this.taskAiAssistant.generateDraftFromTitle(body);
   }
 
-  @Post('ai-suggestions')
-  @ApiOperation({
-    summary: 'Gerar sugestões de tarefas usando IA baseado nos objetivos do projeto',
-  })
-  @ApiResponse({ status: 200, description: 'Sugestões geradas com sucesso.' })
-  async generateAiSuggestions(@Body() generateDto: GenerateAiSuggestionsDto) {
-    return this.tasksService.generateAiSuggestions(generateDto);
-  }
-
   @Get('micro/:id')
   @ApiOperation({ summary: 'Buscar uma micro-task por id' })
   @ApiResponse({

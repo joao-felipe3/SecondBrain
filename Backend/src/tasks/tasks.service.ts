@@ -142,12 +142,6 @@ export class TasksService {
     await this.tasksAiSuggestionsService.generateAiSuggestionsWithProgress(params);
   }
 
-  public async generateAiSuggestions(dto: GenerateAiSuggestionsDto): Promise<AiSuggestionsResponseDto> {
-    const suggestions: AiSuggestionsResponseDto =
-      await this.tasksAiSuggestionsService.generateAiSuggestions(dto);
-    return suggestions;
-  }
-
   public async suggestPertEstimates(
     taskType: string,
     description: string,

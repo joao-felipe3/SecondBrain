@@ -46,10 +46,6 @@ export class TasksAiSuggestionsService {
     }
   }
 
-  async generateAiSuggestions(dto: GenerateAiSuggestionsDto): Promise<AiSuggestionsResponseDto> {
-    return this.generateAiSuggestionsInternal(dto, null);
-  }
-
   // ===========================================================================
   // 2. Private Generation & Parsing Logic
   // ===========================================================================

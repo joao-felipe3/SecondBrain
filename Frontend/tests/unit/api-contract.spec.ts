@@ -41,7 +41,6 @@ describe('contrato: os módulos use*Api só chamam rotas que o Backend tem', () 
     await tasks.incrementPomodoro('t1');
     await tasks.updatePertEstimate('t1', { optimistic: 1, mostLikely: 2, pessimistic: 3 });
     await tasks.createBulkTasks([]);
-    await tasks.fetchAiSuggestions();
     await tasks.createMicroTask({});
     await tasks.moveTaskStatus('t1', { status: 'doing' });
     await tasks.fetchHabitsDashboard('p1');

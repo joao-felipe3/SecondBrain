@@ -49,7 +49,6 @@ describe('TasksService', () => {
 
     mockAiSuggestionsService = {
       generateAiSuggestionsWithProgress: jest.fn().mockResolvedValue(undefined),
-      generateAiSuggestions: jest.fn().mockResolvedValue({ suggestions: [] }),
     };
 
     mockHabitsService = {
@@ -167,9 +166,6 @@ describe('TasksService', () => {
 
       await service.getStreakData('p1');
       expect(mockHabitsService.getStreakData).toHaveBeenCalled();
-
-      await service.generateAiSuggestions({ projectName: 'P1' });
-      expect(mockAiSuggestionsService.generateAiSuggestions).toHaveBeenCalled();
 
       await service.generateAiSuggestionsWithProgress({} as any);
       expect(mockAiSuggestionsService.generateAiSuggestionsWithProgress).toHaveBeenCalled();
