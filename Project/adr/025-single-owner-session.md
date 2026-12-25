@@ -21,6 +21,8 @@ o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mai
 - **No Guardião, credencial do aparelho** no cabeçalho `Authorization`, guardada no servidor só como hash. Ela só vale nas rotas marcadas com
   `@GuardianDevice()`, para uma cópia dela não abrir tarefas e notas. A extensão conversa apenas com
   o Guardião, dentro do computador, e não precisa de credencial.
+- **As entradas de fora** (Claude e captura rápida) têm chaves próprias, pedidas também com a exigência desligada
+  ([ADR-040](040-outside-keys.md)).
 
 ## 3. Drivers
 

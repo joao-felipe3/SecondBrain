@@ -120,6 +120,12 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Nenhuma nota vai para a IA. A Descarga que vira nota sai da memória da conversa do projeto até a Fatia 5.
   - As que nasceram na Descarga saem das Crônicas e vão para as Notas sozinhas, ao abrir a versão nova.
   - Nada conta notas nem pede que se escreva uma: servem para quando bater a necessidade.
+- **25 e parte do 13, entradas de fora** (decisão 6, [ADR-040](adr/040-outside-keys.md)). Cada entrada tem a sua chave, criada e cancelada em
+  Configurações → Vigília e privacidade, sem mexer na do Guardião.
+  - **Claude:** consulta o dia, tarefas, projetos e Descarga; cria tarefa, nota e item da Descarga. Não apaga, não conclui e não muda nada.
+  - Ler as notas começa desligado e tem um botão na chave. As particulares nunca saem.
+  - **Ctrl+Alt+D no Windows:** abre uma linha em qualquer programa, e o texto vai para a Descarga, com ou sem internet na hora. Fica no
+    Guardião, que precisa ser gerado de novo.
 - **14, importar do outro app:** saiu dos requisitos em 25/12/2026. O app era o ColorNote, e as notas de lá já não são usadas.
 - **Corrigido junto:** o projeto com descrição ou objetivos em branco não salvava, e o livro fechava sem avisar. O calendário mostrava o
   hábito duas vezes no dia em que a série começou.
@@ -187,29 +193,28 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Apagar uma nota, desfazer, apagar de novo e restaurar pela lixeira
 - [ ] As notas antigas da Descarga estão nas Notas, com a data certa, e não aparecem mais nas Crônicas
 - [ ] Pôr uma área em uma nota e filtrar por ela
+- [ ] Criar a chave do Claude, colar o comando no terminal e perguntar "o que tenho para hoje?"
+- [ ] Pedir "anota isso" e achar o item na Descarga
+- [ ] Pedir uma nota: ele diz que não pode ler. Ligar a leitura e pedir de novo; uma nota particular não aparece
+- [ ] Com o Guardião novo e a chave de captura, apertar Ctrl+Alt+D em outro programa e achar o texto na Descarga
+- [ ] Cancelar uma das chaves: a outra e o Guardião continuam funcionando
 
 ## O que falta
 
 Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum), a
-Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 3 (6, 15 e parte do 18 e do 19), a Fatia 4 (3, 7 e 24), a Fatia 6 (11, 20, 21, 24 e 26) e a Fatia 7 (8, 9, 10 e 26) já estão feitos, e
+Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 3 (6, 15 e parte do 18 e do 19), a Fatia 4 (3, 7 e 24), a Fatia 6 (11, 20, 21, 24 e 26), a Fatia 7 (8, 9, 10 e 26) e parte da Fatia 8 (25 e o atalho do 13) já estão feitos, e
 por isso não aparecem abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
 ([ADR-025](adr/025-single-owner-session.md)).
 
-### Decisões que faltam
-
-| #   | Pergunta                                                 | Recomendação                                                                                                      | Trava   |
-| --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
-| 6   | Uma chave que só cria itens na Descarga, e outra do MCP? | Sim, separadas da do Guardião, cada uma com a sua lista curta de rotas. É decisão de segurança, a confirmar antes | Fatia 8 |
-
 ### O que já existe e será reaproveitado
 
-| O que              | Onde está                                                            | Para que serve aqui                                           |
-| ------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Notas              | `Backend/src/notes` e `Frontend/composables/useNotes.ts`             | Ligações, etiquetas e trecho que vira tarefa (16, 17 e 18)    |
-| Memória            | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
-| Chave por aparelho | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                          |
+| O que            | Onde está                                                            | Para que serve aqui                                           |
+| ---------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Notas            | `Backend/src/notes` e `Frontend/composables/useNotes.ts`             | Ligações, etiquetas e trecho que vira tarefa (16, 17 e 18)    |
+| Memória          | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
+| Chave de captura | `Backend/src/outside/capture.controller.ts`                          | Compartilhar do celular e voz (13)                            |
 
 ### Fatia 5: notas ligadas ao resto
 
@@ -221,8 +226,8 @@ por isso não aparecem abaixo.
 ### Fatia 8: entradas de fora
 
 - [ ] Google Agenda só para leitura. Avaliar o endereço secreto da agenda (iCal), que dispensa login do Google (12).
-- [ ] Compartilhar do celular, atalho no Windows e voz, com a chave que só cria itens na Descarga (13).
-- [ ] Servidor MCP para consultar e criar, sem apagar nada e sem ver nota particular (25).
+- [ ] Compartilhar do celular e voz, com a chave de captura que já existe (13). Depende da hospedagem.
+- [ ] Conectar o Claude do navegador e do celular, que exige OAuth e endereço público. Depende da hospedagem (25).
 
 ### Fechamento
 
