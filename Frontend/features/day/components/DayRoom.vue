@@ -117,8 +117,13 @@
           </button>
         </div>
         <p v-if="day.budget.value && !day.budget.value.hasRoutine" class="hint">
-          <button type="button" class="hint-link" @click="routine.show()">
-            Sem rotina: o dia vai das 7h às 23h. Cadastrar
+          <button
+            type="button"
+            class="hint-link"
+            title="Sem rotina cadastrada, o dia vai das 7h às 23h"
+            @click="routine.show()"
+          >
+            Criar rotina
           </button>
         </p>
         <button
@@ -192,9 +197,6 @@
         <button type="button" class="plaque" @click="closing.show(day.date.value)">
           <span class="plaque-text">Encerrar o dia</span>
         </button>
-        <button type="button" class="plaque" @click="openEvolution">
-          <span class="plaque-text">⚗️ Evolução</span>
-        </button>
         <button v-if="freshStartDue" type="button" class="plaque" @click="freshStartOpen = true">
           <span class="plaque-text">🌅 Recomeço</span>
         </button>
@@ -235,7 +237,6 @@
       "
       @close-day="closing.show(day.date.value)"
       @open-anchor="anchorPanel.show"
-      @open-evolution="openEvolution"
       @open-plan="openPlan"
       @edit-routine="routine.show()"
     >
@@ -365,8 +366,7 @@ import { useDurability } from '~/composables/useDurability';
 import { useHelpOffer } from '~/composables/useHelpOffer';
 
 const router = useRouter();
-/** Olhar para trás tem sala própria (ADR-038): daqui só se vai até ela. */
-const openEvolution = () => void router.push('/evolution');
+/** O plano mora na Evolução (ADR-038): daqui só se vai até ele. */
 const openPlan = () => void router.push('/evolution?tab=rhythm');
 
 const { comeback } = useAbsence();
@@ -863,8 +863,9 @@ onBeforeUnmount(() => {
   z-index: 31;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 1cqw;
+  justify-content: space-between;
+  gap: 0.8cqw;
+  padding: 0 0.5cqw;
   box-sizing: border-box;
   pointer-events: none;
 }
@@ -872,10 +873,7 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 .expand {
-  position: absolute;
-  right: 1cqw;
-  top: 50%;
-  transform: translateY(-50%);
+  flex: none;
   padding: 0.1cqw 0.5cqw;
   border: 1px solid rgba(74, 42, 12, 0.7);
   border-radius: 0.3cqw;
@@ -883,20 +881,26 @@ onBeforeUnmount(() => {
   color: #4a2a0c;
   font: inherit;
   font-size: max(9px, 0.62cqw);
+  white-space: nowrap;
   cursor: pointer;
 }
 .cap-left {
-  position: absolute;
-  left: 1cqw;
-  top: 50%;
   display: flex;
+  flex: none;
   gap: 0.5cqw;
-  transform: translateY(-50%);
 }
-.cap-left .expand {
-  position: static;
-  transform: none;
-  white-space: nowrap;
+/* a letra tem um mínimo e o rolo não: na janela estreita, quem cede é o respiro */
+@media (max-width: 1150px) {
+  .cap:not(.is-expanded) {
+    gap: 4px;
+    padding: 0;
+  }
+  .cap:not(.is-expanded) .cap-left {
+    gap: 3px;
+  }
+  .cap:not(.is-expanded) .expand {
+    padding-inline: 3px;
+  }
 }
 .expand:hover {
   background: #fde68a;
@@ -914,8 +918,12 @@ onBeforeUnmount(() => {
   color: #6a4520;
 }
 .hint {
-  text-align: center;
+  min-width: 0;
+  overflow: hidden;
   font-size: max(9px, 0.68cqw);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hint-link {
   padding: 0;

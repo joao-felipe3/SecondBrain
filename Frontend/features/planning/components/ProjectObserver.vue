@@ -54,7 +54,7 @@ onMounted(async () => {
   margin: 0.25rem 0;
   padding: 0;
   list-style: none;
-  font-size: 0.88rem;
+  font-size: 1.1rem;
 }
 .observer-line {
   display: flex;
@@ -67,7 +67,6 @@ onMounted(async () => {
 }
 .observer-failed {
   margin: 0.25rem 0;
-  font-size: 0.82rem;
-  opacity: 0.75;
+  font-size: 1.05rem;
 }
 </style>

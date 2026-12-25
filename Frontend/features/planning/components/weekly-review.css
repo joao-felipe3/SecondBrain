@@ -7,41 +7,91 @@
   color: var(--ink);
 }
 
-/* os passos: selos numerados, o atual em vermelho vivo e os já vistos mais claros */
+/* no computador, uma folha lisa com um filete em volta: as manchas, as dobras e os rasgos do rolo passavam por trás das
+   letras */
+html:not(.is-phone) .wr-scroll :deep(.scroll-rod) {
+  display: none;
+}
+
+html:not(.is-phone) .wr-scroll :deep(.scroll-paper) {
+  margin: 0;
+  padding: 30px 56px 26px;
+}
+
+html:not(.is-phone) .wr-scroll :deep(.scroll-paper)::before {
+  border-radius: 6px;
+  background: radial-gradient(120% 90% at 50% 40%, #fbf1d8 0%, #f6e7c4 60%, #ead3a2 100%);
+  box-shadow:
+    inset 0 0 0 1px #8a6234,
+    inset 0 0 0 9px #f3e2bb,
+    inset 0 0 0 10.5px rgba(122, 78, 32, 0.55);
+}
+
+html:not(.is-phone) .wr-scroll :deep(.scroll-close) {
+  top: 22px;
+  right: 24px;
+}
+
+html:not(.is-phone) .wr-scroll :deep(.scroll-body) {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 2.2rem;
+  padding: 8px 0 6px;
+  overflow: visible;
+}
+
+/* os passos: um sumário na margem, com o que espera uma decisão */
 .wr-steps {
   display: flex;
-  justify-content: space-between;
-  gap: 0.3rem;
-  margin-bottom: 0.7rem;
+  flex-direction: column;
+  gap: 0.15rem;
 }
 
 .wr-step {
   display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.6rem;
   min-width: 0;
-  padding: 0;
+  min-height: 2.75rem;
+  padding: 0.15rem 0.5rem 0.15rem 0.35rem;
   border: 0;
+  border-radius: 6px;
   background: none;
   color: var(--ink-soft);
   font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+
+.wr-step:hover {
+  background: rgba(120, 72, 20, 0.12);
+}
+
+.wr-step.is-current {
+  background: rgba(142, 20, 8, 0.1);
+  color: var(--seal-red);
+}
+
+.wr-step:focus-visible,
+.wr-btn:focus-visible,
+.wr-link:focus-visible {
+  outline: 2px solid var(--seal-red);
+  outline-offset: 2px;
 }
 
 .wr-step-seal {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 1.9rem;
+  height: 1.9rem;
   border-radius: 47% 53% 45% 55% / 52% 46% 54% 48%;
   background: radial-gradient(circle at 36% 30%, #b99b6a, #8a6a3a 60%, #4d3515);
   box-shadow:
     inset 0 0 0 2px rgba(60, 30, 5, 0.4),
     0 2px 4px rgba(40, 12, 4, 0.45);
-  font-size: 1.1rem;
-  color: #f6e4bd;
+  font-size: 1.05rem;
+  color: #fff3d6;
 }
 
 .wr-step.is-done .wr-step-seal {
@@ -50,45 +100,43 @@
 
 .wr-step.is-current .wr-step-seal {
   background: radial-gradient(circle at 36% 30%, #d25540, #96241a 55%, #5c0f0a);
-  transform: scale(1.12);
 }
 
 .wr-step-label {
+  flex: 1;
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1rem;
+  font-size: 1.15rem;
   line-height: 1.1;
-  text-align: center;
 }
 
-.wr-step.is-current .wr-step-label {
-  font-weight: 700;
-  color: var(--seal-red);
+.wr-step-count {
+  min-width: 1.5rem;
+  padding: 0 0.35rem;
+  border: 1.5px solid rgba(63, 34, 10, 0.45);
+  border-radius: 999px;
+  font-size: 1rem;
+  text-align: center;
 }
 
 .wr-note,
 .wr-hint {
   margin: 0 0 0.5rem;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-style: italic;
+  line-height: 1.3;
   color: var(--ink-soft);
 }
 
-.wr-section h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 0.5rem;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.6rem;
-  font-weight: 400;
-  color: var(--ink-soft);
+.wr-note {
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.35rem 0;
+  border-top: 1.5px solid rgba(63, 34, 10, 0.3);
+  font-size: 1.05rem;
 }
 
-.wr-section h3::after {
-  content: '';
-  flex: 1;
-  height: 2px;
-  background: linear-gradient(90deg, var(--ink-soft), transparent);
+.wr-section > .wr-sub:first-child,
+.wr-duo .wr-sub {
+  margin-top: 0;
 }
 
 .wr-sub {
@@ -106,12 +154,11 @@
   color: var(--ink-soft);
 }
 
-/* números grandes da semana */
+/* os números da semana, separados por um risco */
 .wr-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin: 0 0 0.8rem;
+  margin: 0 0 0.9rem;
   padding: 0;
   list-style: none;
 }
@@ -120,17 +167,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.5rem 0.3rem;
-  border: 2px solid rgba(36, 16, 2, 0.4);
-  border-radius: 7px 11px 8px 10px;
-  background: rgba(255, 247, 222, 0.62);
+  padding: 0.1rem 0.3rem;
   text-align: center;
+}
+
+.wr-stats li + li {
+  border-left: 1.5px solid rgba(63, 34, 10, 0.3);
 }
 
 .wr-stats strong {
   font-family: var(--font-guild-title, serif);
-  font-size: 1.7rem;
+  font-size: 1.8rem;
+  font-weight: 400;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .wr-stats span {
@@ -138,13 +188,12 @@
   color: var(--ink-soft);
 }
 
-/* o foco de cada dia, em barras de tinta */
+/* o foco de cada dia, em barras de tinta; o melhor dia leva o vermelho do selo */
 .wr-bars {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.4rem;
   align-items: end;
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.5rem;
 }
 
 .wr-bar {
@@ -164,74 +213,120 @@
   display: flex;
   align-items: flex-end;
   width: 100%;
-  height: 90px;
-  border-bottom: 2px solid var(--ink-soft);
+  height: clamp(56px, 11vh, 104px);
+  border-bottom: 1.5px solid var(--ink-soft);
 }
 
 .wr-bar-fill {
   display: block;
-  width: 70%;
-  min-height: 2px;
+  width: min(62%, 3.4rem);
   margin: 0 auto;
   border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #b27f35, #8a5a1c);
+}
+
+.is-best .wr-bar-fill {
   background: linear-gradient(180deg, #b8431f, #8e1408);
 }
 
 .wr-bar-day {
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
   font-size: 1.05rem;
-  text-transform: uppercase;
+}
+
+/* duas listas lado a lado */
+.wr-duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.8rem 2.2rem;
+  margin-top: 1rem;
 }
 
 .wr-list,
 .wr-done,
 .wr-projects {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.wr-done {
-  gap: 0.25rem;
-  font-size: 1.2rem;
+.wr-done li {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.1rem 0;
+  font-size: 1.15rem;
+  line-height: 1.3;
 }
 
-.wr-item,
-.wr-project {
+.wr-done time {
+  flex: none;
+  width: 2.9rem;
+  color: var(--ink-soft);
+}
+
+/* linhas de caderno, sem caixa */
+.wr-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid rgba(36, 16, 2, 0.4);
-  border-radius: 7px 11px 8px 10px;
-  background: rgba(255, 247, 222, 0.62);
+  gap: 0.35rem 0.8rem;
+  min-height: 2.9rem;
+  padding: 0.35rem 0.2rem;
+  border-bottom: 1.5px solid rgba(63, 34, 10, 0.25);
+}
+
+.wr-item:last-child {
+  border-bottom: 0;
 }
 
 .wr-project {
+  display: flex;
   flex-direction: column;
   align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.8rem 0.2rem 0.9rem;
+  border-top: 1.5px solid rgba(63, 34, 10, 0.3);
 }
 
 .wr-project-head {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
-.wr-review-plan {
+.wr-project .wr-btn {
   align-self: flex-start;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.82rem;
-  text-decoration: underline;
-  color: inherit;
+  margin-top: 0.2rem;
+}
+
+/* o nome, com o detalhe embaixo */
+.wr-entry {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wr-entry .wr-name {
+  flex: none;
+}
+
+.wr-entry small {
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+/* o número no fim da linha, com o detalhe embaixo */
+.wr-figure {
+  font-size: 1.15rem;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.wr-figure small {
+  display: block;
+  font-size: 1rem;
+  color: var(--ink-soft);
 }
 
 .wr-dot {
@@ -243,8 +338,10 @@
 }
 
 .wr-name {
-  flex: 1 1 12rem;
-  font-size: 1.35rem;
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.3rem;
   line-height: 1.2;
 }
 
@@ -275,14 +372,16 @@
 
 .wr-goal {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.9rem;
 }
 
 .wr-goal-track {
   display: block;
+  flex: 1 1 12rem;
   height: 10px;
-  border: 1px solid rgba(36, 16, 2, 0.4);
+  border: 1px solid rgba(36, 16, 2, 0.45);
   border-radius: 999px;
   background: rgba(36, 16, 2, 0.12);
   overflow: hidden;
@@ -291,7 +390,7 @@
 .wr-goal-fill {
   display: block;
   height: 100%;
-  background: linear-gradient(180deg, #b8431f, #8e1408);
+  background: linear-gradient(180deg, #b27f35, #8a5a1c);
 }
 
 .wr-goal-text,
@@ -303,7 +402,7 @@
 
 .wr-advice {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-style: italic;
 }
 
@@ -314,23 +413,26 @@
   gap: 1.6rem;
 }
 
-/* botão: faixa vermelha de pontas recortadas, como o "Novo projeto" */
-.wr-btn {
-  padding: 0.3rem 1.2rem;
-  border: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
-    linear-gradient(180deg, #8f2a1b, #5a130b);
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.2rem;
-  color: #f8e3b4;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+/* nas linhas, um botão de papel: a faixa vermelha é só da ação principal da folha */
+.wr-btn,
+.wr-section :deep(.list .btn) {
+  min-height: 2.2rem;
+  padding: 0.15rem 0.9rem;
+  border: 1.5px solid rgba(63, 34, 10, 0.6);
+  border-radius: 7px 10px 8px 9px;
+  background: #fff3d0;
+  clip-path: none;
+  font-family: inherit;
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-shadow: none;
   cursor: pointer;
 }
 
-.wr-btn:hover:not(:disabled) {
-  filter: brightness(1.15);
+.wr-btn:hover:not(:disabled),
+.wr-section :deep(.list .btn:hover:not(:disabled)) {
+  background: #ffe3a3;
+  filter: none;
 }
 
 .wr-btn:disabled {
@@ -338,9 +440,68 @@
   cursor: default;
 }
 
+/* a faixa vermelha de pontas recortadas, como o "Novo projeto" */
 .wr-btn--main {
   padding: 0.5rem 1.8rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
   font-size: 1.4rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.wr-btn--main:hover:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.3), transparent 45%),
+    linear-gradient(180deg, #a63423, #6c190f);
+}
+
+/* o recorte da faixa esconderia o contorno do foco */
+.wr-btn--main:focus-visible {
+  outline: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* "Um dia" e a Descarga têm a lista delas: aqui, as mesmas linhas de caderno */
+.wr-section :deep(.list) {
+  gap: 0;
+}
+
+.wr-section :deep(.list > .item),
+.wr-section :deep(.bd-paper .bd-item) {
+  padding: 0.45rem 0.2rem;
+  border: 0;
+  border-bottom: 1.5px solid rgba(63, 34, 10, 0.25);
+  border-radius: 0;
+  background: none;
+}
+
+/* cada pensamento numa linha, com os destinos à direita; ao virar tarefa, os campos ocupam a linha de baixo */
+html:not(.is-phone) .wr-section :deep(.bd-paper .bd-item) {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+}
+
+html:not(.is-phone) .wr-section :deep(.bd-paper .bd-text) {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+
+html:not(.is-phone) .wr-section :deep(.bd-paper .bd-task) {
+  flex: 1 0 100%;
+}
+
+.wr-section :deep(.list > .item:last-child),
+.wr-section :deep(.bd-paper .bd-item:last-child) {
+  border-bottom: 0;
 }
 
 .wr-link {
@@ -356,11 +517,6 @@
 
 .wr-archive {
   margin-top: 0.8rem;
-}
-
-.wr-section h3 + h3,
-.wr-list + h3 {
-  margin-top: 1.2rem;
 }
 
 .wr-pair {
@@ -379,15 +535,55 @@
   cursor: default;
 }
 
+/* janela baixa: o sumário precisa caber inteiro na folha */
+@media (max-height: 719px) {
+  html:not(.is-phone) .wr-stats strong {
+    font-size: 1.45rem;
+  }
+
+  html:not(.is-phone) .wr-scroll :deep(.scroll-paper) {
+    padding: 22px 40px 20px;
+  }
+
+  html:not(.is-phone) .wr-scroll :deep(.scroll-body) {
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+    gap: 1.6rem;
+    padding-top: 0;
+  }
+
+  html:not(.is-phone) .wr-step {
+    min-height: 1.9rem;
+    padding-block: 0;
+  }
+
+  html:not(.is-phone) .wr-step-seal {
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  html:not(.is-phone) .wr-step-label {
+    font-size: 1.05rem;
+  }
+
+  html:not(.is-phone) .wr-step-count {
+    font-size: 0.9rem;
+  }
+
+  html:not(.is-phone) .wr-note {
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    font-size: 0.95rem;
+    line-height: 1.15;
+  }
+
+  html:not(.is-phone) .wr-btn--main {
+    padding-block: 0.3rem;
+    font-size: 1.25rem;
+  }
+}
+
 @media (max-width: 600px) {
-  .wr-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wr-step-label {
-    font-size: 0.85rem;
-  }
-
   .wr-btn,
   .wr-link {
     min-height: 44px;
