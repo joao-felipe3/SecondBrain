@@ -132,11 +132,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
+import { openDueItems } from '~/composables/useDueItems';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useCalendar, type CalendarView } from '~/features/calendar/composables/useCalendar';
@@ -216,6 +217,7 @@ const cardItem = computed<CalendarItem | null>(
 function openItem(item: CalendarItem) {
   calendar.select(item.day);
   if (item.commitment) return openCommitment(item.commitment);
+  if (item.due) return openDueItems(item.due.id);
   if (item.kind !== 'task' && item.kind !== 'habit') return;
   returnFocus = document.activeElement as HTMLElement | null;
   cardId.value = item.id;
@@ -258,6 +260,18 @@ function openInMural() {
   if (!cardId.value) return;
   void router.push({ path: '/tasks', query: { taskId: cardId.value } });
 }
+
+// o aviso de vencimento abre o calendário já com a janela
+const route = useRoute();
+watch(
+  () => route.query.vencimentos,
+  (asked) => {
+    if (!asked) return;
+    openDueItems();
+    void router.replace({ query: {} });
+  },
+  { immediate: true },
+);
 
 onMounted(() => {
   uiGuild.setActiveRoom('calendar');

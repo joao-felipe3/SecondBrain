@@ -16,6 +16,7 @@
       <WellbeingLogDialog />
       <WeeklyReviewDialog />
       <TaskArchiveDialog />
+      <DueItemsDialog />
       <ReminderHost />
       <AbsenceRibbon v-if="!isFocusMode" />
       <ComebackDialog v-if="!isFocusMode" />
@@ -50,6 +51,7 @@ import SearchPalette from '~/components/shared/SearchPalette.vue';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';
 import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
+import DueItemsDialog from '~/features/due-items/components/DueItemsDialog.vue';
 import TaskArchiveDialog from '~/features/tasks/components/modals/TaskArchiveDialog.vue';
 import AbsenceRibbon from '~/features/absence/components/AbsenceRibbon.vue';
 import ComebackDialog from '~/features/absence/components/ComebackDialog.vue';

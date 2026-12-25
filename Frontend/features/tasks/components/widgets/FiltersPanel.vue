@@ -77,6 +77,21 @@
           />
         </div>
 
+        <div v-if="areas.length" class="filter-group">
+          <label class="filter-label">Área da vida</label>
+          <v-select
+            v-model="extra.areaFilter"
+            :items="areaItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+        </div>
+
         <div class="filter-group">
           <label class="filter-label">Tipo</label>
           <v-select
@@ -212,6 +227,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import WoodPanel from '~/components/ui/panels/WoodPanel.vue';
 import SvgButton from '~/components/ui/svg/Button.vue';
+import { useLifeAreas } from '~/composables/useLifeAreas';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import {
   DIFFICULTY_OPTIONS,
@@ -282,6 +298,12 @@ const projectItems = computed(() => [
   ...props.projects.map((proj) => ({ title: proj.name, value: proj._id })),
 ]);
 
+const { areas, ensure: ensureAreas } = useLifeAreas();
+const areaItems = computed(() => [
+  { title: 'Todas', value: '' },
+  ...areas.value.map(({ id, name }) => ({ title: name, value: id })),
+]);
+
 const typeItems = TYPE_OPTIONS;
 
 const priorityItems = PRIORITY_OPTIONS;
@@ -336,6 +358,7 @@ const currentFilters = () => ({
   statusFilter: extra.statusFilter,
   difficultyFilter: extra.difficultyFilter,
   dueFilter: extra.dueFilter,
+  areaFilter: extra.areaFilter,
 });
 const currentSort = () => ({ key: extra.sortKey, direction: extra.sortDirection });
 
@@ -350,6 +373,7 @@ function applySelectedView() {
   extra.statusFilter = filters.statusFilter as typeof extra.statusFilter;
   extra.difficultyFilter = filters.difficultyFilter as typeof extra.difficultyFilter;
   extra.dueFilter = filters.dueFilter as typeof extra.dueFilter;
+  extra.areaFilter = areas.value.some(({ id }) => id === filters.areaFilter) ? filters.areaFilter : '';
   extra.sortKey = view.sort.key as TaskSortKey;
   extra.sortDirection = view.sort.direction as SortDirection;
   viewName.value = isFactoryView(view.id) ? '' : view.name;
@@ -386,7 +410,10 @@ async function removeView() {
   }
 }
 
-onMounted(() => void ensureSettings());
+onMounted(() => {
+  void ensureSettings();
+  void ensureAreas();
+});
 
 function clearFilters() {
   localProjectFilter.value = '';

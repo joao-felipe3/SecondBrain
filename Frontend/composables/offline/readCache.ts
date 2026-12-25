@@ -6,7 +6,7 @@ import type { CharacterSnapshot } from '../utils/character';
 
 const CACHE = 'sb-data';
 const KEPT = [
-  /^\/(tasks|projects|habits\/dashboard|absences|week-priorities)$/,
+  /^\/(tasks|projects|habits\/dashboard|absences|week-priorities|life-areas|due-items)$/,
   /^\/(settings|character|player)\/[^/]+$/,
   /^\/cognitive\/[^/]+\/brain-dump$/,
   /^\/routine\/[^/]+\/budget$/,

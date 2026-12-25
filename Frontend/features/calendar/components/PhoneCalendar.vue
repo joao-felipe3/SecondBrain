@@ -74,6 +74,13 @@
           <span class="ph-card-meta">Compromisso · {{ commitmentHours(item.commitment) }}</span>
         </span>
       </button>
+      <button v-else-if="item.due" type="button" class="ph-card" @click="emit('open', item)">
+        <span class="ph-seal is-due" aria-hidden="true">{{ DUE_KINDS[item.due.kind].icon }}</span>
+        <span class="ph-card-text">
+          <span class="ph-card-title">{{ item.due.name }}</span>
+          <span class="ph-card-meta">Vencimento · {{ DUE_KINDS[item.due.kind].title }}</span>
+        </span>
+      </button>
       <p v-else class="day-mark" :style="{ borderLeftColor: item.color || '#ffd98a' }">
         {{ item.title }}
       </p>
@@ -81,6 +88,7 @@
     <p v-if="!calendar.selectedItems.value.length" class="ph-empty">Nada marcado para este dia.</p>
 
     <button type="button" class="ph-btn is-wood add" @click="emit('add')">+ Compromisso</button>
+    <button type="button" class="ph-btn is-wood review" @click="openDueItems()">Vencimentos</button>
     <button type="button" class="ph-btn is-wood review" @click="openWeeklyReview">
       Revisão da semana
     </button>
@@ -90,6 +98,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import { openDueItems } from '~/composables/useDueItems';
+import { DUE_KINDS } from '~/composables/utils/dueItems';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import {
@@ -153,16 +163,22 @@ const commitmentsOf = (items: CalendarItem[]) => {
   const count = items.filter((item) => item.commitment).length;
   return count === 0 ? '' : count === 1 ? '1 compromisso' : `${count} compromissos`;
 };
+const duesOf = (items: CalendarItem[]) => {
+  const count = items.filter((item) => item.due).length;
+  return count === 0 ? '' : count === 1 ? '1 vencimento' : `${count} vencimentos`;
+};
 const dayLabel = (key: DayKey) => {
   const items = props.calendar.itemsOf(key);
-  return [longDayLabel(key), commitmentsOf(items), missionsOf(items)].filter(Boolean).join(', ');
+  return [longDayLabel(key), commitmentsOf(items), duesOf(items), missionsOf(items)]
+    .filter(Boolean)
+    .join(', ');
 };
 
-/** até 4 marcas por dia: compromissos, missões, hábitos e prazos de projeto */
+/** até 4 marcas por dia: compromissos, vencimentos, missões, hábitos e prazos de projeto */
 const dots = (key: DayKey) =>
   props.calendar
     .itemsOf(key)
-    .filter((item) => isMission(item) || item.commitment || item.kind === 'deadline')
+    .filter((item) => isMission(item) || item.commitment || item.due || item.kind === 'deadline')
     .slice(0, 4);
 const hasWave = (key: DayKey) =>
   props.calendar.itemsOf(key).some((item) => item.kind.startsWith('wave'));
@@ -170,6 +186,7 @@ const hasWave = (key: DayKey) =>
 function dotClass(item: CalendarItem) {
   if (item.kind === 'deadline') return 'is-deadline';
   if (item.commitment) return 'is-commitment';
+  if (item.due) return 'is-due';
   if (item.done) return 'is-done';
   return item.kind === 'habit' ? 'is-habit' : `is-${item.priority ?? 'low'}`;
 }
@@ -304,6 +321,16 @@ function details(item: CalendarItem) {
 .dots .is-commitment {
   border-radius: 1px;
   background: #6a3fa0;
+}
+
+.dots .is-due {
+  border-radius: 1px;
+  background: #46545c;
+}
+
+.ph-seal.is-due {
+  background: #46545c;
+  color: #fff;
 }
 
 .ph-seal.is-commitment {

@@ -34,7 +34,7 @@ vi.mock('~/composables/api/useTasksApi', () => ({
     fetchHabitsDashboard: vi.fn().mockResolvedValue({ data: null, error: null }),
   }),
 }));
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('~/composables/audio/useGuildAudio', () => ({
   useGuildAudio: () => ({ playPaperFlipSound: vi.fn(), playWaxStampSound: vi.fn() }),
 }));

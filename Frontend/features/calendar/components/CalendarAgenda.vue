@@ -30,7 +30,10 @@
           </li>
         </ul>
         <p v-else class="empty">Nada marcado para este dia.</p>
-        <button type="button" class="add" @click="emit('add')">+ Compromisso</button>
+        <div class="adds">
+          <button type="button" class="add" @click="emit('add')">+ Compromisso</button>
+          <button type="button" class="add" @click="openDueItems()">Vencimentos</button>
+        </div>
       </template>
 
       <AgendaPlan v-else-if="calendar.agendaTab.value === 'plan'" :day="calendar.selected.value" />
@@ -60,6 +63,7 @@
 import type { CalendarItem } from '~/features/calendar/composables/calendarDays';
 import type { CalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
 import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import { openDueItems } from '~/composables/useDueItems';
 import AgendaNote from '~/features/calendar/components/AgendaNote.vue';
 import AgendaPlan from '~/features/calendar/components/AgendaPlan.vue';
 
@@ -126,9 +130,15 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   background: rgba(40, 18, 6, 0.65);
 }
 
-.add {
-  width: 100%;
+.adds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4cqw;
   margin: 0.5cqw 0;
+}
+
+.add {
+  min-width: 0;
 }
 
 .tab.is-active {

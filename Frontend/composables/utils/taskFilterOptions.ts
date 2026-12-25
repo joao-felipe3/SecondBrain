@@ -1,4 +1,5 @@
 // Opções dos filtros do mural. A gaveta mostra a lista e a placa do mural diz quais estão ligadas, com os mesmos nomes.
+import { areaName, type LifeArea } from '~/composables/utils/lifeAreas';
 import type { TaskFilters } from '~/composables/utils/taskFilters';
 
 export interface FilterOption {
@@ -47,6 +48,7 @@ const titleOf = (options: FilterOption[], value: string) =>
 export function describeActiveFilters(
   filters: TaskFilters,
   projects: { _id?: string; name?: string }[],
+  areas: readonly LifeArea[] = [],
 ): string[] {
   const labels: string[] = [];
   const search = filters.searchQuery?.trim();
@@ -56,6 +58,7 @@ export function describeActiveFilters(
     const project = projects.find((p) => String(p._id) === filters.projectFilter);
     labels.push(`Projeto ${project?.name ?? 'escolhido'}`);
   }
+  if (filters.areaFilter) labels.push(`Área ${areaName(areas, filters.areaFilter)}`);
   if (filters.typeFilter) labels.push(titleOf(TYPE_OPTIONS, filters.typeFilter));
   if (filters.statusFilter) labels.push(titleOf(STATUS_OPTIONS, filters.statusFilter));
   if (filters.priorityFilter) {

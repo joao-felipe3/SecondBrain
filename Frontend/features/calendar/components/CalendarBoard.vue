@@ -103,7 +103,7 @@ function marks(key: string) {
 }
 
 function pipClass(item: CalendarItem) {
-  if (item.kind === 'commitment') return 'is-commitment';
+  if (item.kind === 'commitment' || item.kind === 'due') return `is-${item.kind}`;
   if (item.done) return 'is-done';
   if (item.kind === 'habit') return 'is-habit';
   return `is-${item.priority ?? 'low'}`;
@@ -126,7 +126,7 @@ function onOpen(item: CalendarItem) {
 }
 
 function startDrag(event: PointerEvent, item: CalendarItem) {
-  if (item.done || item.kind === 'commitment') return;
+  if (item.done || item.kind === 'commitment' || item.kind === 'due') return;
   props.drag.begin(event, item.id, item.title);
 }
 </script>
@@ -355,6 +355,15 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   --wax-light: #a98ad0;
   --wax-dark: #2f1a4c;
   border-radius: 0.12cqw;
+}
+
+/* um bilhete com o canto dobrado */
+.pip.is-due {
+  --wax: #46545c;
+  --wax-light: #93a5ae;
+  --wax-dark: #222b30;
+  border-radius: 0.12cqw;
+  clip-path: polygon(0 0, 68% 0, 100% 32%, 100% 100%, 0 100%);
 }
 
 .pip:focus-visible {

@@ -3,6 +3,8 @@
 // uma vez só no dia (registro no `localStorage`).
 import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useSettings } from '~/composables/useSettings';
+import { openDueItems, useDueItems } from '~/composables/useDueItems';
+import { dueNoticeKey, dueText } from '~/composables/utils/dueItems';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useTaskStore } from '~/stores/task';
 import {
@@ -36,6 +38,10 @@ import { getEffectiveStatus, isHabitTask } from '~/features/tasks/composables/ka
 export const DEADLINE_LOG_KEY = 'secondbrain:deadline-reminders';
 export const REVIEW_LOG_KEY = 'secondbrain:weekly-review-reminder';
 export const TIMED_LOG_KEY = 'secondbrain:timed-reminders';
+export const DUE_LOG_KEY = 'secondbrain:due-reminders';
+/** A mesma hora em que o servidor começa a avisar. */
+const DUE_FROM_HOUR = 9;
+const DUE_ON_SCREEN_MS = 10 * 60_000;
 const CHECK_EVERY_MS = 60_000;
 const CHECK_TIMED_EVERY_MS = 10_000;
 /** Quem marcou a hora pode estar longe da tela. */
@@ -58,18 +64,18 @@ function stopTimers() {
 /** Os pergaminhos de lembrete à espera de resposta: tarefa e hora, e o aviso na tela. */
 const onScreen = new Map<string, number>();
 
-/** Os lembretes com hora já mostrados neste aparelho: recarregar a página não os repete. */
-function shownReminders(): string[] {
+/** O que já foi mostrado neste aparelho: recarregar a página não repete. */
+function remembered(key: string): string[] {
   try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(TIMED_LOG_KEY) ?? '[]');
+    const saved: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]');
     return Array.isArray(saved) ? saved.map(String) : [];
   } catch {
     return [];
   }
 }
-function rememberShown(keys: string[]) {
+function remember(key: string, keys: string[]) {
   try {
-    window.localStorage.setItem(TIMED_LOG_KEY, JSON.stringify(keys.slice(-200)));
+    window.localStorage.setItem(key, JSON.stringify(keys.slice(-200)));
   } catch {
     // sem `localStorage`: só deixa de lembrar entre recargas
   }
@@ -88,6 +94,7 @@ export function useReminders() {
   const taskStore = useTaskStore();
   const pomodoro = usePomodoro();
   const push = usePushNotifications();
+  const { items: dueItems } = useDueItems();
 
   /** Modo privado: sem o nome das missões. Se as configurações não chegaram, o nome também fica de fora. */
   const hidesNames = () => settings.value?.privateMode ?? settings.value === null;
@@ -141,13 +148,13 @@ export function useReminders() {
       onScreen.delete(key);
     }
     if (s.silenceNotifications) return 0;
-    const seen = shownReminders();
+    const seen = remembered(TIMED_LOG_KEY);
     const pushHere = push.subscribed.value && s.pushNotificationsEnabled;
     const fresh = remindersToShow(taskStore.tasks as any[], now, pushHere).filter(
       (task) => !seen.includes(keyOf(task)),
     );
     for (const task of fresh) onScreen.set(keyOf(task), showReminder(task, now));
-    if (fresh.length) rememberShown([...seen, ...fresh.map(keyOf)]);
+    if (fresh.length) remember(TIMED_LOG_KEY, [...seen, ...fresh.map(keyOf)]);
     return fresh.length;
   }
 
@@ -205,6 +212,33 @@ export function useReminders() {
       fallbackType: 'info',
     });
     for (const task of fresh) log.add(`follow-up:${task._id}:${day}`);
+    return 1;
+  }
+
+  /**
+   * Vencimentos, com o app aberto num aparelho que não recebe os avisos do servidor: um com a antecedência escolhida e
+   * outro no dia. Vale na ausência, porque uma conta não para nas férias.
+   */
+  function checkDueItems(now: Date = new Date()): number {
+    const s = effective.value;
+    if (s.silenceNotifications || now.getHours() < DUE_FROM_HOUR) return 0;
+    if (push.subscribed.value && s.pushNotificationsEnabled) return 0;
+    const today = localDayKey(now);
+    const seen = remembered(DUE_LOG_KEY);
+    const fresh = dueItems.value.flatMap((item) => {
+      const key = dueNoticeKey(item, today);
+      return key && !seen.includes(key) ? [{ item, key }] : [];
+    });
+    if (!fresh.length) return 0;
+    const lines = fresh.map(({ item }) => `${item.name} ${dueText(item.dueOn, today)}.`);
+    const title = fresh.length === 1 ? 'Vencimento' : `${fresh.length} vencimentos`;
+    const body = hidesNames() ? 'Você tem vencimentos chegando.' : lines.slice(0, 3).join('\n');
+    if (document.hidden) showBrowserNotification({ title, body, tag: 'due-items' });
+    notify(`${title}\n${body}`, 'info', {
+      ms: DUE_ON_SCREEN_MS,
+      action: { label: 'Ver', run: () => openDueItems(fresh[0]!.item.id) },
+    });
+    remember(DUE_LOG_KEY, [...seen, ...fresh.map(({ key }) => key)]);
     return 1;
   }
 
@@ -272,6 +306,7 @@ export function useReminders() {
   }
 
   function tick() {
+    checkDueItems();
     // na ausência só tocam os lembretes com a hora que a pessoa marcou
     if (absenceOn(todayKey())) return;
     checkDeadlines();
@@ -306,6 +341,7 @@ export function useReminders() {
   return {
     checkDeadlines,
     checkTimed,
+    checkDueItems,
     checkFollowUps,
     checkIdle,
     checkWeeklyReview,

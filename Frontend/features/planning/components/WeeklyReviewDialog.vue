@@ -207,6 +207,16 @@
           <p v-if="sections.undatedHidden" class="wr-empty">
             e mais {{ sections.undatedHidden }} sem prazo.
           </p>
+          <template v-if="dueSoon.length">
+            <h4 class="wr-sub">Vencimentos até {{ shortDay(dueLimit) }}</h4>
+            <ul class="wr-list" aria-label="Vencimentos">
+              <li v-for="item in dueSoon" :key="item.id" class="wr-item">
+                <span class="wr-name">{{ item.name }}</span>
+                <span class="wr-chip">{{ dueText(item.dueOn, now) }}</span>
+                <button type="button" class="wr-btn" @click="openDueItems(item.id)">Abrir</button>
+              </li>
+            </ul>
+          </template>
         </section>
 
         <section v-else-if="step === 'waiting'" class="wr-section" aria-label="Aguardando">
@@ -283,7 +293,9 @@ import { useSettings } from '~/composables/useSettings';
 import { notify } from '~/composables/ui/useNotice';
 import { openTaskArchive } from '~/composables/useTaskArchive';
 import { getUserId } from '~/composables/utils/userId';
-import { dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
+import { openDueItems, useDueItems } from '~/composables/useDueItems';
+import { dueText, dueUntil } from '~/composables/utils/dueItems';
+import { addDays, dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
 import { reviewSections } from '~/composables/utils/weeklyReview';
 import {
   closeWeeklyReview,
@@ -297,6 +309,11 @@ const { effective, ensureSettings, updateSettings } = useSettings();
 const { isOpen } = useWeeklyReviewDialog();
 
 const now = ref(todayKey());
+/** A semana que vem inteira, para quem revisa no domingo. */
+const DUE_AHEAD_DAYS = 8;
+const { items: dueItems, ensure: ensureDueItems } = useDueItems();
+const dueLimit = computed(() => addDays(now.value, DUE_AHEAD_DAYS));
+const dueSoon = computed(() => dueUntil(dueItems.value, dueLimit.value));
 const reviewingProject = ref('');
 const saving = ref(false);
 const sections = computed(() =>
@@ -383,6 +400,7 @@ watch(isOpen, (open) => {
   step.value = 'retro';
   void taskStore.loadTasks();
   void ensureSettings();
+  void ensureDueItems();
 });
 
 const close = () => closeWeeklyReview();

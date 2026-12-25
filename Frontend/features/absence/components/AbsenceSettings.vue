@@ -4,8 +4,8 @@
     <h3>Ausência</h3>
     <p>
       Férias, doença ou viagem: nos dias marcados nada vence, cobra ou avisa, e a rotina e os hábitos
-      param. Depois tudo volta sozinho. Dias que já passaram também valem. Só os lembretes com a hora que
-      você marcou continuam tocando.
+      param. Depois tudo volta sozinho. Dias que já passaram também valem. Só os vencimentos e os
+      lembretes com a hora que você marcou continuam avisando.
     </p>
     <form class="absence-form" novalidate @submit.prevent="submit">
       <label>De <input v-model="from" type="date" required @change="followFrom" /></label>

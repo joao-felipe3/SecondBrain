@@ -23,6 +23,8 @@
         aria-label="Procurar tomo pelo nome"
       />
 
+      <AreaPicker v-model="area" :projects="projects" />
+
       <ul v-if="items.length" class="tome-list">
         <li
           v-for="item in items"
@@ -37,6 +39,9 @@
               <span class="tome-name">{{ item.name }}</span>
               <span class="tome-tags">
                 <span class="tome-chip">{{ item.status }}</span>
+                <span v-if="areaName(areas, item.project.areaId)" class="tome-chip">
+                  {{ areaName(areas, item.project.areaId) }}
+                </span>
                 <span v-if="item.deadline" class="tome-deadline" :class="{ 'is-late': item.overdue }">
                   {{ item.overdue ? 'Prazo vencido' : 'Prazo' }} {{ item.deadline }}
                 </span>
@@ -76,7 +81,9 @@
       <p v-else class="tome-empty">
         {{
           projects.length
-            ? 'Nenhum tomo com esse nome.'
+            ? area
+              ? 'Nenhum tomo nesta área.'
+              : 'Nenhum tomo com esse nome.'
             : 'Nenhum tomo na estante ainda. Crie o primeiro projeto.'
         }}
       </p>
@@ -91,6 +98,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { buildProjectList, progressText } from '~/features/projects/composables/useProjectList';
+import AreaPicker from '~/features/projects/components/AreaPicker.vue';
+import { useLifeAreas } from '~/composables/useLifeAreas';
+import { areaName } from '~/composables/utils/lifeAreas';
 import type { Project } from '~/models/Project';
 
 /** Com poucos projetos a busca só ocuparia espaço */
@@ -106,7 +116,9 @@ const emit = defineEmits<{
 }>();
 
 const query = ref('');
-const items = computed(() => buildProjectList(props.projects, query.value));
+const area = ref('');
+const { areas } = useLifeAreas();
+const items = computed(() => buildProjectList(props.projects, query.value, new Date(), area.value));
 const countText = computed(() => {
   const n = props.projects.length;
   return n === 1 ? '1 projeto' : `${n} projetos`;

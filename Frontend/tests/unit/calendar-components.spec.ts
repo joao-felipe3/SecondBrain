@@ -46,7 +46,7 @@ vi.mock('~/composables/useApiFetch', () => ({
     patch: vi.fn(),
   }),
 }));
-vi.mock('vue-router', () => ({ useRouter: () => router }));
+vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => router }));
 vi.mock('~/composables/audio/useGuildAudio', () => ({
   useGuildAudio: () => ({ playPaperFlipSound: vi.fn(), playWaxStampSound: vi.fn() }),
 }));

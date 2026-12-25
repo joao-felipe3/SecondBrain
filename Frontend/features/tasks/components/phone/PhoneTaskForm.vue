@@ -147,6 +147,15 @@
         <option v-for="option in projectNames" :key="option" :value="option">{{ option }}</option>
       </select>
 
+      <template v-if="isHabitLocal">
+        <label class="ph-label" for="contract-area">Área da vida</label>
+        <select id="contract-area" v-model="areaId" class="ph-input">
+          <option v-for="option in areaOptions" :key="option.value ?? ''" :value="option.value">
+            {{ option.title }}
+          </option>
+        </select>
+      </template>
+
       <label class="ph-label" for="contract-work-type">Tipo de trabalho</label>
       <select id="contract-work-type" v-model="workType" class="ph-input">
         <option v-for="option in workTypeOptions" :key="option.title" :value="option.value">
@@ -238,6 +247,8 @@ const {
   taskPillar,
   workType,
   workTypeOptions,
+  areaId,
+  areaOptions,
   isDeepQuest,
 } = useTaskForm(props, {
   isHabit: isHabitTask(props.task),

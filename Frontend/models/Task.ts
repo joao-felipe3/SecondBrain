@@ -76,6 +76,8 @@ export interface Task {
   pillar?: 'sleep' | 'food' | 'order';
   /** Tipo de trabalho só desta tarefa; sem ele, vale o do projeto. `null` desfaz a escolha. */
   workType?: WorkType | null;
+  /** Área da vida só deste hábito; sem ela, vale a do projeto. `null` desfaz a escolha. */
+  areaId?: string | null;
   /** Kit opcional de equipamento para Quests profundas (Fase 9, item 16). */
   kit?: Array<{ label: string; ready: boolean }>;
   project?: string;

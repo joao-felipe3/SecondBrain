@@ -261,6 +261,16 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   border-radius: 0.1cqw;
 }
 
+/* vencimento: marca cinza de canto dobrado */
+.chip.kind-due {
+  --wax: #46545c;
+}
+
+.chip.kind-due .chip-icon {
+  border-radius: 0.1cqw;
+  clip-path: polygon(0 0, 68% 0, 100% 32%, 100% 100%, 0 100%);
+}
+
 /* prazo de projeto e ondas: faixa na cor do projeto, sem selo */
 .chip.kind-deadline,
 .chip.kind-wave-start,

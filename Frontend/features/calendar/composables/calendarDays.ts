@@ -3,6 +3,7 @@
 // no mesmo quadrado em qualquer fuso e as comparações são simples (texto ordena como data).
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { clock } from '~/composables/utils/dayAllocation';
+import type { DueItem } from '~/composables/utils/dueItems';
 import { isPutAway } from '~/composables/utils/taskShelf';
 import { isWaiting } from '~/composables/utils/waiting';
 
@@ -104,7 +105,8 @@ export function longDayLabel(key: DayKey): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export type CalendarItemKind = 'task' | 'habit' | 'commitment' | 'deadline' | 'wave-start' | 'wave-end';
+export type CalendarItemKind =
+  'task' | 'habit' | 'commitment' | 'due' | 'deadline' | 'wave-start' | 'wave-end';
 
 /** Compromisso com hora, no relógio de parede do dia. */
 export interface Commitment {
@@ -131,11 +133,13 @@ export interface CalendarItem {
   task?: any;
   /** só para o tipo `commitment` */
   commitment?: Commitment;
+  /** só para o tipo `due`: o registro que vence */
+  due?: DueItem;
 }
 
 /** Os que abrem um cartão ao clicar; prazos de projeto e ondas só informam. */
 export const opensCard = ({ kind }: CalendarItem) =>
-  kind === 'task' || kind === 'habit' || kind === 'commitment';
+  kind === 'task' || kind === 'habit' || kind === 'commitment' || kind === 'due';
 
 export interface CalendarWave {
   projectId: string;
@@ -188,6 +192,18 @@ export function commitmentItems(commitments: Commitment[]): CalendarItem[] {
   }));
 }
 
+/** Vencimentos em aberto, no dia em que vencem. Só o próximo de cada um: a repetição não enche os meses. */
+export const dueCalendarItems = (items: readonly DueItem[]): CalendarItem[] =>
+  items
+    .filter((due) => !due.closed)
+    .map((due) => ({
+      id: `due:${due.id}`,
+      kind: 'due',
+      day: due.dueOn,
+      title: `Vence: ${due.name}`,
+      due,
+    }));
+
 /** Prazo final dos projetos em andamento (os encerrados não entram: seriam só ruído). */
 export function projectDeadlineItems(projects: any[]): CalendarItem[] {
   const items: CalendarItem[] = [];
@@ -236,6 +252,7 @@ function itemRank(item: CalendarItem): number {
   if (item.kind === 'deadline') return 0;
   if (item.kind === 'wave-end') return 1;
   if (item.kind === 'wave-start') return 2;
+  if (item.due) return 2.05;
   if (item.commitment) return 2.1 + item.commitment.startMinute / 10_000;
   if (item.done) return 10 + (item.kind === 'habit' ? 1 : 0);
   if (item.kind === 'habit') return 6;

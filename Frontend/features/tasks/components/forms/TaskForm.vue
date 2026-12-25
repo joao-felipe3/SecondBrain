@@ -110,6 +110,7 @@
     <template v-if="isHabitLocal">
       <HabitSeriesControls v-if="isSeries" :task="task" @changed="emit('close')" />
       <HabitRuleFields :task="task" :is-series="isSeries" />
+      <CommonSelect v-model="areaId" label="Área da vida" :items="areaOptions" />
     </template>
 
     <RepeatDays v-else-if="repeatMode === 'after-done'" v-model="repeatDays" class="mb-2" />
@@ -196,6 +197,8 @@ const {
   taskPillar,
   workType,
   workTypeOptions,
+  areaId,
+  areaOptions,
   isDeepQuest,
 } = useTaskForm(props, {
   isHabit: props.isHabit,
