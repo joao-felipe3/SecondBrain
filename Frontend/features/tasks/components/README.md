@@ -48,7 +48,6 @@ tasks/
 │   ├── EditarTab.vue        # Aba de edição de detalhes básicos
 │   ├── ChecklistTab.vue     # Aba de visualização/marcação de checklist
 │   ├── PertTab.vue          # Aba de estimativas PERT (O, M, P, E, σ)
-│   ├── ValueTab.vue         # Aba de indicador de valor de contribuição
 │   ├── LineageTab.vue       # Aba de linhagem (ancestrais + filhos)
 │   ├── FeedbackTab.vue      # Aba de feedback de conclusão
 │   ├── HabitTimelineTab.vue # Aba de timeline visual para hábitos
