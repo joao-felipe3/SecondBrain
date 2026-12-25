@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { NotesService } from '../notes/notes.service';
 import { ProjectRepository } from '../projects/repositories/project.repository';
 import { TaskRepository } from '../tasks/repositories/task.repository';
 import { LifeAreas } from './life-areas.schema';
@@ -23,6 +24,7 @@ export class LifeAreasService {
     @InjectModel(LifeAreas.name) private readonly model: Model<LifeAreas>,
     private readonly projects: ProjectRepository,
     private readonly tasks: TaskRepository,
+    private readonly notes: NotesService,
   ) {}
 
   /** Na primeira vez, cria as cinco. Quem apagou todas fica sem nenhuma: elas não voltam sozinhas. */
@@ -71,7 +73,7 @@ export class LifeAreasService {
     return this.toView(saved);
   }
 
-  /** Nada é apagado além do nome: os projetos e hábitos da área ficam sem área. */
+  /** Nada é apagado além do nome: os projetos, hábitos e notas da área ficam sem área. */
   async remove(userId: string, id: string): Promise<LifeAreaView[]> {
     const saved = Types.ObjectId.isValid(id)
       ? await this.model
@@ -86,6 +88,7 @@ export class LifeAreasService {
     const projects = (await this.projects.find()).filter((project) => project.areaId === id);
     for (const project of projects) await this.projects.update(project.id, { areaId: null });
     await this.tasks.updateMany({ areaId: id }, { areaId: null });
+    await this.notes.clearArea(userId, id);
     return this.toView(saved);
   }
 

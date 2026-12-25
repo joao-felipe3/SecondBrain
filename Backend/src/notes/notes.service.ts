@@ -1,0 +1,195 @@
+import { createHash } from 'crypto';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { NOTE_LIMITS, Note } from './note.schema';
+import type { SaveNoteDto } from './notes.dto';
+
+export interface NoteView {
+  id: string;
+  title: string;
+  body: string;
+  isPrivate: boolean;
+  areaId: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export interface SavedNote {
+  note: NoteView;
+  /** O que outro aparelho tinha escrito e esta gravação não conhecia: virou uma nota à parte. */
+  other: NoteView | null;
+}
+
+const DUPLICATE_KEY = 11000;
+const TRIES = 5;
+const OTHER_VERSION = '(outra versão)';
+
+@Injectable()
+export class NotesService {
+  constructor(@InjectModel(Note.name) private readonly model: Model<Note>) {}
+
+  async list(userId: string): Promise<NoteView[]> {
+    const found = await this.model
+      .find({ userId: { $eq: userId }, deletedAt: null })
+      .sort({ updatedAt: -1 })
+      .lean<Note[]>();
+    return found.map(toView);
+  }
+
+  async trash(userId: string): Promise<NoteView[]> {
+    const found = await this.model
+      .find({ userId: { $eq: userId }, deletedAt: { $ne: null } })
+      .sort({ deletedAt: -1 })
+      .lean<Note[]>();
+    return found.map(toView);
+  }
+
+  /** Grava a nota como está na tela. Repetir o mesmo pedido, porque a resposta se perdeu, não muda nada. */
+  async save(userId: string, id: string, dto: SaveNoteDto): Promise<SavedNote> {
+    for (let i = 0; i < TRIES; i += 1) {
+      const stored = await this.model.findOne({ _id: { $eq: id } }).lean<Note>();
+      if (stored && stored.userId !== userId) throw new NotFoundException('Esta nota não existe mais.');
+      const saved = stored ? await this.change(stored, dto) : await this.create(userId, id, dto);
+      // `null`: outro pedido gravou no meio. Lê de novo e decide outra vez
+      if (saved) return saved;
+    }
+    throw new ConflictException('A nota está sendo mudada em outro lugar. Tente de novo.');
+  }
+
+  /** O pensamento da Descarga que virou nota. O id é o dele: converter duas vezes dá a mesma nota. */
+  async addFromDump(
+    userId: string,
+    dump: { id: string; text: string; projectId: string | null },
+  ): Promise<string> {
+    const now = new Date();
+    await this.model.findOneAndUpdate(
+      { _id: { $eq: dump.id } },
+      {
+        $setOnInsert: {
+          ...blank(userId, now),
+          body: dump.text.trim(),
+          projectId: dump.projectId,
+        },
+      },
+      { upsert: true },
+    );
+    return dump.id;
+  }
+
+  /** A área foi apagada: as notas dela ficam, sem área. */
+  async clearArea(userId: string, areaId: string): Promise<void> {
+    await this.model.updateMany(
+      { userId: { $eq: userId }, areaId: { $eq: areaId } },
+      { $set: { areaId: null } },
+    );
+  }
+
+  private async create(userId: string, id: string, dto: SaveNoteDto): Promise<SavedNote | null> {
+    const at = writtenAt(dto);
+    try {
+      const created = await this.model.create({
+        _id: id,
+        ...blank(userId, at),
+        ...contentOf(dto),
+        editor: dto.editor,
+        deletedAt: dto.deleted ? new Date() : null,
+      });
+      return { note: toView(created.toObject()), other: null };
+    } catch (error) {
+      if ((error as { code?: number }).code === DUPLICATE_KEY) return null;
+      throw error;
+    }
+  }
+
+  private async change(stored: Note, dto: SaveNoteDto): Promise<SavedNote | null> {
+    const next = contentOf(dto);
+    const sameText = next.title === stored.title && next.body === stored.body;
+    // a última gravação foi de outra aba, e quem escreveu agora ainda não a tinha visto
+    const unseen = stored.editor !== dto.editor && stored.version !== dto.base;
+    if (unseen && !sameText && dto.deleted) return { note: toView(stored), other: null };
+    // marcar como particular não pode se perder numa mudança antiga que chega depois
+    if (unseen) next.isPrivate ||= stored.isPrivate;
+
+    const same =
+      sameText &&
+      next.isPrivate === stored.isPrivate &&
+      next.areaId === stored.areaId &&
+      Boolean(dto.deleted) === Boolean(stored.deletedAt);
+    if (same) return { note: toView(stored), other: null };
+
+    const other = unseen && !sameText ? await this.keepOther(stored) : null;
+    const saved = await this.model
+      .findOneAndUpdate(
+        { _id: { $eq: stored._id }, version: stored.version },
+        {
+          $set: {
+            ...next,
+            editor: dto.editor,
+            updatedAt: writtenAt(dto),
+            deletedAt: dto.deleted ? (stored.deletedAt ?? new Date()) : null,
+          },
+          $inc: { version: 1 },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean<Note>();
+    return saved && { note: toView(saved), other: other && toView(other) };
+  }
+
+  /** O id vem da nota e da versão: tentar de novo não faz outra cópia. */
+  private async keepOther(stored: Note): Promise<Note> {
+    const { _id, title, ...rest } = stored;
+    const id = createHash('sha256').update(`${_id}:${stored.version}`).digest('hex').slice(0, 32);
+    const room = NOTE_LIMITS.title - OTHER_VERSION.length - 1;
+    const named = title.endsWith(OTHER_VERSION)
+      ? title
+      : `${title.slice(0, room)} ${OTHER_VERSION}`.trim();
+    return this.model
+      .findOneAndUpdate(
+        { _id: id },
+        { $setOnInsert: { ...rest, title: named, version: 1, editor: null } },
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean<Note>();
+  }
+}
+
+/** Nota vazia, com as datas de quando foi escrita. */
+export const blank = (userId: string, at: Date): Omit<Note, '_id'> => ({
+  userId,
+  title: '',
+  body: '',
+  isPrivate: false,
+  areaId: null,
+  projectId: null,
+  version: 1,
+  editor: null,
+  createdAt: at,
+  updatedAt: at,
+  deletedAt: null,
+});
+
+const contentOf = ({ title, body, isPrivate, areaId }: SaveNoteDto) => ({
+  title,
+  body,
+  isPrivate,
+  areaId: areaId || null,
+});
+
+/** Um relógio adiantado no aparelho não põe a nota no futuro. */
+const writtenAt = ({ at }: SaveNoteDto): Date => new Date(Math.min(Date.parse(at), Date.now()));
+
+const toView = (note: Note): NoteView => ({
+  id: note._id,
+  title: note.title,
+  body: note.body,
+  isPrivate: note.isPrivate,
+  areaId: note.areaId,
+  version: note.version,
+  createdAt: note.createdAt.toISOString(),
+  updatedAt: note.updatedAt.toISOString(),
+  deletedAt: note.deletedAt?.toISOString() ?? null,
+});

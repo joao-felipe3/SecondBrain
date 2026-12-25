@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AIModule } from '../ai/ai.module';
-import { ChroniclesModule } from '../chronicles/chronicles.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { MonitoringModule } from '../monitoring/monitoring.module';
+import { NotesModule } from '../notes/notes.module';
 import { ProjectStoreModule } from '../projects/repositories/project-store.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
@@ -20,9 +20,9 @@ import { SomedayController } from './someday.controller';
 @Module({
   imports: [
     AIModule,
-    ChroniclesModule,
     GamificationModule,
     MonitoringModule,
+    NotesModule,
     ProjectStoreModule,
     SettingsModule,
     TaskStoreModule,

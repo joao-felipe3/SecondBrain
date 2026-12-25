@@ -40,20 +40,18 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
       const tasks: any = {
         create: jest.fn(async (draft: any) => ({ _id: 'task-99', id: 'task-99', ...draft })),
       };
-      const chronicles: any = {
-        createQuickNote: jest.fn(async (_u: string, input: any) => ({ _id: 'note-77', ...input })),
-      };
+      const notes: any = { addFromDump: jest.fn(async () => 'note-77') };
       const projects: any = {
         findOrCreate: jest.fn(async () => ({ id: 'cotidiano' })),
         exists: jest.fn(async (id: string) => id === PROJECT_ID),
       };
       const events: any = { publish: jest.fn() };
-      const service = new BrainDumpService(dumpModel, tasks, chronicles, projects, events);
-      return { service, tasks, chronicles, projects, events };
+      const service = new BrainDumpService(dumpModel, tasks, notes, projects, events);
+      return { service, tasks, notes, projects, events };
     }
 
     it('recusa captura vazia e converte para tarefa, nota e parking-lot', async () => {
-      const { service, tasks, chronicles, projects } = makeDumpHarness();
+      const { service, tasks, notes, projects } = makeDumpHarness();
       await expect(service.create('u1', { text: '   ' })).rejects.toThrow(BadRequestException);
 
       const validId = '507f1f77bcf86cd799439011';
@@ -96,7 +94,11 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
 
       const resNote = await service.convert('u1', validId2, { target: 'note' });
       expect(resNote.createdId).toBe('note-77');
-      expect(chronicles.createQuickNote).toHaveBeenCalledTimes(1);
+      expect(notes.addFromDump).toHaveBeenCalledWith('u1', {
+        id: validId2,
+        text: 'Revisar PR de autenticação',
+        projectId: null,
+      });
 
       const resPark = await service.convert('u1', validId3, { target: 'parking-lot' });
       expect(resPark.target).toBe('parking-lot');

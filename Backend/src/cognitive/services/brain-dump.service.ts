@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { ChroniclesService } from '../../chronicles/chronicles.service';
+import { NotesService } from '../../notes/notes.service';
 import { ensureRoutineProject } from '../../projects/domain/routine-project';
 import { BrainDumpChangedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
@@ -17,7 +17,7 @@ export class BrainDumpService {
     @InjectModel(BrainDumpItem.name)
     private readonly dumpModel: Model<BrainDumpItem>,
     private readonly tasks: TaskRepository,
-    private readonly chronicles: ChroniclesService,
+    private readonly notes: NotesService,
     private readonly projects: ProjectRepository,
     private readonly events: DomainEventBus,
   ) {}
@@ -152,14 +152,11 @@ export class BrainDumpService {
       });
       createdId = String(createdTask.id || createdTask._id);
     } else if (dto.target === 'note') {
-      const note = await this.chronicles.createQuickNote(userId, {
-        title: `Nota: ${existing.text.slice(0, 72)}`,
-        body: existing.text,
+      createdId = await this.notes.addFromDump(userId, {
+        id: String(existing._id),
+        text: existing.text,
         projectId: dto.projectId?.trim() || null,
-        metadata: { brainDumpId: String(existing._id) },
       });
-      const rawNoteId = (note as unknown as { _id?: string })._id;
-      createdId = rawNoteId ? String(rawNoteId) : '';
     } else {
       nextStatus = 'archived';
       createdId = String(existing._id);
