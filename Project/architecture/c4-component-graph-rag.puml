@@ -1,44 +1,60 @@
 @startuml c4-component-graph-rag
-' C4 Component Diagram: Graph RAG & Semantic LLM Wiki Architecture
+' C4, nível 3: as buscas que dão contexto à IA
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 left to right direction
 
-skinparam backgroundColor #FFFFFF
-skinparam rectangleBorderColor #333333
-skinparam rectangleFontColor #111111
-
-skinparam rectangle {
-    RoundCorner 8
+package "Documentação e código (ai/services/wiki)" {
+  component "index-wiki.ts\n(npm run wiki:index)" as indexer
+  database "knowledge-graph.json\nvector-index.json" as files
+  component "AiWikiController\n(POST /ai/wiki-query)" as wctrl
+  component "AiWikiService\n(vetores, depois vizinhos no grafo)" as wiki
 }
 
-package "Indexing Pipeline (CLI / CI/CD)" {
-    component "index-wiki.ts\n(Indexer Script)" as indexer
+package "Conversa do projeto (projects/chat)" {
+  component "ProjectChatController" as cctrl
+  component "ProjectChatService" as chat
+  component "LinkedContextService\n(tarefas e projetos ligados)" as linked
+  component "ProjectMaterialsService\n(por palavras, BM25)" as materials
+  database "project_material_chunks" as chunks
 }
 
-package "Backend API (NestJS)" {
-    component "AiWikiController\n(POST /ai/wiki-query)" as wikiCtrl
-    component "AiWikiService\n(Hybrid RAG Coordinator)" as wikiSvc
-    component "GeminiService\n(Embedding & Synthesis)" as gemSvc
+package "Memória (memory/)" {
+  component "MemoryListener\n(tarefa ou anotação mudou)" as listener
+  component "MemoryService\n(por palavras e por sentido)" as memory
+  database "memory_items" as items
 }
 
-database "Vector & Knowledge Storage" {
-    component "knowledge-graph.json\n(Nodes & Edges)" as graphJson
-    component "vector-index.json\n(Embeddings)" as vectorDb
-}
+component "JobQueue" as jobs
+component "GeminiExecutorService\n(orçamento do dia)" as gem
+cloud "Google Gemini" as gemini
 
-component "Google Gemini API\n(gemini-embedding-001 & Gemini 2.5 Flash-Lite)" as geminiApi
+indexer --> files : grava
+files --> wiki : carregados ao subir
+wctrl --> wiki
+wiki --> gem : wiki.answer
 
-' Flow
-indexer --> graphJson : Parses Markdown & TypeScript
-indexer --> gemSvc : Generates Embeddings
-gemSvc --> vectorDb : Stores Vector Chunks
+cctrl --> chat
+chat --> linked
+chat --> materials
+materials --> chunks
+chat --> memory : se a pessoa ligou
+chat --> gem : resposta com as fontes
 
-wikiCtrl --> wikiSvc : Query Request
-wikiSvc --> vectorDb : 1. Vector Search (k-NN)
-wikiSvc --> graphJson : 2. Subgraph Traversal
-wikiSvc --> gemSvc : 3. Construct Augmented Prompt
-gemSvc --> geminiApi : 4. Gemini LLM Synthesis
-wikiSvc <-- gemSvc : Returns Response + Citations
-wikiCtrl <-- wikiSvc : Returns WikiQueryResponse
+listener --> memory
+memory --> jobs : prepara os vetores\nem segundo plano
+memory --> items
+memory --> gem : gemini-embedding-2
+gem --> gemini
+
+note bottom of wiki
+  Nenhuma tela usa esta rota.
+  Sem chave da IA, responde só com a busca local.
+end note
 
 @enduml

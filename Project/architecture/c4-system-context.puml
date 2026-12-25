@@ -1,35 +1,35 @@
 @startuml c4-system-context
-' C4 System Context (SecondBrain)
+' C4, nível 1: quem usa o SecondBrain e com quem ele fala
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 left to right direction
 
-skinparam backgroundColor #FFFFFF
-skinparam rectangleBorderColor #333333
-skinparam rectangleFontColor #111111
+actor "Usuário\n(um dono só)" as user
 
-skinparam rectangle {
-	RoundCorner 8
+rectangle "SecondBrain" as sb {
+  rectangle "App\n(site instalável)" as app
+  rectangle "API\n(regras, dados e jogo)" as api
+  rectangle "Guardião e extensão\n(opcionais, só Windows)" as guard
 }
 
-rectangle "User" as user
+database "MongoDB Atlas" as mongo
+cloud "Google Gemini\n(texto, embeddings,\npesquisa e música)" as gemini
+cloud "GitHub" as github
+cloud "Serviço de push\ndo navegador" as push
 
-rectangle "SecondBrain" as secondbrain {
-	rectangle "Nuxt Frontend\n(Web App)" as frontend
-	rectangle "NestJS API\n(REST)" as api
-}
-
-rectangle "MongoDB\n(Database)" as mongo
-rectangle "Google Gemini API\n(LLM Provider)" as gemini
-
-user --> frontend : Uses (browser)
-frontend --> api : HTTPS / JSON (REST)
-api --> mongo : Read/Write (Mongoose)
-api --> gemini : AI suggestions (SDK)
-
-note right of api
-	In-memory cache (Map + TTL)
-	- Used for repeated LLM results and WBS drafts
-	- No distributed/shared cache across instances
-end note
+user --> app : usa no computador\ne no celular
+app <--> api : dados e avisos ao vivo
+guard --> api : tempo de uso\npor categoria
+user --> guard : liga e configura
+api --> mongo : lê e grava
+api --> gemini : prompts com id e versão
+github --> api : avisos de push e pull request\n(webhook assinado)
+api --> push : lembretes
+push --> user : aviso com o app fechado
 
 @enduml

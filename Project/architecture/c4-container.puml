@@ -1,47 +1,63 @@
 @startuml c4-container
-' C4 Container (SecondBrain)
+' C4, nível 2: os programas que formam o SecondBrain
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 left to right direction
 
-skinparam backgroundColor #FFFFFF
-skinparam rectangleBorderColor #333333
-skinparam rectangleFontColor #111111
+actor "Usuário" as user
 
-skinparam rectangle {
-	RoundCorner 8
+rectangle "Computador do usuário (opcional)" as pc {
+  component "Extensão\n(Chrome e Edge, MV3)" as ext
+  component "Guardião\n(Tauri 2, Rust)" as guard
 }
 
-rectangle "User" as user
-
-rectangle "SecondBrain" as secondbrain {
-	rectangle "Nuxt Frontend\n(Vue / Nuxt 3)\n(SSR Web App)" as frontend
-
-	rectangle "NestJS API\n(TypeScript)\n(REST)" as api {
-		rectangle "TasksModule" as tasks
-		rectangle "ProjectsModule" as projects
-		rectangle "SettingsModule" as settings
-
-		rectangle "GeminiService\n(LLM integration)" as gemsvc
-		rectangle "In-memory Cache\n(Map + TTL)" as cache
-
-		tasks --> gemsvc : Generate checklist / embeddings / PERT
-		projects --> gemsvc : WBS + planning helpers
-		gemsvc --> cache : Get/Set (TTL)
-	}
+rectangle "SecondBrain" as sb {
+  component "Frontend\n(Nuxt 4, Vue 3, Pinia, Vuetify)" as fe
+  component "Service worker\n(abre sem internet, mostra avisos)" as sw
+  rectangle "Backend (NestJS 11)" as api {
+    component "Controllers REST" as rest
+    component "GET /events/stream\n(SSE)" as sse
+    component "CombatGateway\n(Socket.IO /combat)" as ws
+    component "Módulos de domínio\n(tarefas, projetos, jogo, percepção...)" as domain
+    component "DomainEventBus e JobQueue" as bus
+    component "GeminiExecutorService\n(orçamento e novas tentativas)" as ai
+  }
 }
 
-rectangle "MongoDB\n(Database)" as mongo
-rectangle "Google Gemini API\n(LLM Provider)" as gemini
+database "MongoDB" as mongo
+database "Redis\n(opcional)" as redis
+cloud "Google Gemini" as gemini
+cloud "GitHub" as github
+cloud "Serviço de push" as push
 
-user --> frontend : Uses (browser)
-frontend --> api : HTTPS / JSON
-api --> mongo : Read/Write (Mongoose ODM)
-gemsvc --> gemini : SDK calls
+user --> fe
+fe --> sw : registra
+fe --> rest : HTTP JSON
+sse --> fe : view.updated
+fe <--> ws : estado do combate
+ext --> guard : domínio da aba,\nsó em 127.0.0.1
+guard --> rest : HTTP com a credencial\ndo aparelho
+github --> rest : webhook
 
-note bottom of cache
-	Cache is per-process memory.
-	If running multiple API instances,
-	results are not shared.
+rest --> domain
+domain --> bus : publica e ouve
+domain --> ws
+domain --> sse : cada gravação avisa
+domain --> ai
+domain --> mongo : Mongoose
+domain ..> redis : cache, se houver REDIS_URL
+ai --> gemini
+domain --> push : web-push
+push --> sw
+
+note bottom of redis
+  Sem Redis, o cache fica na memória do processo.
+  Nenhuma função depende dele.
 end note
 
 @enduml

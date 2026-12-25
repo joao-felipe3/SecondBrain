@@ -1,38 +1,46 @@
 @startuml SequenceDiagramDiegeticUI
-' Sequence Diagram: Diegetic UI Navigation, Depth Stacking & Audio Flow
+' Sequência: sair do Saguão por uma porta
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 autonumber
-actor User
-participant "GuildEnvironment.vue\n(Stage)" as Stage
-participant "GuildArchPortal.vue\n(Hotspot)" as Hotspot
-participant "GuildLibraryPortal.vue\n(Spritesheet)" as LibraryDoor
-participant "uiGuildStore (Pinia)" as Store
-participant "useGuildAudio (Web Audio API)" as Audio
-participant "Nuxt Router" as Router
+actor "Usuário" as U
+participant "Porta\n(ex.: GuildArchPortal)" as P
+participant "HallRoom.vue" as H
+participant "prefetchSceneRoute" as F
+participant "useGuildAudio" as A
+participant "Vue Router" as R
+participant "Sala de destino" as D
+participant "stores/uiGuild" as S
 
-== 1. User Hovers Interactive Hotspot ==
-User -> LibraryDoor : Hover sobre Porta da Biblioteca
-LibraryDoor -> LibraryDoor : Avana Sprite (Frames 0 -> 9)
-LibraryDoor -> Audio : playDoorOpenSound()
-Audio -> Audio : Trigger Oscillator / Buffer (Pitch Shift)
+== Passar o mouse ==
+U -> P : hover
+P -> H : hover
+H -> F : prefetchSceneRoute('/tasks')
+F -> F : adianta o código e a imagem da sala\n(não com economia de dados)
+H -> H : guarda o ponto do zoom
 
-== 2. User Clicks Hotspot / Portal ==
-User -> Hotspot : Click no Arco das Misses
-Hotspot -> Audio : playFootsteps()
-Hotspot -> Store : triggerCameraZoom({ scale: 2.8, x: '11%', y: '50%' })
-Store -> Stage : Apply CSS transform: scale(2.8) translate(...)
-Store -> Store : setRoom('tasks')
+== Clicar ==
+U -> P : clique
+P -> H : click
+H -> A : playSFX('footsteps-stone')
+H -> H : zoom da câmera (até 260 ms)
+H -> R : push('/tasks'), depois de 90 ms
+R -> D : monta a sala
+D -> S : setActiveRoom, nas salas que usam
 
-== 3. Page Transition & Layout Mount ==
-Store -> Router : navigateTo('/tasks')
-Router -> Stage : Load Tasks Route (/tasks)
-Stage -> Stage : Render Layer 1 (tasks-web.webp background)
-Stage -> Stage : Mount Layer 3 (Anchored HUD + Wooden Kanban)
+== Som ==
+U -> H : botão de som na faixa do topo
+H -> A : toggleMute
+A -> A : guarda a escolha neste aparelho
 
-== 4. Mute Preference Sync ==
-User -> Stage : Toggle Mute Button on Top Banner
-Stage -> Audio : setMuteState(isMuted)
-Audio -> Store : persistAudioSettings({ muted: true })
-Store -> Store : Write to localStorage('guild_audio_mute')
+note over P, H
+  No celular não há portas: PhoneHall.vue usa links comuns
+  e a barra de baixo (PhoneBar).
+end note
 
 @enduml

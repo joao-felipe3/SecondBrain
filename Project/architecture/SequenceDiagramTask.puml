@@ -1,45 +1,80 @@
-@startuml GerenciarTarefas
+@startuml SequenceDiagramTask
+' Sequência: criar, editar, concluir e excluir uma tarefa
 
-skinparam style strictuml
-autoactivate on
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
-actor User
-participant Screen as t
-participant Controller as c
-participant Task as task
-participant TaskRepository as repo
+autonumber
+actor "Usuário" as U
+participant "Tela" as V
+participant "stores/task" as S
+participant "TasksController" as C
+participant "TasksWriteService" as W
+participant "TasksCompletionService" as D
+participant "TaskRepository" as R
+participant "DomainEventBus" as E
+participant "Ouvintes\n(jogo, projetos, diário...)" as L
 
-== Create task ==
-User -> t : createTask(task)
-    t -> c : createTask(task)
-        c -> repo : create(task)
-    return Success message
-return Success message
+== Criar ==
+U -> V : preenche e salva
+V -> S : createTask(tarefa)
+S -> C : POST /tasks
+C -> W : createTaskCore\n(passa pelo TasksService)
+W -> R : create
+W ->> E : task.created
+W --> S : tarefa criada
+S --> V : entra no mural
+E ->> L : depois da resposta
 
-== Edit task ==
-User -> t : editTask(id, task)
-    t -> c : editTask(id, task)
-        c -> repo : getTask(id)
-        alt if task found
-            return task
-            c -> task : atualize(task)
-            return Success message
-        else
-            t -> User : "Tarefa não encontrada."
-        end
-    return Success or error message
+== Editar ==
+U -> V : muda um campo
+V -> S : updateTask(id, mudanças)
+S -> C : PATCH /tasks/:id
+C -> W : update
+W -> R : findById e update
+opt prazo foi para um dia mais longe
+  W -> E : task.postponed (espera os síncronos)
+end
+W ->> E : task.updated
+W --> S : tarefa atualizada
 
-== Delete task ==
-User -> t : deleteTask(id)
-    t -> c : deleteTask(id)
-        c -> repo : getTask(id)
-        alt if task found
-            return tarefa
-            c -> repo : deleteTask(id)
-            return Success message
-        else
-            t -> User : "Tarefa não encontrada."
-        end
-    return Success or error message
+== Concluir ==
+U -> V : marca como concluída
+V -> S : conclude(id)
+alt checklist aberto (hábito não precisa dele)
+  S --> V : recusa na hora, com o motivo
+else pode concluir
+  S --> V : aparece concluída, com "Desfazer"
+  alt desfez em até 6 segundos
+    U -> V : "Desfazer"
+    S --> V : volta como estava, sem falar com o servidor
+  else o prazo acabou, ou a pessoa seguiu adiante
+    S -> C : PATCH /tasks/:id/conclude
+    C -> D : markAsConcluded\n(passa pelo TasksService)
+    D -> R : findById
+    D -> D : assertCanConclude\n(409 se o checklist estiver aberto)
+    D -> R : update
+    D -> E : task.completed
+    E -> L : espera os síncronos\n(próxima do hábito e da repetição)
+    D --> S : tarefa concluída
+    E ->> L : XP, estatísticas, combate,\ncrônicas, diário e memória
+  end
+end
+
+== Excluir ==
+U -> V : exclui
+V -> S : deleteTask(id)
+S -> C : DELETE /tasks/item/:id
+C -> W : remove
+W -> R : delete (vai para a lixeira)
+W ->> E : task.deleted
+W --> S : removida
+
+note over R, V
+  Cada gravação também avisa as telas abertas: trackChanges, LiveUpdatesService e GET /events/stream.
+end note
 
 @enduml

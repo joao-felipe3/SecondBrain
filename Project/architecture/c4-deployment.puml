@@ -1,42 +1,50 @@
 @startuml c4-deployment
-' C4 Deployment Diagram: SecondBrain Environment Architecture
+' C4, implantação: na nuvem (um processo só) e no computador (desenvolvimento)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 left to right direction
 
-skinparam backgroundColor #FFFFFF
-skinparam nodeBorderColor #333333
-skinparam nodeFontColor #111111
-
-node "User Device (Desktop / Mobile)" {
-    node "Web Browser (Chrome / Firefox / Safari)" {
-        artifact "Nuxt 3 SPA / Hydrated App\n(HTML5, Web Audio API, Canvas 2D)" as browserApp
-    }
+node "Aparelho do usuário" {
+  artifact "Navegador ou app instalado" as browser
+  artifact "Guardião e extensão\n(Windows)" as guard
 }
 
-node "Production Application Server (Docker / Host)" {
-    node "Node.js Environment (v18+)" {
-        artifact "Nuxt 3 Nitro Server\n(SSR / Static Proxy)" as nitroServer
-        artifact "NestJS Application Server\n(Port 3000 / REST API)" as nestServer
-    }
-    
-    node "Redis Container (Docker Compose)" {
-        database "Redis 7.0\n(Buffer / Queue / Prefetch Cache)" as redis
-    }
+node "Servidor próprio (deploy/compose.yml)" {
+  node "Contêiner caddy" {
+    artifact "Caddy 2\n(HTTPS, portas 80 e 443)" as caddy
+  }
+  node "Contêiner app (Node 24)" {
+    artifact "Backend NestJS, porta 3000\nsite pronto em /  ·  API em /api" as app
+  }
 }
 
-node "Database Tier (MongoDB Cloud / Local)" {
-    database "MongoDB Database\n(Projects, Tasks, Snapshots)" as mongo
+node "Computador (desenvolvimento)" {
+  artifact "Frontend Nuxt, porta 8080" as devfe
+  artifact "Backend NestJS, porta 3000" as devbe
 }
 
-node "Google Cloud Platform (External SaaS)" {
-    artifact "Google Gemini AI API\n(Gemini 2.5 Pro/Flash, Embeddings)" as geminiCloud
-}
+database "MongoDB Atlas" as mongo
+cloud "Google Gemini" as gemini
 
-' Connections
-browserApp --> nitroServer : HTTPS / Port 80/443
-nitroServer --> nestServer : Internal Proxy / Port 3000
-nestServer --> mongo : Mongoose Driver / Mongo Wire Protocol
-nestServer --> redis : ioredis / Port 6379
-nestServer --> geminiCloud : HTTPS REST / SDK (@google/generative-ai)
+browser --> caddy : HTTPS e WebSocket
+guard --> caddy : HTTPS
+caddy --> app : app:3000
+app --> mongo
+app --> gemini
+
+browser ..> devfe : uso local
+devfe ..> devbe : HTTP
+devbe ..> mongo
+devbe ..> gemini
+
+legend bottom
+  O site é gerado na montagem da imagem (SITE_DIR), e AUTH_REQUIRED vem ligado: sem exigir sessão, o Backend não sobe na nuvem.
+  Não deixe o Backend do computador ligado junto com o da nuvem no mesmo banco: os dois disparariam os mesmos lembretes.
+endlegend
 
 @enduml

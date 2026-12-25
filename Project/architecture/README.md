@@ -1,104 +1,49 @@
-# 📐 Especificação Arquitetural e Visão de Sistema — SecondBrain
+# Diagramas da arquitetura
 
-Documento central da arquitetura do **SecondBrain**, organizado segundo o padrão **C4 Model** (Context, Container, Component, Deployment) e diagramas de sequência comportamentais.
+Desenhos do SecondBrain por assunto, conferidos com o código em 25/12/2026. O texto que explica os módulos, os eventos e as regras do
+código está em [ARCHITECTURE.md](../ARCHITECTURE.md). O porquê de cada escolha está nas [ADRs](../adr/README.md).
 
----
+## Visão geral (C4)
 
-## 🗺️ Índice de Diagramas Arquiteturais
+| Diagrama                                         | O que mostra                                                                 |
+| :----------------------------------------------- | :--------------------------------------------------------------------------- |
+| [c4-system-context.puml](c4-system-context.puml) | Nível 1: quem usa o sistema e com quais serviços ele fala                    |
+| [c4-container.puml](c4-container.puml)           | Nível 2: Frontend, Backend, Guardião, extensão, banco e serviços de fora     |
+| [c4-deployment.puml](c4-deployment.puml)         | Onde tudo roda: na nuvem, um processo só atrás do Caddy; no computador, dois |
 
-| Nível / Diagrama                | Descrição                                                       | Arquivo PlantUML                                                 |
-| :------------------------------ | :-------------------------------------------------------------- | :--------------------------------------------------------------- |
-| **C4 System Context**           | Visão geral do ecossistema SecondBrain e atores                 | [c4-system-context.puml](c4-system-context.puml)                 |
-| **C4 Container**                | Divisão de contêineres (Frontend, NestJS, Mongo, Gemini, Cache) | [c4-container.puml](c4-container.puml)                           |
-| **C4 Component (WBS Engine)**   | Mapeamento interno dos serviços de WBS, Catchball e Conversão   | [c4-component-wbs-planning.puml](c4-component-wbs-planning.puml) |
-| **C4 Component (Diegetic UI)**  | Arquitetura em 3 camadas de UI RPG Diegética no Nuxt 3          | [c4-component-diegetic-ui.puml](c4-component-diegetic-ui.puml)   |
-| **C4 Component (Graph RAG)**    | Camada de indexação e busca híbrida da LLM Wiki                 | [c4-component-graph-rag.puml](c4-component-graph-rag.puml)       |
-| **C4 Deployment**               | Topologia física de infraestrutura, Docker e Nuxt/Nest runtime  | [c4-deployment.puml](c4-deployment.puml)                         |
-| **Sequência: Tarefas**          | CRUD e alteração de estado de tarefas                           | [SequenceDiagramTask.puml](SequenceDiagramTask.puml)             |
-| **Sequência: Planejamento WBS** | Fluxo completo Catchball → Objetivo SMART → WBS → Tarefas       | [SequenceDiagramProjectWBS.puml](SequenceDiagramProjectWBS.puml) |
-| **Sequência: UI Diegética**     | Interação espacial, zoom de câmera e efeitos Web Audio API      | [SequenceDiagramDiegeticUI.puml](SequenceDiagramDiegeticUI.puml) |
-| **Diagrama de Classes**         | Modelo estático de entidades e domínios do backend              | [ClassDiagram.puml](ClassDiagram.puml)                           |
+## Por dentro de cada parte
 
----
+| Diagrama                                                         | O que mostra                                                                  |
+| :--------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| [c4-component-wbs-planning.puml](c4-component-wbs-planning.puml) | Do objetivo às tarefas: o agente, o passo a passo pela pessoa e as ondas      |
+| [c4-component-graph-rag.puml](c4-component-graph-rag.puml)       | As buscas que dão contexto à IA: documentação, materiais do projeto e memória |
+| [c4-component-diegetic-ui.puml](c4-component-diegetic-ui.puml)   | O Saguão em camadas, no computador e no celular                               |
 
-## 🏛️ Visão Geral da Arquitetura C4
+## Passo a passo (sequência)
 
-### Nível 1: C4 System Context
+| Diagrama                                                         | O que mostra                                                              |
+| :--------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| [SequenceDiagramTask.puml](SequenceDiagramTask.puml)             | Criar, editar, concluir (com "Desfazer" e checklist) e excluir uma tarefa |
+| [SequenceDiagramProjectWBS.puml](SequenceDiagramProjectWBS.puml) | O agente monta o plano, a pessoa aprova e as ondas viram tarefas          |
+| [SequenceDiagramDiegeticUI.puml](SequenceDiagramDiegeticUI.puml) | Sair do Saguão por uma porta: o que carrega antes, o zoom e o som         |
 
-```mermaid
-graph TD
-    User["👤 Aventureiro / Usuário"] -->|Navegador Browser| FE["🏰 Nuxt 3 Frontend (Web App)"]
-    FE -->|HTTPS / JSON REST API| API["⚙️ NestJS Backend API"]
-    API -->|Mongoose ODM / TCP| DB[("🍃 MongoDB Database")]
-    API -->|Google Generative AI SDK| Gemini["🧠 Google Gemini API"]
+## Modelo de dados
 
-    subgraph Boundaries [" SecondBrain Boundary "]
-        FE
-        API
-    end
-```
+[ClassDiagram.puml](ClassDiagram.puml) tem todas as coleções do banco, em cinco desenhos no mesmo arquivo:
 
-### Nível 2: C4 Container Architecture
+1. `ModeloPlanejamento`: tarefas, projetos, ondas, riscos e requisitos
+2. `ModeloRotina`: rotina, foco, organização pessoal e configurações
+3. `ModeloJogo`: herói, recompensas, combate, crônicas e aventura
+4. `ModeloPercepcaoReflexao`: Guardião, progresso, diário, espelho e memória
+5. `ModeloBase`: acesso, trabalho em segundo plano e gasto com IA
 
-```mermaid
-graph LR
-    subgraph Frontend [" Frontend Layer (Nuxt 3) "]
-        Pinia["Pinia State Store"]
-        VuePages["Vue 3 Diegetic Pages"]
-        WebAudio["Web Audio API Engine"]
-    end
+Cada coleção mostra só os campos principais; a lista completa está nos arquivos `*.schema.ts`. O `?` marca campo opcional. Linha cheia é
+vínculo por id; pontilhada, referência que pode faltar ou que está dentro de uma lista. O formato dos pedidos e das respostas da API não
+entra aqui: no uso local, sem exigir sessão, o Backend mostra o Swagger em `http://localhost:3000/api`.
 
-    subgraph Backend [" Backend Layer (NestJS) "]
-        TasksMod["TasksModule"]
-        ProjectsMod["ProjectsModule"]
-        SettingsMod["SettingsModule"]
-        GeminiSvc["GeminiService"]
-        Cache["In-Memory Cache (Map+TTL)"]
-    end
+## Como ver e editar
 
-    subgraph Infra [" Infrastructure & Data "]
-        Mongo[("MongoDB Database")]
-        GeminiAPI["Google Gemini API Cloud"]
-    end
-
-    VuePages -->|REST Requests| TasksMod
-    VuePages -->|REST Requests| ProjectsMod
-    TasksMod --> GeminiSvc
-    ProjectsMod --> GeminiSvc
-    GeminiSvc --> Cache
-    GeminiSvc --> GeminiAPI
-    TasksMod --> Mongo
-    ProjectsMod --> Mongo
-```
-
----
-
-## 🧩 Principais Sub-Sistemas e Decisões de Design
-
-### 1. Engine de Planejamento e Decomposição WBS (`ProjectsModule`)
-
-- **Conversa Catchball**: `PlanningService` conduz a troca de mensagens estratégicas com o usuário até atingir um objetivo SMART mensurável.
-- **Decomposição em Árvore WBS**: `WBSService` consulta o Gemini em JSON Mode estrito, gerando os nós hierárquicos.
-- **Validação de Regras de Negócio**: `WbsValidationService` garante a regra 8/80 (pacotes folha entre 8 e 80 horas de esforço estimado) e previne estouro de orçamento macro.
-- **Conversão Automatizada**: `TaskConversionService` converte os nós folha da WBS em micro-tarefas com checklists padrão-ouro e estimativas PERT.
-
-### 2. Arquitetura Diegética de UI em 3 Camadas (`Frontend`)
-
-- **Camada 1 (Cenário Panorâmico)**: Imagem base ultra-otimizada WebP (`entrada-bg-clean.webp`) com elementos de iluminação GPU (`GuildVfxLayer.vue`) e sistema de partículas (`GuildParticlesCanvas.vue`).
-- **Camada 2 (Mundo Interativo & Hotspots)**: Elementos diegéticos com hitboxes SVG (`GuildArchPortal.vue`), portas com animação por spritesheet de 9 frames (`GuildLibraryPortal.vue`) e overlay de profundidade (`chair.webp` em `z-index: 5`).
-- **Camada 3 (HUD & Modals Ancorados)**: Interface ancorada com `pointer-events: none` (`GuildTopBanner.vue`, `GuildMobileJournal.vue`) e modais integrados (`BookModal.vue` e `GuildReceptionDesk.vue`).
-
-### 3. Engine de Consulta Semântica e Graph RAG (`AiWikiModule`)
-
-- **Indexação**: o script `Backend/scripts/index-wiki.ts` lê documentos e código e grava o grafo e os embeddings em `Backend/src/ai/data/`.
-- **Busca**: `POST /ai/wiki-query` compara a pergunta com os embeddings, devolve as relações do grafo e envia os trechos encontrados para a API Gemini.
-
----
-
-## 🛠️ Como Visualizar e Editar os Diagramas PlantUML
-
-Todos os arquivos `.puml` nesta pasta podem ser renderizados diretamente:
-
-1. **Extensão para VS Code**: Instale a extensão oficial **PlantUML** (`jebbs.plantuml`).
-2. **Atalho de Preview**: Abra qualquer arquivo `.puml` e pressione `Alt + D`.
-3. **Exportação**: Para exportar em PNG ou SVG, pressione `F1` e selecione `PlantUML: Export Current Diagram`.
+- **No VS Code:** instale a extensão PlantUML (`jebbs.plantuml`), abra o arquivo e aperte `Alt + D`. No modelo de dados, aparece o
+  desenho em que o cursor está.
+- **Exportar:** `F1` e depois `PlantUML: Export Current Diagram`.
+- **Ao mudar o código:** corrija o desenho do assunto no mesmo commit. O GitHub não desenha arquivos `.puml` nem confere se estão certos.

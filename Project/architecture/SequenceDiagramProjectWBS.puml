@@ -1,56 +1,77 @@
 @startuml SequenceDiagramProjectWBS
-' Sequence Diagram: Full WBS Planning & Task Conversion Flow
+' Sequência: do objetivo às tarefas, com o agente de projeto
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 autonumber
-actor User
-participant "Nuxt Frontend\n(BookModal / WBS UI)" as FE
-participant "ProjectsController" as PC
-participant "PlanningService" as PS
-participant "WBSService" as WS
-participant "WbsValidationService" as VS
-participant "TaskConversionService" as CS
-participant "TasksService" as TS
-participant "GeminiService" as GS
+actor "Usuário" as U
+participant "Frontend\n(livro do projeto)" as F
+participant "Controllers do agente" as AC
+participant "AgentRunService" as AR
+participant "Etapas do agente" as ST
+participant "AgentApproveService" as AP
+participant "WaveAndRiskController" as WC
+participant "WaveDetailingService" as WD
+participant "TasksController" as TC
+participant "Google Gemini" as G
 database "MongoDB" as DB
 
-== 1. Catchball & SMART Objective ==
-User -> FE : Start Project AI Assistant
-FE -> PC : POST /projects/:id/plan-with-ai
-PC -> PS : planWithAi(projectId, userContext)
-PS -> GS : generateCatchballQuestions(context)
-GS --> PS : Return Strategic Questions
-PS --> FE : Prompt User for Clarifications
+== 1. Perguntas ==
+U -> F : pede o plano ao agente
+F -> AC : POST /projects/:id/agent/questions
+AC -> G : AgentQuestionsService
+AC --> F : o que falta saber
+U -> F : responde
 
-User -> FE : Submit Responses
-FE -> PC : POST /projects/:id/refine-objective
-PC -> PS : refineObjective(projectId, answers)
-PS -> GS : generateSmartObjective(answers)
-GS --> PS : SMART Objective JSON
-PS -> DB : Update Project Document
-PS --> FE : Return SMART Objective
+== 2. Rascunho, em segundo plano ==
+F -> AC : POST /projects/:id/agent/runs
+AC -> AR : start
+AR -> DB : cria a execução (project_agent_runs)
+AR --> F : execução em andamento
+loop cada etapa: SMART, pesquisa, temas, WBS, jornada, ondas, equilíbrio, ritmo, riscos, calibração
+  AR -> ST : run
+  ST -> G : se a etapa usa IA
+  ST --> AR : resultado
+  AR -> ST : verify
+  opt reprovada
+    AR -> ST : tenta de novo, com o motivo
+  end
+  AR -> DB : guarda o rascunho
+end
+loop a cada 2 segundos
+  F -> AC : GET /agent/runs/:runId
+  AC --> F : etapas e rascunho
+end
+note over AR, ST
+  A execução para e espera a pessoa quando uma etapa
+  continua reprovada ou o limite de chamadas acaba.
+  Pesquisa e calibração só rodam se a pessoa pedir.
+end note
 
-== 2. WBS Tree Generation & Validation ==
-User -> FE : Generate WBS Tree
-FE -> PC : POST /projects/:id/generate-wbs
-PC -> WS : generateWbs(projectId)
-WS -> GS : promptWbsDecomposition(smartObjective)
-GS --> WS : Raw WBS Hierarchy JSON
-WS -> VS : validateAndNormalizeWbs(rawWbs)
-VS -> VS : Check 8/80 Hours Rule & Budget Cap
-VS --> WS : Validated WBS Tree
-WS -> DB : Save WBS to Project
-WS --> FE : Return Interactive WBS Tree
+== 3. Aprovação ==
+U -> F : revisa e marca o que aceita
+F -> AC : POST /agent/runs/:runId/approve
+AC -> AP : approve
+AP -> DB : SMART, WBS, jornada, ondas, fontes e riscos,\nnessa ordem e só os marcados
+AP --> F : plano gravado
 
-== 3. WBS Conversion to Tasks ==
-User -> FE : Approve WBS & Convert to Tasks
-FE -> PC : POST /projects/:id/wbs/convert-to-tasks
-PC -> CS : convertWbsToTasks(projectId)
-CS -> GS : enrichLeafNodesWithPertAndChecklist(leafNodes)
-GS --> CS : Enriched Task Payloads
-CS -> TS : createMany(tasksPayload, options)
-TS -> TS : Calculate PERT Expected Time & CPM Critical Path
-TS -> DB : Bulk Insert Task Documents
-TS --> CS : Confirmation
-CS --> FE : Return Created Tasks & CPM Critical Path Summary
+== 4. Tarefas, uma onda por vez ==
+U -> F : detalha a onda atual ou a próxima
+loop cada fatia da onda
+  F -> WC : POST /waves/:waveId/slices/:sliceId/generate-tasks
+  WC -> WD : generateSliceTasks
+  WD -> G : rascunhos de tarefa
+  WD --> F : prévia, sem gravar
+end
+U -> F : ajusta e salva
+F -> TC : POST /tasks/bulk
+TC -> DB : tarefas e dependências
+F -> WC : POST /waves/:waveId/commit-tasks
+WC -> WD : commitTasks
+WD -> DB : liga as tarefas às fatias e distribui os prazos
 
 @enduml

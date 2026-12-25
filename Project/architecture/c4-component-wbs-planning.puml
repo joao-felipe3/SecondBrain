@@ -1,59 +1,82 @@
 @startuml c4-component-wbs-planning
-' C4 Component Diagram: Project Planning & WBS Engine (SecondBrain)
+' C4, nível 3: do objetivo às tarefas (Backend/src/projects)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 left to right direction
 
-skinparam backgroundColor #FFFFFF
-skinparam rectangleBorderColor #333333
-skinparam rectangleFontColor #111111
+component "Frontend\n(livro do projeto)" as fe
 
-skinparam rectangle {
-    RoundCorner 8
+package "Plano pelo agente (agent/)" {
+  component "AgentQuestionsController" as qctrl
+  component "AgentQuestionsService\n(o que falta saber)" as questions
+  component "AgentController" as actrl
+  component "AgentRunService\n(roda as etapas e guarda o rascunho)" as runs
+  component "AGENT_STEPS\nSMART, pesquisa, temas, WBS, jornada,\nondas, equilíbrio, ritmo, riscos, calibração" as steps
+  component "AgentApproveService\n(só aqui o agente grava no projeto)" as approve
 }
 
-package "ProjectsModule (NestJS)" {
-    component "ProjectsController" as ctrl
-    component "PlanningService\n(Catchball & SMART)" as planSvc
-    component "WBSService\n(Tree Structure & Nodes)" as wbsSvc
-    component "WbsValidationService\n(8/80 Rule & Budget)" as valSvc
-    component "TaskConversionService\n(WBS Leaf -> Tasks)" as convSvc
-    component "LeafTasksBufferService\n(Prefetch & Redis Buffer)" as bufSvc
-    component "AuditService\n(Package Discrepancy)" as auditSvc
+package "Passo a passo pela pessoa" {
+  component "ProjectsPlanningController" as pctrl
+  component "PlanningService\n(perguntas e objetivo SMART)" as planning
+  component "ProjectsWbsController" as wctrl
+  component "WbsDraftService\n(monta o pedido da WBS)" as draft
+  component "WbsValidationService\n(regra 8/80 e orçamento)" as valid
+  component "WBSService\n(gera, grava e lê a árvore)" as wbs
 }
 
-package "TasksModule (NestJS)" {
-    component "TasksService\n(Bulk Insert & CPM recalculation)" as taskSvc
+package "Ondas e tarefas" {
+  component "WaveAndRiskController" as vctrl
+  component "RollingWaveService\n(divide a WBS em ondas)" as waves
+  component "WaveSliceTasksService\n(prévia de uma fatia)" as slices
+  component "LeafTasksBufferService\n(adianta a próxima fatia)" as buffer
+  component "WaveDetailingService\n(gera e fecha a fatia)" as detail
+  component "WbsConversionOrchestrationService\n(pacote vira rascunhos de tarefa)" as conv
 }
 
-package "AI Module" {
-    component "GeminiService\n(JSON Mode & Prompts)" as gemSvc
+package "Outros módulos" {
+  component "TasksController e TasksWriteService" as tasks
+  component "ProjectMaterialsService\nMethodResearchService" as sources
 }
 
-database "MongoDB" {
-    component "Project Document\n(WBS, SMART, Waves)" as projDoc
-    component "Task Documents\n(PERT, EVM, WBS Path)" as taskDoc
-}
+fe --> qctrl
+qctrl --> questions
+fe --> actrl
+actrl --> runs
+actrl --> approve
+runs --> steps
+steps --> planning
+steps --> draft
+approve --> wbs
+approve --> waves
 
-component "Google Gemini API" as geminiApi
+fe --> pctrl
+pctrl --> planning
+fe --> wctrl
+wctrl --> draft
+wctrl --> valid
+wctrl --> wbs
+draft --> wbs
+draft --> valid
+draft --> sources
 
-' Interactions
-ctrl --> planSvc : POST /projects/:id/plan-with-ai
-ctrl --> wbsSvc : POST /projects/:id/generate-wbs
-ctrl --> valSvc : POST /projects/:id/wbs/validate
-ctrl --> convSvc : POST /projects/:id/wbs/convert-to-tasks
+fe --> vctrl
+vctrl --> waves
+vctrl --> slices
+vctrl --> detail
+slices --> buffer
+slices --> detail
+detail --> wbs
+wbs --> conv
 
-planSvc --> gemSvc : Prompts Catchball & SMART
-wbsSvc --> gemSvc : Prompts WBS Decomposition
-valSvc --> wbsSvc : Checks 8/80 hours rule
-
-convSvc --> gemSvc : Prompts Leaf -> Task details
-convSvc --> taskSvc : Calls createMany() bulk insert
-convSvc --> bufSvc : Prefetches leaf tasks
-
-taskSvc --> taskDoc : Bulk Writes Tasks
-wbsSvc --> projDoc : Saves WBS Tree
-planSvc --> projDoc : Saves SMART Objective
-
-gemSvc --> geminiApi : HTTPS SDK (text-embedding-004 / gemini-2.5)
+fe --> tasks : POST /tasks/bulk\n(tarefas revisadas)
+legend bottom
+  Falam com o Gemini, sempre pelo GeminiExecutorService: AgentQuestionsService, PlanningService,
+  WBSService, WbsConversionOrchestrationService e as etapas do agente que usam IA.
+endlegend
 
 @enduml

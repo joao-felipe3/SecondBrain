@@ -1,945 +1,883 @@
-@startuml SecondBrain_ClassDiagram
-!theme plain
-skinparam style strictuml
-skinparam handwritten false
-skinparam monochrome false
+@startuml ModeloPlanejamento
+' Tarefas, projetos e o plano
+
+skinparam backgroundColor #FFFFFF
 skinparam shadowing false
-skinparam linetype ortho
-skinparam packageStyle rectangle
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
 skinparam classAttributeIconSize 0
-skinparam defaultFontName "Segoe UI", "Helvetica", "Arial", sans-serif
-skinparam defaultFontSize 12
+hide circle
+hide empty members
 
-skinparam package {
-    BackgroundColor #F8FAFC
-    BorderColor #94A3B8
-    BorderThickness 1.5
-    FontColor #1E293B
-    FontStyle bold
+package "Tarefas (tasks/)" {
+class Task {
+  name: string
+  successCriteria?: string
+  checklist?: object[]
+  deadline?: Date
+  reminder?: object
+  status?: string
+  kanbanOrder?: number
+  isConcluded: boolean
+  postponeCount?: number
+  project?: ObjectId
+  parentTaskId?: ObjectId
+  parentWbsNodeId?: string
+  waveId?: string
+  waveSliceId?: string
+  pomodorosPlanned: number
+  pomodorosDid?: number
+  pertExpectedMinutes?: number
+  evmProgress?: number
+  microTaskType?: string
+  recurringRule?: object
+  parentRecurringId?: ObjectId
+  repeat?: object
+  kind?: string
+  workType?: string
+  areaId?: string
+  anchorBlockId?: string
+  shelf?: string
+  waiting?: object
 }
 
-skinparam class {
-    BackgroundColor #FFFFFF
-    BorderColor #64748B
-    BorderThickness 1.2
-    HeaderBackgroundColor #F1F5F9
-    FontColor #0F172A
-    FontSize 12
-    AttributeFontColor #334155
-    AttributeFontSize 11
+class TaskDependency {
+  projectId: string
+  taskId: string
+  dependsOnTaskId: string
+  relationship?: string
+  isAutoIdentified?: boolean
 }
 
-skinparam class<<entity>> {
-    HeaderBackgroundColor #EEF2FF
-    BorderColor #6366F1
+class ProjectBuffer {
+  projectId: ObjectId
+  projectBuffer: number
+  consumed: number
+  threshold: number
 }
 
-skinparam class<<valueobject>> {
-    HeaderBackgroundColor #ECFDF5
-    BorderColor #10B981
+class TaskAlert {
+  task?: ObjectId
+  project?: ObjectId
+  kind?: string
+  type?: string
+  message: string
+  isRead?: boolean
 }
 
-skinparam class<<dto>> {
-    HeaderBackgroundColor #FFFBEB
-    BorderColor #F59E0B
+class TaskCompletionFeedback {
+  task: ObjectId
+  project?: ObjectId
+  promptVersion?: string
+  feedback?: string
 }
 
-skinparam class<<response>> {
-    HeaderBackgroundColor #FAF5FF
-    BorderColor #8B5CF6
+class TaskTrash {
+  doc: object
+  links?: object[]
+  deletedAt: Date
+}
 }
 
-skinparam enum {
-    HeaderBackgroundColor #F3F4F6
-    BorderColor #6B7280
+package "Projetos (projects/)" {
+class Project {
+  name: string
+  kind?: string
+  status: string
+  startDate: Date
+  deadline: Date
+  smartObjective?: object
+  shortTermGoal?: string
+  midTermGoal?: string
+  longTermGoal?: string
+  yearlyGoals?: object[]
+  plannedHours: number
+  totalHoursWorked: number
+  progressPercentage: number
+  githubRepo?: string
+  workType?: string
+  areaId?: string
+  archivedByCycle?: object
 }
 
-skinparam note {
-    BackgroundColor #FEF3C7
-    BorderColor #D97706
-    FontColor #78350F
-    FontSize 11
+class WBSNode {
+  projectId: string
+  parentId?: string
+  name: string
+  level: number
+  estimatedHours: number
+  status?: string
 }
 
-skinparam arrow {
-    Color #475569
-    Thickness 1.2
-    FontColor #334155
-    FontSize 10
+class ProjectWave {
+  projectId: ObjectId
+  waveNumber: number
+  startDate: Date
+  endDate: Date
+  status: string
+  slices?: object[]
+  taskIds?: ObjectId[]
 }
 
-' ==========================================
-' Core Data Types & Enums
-' ==========================================
-class ObjectId <<datatype>>
-
-enum TaskStatus {
-    + todo
-    + doing
-    + review
-    + done
+class WaveSlice {
+  wbsNodeId: string
+  sliceIndex: number
+  sliceCount: number
+  hours: number
+  status: string
+  taskIds?: ObjectId[]
 }
 
-enum RecurringState {
-    + pending
-    + completed
-    + skipped
+class Risk {
+  projectId: ObjectId
+  description: string
+  probability: number
+  impact: number
+  severity: string
+  status: string
+  response?: string
+  taskId?: string
+  habitTaskId?: string
 }
 
-enum MicroTaskType {
-    + subtask
-    + quick
-    + complex
-    + habit
+class ProjectProgress {
+  projectId: ObjectId
+  date: Date
+  completedHours: number
+  plannedValue: number
+  taskId?: ObjectId
 }
 
-enum DependencyType {
-    + finish-to-start
-    + start-to-start
-    + finish-to-finish
+class ProjectResult {
+  projectId: ObjectId
+  date: Date
+  kind: string
+  scorePct: number
+  topics?: object[]
 }
 
-enum WBSStatus {
-    + planned
-    + in-progress
-    + completed
-    + on-hold
+class ProjectMaterial {
+  projectId: ObjectId
+  name: string
+  kind: string
+  origin?: string
+  status: string
+  topics?: object[]
 }
 
-' ==========================================
-' Tasks Aggregate (Persistence)
-' ==========================================
-package "Tasks Domain (Persistence)" {
-    class TaskChecklistItem <<valueobject>> {
-        + item: string
-        + completed: boolean
-        + order: number
-    }
-
-    class RecurringException <<valueobject>> {
-        + date: Date
-        + reason: string
-    }
-
-    class TaskRecurringRule <<valueobject>> {
-        + frequency: string
-        + interval: number
-        + daysOfWeek: number[]
-        + endDate: Date
-        + exceptions: RecurringException[]
-    }
-
-    class Task <<entity>> {
-        + id: ObjectId
-        + name: string
-        + description: string
-        + definitionOfDone: string
-        + checklist: (string | TaskChecklistItem)[]
-        + deadline: Date
-        + notification: Date
-        + pomodorosPlanned: number
-        + pomodorosDid: number
-        + pertOptimisticMinutes: number
-        + pertMostLikelyMinutes: number
-        + pertPessimisticMinutes: number
-        + pertExpectedMinutes: number
-        + pertVariance: number
-        + priority: number
-        + difficult: number
-        + experience: number
-        + prize: number
-        + status: TaskStatus
-        + statusUpdatedAt: Date
-        + kanbanOrder: number
-        + isConcluded: boolean
-        + late: boolean
-        + projectId: ObjectId
-        + parentTaskId: ObjectId
-        + parentWbsNodeId: string
-        + wbsPath: string
-        + generationBatchId: string
-        + milestoneId: string
-        + microTaskType: MicroTaskType
-        + recurrency: string
-        + parentRecurringId: ObjectId
-        + isRecurringInstance: boolean
-        + recurringState: RecurringState
-        + recurringRule: TaskRecurringRule
-        + requirementIds: string[]
-        + journeyItemIds: string[]
-        + createdAt: Date
-        + updatedAt: Date
-    }
-
-    class TaskDependency <<entity>> {
-        + id: ObjectId
-        + projectId: ObjectId
-        + taskId: ObjectId
-        + dependsOnTaskId: ObjectId
-        + relationship: DependencyType
-        + reason: string
-        + isAutoIdentified: boolean
-        + createdAt: Date
-        + updatedAt: Date
-    }
-
-    class Requirement <<entity>> {
-        + id: ObjectId
-        + projectId: ObjectId
-        + description: string
-        + type: string
-        + kind: string
-        + parentItemId: ObjectId
-        + hierarchyLevel: number
-        + title: string
-        + traceableItems: ObjectId[]
-        + traceableActionItems: ObjectId[]
-        + source: string
-        + status: string
-        + createdAt: Date
-        + updatedAt: Date
-    }
-
-    class ProjectBuffer <<entity>> {
-        + id: ObjectId
-        + projectId: ObjectId
-        + projectBuffer: number
-        + consumed: number
-        + threshold: number
-        + criticalPathDuration: number
-        + totalVariance: number
-        + standardDeviation: number
-    }
-
-    class TaskAlert <<entity>> {
-        + id: ObjectId
-        + taskId: ObjectId
-        + projectId: ObjectId
-        + alertType: string
-        + message: string
-        + acknowledged: boolean
-        + createdAt: Date
-    }
-
-    class TaskCompletionFeedback <<entity>> {
-        + id: ObjectId
-        + taskId: ObjectId
-        + projectId: ObjectId
-        + rating: number
-        + difficultyPerceived: number
-        + feedbackNotes: string
-        + recordedAt: Date
-    }
+class ProjectMaterialChunk {
+  projectId: ObjectId
+  materialId: ObjectId
+  page: number
+  text: string
 }
 
-' ==========================================
-' Projects Aggregate (Persistence)
-' ==========================================
-package "Projects Domain (Persistence)" {
-    class BacklogIdea <<valueobject>> {
-        + text: string
-        + createdAt: Date
-    }
-
-    class SmartObjective <<valueobject>> {
-        + specific: string
-        + measurable: string
-        + achievable: string
-        + relevant: string
-        + temporal: string
-        + weeklyHours: number
-        + summary: string
-        + risks: string[]
-    }
-
-    class DashboardManualVisibility <<valueobject>> {
-        + spi: boolean
-        + plannedVsEarned: boolean
-        + completedHours: boolean
-        + consistency: boolean
-        + planAdherence: boolean
-        + trend: boolean
-        + perceivedProgress: boolean
-        + remainingHours: boolean
-    }
-
-    class DashboardMetricPreferences <<valueobject>> {
-        + mode: string
-        + manualVisibility: DashboardManualVisibility
-    }
-
-    class Project <<entity>> {
-        + id: ObjectId
-        + name: string
-        + description: string
-        + color: string
-        + startDate: Date
-        + deadline: Date
-        + totalHoursWorked: number
-        + plannedHours: number
-        + shortTermGoal: string
-        + midTermGoal: string
-        + longTermGoal: string
-        + smartObjective: SmartObjective
-        + status: string
-        + progressPercentage: number
-        + experience: number
-        + reward: number
-        + backlogIdeas: BacklogIdea[]
-        + dashboardMetricPreferences: DashboardMetricPreferences
-        + createdAt: Date
-        + updatedAt: Date
-    }
-
-    class WBSNode <<entity>> {
-        + id: string
-        + projectId: string
-        + name: string
-        + description: string
-        + level: number
-        + parentId: string
-        + estimatedHours: number
-        + status: WBSStatus
-        + order: number
-        + createdAt: Date
-    }
-
-    class ProjectWave <<entity>> {
-        + id: ObjectId
-        + projectId: ObjectId
-        + waveNumber: number
-        + startDate: Date
-        + endDate: Date
-        + status: string
-        + taskIds: ObjectId[]
-        + description: string
-    }
-
-    class Risk <<entity>> {
-        + id: ObjectId
-        + projectId: ObjectId
-        + description: string
-        + probability: number
-        + impact: number
-        + severity: string
-        + mitigationPlan: string
-        + status: string
-        + owner: string
-        + targetResolutionDate: Date
-    }
-
-    class ProjectProgressRecord <<entity>> {
-        + id: ObjectId
-        + projectId: ObjectId
-        + date: Date
-        + completedHours: number
-        + plannedValue: number
-    }
-
-    class XMatrixSnapshot <<entity>> {
-        + id: ObjectId
-        + projectId: ObjectId
-        + data: object
-        + createdAt: Date
-    }
+class ProjectChatMessage {
+  projectId: ObjectId
+  question: string
+  answer: string
+  sources?: object[]
+  memories?: object[]
 }
 
-' ==========================================
-' Settings (Persistence)
-' ==========================================
-package "Settings Domain (Persistence)" {
-    class Settings <<entity>> {
-        + id: ObjectId
-        + userId: string
-        + silenceNotifications: boolean
-        + darkMode: boolean
-        + soundEnabled: boolean
-        + notificationTimeBeforeDueMinutes: number
-        + createdAt: Date
-        + updatedAt: Date
-    }
+class ProjectPlanReview {
+  projectId: ObjectId
+  kind?: string
+  summary?: string
+  sources?: object[]
+  estimate?: object
 }
 
-' ==========================================
-' Data Transfer Objects (DTOs)
-' ==========================================
-package "Contracts & DTOs (API Requests)" {
-    class ChecklistItemDto <<dto>> {
-        + item: string
-        + completed: boolean
-        + order: number
-    }
-
-    class RecurringExceptionDto <<dto>> {
-        + date: Date
-        + reason: string
-    }
-
-    class RecurringRuleDto <<dto>> {
-        + frequency: string
-        + interval: number
-        + daysOfWeek: number[]
-        + endDate: Date
-        + exceptions: (Date | RecurringExceptionDto)[]
-    }
-
-    class CreateTaskDto <<dto>> {
-        + name: string
-        + description: string
-        + definitionOfDone: string
-        + checklist: (string | ChecklistItemDto)[]
-        + pomodorosPlanned: number
-        + pomodorosDid: number
-        + pertOptimisticMinutes: number
-        + pertMostLikelyMinutes: number
-        + pertPessimisticMinutes: number
-        + pertExpectedMinutes: number
-        + pertVariance: number
-        + requirementIds: string[]
-        + journeyItemIds: string[]
-        + rtmRisk: boolean
-        + rtmRiskReason: string
-        + evmProgress: number
-        + evmPlannedValueMinutes: number
-        + evmEarnedValueMinutes: number
-        + evmSchedulePerformanceIndex: number
-        + evmAlert: string
-        + deadline: Date
-        + priority: number
-        + difficult: number
-        + project: (string | ObjectId)
-        + parentTaskId: (string | ObjectId)
-        + parentWbsNodeId: string
-        + wbsPath: string
-        + generationBatchId: string
-        + milestoneId: string
-        + experience: number
-        + isConcluded: boolean
-        + late: boolean
-        + prize: number
-        + recurrency: string
-        + notification: Date
-        + microTaskType: string
-        + parentRecurringId: (string | ObjectId)
-        + isRecurringInstance: boolean
-        + recurringState: RecurringState
-        + recurringRule: RecurringRuleDto
-        + cognitiveMode: string
-        + contextTag: string
-        + themeTag: string[]
-        + status: TaskStatus
-    }
-
-    class UpdateTaskDto <<dto>>
-    class CreateMicroTaskDto <<dto>> {
-        + autoGenerateChecklist: boolean
-    }
-    class MoveTaskStatusDto <<dto>> {
-        + status: TaskStatus
-        + toOrder: number
-        + toIndex: number
-        + fromStatus: TaskStatus
-        + fromOrder: number
-    }
-    class UpdateChecklistDto <<dto>> {
-        + checklist: (string | ChecklistItemDto)[]
-    }
-    class UpdateRecurringRuleDto <<dto>> {
-        + recurringRule: RecurringRuleDto
-    }
-    class PertEstimateDto <<dto>> {
-        + optimistic: number
-        + mostLikely: number
-        + pessimistic: number
-    }
-    class SuggestPertDto <<dto>> {
-        + taskType: MicroTaskType
-        + description: string
-        + projectContext: string
-    }
-    class UpdatePertDto <<dto>> {
-        + pertOptimisticMinutes: number
-        + pertMostLikelyMinutes: number
-        + pertPessimisticMinutes: number
-    }
-
-    class GenerateAiSuggestionsDto <<dto>> {
-        + projectName: string
-        + projectId: string
-        + shortTermGoal: string
-        + midTermGoal: string
-        + longTermGoal: string
-        + userPrompt: string
-        + targetHours: number
-    }
-
-    class CreateProjectDto <<dto>> {
-        + name: string
-        + description: string
-        + color: string
-        + startDate: Date
-        + deadline: Date
-        + totalHoursWorked: number
-        + plannedHours: number
-        + shortTermGoal: string
-        + midTermGoal: string
-        + longTermGoal: string
-        + status: string
-        + progressPercentage: number
-        + experience: number
-        + reward: number
-    }
-
-    class SmartObjectiveDto <<dto>> {
-        + specific: string
-        + measurable: string
-        + achievable: string
-        + relevant: string
-        + temporal: string
-        + weeklyHours: number
-        + summary: string
-        + risks: string[]
-    }
-
-    class UpdateProjectDto <<dto>> {
-        + smartObjective: SmartObjectiveDto
-    }
-
-    class CatchballRequestDto <<dto>> {
-        + projectName: string
-        + projectDescription: string
-        + shortTermGoal: string
-        + midTermGoal: string
-        + longTermGoal: string
-    }
-
-    class RefineObjectiveDto <<dto>> {
-        + conversationId: string
-        + answers: string[]
-    }
-
-    class SuggestAnswerDto <<dto>> {
-        + conversationId: string
-        + questionIndex: number
-        + question: string
-        + previousAnswers: string[]
-    }
-
-    class WBSNodeDto <<dto>> {
-        + _id: string
-        + name: string
-        + description: string
-        + level: number
-        + parentId: string
-        + estimatedHours: number
-        + order: number
-        + children: WBSNodeDto[]
-    }
-
-    class GenerateWBSDto <<dto>> {
-        + specific: string
-        + measurable: string
-        + achievable: string
-        + relevant: string
-        + temporal: string
-        + summary: string
-        + weeklyHours: number
-        + budgetHours: number
-    }
-
-    class SaveWBSDto <<dto>> {
-        + nodes: WBSNodeDto[]
-    }
-
-    class ConvertWBSToTasksDto <<dto>> {
-        + nodes: WBSNodeDto[]
-        + autoResolveDiscrepancies: boolean
-        + autoAuditThresholdPct: number
-        + preferences: object
-    }
-
-    class CreateRiskDto <<dto>> {
-        + description: string
-        + probability: number
-        + impact: number
-        + severity: string
-        + mitigationPlan: string
-        + status: string
-        + owner: string
-        + targetResolutionDate: string
-    }
-
-    class CreateWaveDto <<dto>> {
-        + waveNumber: number
-        + startDate: string
-        + endDate: string
-        + status: string
-        + taskIds: string[]
-        + description: string
-    }
-
-    class CreateXMatrixDto <<dto>> {
-        + strategy3to5Years: string[]
-        + annualGoals: string[]
-        + taskIds: string[]
-        + wbsLevels: number[]
-        + maxTacticalItems: number
-        + includeCompleted: boolean
-    }
+class AgentRun {
+  projectId: ObjectId
+  status: string
+  steps?: object[]
+  draft?: object
+  applied?: string[]
+  spent?: object
+  limits?: object
 }
 
-' ==========================================
-' Analytics & Views (API Responses)
-' ==========================================
-package "Analytics & Projections (API Responses)" {
-    class GanttTaskItem <<response>> {
-        + id: string
-        + name: string
-        + startDate: string
-        + endDate: string
-        + durationHours: number
-        + earlyStart: number
-        + earlyFinish: number
-        + lateStart: number
-        + lateFinish: number
-        + slack: number
-        + isCritical: boolean
-        + progress: number
-        + isConcluded: boolean
-        + priority: number
-        + parentWbsNodeId: string
-        + wbsPath: string
-    }
-
-    class GanttDependencyItem <<response>> {
-        + id: string
-        + fromTaskId: string
-        + toTaskId: string
-        + relationship: DependencyType
-        + reason: string
-        + isAutoIdentified: boolean
-    }
-
-    class PackageCriticalityItem <<response>> {
-        + packageId: string
-        + packagePath: string
-        + taskCount: number
-        + criticalTaskCount: number
-        + criticalRatio: number
-        + minSlack: number
-        + criticalDuration: number
-        + criticalPathTaskCount: number
-        + score: number
-    }
-
-    class GanttDataResponse <<response>> {
-        + projectId: string
-        + projectName: string
-        + projectStartDate: string
-        + projectDeadline: string
-        + projectDurationHours: number
-        + tasks: GanttTaskItem[]
-        + dependencies: GanttDependencyItem[]
-        + criticalPath: string[]
-        + alerts: string[]
-        + diagnostics: object
-        + packageCriticality: PackageCriticalityItem[]
-    }
-
-    class PertDiagramNode <<response>> {
-        + id: string
-        + name: string
-        + durationHours: number
-        + earlyStart: number
-        + earlyFinish: number
-        + lateStart: number
-        + lateFinish: number
-        + slack: number
-        + isCritical: boolean
-        + progress: number
-        + isConcluded: boolean
-        + priority: number
-        + parentWbsNodeId: string
-        + wbsPath: string
-        + x: number
-        + y: number
-    }
-
-    class PertDiagramEdge <<response>> {
-        + id: string
-        + source: string
-        + target: string
-        + relationship: DependencyType
-        + reason: string
-        + isAutoIdentified: boolean
-        + isCriticalEdge: boolean
-    }
-
-    class PertDiagramStatistics <<response>> {
-        + totalTasks: number
-        + criticalTasks: number
-        + criticalPercent: number
-        + totalEdges: number
-        + maxParallelism: number
-    }
-
-    class PertDiagramDataResponse <<response>> {
-        + projectId: string
-        + projectName: string
-        + projectDurationHours: number
-        + nodes: PertDiagramNode[]
-        + edges: PertDiagramEdge[]
-        + criticalPath: string[]
-        + alerts: string[]
-        + statistics: PertDiagramStatistics
-        + diagnostics: object
-        + packageCriticality: PackageCriticalityItem[]
-    }
-
-    class EVMForecast <<response>> {
-        + estimatedDate: string
-        + variance: number
-        + remainingHours: number
-        + completionRate: number
-        + bac: number
-        + ev: number
-        + pv: number
-    }
-
-    class EVMCurve <<response>> {
-        + plannedValue: number[]
-        + actualValue: number[]
-        + dates: string[]
-    }
-
-    class EVMDashboardPreferences <<response>> {
-        + mode: string
-        + manualVisibility: DashboardManualVisibility
-    }
-
-    class EVMMetricVisibility <<response>> {
-        + visible: boolean
-        + reason: string
-    }
-
-    class EVMMetricRelevance <<response>> {
-        + spi: EVMMetricVisibility
-        + plannedVsEarned: EVMMetricVisibility
-        + completedHours: EVMMetricVisibility
-        + consistency: EVMMetricVisibility
-        + planAdherence: EVMMetricVisibility
-        + trend: EVMMetricVisibility
-        + perceivedProgress: EVMMetricVisibility
-        + remainingHours: EVMMetricVisibility
-    }
-
-    class EVMMilestoneProgress <<response>> {
-        + totalMilestones: number
-        + completedMilestones: number
-        + completionRate: number
-        + activeMilestoneLabel: string
-    }
-
-    class EVMPersonalMetrics <<response>> {
-        + consistencyScore: number
-        + effortBalanceScore: number
-        + planAdherence: number
-        + completionTrend: string
-        + perceivedValueScore: number
-        + actionHint: string
-    }
-
-    class EVMTotals <<response>> {
-        + completedHours: number
-        + entriesCount: number
-    }
-
-    class EVMSummary <<response>> {
-        + spi: number
-        + forecast: EVMForecast
-        + curve: EVMCurve
-        + totals: EVMTotals
-        + personalMetrics: EVMPersonalMetrics
-        + milestoneProgress: EVMMilestoneProgress
-        + dashboardPreferences: EVMDashboardPreferences
-        + metricRelevance: EVMMetricRelevance
-    }
-
-    class XMatrixAxisItemDto <<response>> {
-        + id: string
-        + label: string
-        + source: string
-    }
-
-    class XMatrixCellDto <<response>> {
-        + fromId: string
-        + toId: string
-        + strength: string
-        + score: number
-        + rationale: string
-    }
-
-    class XMatrixDiagnosticsDto <<response>> {
-        + generatedAt: string
-        + strategyCount: number
-        + annualCount: number
-        + tacticalCount: number
-        + taskCount: number
-        + warnings: string[]
-    }
-
-    class XMatrixResponseDto <<response>> {
-        + projectId: string
-        + projectName: string
-        + strategyGoals: XMatrixAxisItemDto[]
-        + annualGoals: XMatrixAxisItemDto[]
-        + tacticalItems: XMatrixAxisItemDto[]
-        + tasks: XMatrixAxisItemDto[]
-        + strategyToAnnual: XMatrixCellDto[]
-        + annualToTactical: XMatrixCellDto[]
-        + annualToTasks: XMatrixCellDto[]
-        + diagnostics: XMatrixDiagnosticsDto
-    }
-
-    class CatchballResponseDto <<response>> {
-        + questions: string[]
-        + conversationId: string
-    }
-
-    class PlanWithAIResponseDto <<response>> {
-        + smart: SmartObjectiveDto
-        + nextPhase: string
-    }
-
-    class ValidateWBSResponseDto <<response>> {
-        + valid: boolean
-        + reason: string
-        + suggestion: string
-    }
-
-    class PertEstimateResponseDto <<response>> {
-        + expectedTime: number
-        + variance: number
-        + standardDeviation: number
-        + formula: string
-        + estimate: PertEstimateDto
-    }
-
-    class PertSuggestionResponseDto <<response>> {
-        + optimistic: number
-        + likely: number
-        + pessimistic: number
-        + expectedTime: number
-        + standardDeviation: number
-        + recommendation: string
-        + fromLLM: boolean
-    }
-
-    class AiTaskSuggestionDto <<response>> {
-        + name: string
-        + deadline: string
-        + pomodoros: number
-        + priority: number
-        + difficulty: number
-        + selected: boolean
-    }
-
-    class AiSuggestionsProgressDto <<response>> {
-        + currentIteration: number
-        + maxIterations: number
-        + currentHours: number
-        + targetHours: number
-        + tasksGenerated: number
-        + status: string
-        + message: string
-    }
-
-    class AiSuggestionsResponseDto <<response>> {
-        + suggestions: AiTaskSuggestionDto[]
-        + progress: AiSuggestionsProgressDto
-    }
+class NightPlan {
+  userId: string
+  day: string
+  input: object
+  status?: string
+  accepted?: object
 }
 
-' ==========================================
-' Domain Relationships & Composition
-' ==========================================
+class WeekAdjustment {
+  userId: string
+  ignored?: object[]
+}
+}
 
-' Tasks Internal Composition & Associations
-Task *-- "0..*" TaskChecklistItem : checklist
-Task *-- "0..1" TaskRecurringRule : recurringRule
-TaskRecurringRule *-- "0..*" RecurringException : exceptions
-Task "0..1" --> "0..1" Task : parentTaskId
-Task "0..*" --> "0..*" Requirement : requirementIds
-Task "0..1" <-- "0..*" TaskAlert : taskId
-Task "0..1" <-- "0..*" TaskCompletionFeedback : taskId
+package "Rastreabilidade (traceability/)" {
+class Requirement {
+  projectId: ObjectId
+  kind?: string
+  description: string
+  parentItemId?: ObjectId
+  wbsNodeIds?: string[]
+  status?: string
+}
+}
+Project "0..1" <-- "*" Task : project
+Task "0..1" <-- "*" Task : parentTaskId
+Task "0..1" <-- "*" Task : parentRecurringId
+WBSNode "0..1" <-- "*" Task : parentWbsNodeId
+WaveSlice "0..1" <-- "*" Task : waveSliceId
+Task "1" <-- "*" TaskDependency : taskId e dependsOnTaskId
+Task "0..1" <-- "*" TaskAlert
+Task "1" <-- "*" TaskCompletionFeedback
+Project "1" <-- "0..1" ProjectBuffer
+Project "1" <-- "*" WBSNode
+WBSNode "0..1" <-- "*" WBSNode : parentId
+Project "1" <-- "*" ProjectWave
+ProjectWave "1" *-- "*" WaveSlice
+WBSNode "1" <-- "*" WaveSlice : wbsNodeId
+Project "1" <-- "*" Risk
+Project "1" <-- "*" ProjectProgress
+Project "1" <-- "*" ProjectResult
+Project "1" <-- "*" ProjectMaterial
+ProjectMaterial "1" <-- "*" ProjectMaterialChunk
+Project "1" <-- "*" ProjectChatMessage
+Project "1" <-- "*" ProjectPlanReview
+Project "1" <-- "*" AgentRun
+Project "1" <-- "*" Requirement
+Requirement "*" --> "*" WBSNode : wbsNodeIds
 
-' Projects Internal Composition & Associations
-Project *-- "0..1" SmartObjective : smartObjective
-Project *-- "0..*" BacklogIdea : backlogIdeas
-Project *-- "0..1" DashboardMetricPreferences : preferences
-DashboardMetricPreferences *-- "1" DashboardManualVisibility : manualVisibility
+@enduml
 
-Project "1" *-- "0..*" WBSNode : wbsNodes
-Project "1" *-- "0..*" Risk : risks
-Project "1" *-- "0..*" ProjectWave : waves
-Project "1" *-- "0..*" ProjectProgressRecord : progressHistory
-Project "1" --> "0..1" ProjectBuffer : buffer
-Project "1" --> "0..1" XMatrixSnapshot : snapshot
+@startuml ModeloRotina
+' Rotina, foco e organização pessoal
 
-' Cross-Domain Entity Linkage
-Project "1" <-- "0..*" Task : projectId
-WBSNode "0..1" <-- "0..*" Task : parentWbsNodeId
-Project "1" --> "0..*" TaskDependency : dependencies
-TaskDependency "*" --> "1" Task : taskId
-TaskDependency "*" --> "1" Task : dependsOnTaskId
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
 
-' DTO Specializations & Inheritance
-UpdateTaskDto --|> CreateTaskDto
-CreateMicroTaskDto --|> CreateTaskDto
-UpdateProjectDto --|> CreateProjectDto
-WBSNodeDto *-- "0..*" WBSNodeDto : children
+package "Rotina e foco (routine/, pomodoro/)" {
+class RoutineBlock {
+  name: string
+  kind: string
+  daysOfWeek?: number[]
+  startMinute: number
+  durationMinutes: number
+  isAnchor?: boolean
+  templateId?: string
+}
 
-' View & Analytics Aggregations
-GanttDataResponse o-- "0..*" GanttTaskItem : tasks
-GanttDataResponse o-- "0..*" GanttDependencyItem : dependencies
-GanttDataResponse o-- "0..*" PackageCriticalityItem : packageCriticality
+class AnchorCompletion {
+  blockId: string
+  day: string
+  completedAt: Date
+}
 
-PertDiagramDataResponse o-- "0..*" PertDiagramNode : nodes
-PertDiagramDataResponse o-- "0..*" PertDiagramEdge : edges
-PertDiagramDataResponse o-- "1" PertDiagramStatistics : statistics
-PertDiagramDataResponse o-- "0..*" PackageCriticalityItem : packageCriticality
+class DayLayout {
+  day: string
+  placements?: object[]
+  resumeAt?: number
+}
 
-EVMSummary o-- "1" EVMForecast : forecast
-EVMSummary o-- "1" EVMCurve : curve
-EVMSummary o-- "1" EVMTotals : totals
-EVMSummary o-- "1" EVMPersonalMetrics : personalMetrics
-EVMSummary o-- "1" EVMMilestoneProgress : milestoneProgress
-EVMSummary o-- "1" EVMDashboardPreferences : dashboardPreferences
-EVMSummary o-- "1" EVMMetricRelevance : metricRelevance
-EVMMetricRelevance o-- "8" EVMMetricVisibility : metricVisibility
+class DayClosing {
+  day: string
+  closedAt: Date
+  prepared?: object[]
+  items?: object[]
+}
 
-XMatrixResponseDto o-- "0..*" XMatrixAxisItemDto : axisItems
-XMatrixResponseDto o-- "0..*" XMatrixCellDto : cells
-XMatrixResponseDto o-- "1" XMatrixDiagnosticsDto : diagnostics
+class Commitment {
+  name: string
+  date: string
+  startMinute: number
+  durationMinutes: number
+}
 
-AiSuggestionsResponseDto o-- "0..*" AiTaskSuggestionDto : suggestions
-AiSuggestionsResponseDto o-- "1" AiSuggestionsProgressDto : progress
-PertEstimateResponseDto o-- "1" PertEstimateDto : estimate
+class PomodoroSession {
+  taskId?: string
+  kind: string
+  plannedSeconds: number
+  actualSeconds: number
+  completed: boolean
+  interruptions?: object[]
+  quality?: number
+}
+}
 
-' ==========================================
-' Architectural Notes
-' ==========================================
-note top of Task
-    <b>Core Task Entity</b>
-    - Represents actionable work, micro-tasks, and habits (microTaskType = 'habit').
-    - RTM traceability: links to WBS (parentWbsNodeId, wbsPath) and Requirements.
-    - Integrated with PERT (3-point estimates) & EVM tracking.
-end note
+package "Organização pessoal" {
+class BrainDumpItem {
+  text: string
+  status?: string
+  convertedToType?: string
+  convertedToId?: string
+}
 
-note top of Project
-    <b>Project Root Entity</b>
-    - Encapsulates Catchball/SMART goals, WBS hierarchy, waves, and risk registers.
-    - Drives CPM/PERT critical path analysis and X-Matrix strategic alignment.
-end note
+class WoopPlan {
+  projectId?: string
+  taskId?: string
+  wish: string
+  outcome: string
+  obstacle: string
+  planIf: string
+  planThen: string
+  linkedRuleId?: string
+}
+
+class FreshStartLog {
+  dayKey: string
+  milestoneType: string
+  archivedTaskIds?: string[]
+  focusTaskIds?: string[]
+}
+
+class LifeAreas {
+  items?: object[]
+}
+
+class WeekPriorities {
+  chosenOn: string
+  items?: object[]
+}
+
+class DueItem {
+  name: string
+  kind: string
+  dueOn: string
+  everyMonths?: number
+  noticeDays: number
+  doneOn?: string
+}
+
+class ReminderKey {
+  hash: string
+  taskId: string
+  expireAt: Date
+}
+
+class Absence {
+  from: string
+  to: string
+  kind: string
+}
+
+class WellbeingEntry {
+  kind: string
+  value: number
+  at: number
+  source?: string
+}
+
+class WellbeingSettings {
+  bodyFollowsLogs?: boolean
+  baselineKg?: number
+}
+}
+
+package "Configuração (settings/, templates/)" {
+class Settings {
+  pomodoroFocusMin?: number
+  dailyCapacityMinutes?: number
+  gamificationEnabled?: boolean
+  monitoringEnabled?: boolean
+  enabledModules?: object
+  savedViews?: object[]
+}
+
+class TaskTemplate {
+  name: string
+  kind: string
+  fields: object
+}
+}
+
+package "Planejamento" {
+class Task
+
+class Project
+}
+RoutineBlock "1" <-- "*" AnchorCompletion : blockId
+RoutineBlock "0..1" <-- "*" Task : anchorBlockId
+RoutineBlock "*" --> "0..1" TaskTemplate : templateId
+DayLayout ..> Task : placements.taskId
+DayClosing ..> Task : items.taskId
+Task "0..1" <-- "*" PomodoroSession : taskId
+BrainDumpItem ..> Task : convertedToId
+WoopPlan ..> Task : taskId
+WoopPlan ..> Project : projectId
+FreshStartLog ..> Task
+LifeAreas "1" <.. "*" Task : areaId
+LifeAreas "1" <.. "*" Project : areaId
+WeekPriorities ..> Task : items.taskId
+Task "1" <-- "*" ReminderKey : taskId
+
+@enduml
+
+@startuml ModeloJogo
+' O jogo
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+package "Herói e recompensas (gamification/)" {
+class GameLedgerEntry {
+  kind: string
+  deltas?: object
+  source?: object
+  idempotencyKey: string
+  rulesVersion: number
+  dayKey: string
+  explanation?: string[]
+}
+
+class CharacterState {
+  xp?: number
+  coins?: number
+  hp?: number
+  maxHp?: number
+  entries?: number
+}
+
+class VitalEvent {
+  vital: string
+  delta: number
+  value: number
+  source: string
+  cause: string
+}
+
+class DurabilitySignal {
+  pillar: string
+  day: string
+  value: number
+  source: string
+}
+
+class EffortLog {
+  taskId: string
+  type: string
+  minutes: number
+  estimate: number
+  rpe?: number
+  cost?: number
+}
+
+class GameReward {
+  name: string
+  price: number
+  weeklyLimit?: number
+  minutes?: number
+  sources?: object[]
+}
+
+class RewardPass {
+  rewardId: string
+  name: string
+  sources: object[]
+  minutes: number
+  remainingMs: number
+  runningSince?: Date
+}
+
+class SourceLock {
+  enabled?: boolean
+  expiresAt?: Date
+  dailyLimitMinutes?: number
+  releases?: object[]
+}
+
+class GameCycle {
+  projectId: string
+  number: number
+  status: string
+  closedAt: Date
+}
+
+class GameLoot {
+  title: string
+  steps?: string[]
+  sourceTaskId?: string
+  projectId?: string
+  templateId?: string
+}
+}
+
+package "Combate e mundo (combat/, rpg/)" {
+class RpgEntity {
+  taskId: string
+  projectId?: string
+  kind: string
+  monsterName: string
+  maxHp: number
+  currentHp: number
+  status: string
+}
+
+class RealmLore {
+  projectId: string
+  realmName: string
+  faction: string
+  tone: string
+}
+
+class RpgGenerationJob {
+  taskId: string
+  status: string
+  attempts: number
+  nextRunAt: Date
+}
+
+class CombatSession {
+  taskId?: string
+  entityId?: string
+  state?: string
+  focusedSeconds?: number
+  damageDealt?: number
+}
+
+class CriticalStrikeLog {
+  entityId: string
+  taskId: string
+  source: string
+  damage: number
+}
+}
+
+package "Histórias (chronicles/, adventure/)" {
+class ChronicleEntry {
+  kind: string
+  title: string
+  body: string
+  projectId?: string
+}
+
+class BardSong {
+  entryId: string
+  mime: string
+  audio: bytes
+}
+
+class AdventureState {
+  region?: string
+  stock?: number
+  herbs: number
+  quest?: object
+  camp?: object
+  outing?: string
+}
+}
+
+package "Perfil do herói (player/)" {
+class Player {
+  totalXp?: number
+  mood?: string
+  equipped?: object
+}
+
+class XpEntry {
+  source: string
+  sourceId: string
+  amount: number
+}
+
+class Checkin {
+  mood: string
+  at?: Date
+}
+}
+
+package "Planejamento" {
+class Task
+
+class Project
+}
+GameLedgerEntry "*" --> "1" CharacterState : somados, dão o estado
+GameReward "1" <-- "*" RewardPass : rewardId
+SourceLock ..> RewardPass : liberada por
+Project "1" <-- "*" GameCycle : projectId
+GameLoot ..> Task : sourceTaskId
+Task "1" <-- "*" EffortLog : taskId
+Task "1" <-- "0..1" RpgEntity : taskId
+Project "1" <-- "0..1" RealmLore : projectId
+Task "1" <-- "*" RpgGenerationJob : taskId
+RpgEntity "0..1" <-- "*" CombatSession : entityId
+RpgEntity "1" <-- "*" CriticalStrikeLog : entityId
+ChronicleEntry "1" <-- "0..1" BardSong : entryId
+ChronicleEntry ..> Project : projectId
+
+@enduml
+
+@startuml ModeloPercepcaoReflexao
+' Percepção (Guardião, progresso, avisos) e reflexão (diário, espelho, memória)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+package "Guardião e vigília (monitoring/)" {
+class ContextSignal {
+  source: string
+  sanitizedText: string
+  dopamineCategory?: string
+  durationSeconds?: number
+  activeTaskId?: string
+  classification: string
+}
+
+class MonitoringPrivacyRule {
+  pattern: string
+  matchType?: string
+  recordSignal?: boolean
+  allowAi?: boolean
+}
+
+class GuardianConfig {
+  categories?: object[]
+  shareDetails?: boolean
+  schedule?: object
+  softBlock?: object
+}
+
+class GuardianFocus {
+  phase: string
+  endsAt: Date
+  taskName?: string
+}
+
+class FocusContract {
+  startsAt: Date
+  endsAt: Date
+  categories: string[]
+  outcome?: string
+  breaches?: object[]
+}
+
+class IfThenRule {
+  trigger: object
+  action: object
+  cooldownMinutes: number
+  enabled: boolean
+}
+
+class InterventionLog {
+  ruleId?: string
+  contractId?: string
+  triggerType: string
+  actionType: string
+  suggestedTaskId?: string
+  status?: string
+}
+
+class EmaCheckin {
+  answers: object
+  dayPart: string
+}
+}
+
+package "Progresso e avisos (progress/, notifications-push/)" {
+class ProgressSuggestion {
+  kind: string
+  source: string
+  taskId: string
+  confidence: number
+  reason: string
+  status?: string
+  auto?: boolean
+}
+
+class AutoRule {
+  taskId: string
+  source: string
+}
+
+class TaskLink {
+  taskId: string
+  kind: string
+  value: string
+  branch?: string
+}
+
+class PushSubscription {
+  endpoint: string
+  keys: object
+}
+}
+
+package "Reflexão (journal/, mirror/, memory/)" {
+class TaskHistory {
+  taskId: string
+  type: string
+  at: Date
+  from?: string
+  to?: string
+}
+
+class Debrief {
+  taskId: string
+  day: string
+  bottleneck?: string
+  worked?: string
+  fix?: string
+}
+
+class StartHelp {
+  taskId: string
+  way?: string
+  helped?: boolean
+  situation?: string
+}
+
+class Technique {
+  when: string
+  action: string
+  patternKey?: string
+}
+
+class PatternChoice {
+  key: string
+  status: string
+  ruleId?: string
+}
+
+class SelfProfile {
+  goal?: string
+  limits?: string[]
+  bestTime?: string
+}
+
+class CyclePlan {
+  from: string
+  weeks: number
+  mainId: string
+  supportId?: string
+  habitId?: string
+}
+
+class LightWeek {
+  status: string
+  from: string
+  to: string
+}
+
+class MemoryItem {
+  kind: string
+  sourceId: string
+  title: string
+  text?: string
+  vector?: bytes
+  version?: string
+}
+
+class MemoryState {
+  enabled?: boolean
+  erasedAt?: Date
+}
+}
+
+package "Planejamento" {
+class Task
+
+class Project
+}
+IfThenRule "0..1" <-- "*" InterventionLog : ruleId
+FocusContract "0..1" <-- "*" InterventionLog : contractId
+IfThenRule <.. PatternChoice : ruleId
+ContextSignal ..> Task : activeTaskId
+InterventionLog ..> Task : suggestedTaskId
+Task "1" <-- "*" ProgressSuggestion : taskId
+Task "1" <-- "*" AutoRule : taskId
+Task "1" <-- "*" TaskLink : taskId
+Task "1" <-- "*" TaskHistory : taskId
+Task "1" <-- "*" Debrief : taskId
+Task "1" <-- "*" StartHelp : taskId
+CyclePlan ..> Project : mainId e supportId
+CyclePlan ..> Task : habitId
+MemoryItem ..> Task : sourceId
+
+@enduml
+
+@startuml ModeloBase
+' Base comum: acesso, trabalho em segundo plano e gasto com IA
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+package "Acesso (shared/auth/)" {
+class OwnerCredential {
+  userId: string
+  passwordHash: string
+}
+
+class AuthSession {
+  tokenHash: string
+  userId: string
+  expiresAt: Date
+}
+
+class DeviceCredential {
+  tokenHash: string
+  userId: string
+  name: string
+  lastUsedAt?: Date
+}
+}
+
+package "Segundo plano (shared/)" {
+class BackgroundJob {
+  kind: string
+  key: string
+  payload?: object
+  status?: string
+  attempts?: number
+  runAt: Date
+  lockedUntil?: Date
+}
+
+class EventFailure {
+  eventName: string
+  listener: string
+  eventId: string
+  attempts: number
+  status?: string
+}
+
+class AppChange {
+  source: string
+  key: string
+  title: string
+  reason?: string
+  data?: object
+  at: Date
+  undoneAt?: Date
+}
+}
+
+package "IA (ai/)" {
+class AiSpendDay {
+  day: string
+  usd?: number
+  calls?: number
+  announced?: boolean
+}
+}
+OwnerCredential "1" <.. "*" AuthSession : userId
+OwnerCredential "1" <.. "*" DeviceCredential : userId
 
 @enduml

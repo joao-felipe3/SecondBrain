@@ -1,61 +1,68 @@
 @startuml c4-component-diegetic-ui
-' C4 Component Diagram: Diegetic UI 3-Layer Architecture (Nuxt 3)
+' C4, nível 3: o Saguão, em camadas (Frontend/features/hall)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
 
 top to bottom direction
 
-skinparam backgroundColor #FFFFFF
-skinparam rectangleBorderColor #333333
-skinparam rectangleFontColor #111111
+component "pages/index.vue" as page
+component "usePhoneLayout\n(menos de 960 px ou em pé)" as phone
+component "PhoneHall.vue\n(cena só para ver, atalhos embaixo)" as phoneHall
+component "HallRoom.vue\n(a cena inteira)" as hall
 
-skinparam rectangle {
-    RoundCorner 8
+package "Camada 1: a cena pintada" {
+  component "Entrada-expandida.webp" as bg
+  component "GuildVfxLayer.vue\n(fogo e luz)" as vfx
+  component "GuildParticlesCanvas.vue\n(faíscas e poeira)" as particles
 }
 
-package "Nuxt 3 Frontend Client" {
-    
-    package "Layer 1: Viewport & Environment (Background)" {
-        component "GuildEnvironment.vue\n(Panoramic Stage)" as env
-        component "GuildVfxLayer.vue\n(Torch Flames & Fog)" as vfx
-        component "GuildParticlesCanvas.vue\n(Fireplace Sparks & Dust)" as particles
-    }
-
-    package "Layer 2: Interactive Diegetic World (Hotspots)" {
-        component "GuildArchPortal.vue\n(Tasks Arch Portal)" as arch
-        component "GuildLibraryPortal.vue\n(Library Door 9-frame Sprite)" as door
-        component "GuildDiegeticHotspots.vue\n(Mezzanine & Desk Hotspots)" as hotspots
-        component "GuildNpcSpeechBubble.vue\n(Interactive Guild NPCs)" as npcs
-    }
-
-    package "Layer 3: Screen-Space HUD & Modals (Anchored)" {
-        component "GuildTopBanner.vue\n(Level, XP, Streak, Mute)" as topHud
-        component "GuildMobileJournal.vue\n(Mobile Bottom Journal <960px)" as mobileHud
-        component "GuildReceptionDesk.vue\n(Daily Tasks Book Modal)" as deskModal
-        component "BookModal.vue\n(Double-Page Grimoire Modal)" as bookModal
-    }
-
-    package "State & Audio Composables" {
-        component "uiGuildStore (Pinia)\n(Active Room, Camera, Camera Zoom)" as uiStore
-        component "useGuildAudio (Composable)\n(Web Audio API SFX & Pitch Shift)" as audioComp
-        component "useResponsive (Composable)\n(Breakpoints & Orientation)" as respComp
-    }
+package "Camada 2: o que vive na cena" {
+  component "GuildSceneSpace.vue\n(coordenadas da imagem)" as space
+  component "GuildNpcLayer.vue\nGuildNpcSpeechBubble.vue" as npcs
+  component "GuildCounterLedger.vue\n(folha do balcão)" as ledger
+  component "Portas: GuildArchPortal, GuildDiegeticHotspots,\nGuildDayDoorPortal, GuildBackDoorPortal" as doors
 }
 
-' Relationships
-env --> vfx : Render VFX
-env --> particles : Render Particles
+package "Camada 3: preso à tela" {
+  component "GuildTopBanner.vue\n(boas-vindas e som)" as banner
+  component "GuildReceptionDesk.vue\n(o registro do dia)" as desk
+}
 
-arch --> uiStore : setRoom('tasks') + cameraZoom()
-arch --> audioComp : playFootsteps()
+package "Estado e apoio" {
+  component "stores/uiGuild\n(sala ativa e registro aberto)" as ui
+  component "useGuildAudio e audioEngine\n(sons e mudo)" as audio
+  component "prefetchSceneRoute\n(adianta a sala no hover)" as prefetch
+}
 
-door --> uiStore : setRoom('projects') + openDoor()
-door --> audioComp : playDoorOpenSound() / playDoorCloseSound()
+page --> phone
+page --> hall : computador
+page --> phoneHall : celular
+phoneHall --> desk
 
-topHud --> audioComp : toggleMute()
-topHud --> uiStore : persistAudioSettings()
+hall --> bg
+hall --> vfx
+hall --> particles
+hall --> space
+space --> npcs
+space --> ledger
+hall --> doors
+hall --> banner
+hall --> desk
 
-deskModal --> uiStore : toggleGrimoire()
-bookModal --> uiStore : selectProject()
+doors --> prefetch
+doors --> audio
+banner --> audio
+ledger --> ui : abre o registro
+desk --> ui
+hall --> ui
 
-respComp --> mobileHud : triggerMobileView(<960px)
+note right of hall
+  As outras salas seguem a mesma ideia: uma cena no computador
+  e uma versão Phone*.vue ou PhoneRoom.vue no celular.
+end note
 
 @enduml

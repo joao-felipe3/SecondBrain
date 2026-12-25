@@ -443,5 +443,5 @@ e a extensão, só quando mudam.
 - **Variáveis de ambiente** entram no `ENV_CATALOG` (`src/config/env.ts`) e são lidas por `envString`, `envNumber` ou `envFlag`. Só
   tarefas agrupa as suas com `registerAs`.
 
-Os diagramas PlantUML e o texto de [`architecture/`](architecture/README.md) são anteriores a este documento. Onde houver diferença,
-vale o que está aqui.
+Os desenhos por assunto (planejamento, Saguão, buscas da IA, sequências e modelo de dados) estão em
+[`architecture/`](architecture/README.md).
