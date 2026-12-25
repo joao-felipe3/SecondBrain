@@ -45,7 +45,7 @@ export function scalarText(value: unknown): string {
   if (value instanceof Types.ObjectId) return value.toHexString();
   if (value instanceof Date) return value.toString();
   // quem chama já tirou null e undefined: aqui só sobra objeto (ou função)
-  return Object.prototype.toString.call(value) as string;
+  return Object.prototype.toString.call(value);
 }
 
 /** Id (ObjectId, texto ou documento populado) como texto; `undefined` quando não há. */
