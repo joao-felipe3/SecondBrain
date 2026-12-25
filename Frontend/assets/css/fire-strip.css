@@ -1,0 +1,34 @@
+/*
+ * Chama em flipbook de 16 quadros. A tira inteira anda por `transform` atrás de uma janela de um quadro: quem move é a
+ * placa de vídeo. Com `background-position` o navegador repintava cada chama e acordava a página a cada quadro.
+ *
+ * Duração e atraso continuam no `.fire-sprite` de cada tocha; a tira herda os dois.
+ */
+.fire-sprite {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  animation-duration: 1s;
+}
+
+.fire-sprite::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1600%;
+  background: url('~/assets/img/fire-spritesheet-16.png') 0 0 / 100% 100% no-repeat;
+  animation-name: fireStrip;
+  animation-duration: inherit;
+  animation-delay: inherit;
+  animation-timing-function: steps(16, jump-none);
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+/* do primeiro ao último quadro: 15 dos 16 */
+@keyframes fireStrip {
+  to {
+    transform: translateX(-93.75%);
+  }
+}

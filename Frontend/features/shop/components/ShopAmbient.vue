@@ -202,6 +202,7 @@ function clipInset(box: { x: number; y: number; w: number; h: number }): string 
   Sem trava de prefers-reduced-motion, como as chamas das outras salas: no Windows com os efeitos de animação
   desligados o navegador reporta reduce e nada se mexeria.
 -->
+<style scoped src="~/assets/css/fire-strip.css"></style>
 <style scoped>
 .shop-ambient {
   position: absolute;
@@ -334,20 +335,16 @@ function clipInset(box: { x: number; y: number; w: number; h: number }): string 
   transform-origin: center bottom;
 }
 
+/* o flipbook de 16 quadros fica em `assets/css/fire-strip.css` */
 .fire-sprite {
-  width: 100%;
-  height: 100%;
-  background-image: url('~/assets/img/fire-spritesheet-16.png');
-  background-size: 1600% 100%;
-  background-repeat: no-repeat;
-  animation: shopFire 1s steps(16, jump-none) infinite;
   animation-delay: var(--flame-delay, 0s);
-  will-change: background-position;
 }
 
 .is-candle .fire-sprite {
-  background-image: url('~/assets/img/candle-spritesheet-16.png');
   animation-duration: 1.25s;
+}
+.is-candle .fire-sprite::before {
+  background-image: url('~/assets/img/candle-spritesheet-16.png');
 }
 
 /* a base do sprite é um bulbo branco: esmaece para a chama sair de dentro da cesta da tocha */
@@ -384,15 +381,6 @@ function clipInset(box: { x: number; y: number; w: number; h: number }): string 
   filter: blur(6px);
 }
 
-@keyframes shopFire {
-  from {
-    background-position: 0% 0;
-  }
-  to {
-    background-position: 100% 0;
-  }
-}
-
 @keyframes shopGlow {
   0% {
     opacity: 0.5;
@@ -425,8 +413,11 @@ function clipInset(box: { x: number; y: number; w: number; h: number }): string 
 
 .tongue .fire-sprite {
   animation-duration: var(--flame-speed, 0.85s);
-  /* o sprite é amarelo-claro; o fogo pintado da lareira é laranja vivo: só este sprite puxa para o laranja */
-  filter: saturate(1.7) hue-rotate(-8deg);
+}
+/* o sprite é amarelo-claro; o fogo pintado da lareira é laranja vivo: a cor vai gravada em tiras próprias
+   (scripts/shop-scene/bake_hearth_fire.py), porque um `filter` aqui era refeito a cada quadro */
+.tongue .fire-sprite::before {
+  background-image: url('~/assets/img/hearth-fire-front-16.png');
 }
 
 /* as de trás: espelhadas (não repetem o desenho das da frente), mais vermelhas e um pouco mais lentas */
@@ -438,7 +429,9 @@ function clipInset(box: { x: number; y: number; w: number; h: number }): string 
 .tongue.is-back .fire-sprite {
   transform: scaleX(-1);
   animation-duration: calc(var(--flame-speed, 1s) * 1.2);
-  filter: saturate(2.1) hue-rotate(-16deg) brightness(0.9);
+}
+.tongue.is-back .fire-sprite::before {
+  background-image: url('~/assets/img/hearth-fire-back-16.png');
 }
 
 /* miolo do fogo: amarelo quase branco onde as chamas se juntam, pulsando com elas */
