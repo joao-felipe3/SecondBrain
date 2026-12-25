@@ -1,16 +1,18 @@
-// As páginas da lousa da Evolução. O CSS de EvolutionStage escreve o `main` em colunas, duas por página; aqui se conta
-// quantas páginas deram e se vira de uma para outra.
+// Páginas no lugar da rolagem, para o texto escrito numa cena pintada (a lousa da Evolução, as folhas das Crônicas).
+// O CSS da sala escreve o conteúdo em colunas de altura fixa; aqui se conta quantas páginas deram e se vira de uma para
+// outra. O conteúdo é o único filho de `frame`, e a sala o desloca com `--page`.
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 
-/** O vão entre duas colunas, igual ao `column-gap` de EvolutionStage. */
+/** O vão entre duas colunas quando o CSS não diz (nos testes não há folha de estilo). */
 const GAP = 56;
 /** Um giro da roda do mouse manda vários eventos: vira uma página só. */
 const WHEEL_REST_MS = 450;
 
-export function useSlatePages(slate: Ref<HTMLElement | null>) {
+export function useColumnPages(frame: Ref<HTMLElement | null>) {
   const page = ref(0);
   const count = ref(1);
-  const sheet = () => slate.value?.querySelector('main') ?? null;
+  const sheet = () => (frame.value?.firstElementChild ?? null) as HTMLElement | null;
+  const gapOf = (el: HTMLElement) => parseFloat(getComputedStyle(el).columnGap) || GAP;
   const goTo = (next: number) => {
     page.value = Math.min(Math.max(next, 0), count.value - 1);
   };
@@ -20,7 +22,8 @@ export function useSlatePages(slate: Ref<HTMLElement | null>) {
     const main = sheet();
     if (!main) return;
     // o último ponto é a folga dos arredondamentos
-    count.value = Math.max(1, Math.ceil((main.scrollWidth + GAP - 2) / (main.clientWidth + GAP)));
+    const gap = gapOf(main);
+    count.value = Math.max(1, Math.ceil((main.scrollWidth + gap - 2) / (main.clientWidth + gap)));
     goTo(page.value);
   }
 
@@ -28,10 +31,13 @@ export function useSlatePages(slate: Ref<HTMLElement | null>) {
   function follow(event: FocusEvent) {
     const main = sheet();
     if (!main?.clientWidth) return;
+    // o que acabou de chegar pode ter criado a página
+    measure();
     // as duas medidas andam juntas com a página, mesmo no meio da virada
     const from = main.getBoundingClientRect().left;
     const { left } = (event.target as Element).getBoundingClientRect();
-    goTo(Math.floor((left - from + GAP / 2) / (main.clientWidth + GAP)));
+    const gap = gapOf(main);
+    goTo(Math.floor((left - from + gap / 2) / (main.clientWidth + gap)));
   }
 
   let lastWheel = 0;
@@ -67,5 +73,5 @@ export function useSlatePages(slate: Ref<HTMLElement | null>) {
     changes?.disconnect();
   });
 
-  return { page, count, turn, follow, roll };
+  return { page, count, turn, measure, follow, roll };
 }

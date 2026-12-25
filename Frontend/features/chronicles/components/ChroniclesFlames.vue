@@ -79,6 +79,7 @@ const flames = TORCHES.map((t, k) => {
   animation: chroniclesGlow 1.5s ease-in-out infinite alternate;
   animation-delay: var(--flame-delay, 0s);
 }
+/* como as tochas do saguão, sem trava de prefers-reduced-motion (o Windows reporta reduce com frequência) */
 @keyframes chroniclesFire {
   from {
     background-position: 0% 0;
@@ -99,12 +100,6 @@ const flames = TORCHES.map((t, k) => {
   100% {
     opacity: 0.6;
     transform: scale(0.98);
-  }
-}
-/* como as tochas do saguão, sem trava de prefers-reduced-motion (o Windows reporta reduce com frequência) */
-@media not all and (min-width: 901px) and (min-aspect-ratio: 5/4) {
-  .chronicles-flames {
-    display: none;
   }
 }
 </style>
