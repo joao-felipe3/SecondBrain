@@ -39,6 +39,15 @@ export class NotesService {
     return found.map(toView);
   }
 
+  /** As que podem sair do app (ADR-040). A particular nem é lida do banco. */
+  async shareable(userId: string): Promise<NoteView[]> {
+    const found = await this.model
+      .find({ userId: { $eq: userId }, deletedAt: null, isPrivate: false })
+      .sort({ updatedAt: -1 })
+      .lean<Note[]>();
+    return found.map(toView);
+  }
+
   async trash(userId: string): Promise<NoteView[]> {
     const found = await this.model
       .find({ userId: { $eq: userId }, deletedAt: { $ne: null } })
@@ -120,7 +129,7 @@ export class NotesService {
       Boolean(dto.deleted) === Boolean(stored.deletedAt);
     if (same) return { note: toView(stored), other: null };
 
-    const other = unseen && !sameText ? await this.keepOther(stored) : null;
+    const other = unseen && !sameText ? await this.keepOther(stored, next.isPrivate) : null;
     const saved = await this.model
       .findOneAndUpdate(
         { _id: { $eq: stored._id }, version: stored.version },
@@ -139,8 +148,8 @@ export class NotesService {
     return saved && { note: toView(saved), other: other && toView(other) };
   }
 
-  /** O id vem da nota e da versão: tentar de novo não faz outra cópia. */
-  private async keepOther(stored: Note): Promise<Note> {
+  /** O id vem da nota e da versão: tentar de novo não faz outra cópia. Se uma é particular, a outra também é. */
+  private async keepOther(stored: Note, isPrivate: boolean): Promise<Note> {
     const { _id, title, ...rest } = stored;
     const id = createHash('sha256').update(`${_id}:${stored.version}`).digest('hex').slice(0, 32);
     const room = NOTE_LIMITS.title - OTHER_VERSION.length - 1;
@@ -150,7 +159,15 @@ export class NotesService {
     return this.model
       .findOneAndUpdate(
         { _id: id },
-        { $setOnInsert: { ...rest, title: named, version: 1, editor: null } },
+        {
+          $setOnInsert: {
+            ...rest,
+            isPrivate: stored.isPrivate || isPrivate,
+            title: named,
+            version: 1,
+            editor: null,
+          },
+        },
         { upsert: true, returnDocument: 'after' },
       )
       .lean<Note>();

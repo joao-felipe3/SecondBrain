@@ -118,6 +118,7 @@ describe('Login do dono (ADR-025)', () => {
     await expect(auth.setPassword('outra senha comprida')).resolves.toEqual({
       closedSessions: 1,
       revokedDevices: 0,
+      revokedKeys: 0,
     });
     await http().get('/private').set('Cookie', cookie).expect(401);
     await login(PASSWORD).expect(401);

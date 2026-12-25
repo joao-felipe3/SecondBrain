@@ -287,6 +287,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     GanttService,
     PaceService,
     PertDiagramService,
+    DayPlanService,
     // a rastreabilidade encaixa as etapas de jornada na cadeia do agente
     AGENT_STEPS,
   ],

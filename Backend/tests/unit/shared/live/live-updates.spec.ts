@@ -161,6 +161,7 @@ describe('Avisos ao vivo (Onda C, item 8)', () => {
       const controller = new LiveUpdatesController(live, {
         resolve: jest.fn(),
         resolveDevice: jest.fn(),
+        resolveOutside: jest.fn(),
       });
       const request = { headers: {} } as Request;
       const firstThree = firstValueFrom(controller.stream('u1', request).pipe(take(3), toArray()));
@@ -184,7 +185,7 @@ describe('Avisos ao vivo (Onda C, item 8)', () => {
         const resolve = jest.fn().mockResolvedValueOnce('u1').mockResolvedValue(null);
         const seen: unknown[] = [];
         let ended = false;
-        new LiveUpdatesController(live, { resolve, resolveDevice: jest.fn() })
+        new LiveUpdatesController(live, { resolve, resolveDevice: jest.fn(), resolveOutside: jest.fn() })
           .stream('u1', { headers: {} } as Request)
           .subscribe({ next: (m) => seen.push(m.data), complete: () => (ended = true) });
         await jest.advanceTimersByTimeAsync(HEARTBEAT_MS);

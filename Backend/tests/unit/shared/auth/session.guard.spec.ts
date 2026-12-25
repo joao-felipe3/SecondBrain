@@ -39,6 +39,9 @@ class NoSessionResolver extends SessionResolver {
   resolveDevice(): Promise<string | null> {
     return Promise.resolve(null);
   }
+  resolveOutside() {
+    return Promise.resolve(null);
+  }
   resolve(): Promise<string | null> {
     return Promise.resolve(null);
   }
@@ -46,6 +49,9 @@ class NoSessionResolver extends SessionResolver {
 
 class HeaderResolver extends SessionResolver {
   resolveDevice(): Promise<string | null> {
+    return Promise.resolve(null);
+  }
+  resolveOutside() {
     return Promise.resolve(null);
   }
   resolve(req: Request): Promise<string | null> {
@@ -120,6 +126,8 @@ describe('SessionGuard', () => {
     const from = (data: object) =>
       ({
         getType: () => 'ws',
+        getHandler: () => SessionGuard,
+        getClass: () => SessionGuard,
         switchToWs: () => ({ getClient: () => ({ data }) }),
       }) as unknown as ExecutionContext;
     await expect(guard.canActivate(from({}))).resolves.toBe(false);
