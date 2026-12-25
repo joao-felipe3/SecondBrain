@@ -7,7 +7,7 @@
       <span class="ph-card-text">
         <span class="ph-card-title">{{ task.name }}</span>
         <span class="ph-card-meta">
-          <span :class="{ 'is-late': late }">{{ paused ? 'Em pausa' : stateText(task) }}</span>
+          <span :class="{ 'is-late': late }">{{ paused ? 'Em pausa' : (goal ?? stateText(task)) }}</span>
           <template v-for="part in details" :key="part"> · {{ part }}</template>
         </span>
       </span>
@@ -41,10 +41,11 @@ import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import { stateText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
 import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
 import { shortRepeatLabel } from '~/composables/utils/repeat';
-import { streakUnit } from '~/composables/utils/habitRule';
+import { goalStatus, streakUnit } from '~/composables/utils/habitRule';
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { notify } from '~/composables/ui/useNotice';
 import { isWaiting } from '~/composables/utils/waiting';
+import { todayKey } from '~/composables/utils/dayKeys';
 import { isTaskDone } from '~/composables/utils/taskDates';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { useTaskStore } from '~/stores/task';
@@ -63,6 +64,7 @@ const taskStore = useTaskStore();
 const done = computed(() => isTaskDone(props.task));
 const habit = computed(() => isHabitTask(props.task));
 const paused = computed(() => habit.value && props.task.shelf === 'paused' && !done.value);
+const goal = computed(() => (done.value ? null : goalStatus(props.task, todayKey())));
 const waiting = computed(() => isWaiting(props.task));
 async function arrived() {
   try {

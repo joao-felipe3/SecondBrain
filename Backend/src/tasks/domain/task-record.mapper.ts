@@ -66,6 +66,7 @@ const CORE_FIELDS = [
   'recurringRule',
   'recurringDate',
   'recurringMissedBefore',
+  'goalLeft',
   'seriesStatus',
   'habitReminder',
   'createdAt',
@@ -147,6 +148,8 @@ function recurrenceRuleOf(value: unknown): TaskRecurrenceRule | undefined {
     interval: Number(rule.interval) || 1,
     daysOfWeek: Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek.map(Number) : undefined,
     dayOfMonth: numberOf(rule.dayOfMonth),
+    timesPerWeek: numberOf(rule.timesPerWeek),
+    goalSince: dateOf(rule.goalSince),
     endDate: dateOf(rule.endDate),
     exceptions,
   });
@@ -226,6 +229,7 @@ export function toTaskCore(raw: Raw): TaskCoreContext {
     recurringRule: recurrenceRuleOf(raw.recurringRule),
     recurringDate: dateOf(raw.recurringDate),
     recurringMissedBefore: numberOf(raw.recurringMissedBefore) || undefined,
+    goalLeft: numberOf(raw.goalLeft) || undefined,
     seriesStatus: SERIES_STATUSES.includes(raw.seriesStatus as SeriesStatus)
       ? (raw.seriesStatus as SeriesStatus)
       : undefined,

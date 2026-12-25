@@ -1,5 +1,6 @@
 import { addDays, localDayKey } from '../gamification/rules/game-days.util';
 import { isSeriesTemplate } from '../tasks/services/workflow/utils/habit-series.utils';
+import { goalIsTight, isWeeklyGoal } from '../tasks/services/workflow/utils/weekly-goal.utils';
 import type { TaskRecord } from '../tasks/domain/task.types';
 
 const MINUTE_MS = 60_000;
@@ -26,7 +27,12 @@ export function reminderTitle(at: Date, now: Date, tzOffsetMinutes: number): str
 export function dueHabitReminder(task: TaskRecord, now: Date, tzOffsetMinutes: number): Date | null {
   const own = task.habitReminder;
   if (!own?.enabled || !task.deadline || isSeriesTemplate(task)) return null;
-  const midnight = Date.parse(`${localDayKey(task.deadline, tzOffsetMinutes)}T00:00:00.000Z`);
+  // na meta semanal, só quando não sobra mais dia livre, e aí em cada dia até o domingo
+  const today = localDayKey(now, tzOffsetMinutes);
+  const weekly = isWeeklyGoal(task.recurringRule);
+  if (weekly && !goalIsTight(task, today)) return null;
+  const day = weekly ? today : localDayKey(task.deadline, tzOffsetMinutes);
+  const midnight = Date.parse(`${day}T00:00:00.000Z`);
   const minutes = (own.hour ?? DEFAULT_HABIT_HOUR) * 60 + (own.minute ?? 0) + tzOffsetMinutes;
   const at = new Date(midnight + minutes * MINUTE_MS);
   const late = now.getTime() - at.getTime();

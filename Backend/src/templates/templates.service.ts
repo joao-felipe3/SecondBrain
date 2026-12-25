@@ -11,7 +11,14 @@ import {
 import { TEMPLATE_LIMITS } from './templates.limits';
 
 const KINDS: readonly TemplateKind[] = ['task', 'habit', 'project'];
-const FREQUENCIES: readonly HabitFrequency[] = ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly'];
+const FREQUENCIES: readonly HabitFrequency[] = [
+  'daily',
+  'weekdays',
+  'weekly',
+  'biweekly',
+  'monthly',
+  'weekly-goal',
+];
 const CATEGORIES: readonly HabitCategory[] = [
   'health',
   'productivity',
@@ -70,6 +77,7 @@ export function sanitizeTemplateFields(input: unknown): TemplateFields | null {
         .filter((day): day is number => day !== null),
     ),
   ].sort((a, b) => a - b);
+  const weekly = frequency === 'weekly-goal';
   const target = intInRange(raw.target, 1, 7);
   const category = CATEGORIES.find((c) => c === raw.category);
 
@@ -86,7 +94,8 @@ export function sanitizeTemplateFields(input: unknown): TemplateFields | null {
           recurringRule: {
             frequency,
             interval: interval ?? 1,
-            ...(daysOfWeek.length ? { daysOfWeek } : {}),
+            ...(daysOfWeek.length && !weekly ? { daysOfWeek } : {}),
+            ...(weekly ? { timesPerWeek: intInRange(rule?.timesPerWeek, 1, 7) ?? 1 } : {}),
           },
         }
       : {}),

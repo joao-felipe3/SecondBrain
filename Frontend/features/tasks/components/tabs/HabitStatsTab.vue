@@ -6,7 +6,7 @@
       <div class="stat-card" :class="{ 'is-hot': currentStreak > 0 }">
         <span class="stat-label">🔥 Sequência Atual</span>
         <span class="stat-value">{{ currentStreak }}</span>
-        <span class="stat-sub">{{ currentStreak === 1 ? 'vez seguida' : 'vezes seguidas' }}</span>
+        <span class="stat-sub">{{ streakText(currentStreak) }}</span>
       </div>
 
       <div class="stat-card">
@@ -67,6 +67,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { dayToDate, deadlineDay } from '~/composables/utils/dayKeys';
+import { isWeeklyGoal, timesPerWeek } from '~/composables/utils/habitRule';
 import { useTaskStore } from '~/stores/task';
 
 interface Props {
@@ -144,6 +146,16 @@ const adherenceRate = computed(() => {
   return Math.min(100, Math.round((totalCompletions.value / tracked) * 100));
 });
 
+const weekly = computed(() => isWeeklyGoal(props.task?.recurringRule));
+const streakText = (n: number) =>
+  weekly.value
+    ? n === 1
+      ? 'semana na meta'
+      : 'semanas na meta'
+    : n === 1
+      ? 'vez seguida'
+      : 'vezes seguidas';
+
 const trendWeeks = computed(() => {
   const today = startOfDay(new Date());
   const weeks = [];
@@ -156,20 +168,24 @@ const trendWeeks = computed(() => {
     let done = 0;
     let total = 0;
     for (const occ of relatedOccurrences.value) {
-      const raw = occ?.deadline || occ?.dueDate || occ?.createdAt;
-      if (!raw) continue;
-      const d = startOfDay(new Date(raw));
-      if (Number.isNaN(d.getTime()) || d < start || d > end) continue;
+      // na meta semanal, a feita vale no dia em que foi feita
+      const raw =
+        (weekly.value && occ?.recurringDate) || occ?.deadline || occ?.dueDate || occ?.createdAt;
+      const day = deadlineDay(raw);
+      if (!day) continue;
+      const d = startOfDay(dayToDate(day));
+      if (d < start || d > end) continue;
       const isDone =
         occ?.recurringState === 'completed' || Boolean(occ?.isConcluded) || occ?.status === 'done';
       const isSkipped = occ?.recurringState === 'skipped';
       if (isDone) {
         done++;
         total++;
-      } else if (!isSkipped && d < today) {
+      } else if (!isSkipped && d < today && !weekly.value) {
         total++;
       }
     }
+    if (weekly.value && total > 0) total = Math.max(done, timesPerWeek(props.task.recurringRule));
     weeks.push({
       label: `Sem ${w + 1}`,
       done,
@@ -183,6 +199,7 @@ const trendWeeks = computed(() => {
 const hasTrendData = computed(() => trendWeeks.value.some((w) => w.total > 0));
 
 const times = (n: number) => `${n} ${n === 1 ? 'vez' : 'vezes'}`;
+const inARow = (n: number) => (weekly.value ? `${n} ${streakText(n)}` : `${times(n)} em sequência`);
 const summaryMessage = computed(() => {
   if (totalCompletions.value === 0 && totalSkips.value === 0) {
     return 'Este hábito está pronto para começar. Conclua a primeira vez para iniciar sua sequência!';
@@ -190,7 +207,7 @@ const summaryMessage = computed(() => {
   if (currentStreak.value === 0) {
     return `Você já concluiu ${times(totalCompletions.value)}, com ${adherenceRate.value}% de aderência. Retome para reacender a sequência!`;
   }
-  return `Você está com ${times(currentStreak.value)} em sequência (recorde: ${longestStreak.value}), com ${adherenceRate.value}% de aderência.`;
+  return `Você está com ${inARow(currentStreak.value)} (recorde: ${longestStreak.value}), com ${adherenceRate.value}% de aderência.`;
 });
 </script>
 

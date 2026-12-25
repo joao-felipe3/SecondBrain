@@ -58,6 +58,7 @@ import { TaskArchiveService } from './services/workflow/task-archive.service';
 import { TaskImpactService } from './services/dependencies/task-impact.service';
 import { RecurringHabitListener } from './listeners/recurring-habit.listener';
 import { RepeatTaskListener } from './listeners/repeat-task.listener';
+import { WeeklyGoalCarryService } from './services/workflow/weekly-goal-carry.service';
 import { TasksRepeatService } from './services/workflow/repeat.service';
 
 const mongooseFeature = MongooseModule.forFeature([
@@ -128,6 +129,7 @@ const mongooseFeature = MongooseModule.forFeature([
     DependencyCleanupListener,
     AiBudgetAlertListener,
     RecurringHabitListener,
+    WeeklyGoalCarryService,
     TasksRepeatService,
     RepeatTaskListener,
   ],

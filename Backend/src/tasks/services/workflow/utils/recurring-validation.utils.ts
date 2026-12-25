@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { RecurringRuleDto } from '../../../dto/task/create-task.dto';
+import { isWeeklyGoal, WEEKLY_GOAL } from './weekly-goal.utils';
 import { parseExceptions, cleanExceptions } from './recurring-exception.utils';
 
 // ===========================================================================
@@ -26,11 +27,16 @@ export function normalizeRecurringRule(
     ? cleanExceptions(exceptions, endDate, options?.prunePastExceptions)
     : undefined;
 
+  const weekly = isWeeklyGoal({ frequency });
+
   return {
     ...recurringRule!,
     frequency,
-    interval,
-    daysOfWeek,
+    // na meta semanal, a semana é a de sempre e qualquer dia serve
+    interval: weekly ? 1 : interval,
+    daysOfWeek: weekly ? undefined : daysOfWeek,
+    timesPerWeek: weekly ? normalizeTimesPerWeek(recurringRule!.timesPerWeek) : undefined,
+    goalSince: weekly ? recurringRule!.goalSince : undefined,
     dayOfMonth: normalizeDayOfMonth(recurringRule!.dayOfMonth),
     endDate,
     exceptions: cleanedExceptions,
@@ -49,7 +55,15 @@ export function ensureRequiredFields(recurringRule?: RecurringRuleDto): void {
 
 export function normalizeFrequency(raw: unknown): string {
   const frequency = String(raw).toLowerCase();
-  const allowedFrequencies = ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'custom'];
+  const allowedFrequencies = [
+    'daily',
+    'weekdays',
+    'weekly',
+    'biweekly',
+    'monthly',
+    'custom',
+    WEEKLY_GOAL,
+  ];
   if (!allowedFrequencies.includes(frequency)) {
     throw new BadRequestException(`recurringRule inválida: frequency "${String(raw)}" não suportada.`);
   }
@@ -77,6 +91,14 @@ export function parseAndValidateEndDate(raw?: unknown, allowPast = false): Date 
     throw new BadRequestException('recurringRule inválida: endDate não pode estar no passado.');
   }
   return endDate;
+}
+
+export function normalizeTimesPerWeek(raw?: unknown): number {
+  const times = Number(raw ?? 1);
+  if (!Number.isInteger(times) || times < 1 || times > 7) {
+    throw new BadRequestException('recurringRule inválida: timesPerWeek vai de 1 a 7.');
+  }
+  return times;
 }
 
 export function normalizeDayOfMonth(raw?: unknown): number | undefined {

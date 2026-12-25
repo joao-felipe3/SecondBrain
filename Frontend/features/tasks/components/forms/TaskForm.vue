@@ -79,7 +79,7 @@
     <v-row dense>
       <v-col cols="6"
         ><CommonDatePickerField
-          label="Prazo"
+          :label="startsGoal ? 'Começa em' : 'Prazo'"
           v-model="localDeadline"
           :formatted="formattedDeadline"
           :minDate="getYesterday()"
@@ -187,6 +187,7 @@ const {
   enrichWithAi,
   isSeries,
   isHabitLocal,
+  startsGoal,
   toggleHabit,
   repeatMode,
   repeatDays,

@@ -13,6 +13,10 @@ export interface RecurringRule {
   interval: number;
   daysOfWeek?: number[];
   dayOfMonth?: number;
+  /** `weekly-goal`: quantas vezes por semana, em qualquer dia. */
+  timesPerWeek?: number;
+  /** `weekly-goal`: desde quando a meta vale (o servidor preenche). */
+  goalSince?: Date | string;
   endDate?: Date | string;
   exceptions?: Array<Date | string | { date: Date | string; reason?: string }>;
 }
@@ -91,6 +95,10 @@ export interface Task {
   remindAt?: string | null;
   microTaskType?: string;
   parentRecurringId?: string;
+  /** Meta semanal: aberta, o dia a partir do qual vale; feita, o dia em que foi feita. */
+  recurringDate?: Date | string;
+  /** Meta semanal: quantas vezes faltam na semana, contando esta. */
+  goalLeft?: number;
   isRecurringInstance?: boolean;
   recurringRule?: RecurringRule;
   recurringState?: 'pending' | 'completed' | 'skipped';

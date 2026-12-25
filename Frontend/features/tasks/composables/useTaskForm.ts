@@ -6,6 +6,7 @@ import { useApi } from '~/composables/api/useApi';
 import { useTaskDraft, type TaskPatch } from '~/features/tasks/composables/useTaskDraft';
 import { useSettings } from '~/composables/useSettings';
 import { REPEAT_DEFAULT_DAYS, type RepeatMode } from '~/composables/utils/repeat';
+import { isWeeklyGoal } from '~/composables/utils/habitRule';
 import { WORK_TYPES, inheritedWorkType } from '~/composables/utils/workType';
 
 const DAILY = { frequency: 'daily', interval: 1 };
@@ -265,6 +266,9 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     edit({ recurringRule: { ...DAILY } });
   }
 
+  /** a meta semanal vale até o domingo: ao criar, a data é a do começo */
+  const startsGoal = computed(() => !isSeries.value && isWeeklyGoal(props.task.recurringRule));
+
   /** o projeto pode vir como nome, id ou objeto; o formulário guarda o nome. Desconhecido vira `null` */
   function projectNameOf(value: any, names: string[]): string | null {
     if (!value) return null;
@@ -333,6 +337,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     enrichWithAi,
     isSeries,
     isHabitLocal,
+    startsGoal,
     toggleHabit,
     repeatMode,
     repeatDays,

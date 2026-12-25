@@ -63,6 +63,19 @@ export class RecurringRuleDto {
   @Max(31)
   dayOfMonth?: number;
 
+  /** `weekly-goal`: quantas vezes por semana (1 a 7), em qualquer dia. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  timesPerWeek?: number;
+
+  /** `weekly-goal`: desde quando a meta vale. Preenchido pelo servidor. */
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  goalSince?: Date;
+
   @IsOptional()
   @Type(() => Date)
   @IsDate()
@@ -407,4 +420,6 @@ export class RecurringTaskOccurrenceDto extends CreateTaskDto {
   recurringDate?: Date;
   /** Datas da regra que passaram em branco antes desta ocorrência. */
   recurringMissedBefore?: number;
+  /** Meta semanal: quantas vezes faltam na semana, contando esta. */
+  goalLeft?: number;
 }

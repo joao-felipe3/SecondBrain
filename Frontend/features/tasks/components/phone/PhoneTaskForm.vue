@@ -91,7 +91,7 @@
 
     <div class="field-pair">
       <div>
-        <label class="ph-label" for="contract-deadline">Prazo</label>
+        <label class="ph-label" for="contract-deadline">{{ startsGoal ? 'Começa em' : 'Prazo' }}</label>
         <input
           id="contract-deadline"
           class="ph-input"
@@ -229,6 +229,7 @@ const {
   enrichWithAi,
   isSeries,
   isHabitLocal,
+  startsGoal,
   toggleHabit,
   repeatMode,
   repeatDays,

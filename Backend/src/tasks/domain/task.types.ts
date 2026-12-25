@@ -28,6 +28,10 @@ export interface TaskRecurrenceRule {
   daysOfWeek?: number[];
   /** Mensal: o dia em que a série cai, mesmo depois de um mês mais curto. */
   dayOfMonth?: number;
+  /** `weekly-goal`: quantas vezes por semana, em qualquer dia. */
+  timesPerWeek?: number;
+  /** `weekly-goal`: desde quando a meta vale. Uma semana que começou pela metade não conta como falha. */
+  goalSince?: Date;
   endDate?: Date;
   exceptions?: Array<Date | { date: Date; reason?: string }>;
 }
@@ -99,6 +103,8 @@ export interface TaskCoreContext {
   recurringDate?: Date;
   /** Datas da regra que passaram em branco antes desta ocorrência. */
   recurringMissedBefore?: number;
+  /** Meta semanal: quantas vezes ainda faltam na semana, contando esta. */
+  goalLeft?: number;
   /** Só no modelo da série. */
   seriesStatus?: SeriesStatus;
   habitReminder?: HabitReminder;
