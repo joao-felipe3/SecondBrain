@@ -69,15 +69,24 @@ const plain = ({ spans }: NoteLine) =>
     .join('')
     .trim();
 
+const previewMark = ({ kind, done }: NoteLine) => {
+  if (kind === 'check') return done ? '☑ ' : '☐ ';
+  return kind === 'item' ? '• ' : '';
+};
+
 /** O que aparece na lista: sem título, vale a primeira linha escrita. */
 export function noteSummary({ title, body }: Pick<Note, 'title' | 'body'>) {
   const lines = readNote(body);
   const checks = lines.filter(({ kind }) => kind === 'check');
-  const texts = lines.map(plain).filter(Boolean);
-  const name = title.trim() || texts.shift() || 'Nota vazia';
+  const texts = lines.filter((line) => plain(line));
+  const first = title.trim() ? undefined : texts.shift();
+  const name = title.trim() || (first && plain(first)) || 'Nota vazia';
   return {
     name: name.length > 90 ? `${name.slice(0, 90).trimEnd()}…` : name,
-    preview: texts.join(' · ').slice(0, 240),
+    preview: texts
+      .map((line) => previewMark(line) + plain(line))
+      .join('\n')
+      .slice(0, 240),
     /** "2 de 5", só quando há itens de marcar. */
     checks: checks.length ? `${checks.filter(({ done }) => done).length} de ${checks.length}` : '',
   };

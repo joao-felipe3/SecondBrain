@@ -1,71 +1,79 @@
 <template>
-  <ScrollPanel
-    title="Notas"
-    :subtitle="current ? undefined : 'O que você quer guardar, sem prazo nem cobrança'"
-    @close="close"
-  >
-    <NoteEditor v-if="current" :key="current.id" :note="current" @close="opened = null" />
+  <!-- Madeira com folhas claras e lisas, como os projetos no celular -->
+  <section class="notes-panel" role="dialog" aria-label="Notas">
+    <header class="head">
+      <button v-if="current" type="button" class="link back" @click="opened = null">
+        ‹ Todas as notas
+      </button>
+      <template v-else>
+        <h2>Notas</h2>
+        <button type="button" class="new" @click="newNote">+ Nova nota</button>
+      </template>
+      <button type="button" class="close" aria-label="Fechar Notas" @click="close">✕</button>
+    </header>
 
-    <template v-else>
-      <div class="top">
-        <button type="button" class="new" @click="newNote">Nova nota</button>
-        <input
-          v-if="notes.length"
-          v-model="query"
-          type="search"
-          class="search"
-          placeholder="Procurar nas notas"
-          aria-label="Procurar nas notas"
-        />
-      </div>
-      <AreaPicker v-model="area" :items="notes" class="areas" />
+    <div class="content">
+      <NoteEditor v-if="current" :key="current.id" :note="current" @close="opened = null" />
 
-      <p v-if="failed && !notes.length" class="empty" role="alert">
-        Não foi possível abrir as notas agora.
-        <button type="button" class="link" @click="ensure()">Tentar de novo</button>
-      </p>
-      <p v-else-if="!shown.length" class="empty">{{ emptyText }}</p>
-      <ul v-else class="list" aria-label="Notas">
-        <li v-for="{ note, name, preview, meta } in shown" :key="note.id">
-          <button type="button" class="note" @click="opened = note">
-            <span class="name">{{ name }}</span>
-            <span v-if="preview" class="preview">{{ preview }}</span>
-            <span class="meta">{{ meta }}</span>
-          </button>
-        </li>
-      </ul>
+      <template v-else>
+        <div class="filters">
+          <input
+            v-if="notes.length"
+            v-model="query"
+            type="search"
+            class="search"
+            placeholder="Procurar nas notas"
+            aria-label="Procurar nas notas"
+          />
+          <AreaPicker v-model="area" :items="notes" class="areas" />
+        </div>
 
-      <details class="trash" @toggle="onTrash">
-        <summary>Lixeira</summary>
-        <p class="empty">
-          O que você apaga fica aqui por {{ NOTE_TRASH_DAYS }} dias e depois some de vez.
+        <p v-if="failed && !notes.length" class="empty" role="alert">
+          Não foi possível abrir as notas agora.
+          <button type="button" class="link" @click="ensure()">Tentar de novo</button>
         </p>
-        <p v-if="trashFailed" class="empty" role="alert">Não foi possível abrir a lixeira agora.</p>
-        <p v-else-if="trash && !trash.length" class="empty">A lixeira está vazia.</p>
-        <ul v-else-if="trash" class="list" aria-label="Lixeira">
-          <li v-for="note in trash" :key="note.id" class="trashed">
-            <span class="name">
-              {{ noteSummary(note).name }}
-              <small>{{ trashText(note.deletedAt!) }}</small>
-            </span>
-            <button
-              type="button"
-              class="link"
-              :aria-label="`Restaurar “${noteSummary(note).name}”`"
-              @click="save(note)"
-            >
-              Restaurar
+        <p v-else-if="!shown.length" class="empty">{{ emptyText }}</p>
+        <ul v-else class="list" aria-label="Notas">
+          <li v-for="{ note, name, preview, meta } in shown" :key="note.id">
+            <button type="button" class="note" @click="opened = note">
+              <span class="name">{{ name }}</span>
+              <span v-if="preview" class="preview">{{ preview }}</span>
+              <span class="meta">{{ meta }}</span>
             </button>
           </li>
         </ul>
-      </details>
-    </template>
-  </ScrollPanel>
+
+        <details class="trash" @toggle="onTrash">
+          <summary>Lixeira</summary>
+          <p class="empty">
+            O que você apaga fica aqui por {{ NOTE_TRASH_DAYS }} dias e depois some de vez.
+          </p>
+          <p v-if="trashFailed" class="empty" role="alert">Não foi possível abrir a lixeira agora.</p>
+          <p v-else-if="trash && !trash.length" class="empty">A lixeira está vazia.</p>
+          <ul v-else-if="trash" class="list" aria-label="Lixeira">
+            <li v-for="note in trash" :key="note.id" class="trashed">
+              <span class="name">
+                {{ noteSummary(note).name }}
+                <small>{{ trashText(note.deletedAt!) }}</small>
+              </span>
+              <button
+                type="button"
+                class="link"
+                :aria-label="`Restaurar “${noteSummary(note).name}”`"
+                @click="save(note)"
+              >
+                Restaurar
+              </button>
+            </li>
+          </ul>
+        </details>
+      </template>
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import { useBackButton } from '~/composables/ui/useBackButton';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { newNote, useNotes } from '~/composables/useNotes';
@@ -130,74 +138,132 @@ useBackButton(() => {
 </script>
 
 <style scoped>
-.top {
+.notes-panel {
+  --ink: #2d1a0c;
+  --ink-soft: #5b3d22;
+  --sheet: #fcf6e8;
+  --on-wood: #f6e4bd;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1.2rem;
-  margin-bottom: 0.7rem;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid #1b0f08;
+  border-radius: 14px;
+  background:
+    linear-gradient(rgba(38, 23, 14, 0.8), rgba(38, 23, 14, 0.8)),
+    url('/imagens/phone/plank.webp') 0 0 / 420px;
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 164, 92, 0.45),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+  font: 400 1rem/1.4 var(--font-guild-body);
+  color: var(--on-wood);
 }
 
-/* a mesma faixa vermelha dos Vencimentos e da Revisão da Semana */
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 44px;
+  padding: 0.9rem 1.2rem 0.7rem;
+}
+
+h2 {
+  flex: 1;
+  margin: 0;
+  font: 400 1.7rem/1.2 var(--font-guild-title);
+}
+
 .new {
-  padding: 0.35rem 1.5rem;
+  min-height: 42px;
+  padding: 0 1.1rem;
   border: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
-    linear-gradient(180deg, #8f2a1b, #5a130b);
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.3rem;
-  color: #f8e3b4;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  border-radius: 8px;
+  background: linear-gradient(#9c2c1c, #6b1a10);
+  color: #ffeccd;
+  font: 600 0.94rem/1.2 var(--font-guild-body);
   cursor: pointer;
 }
 
-.new:hover {
+.new:hover,
+.close:hover {
   filter: brightness(1.15);
 }
 
-/* o recorte da faixa esconderia o contorno do foco */
-.new:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  filter: brightness(1.25);
+.back {
+  margin-right: auto;
+}
+
+.close {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(246, 228, 189, 0.4);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--on-wood);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  padding: 0.3rem 1.2rem 1.2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(246, 228, 189, 0.4) transparent;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 1rem;
 }
 
 .search {
-  flex: 1 1 12rem;
+  flex: 2 1 14rem;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 2.5rem;
-  padding: 0.25rem 0.6rem;
-  border: 1.5px solid rgba(36, 16, 2, 0.5);
-  border-radius: 5px;
-  background: rgba(255, 252, 242, 0.9);
+  min-height: 42px;
+  padding: 0.25rem 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sheet);
   color: var(--ink);
   font: inherit;
-  font-size: 1.15rem;
 }
 
 .search::placeholder {
-  color: #7d6343;
+  color: #75583a;
   opacity: 1;
 }
 
 .areas {
-  margin-bottom: 0.7rem;
+  flex: 1 1 15rem;
+}
+
+.areas :deep(select) {
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--ink);
+  appearance: auto;
 }
 
 .empty {
   margin: 0.6rem 0;
-  font-size: 1.15rem;
-  font-style: italic;
-  color: var(--ink-soft);
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 0.8rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -207,35 +273,40 @@ useBackButton(() => {
 .trashed {
   box-sizing: border-box;
   width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid rgba(36, 16, 2, 0.4);
-  border-radius: 7px 11px 8px 10px;
-  background: rgba(255, 247, 222, 0.62);
-  color: inherit;
+  height: 100%;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  color: var(--ink);
 }
 
 .note {
-  display: grid;
-  gap: 0.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 .note:hover {
-  background: rgba(255, 250, 235, 0.95);
+  background: #fffdf6;
 }
 
 .name {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 1.3rem;
-  line-height: 1.2;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .name small {
   display: block;
-  font-size: 1rem;
+  font-size: 0.88rem;
+  font-weight: 400;
   color: var(--ink-soft);
 }
 
@@ -243,29 +314,27 @@ useBackButton(() => {
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: 1.1rem;
-  line-height: 1.25;
-  color: var(--ink-soft);
+  font-size: 0.95rem;
+  white-space: pre-line;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
 }
 
 .meta {
-  font-size: 1rem;
-  font-style: italic;
+  margin-top: auto;
+  padding-top: 0.2rem;
+  font-size: 0.85rem;
   color: var(--ink-soft);
 }
 
 .trash {
-  margin-top: 1.2rem;
+  margin-top: 1rem;
 }
 
 .trash summary {
+  width: fit-content;
   min-height: 44px;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.2rem;
   line-height: 44px;
-  color: var(--ink-soft);
   cursor: pointer;
 }
 
@@ -278,49 +347,50 @@ useBackButton(() => {
 
 .link {
   flex: none;
+  min-height: 42px;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 1.1rem;
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
 }
 
-.search:focus-visible,
-.note:focus-visible,
-.link:focus-visible,
-.trash summary:focus-visible {
-  outline: 2px solid #8e1408;
+.notes-panel :is(button, input, summary):focus-visible {
+  outline: 3px solid #ffd98a;
   outline-offset: 2px;
 }
 
+/* sobre a folha clara, o contorno dourado sumiria */
+.trashed .link:focus-visible {
+  outline-color: #8e1408;
+}
+
 @media (max-width: 600px) {
-  .new {
-    flex: 1 1 100%;
-    min-height: 48px;
+  .head {
+    padding: 0.7rem 1rem 0.5rem;
   }
 
+  .content {
+    padding: 0.3rem 1rem 1.2rem;
+  }
+
+  .new,
   .search,
-  .link {
+  .link,
+  .areas :deep(select) {
     min-height: 44px;
-    font-size: 1rem;
   }
 
-  .name {
-    font-size: 1.05rem;
+  .close {
+    width: 44px;
+    height: 44px;
   }
 
-  .preview,
-  .empty {
-    font-size: 0.95rem;
-  }
-
-  .meta,
-  .name small {
-    font-size: 0.88rem;
+  .list {
+    gap: 0.6rem;
   }
 }
 </style>

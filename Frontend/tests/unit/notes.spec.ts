@@ -120,10 +120,10 @@ describe('o texto', () => {
     const body = 'Compras\n- [x] leite\n- [ ] pão';
     expect(noteSummary({ title: ' ', body })).toEqual({
       name: 'Compras',
-      preview: 'leite · pão',
+      preview: '☑ leite\n☐ pão',
       checks: '1 de 2',
     });
-    expect(noteSummary({ title: 'Casa', body }).preview).toBe('Compras · leite · pão');
+    expect(noteSummary({ title: 'Casa', body }).preview).toBe('Compras\n☑ leite\n☐ pão');
   });
 
   it('procura por todas as palavras, sem ligar para acento', () => {

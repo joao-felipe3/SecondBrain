@@ -74,6 +74,14 @@ html.is-phone .scroll-footer {
   border-top: 1px solid #c2a06c;
 }
 
+/* ---- notas ---- */
+html.is-phone .notes-panel {
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* ---- revisão da semana ---- */
 html.is-phone .wr-scroll {
   font-family: var(--font-guild-body);

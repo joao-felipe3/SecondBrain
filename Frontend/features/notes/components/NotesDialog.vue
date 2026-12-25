@@ -3,7 +3,7 @@
   <!-- `close-on-back`: quem trata o voltar do aparelho é o NotesPanel -->
   <v-dialog
     :model-value="isOpen"
-    max-width="820"
+    max-width="900"
     content-class="notes-dialog-content"
     scrim="rgba(8, 4, 2, 0.6)"
     :close-on-back="false"
@@ -26,7 +26,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleNoteShortcut))
 <style>
 /* o diálogo é teleportado: o tamanho da folha vem de uma regra sem escopo */
 .notes-dialog-content {
-  height: min(88vh, 820px);
+  height: min(84vh, 700px);
   overflow: visible !important;
   box-shadow: none !important;
   background: transparent !important;
@@ -36,9 +36,5 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleNoteShortcut))
 <style scoped>
 .notes-scroll {
   height: 100%;
-  --ink: #241002;
-  --ink-soft: #3f220a;
-  font-family: 'IM Fell English', Georgia, serif;
-  color: var(--ink);
 }
 </style>

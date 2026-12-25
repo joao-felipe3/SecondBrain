@@ -34,8 +34,8 @@ NoteSpans.props = ['spans'];
 <style scoped>
 .note-text {
   overflow-wrap: anywhere;
-  font-size: 1.3rem;
-  line-height: 1.35;
+  font-size: 1.05rem;
+  line-height: 1.6;
 }
 
 p {
@@ -45,9 +45,9 @@ p {
 
 h3 {
   margin: 0.5rem 0 0.2rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .is-blank {
@@ -98,14 +98,6 @@ h3 {
 }
 
 @media (max-width: 600px) {
-  .note-text {
-    font-size: 1.05rem;
-  }
-
-  h3 {
-    font-size: 1.2rem;
-  }
-
   .check {
     min-height: 44px;
     padding: 0.5rem 0;

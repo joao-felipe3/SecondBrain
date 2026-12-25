@@ -2,19 +2,17 @@
   <!-- Uma nota aberta: guarda sozinha pouco depois de cada mudança e ao sair -->
   <div class="editor">
     <div class="bar">
-      <button type="button" class="link" @click="emit('close')">‹ Todas as notas</button>
+      <input
+        v-model="draft.title"
+        type="text"
+        class="title"
+        :maxlength="NOTE_LIMITS.title"
+        placeholder="Título (opcional)"
+        aria-label="Título"
+      />
       <span class="status" role="status">{{ status }}</span>
       <button v-if="!isBlankNote(draft)" type="button" class="link" @click="discard">Apagar</button>
     </div>
-
-    <input
-      v-model="draft.title"
-      type="text"
-      class="title"
-      :maxlength="NOTE_LIMITS.title"
-      placeholder="Título (opcional)"
-      aria-label="Título"
-    />
 
     <template v-if="writing">
       <!-- `mousedown.prevent`: o botão não tira o cursor do texto -->
@@ -240,85 +238,90 @@ function onEnter(event: KeyboardEvent) {
 </script>
 
 <style scoped>
+/* uma folha só: o título e o texto são escritos direto nela, sem caixa em volta */
 .editor {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.8rem;
+  box-sizing: border-box;
   min-height: 100%;
+  padding: 1rem 1.4rem 1.2rem;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
 }
 
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.2rem 1rem;
+  border-bottom: 1px solid #dcc79f;
 }
 
-.status {
-  flex: 1;
-  font-size: 1rem;
-  font-style: italic;
-  text-align: right;
-  color: var(--ink-soft);
-}
-
-.link {
-  flex: none;
-  padding: 0;
+.title,
+.body {
+  box-sizing: border-box;
+  min-width: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 1.1rem;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
-.link:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.write {
-  align-self: flex-start;
-}
-
-.title,
-.body,
-.add input,
-.area select {
-  box-sizing: border-box;
-  min-width: 0;
-  border: 1.5px solid rgba(36, 16, 2, 0.5);
-  border-radius: 5px;
-  background: rgba(255, 252, 242, 0.9);
-  color: var(--ink);
-  font: inherit;
-}
-
-.title::placeholder,
-.body::placeholder,
-.add input::placeholder {
-  color: #7d6343;
-  opacity: 1;
 }
 
 .title {
-  width: 100%;
-  padding: 0.3rem 0.6rem;
-  font-size: 1.45rem;
+  flex: 1 1 14rem;
+  min-height: 44px;
+  padding: 0.2rem 0;
+  font-size: 1.35rem;
+  font-weight: 600;
 }
 
 .body {
   flex: 1 0 auto;
   width: 100%;
   min-height: 15rem;
-  padding: 0.5rem 0.6rem;
-  font-size: 1.3rem;
-  line-height: 1.35;
-  resize: vertical;
+  padding: 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  resize: none;
   /* o campo cresce com o texto; onde não há suporte, rola por dentro */
   field-sizing: content;
+}
+
+.title::placeholder,
+.body::placeholder,
+.add input::placeholder {
+  color: #75583a;
+  opacity: 1;
+}
+
+.status {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.link {
+  flex: none;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.write {
+  align-self: flex-start;
 }
 
 .reading {
@@ -332,22 +335,27 @@ function onEnter(event: KeyboardEvent) {
 }
 
 .tools button {
-  min-height: 2.2rem;
-  padding: 0.1rem 0.8rem;
-  border: 1.5px solid rgba(36, 16, 2, 0.5);
-  border-radius: 999px;
-  background: rgba(255, 250, 235, 0.7);
-  color: var(--ink);
+  min-height: 38px;
+  padding: 0 0.8rem;
+  border: 1px solid #a98a5d;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
   font: inherit;
-  font-size: 1.05rem;
+  font-size: 0.94rem;
   cursor: pointer;
 }
 
-.tools .done {
+.tools button:hover {
+  background: #f3e6c8;
+}
+
+.tools .done,
+.tools .done:hover {
   margin-left: auto;
-  border-color: #5a130b;
-  background: #7d2418;
-  color: #f8e3b4;
+  border-color: #6b1a10;
+  background: linear-gradient(#9c2c1c, #6b1a10);
+  color: #ffeccd;
 }
 
 .add {
@@ -356,11 +364,25 @@ function onEnter(event: KeyboardEvent) {
   gap: 0.8rem;
 }
 
+.add input,
+.area select {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #a98a5d;
+  border-radius: 8px;
+  background: #fffdf6;
+  color: inherit;
+  font: inherit;
+}
+
 .add input {
   flex: 1;
-  min-height: 2.4rem;
-  padding: 0.2rem 0.6rem;
-  font-size: 1.2rem;
+}
+
+.area select {
+  appearance: auto;
 }
 
 .extras {
@@ -369,22 +391,14 @@ function onEnter(event: KeyboardEvent) {
   align-items: flex-start;
   gap: 0.6rem 2rem;
   margin-top: auto;
-  padding-top: 0.7rem;
-  border-top: 1.5px solid rgba(36, 16, 2, 0.3);
-  font-size: 1.1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #dcc79f;
 }
 
 .area {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-}
-
-.area select {
-  min-height: 2.2rem;
-  padding: 0.1rem 0.4rem;
-  font-size: 1.1rem;
-  appearance: auto;
 }
 
 .private {
@@ -405,37 +419,41 @@ function onEnter(event: KeyboardEvent) {
 
 .private small {
   display: block;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   color: var(--ink-soft);
 }
 
-.editor :is(button, input, textarea, select):focus-visible {
+.editor :is(button, input, select):focus-visible {
   outline: 2px solid #8e1408;
   outline-offset: 2px;
 }
 
+/* quem escreve já vê o cursor: em volta do texto, basta um traço ao lado */
+.editor .title:focus-visible,
+.body:focus-visible {
+  outline: 0;
+}
+
+.bar:has(.title:focus-visible) {
+  border-bottom-color: #8e1408;
+}
+
+.body:focus-visible {
+  box-shadow: -0.7rem 0 0 -0.55rem #8e1408;
+}
+
 @media (max-width: 600px) {
-  .bar {
-    gap: 0.6rem;
+  .editor {
+    padding: 0.7rem 1rem 1rem;
   }
 
-  /* menos que 16px faria o iPhone ampliar a página ao tocar */
-  .title,
-  .body,
-  .add input,
-  .area select,
-  .link,
-  .extras {
-    font-size: 1rem;
+  .title {
+    flex-basis: 100%;
+    font-size: 1.15rem;
   }
 
-  .status,
-  .private small {
-    font-size: 0.88rem;
-  }
-
-  .tools button {
-    font-size: 0.94rem;
+  .status {
+    flex: 1;
   }
 
   .link,
@@ -447,7 +465,7 @@ function onEnter(event: KeyboardEvent) {
   }
 
   .tools button {
-    padding: 0.1rem 0.65rem;
+    padding: 0 0.65rem;
   }
 }
 </style>
