@@ -96,7 +96,24 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - **26, resumo do mês.** Aba "Mês" na Evolução: horas, missões e rotina, horas por projeto e o que ficou pronto, com o mês anterior ao
   lado. Também abre pelo primeiro passo da Revisão da semana.
   - O mês em andamento é comparado com o mesmo trecho do anterior. Do dia 1 ao 7, abre no mês que acabou.
-  - Falta a visão por área, que depende da Fatia 7.
+- **10, meta da semana.** No hábito, "Vezes por semana", de 1 a 7, em qualquer dia de segunda a domingo. Dia livre não é falha.
+  - Uma ocorrência aberta por vez, com o que falta ("Faltam 2 até domingo"). A sequência conta semanas, e só cai se a semana acabar
+    abaixo da meta.
+  - A primeira semana, se começou no meio, e a semana com ausência não contam como falha.
+  - Com lembrete próprio, avisa só nos dias em que não há mais folga para cumprir a meta.
+- **8, 16 e 26, áreas da vida** (decisão 5). Começam com saúde, casa, carreira, estudos e pessoas. Em Configurações → Planejamento dá
+  para criar, renomear e apagar, até 12. Apagar uma área não apaga o que estava nela.
+  - A área é opcional, no projeto e no hábito. O hábito sem área própria usa a do projeto, e a escolha vale para a série toda.
+  - Filtro por área no mural e na Biblioteca. Na aba "Mês" da Evolução, horas e concluídas de cada área.
+  - **Falta:** a área nas notas, que ainda não existem. Entra na Fatia 3.
+- **9, vencimentos.** Um só cadastro para documento, conta, assinatura, casa, carro e outros, sem valores. Fica na Sala de Campanhas,
+  no botão "Vencimentos", e aparece no calendário e no passo "Prazos" da Revisão da semana.
+  - Sem repetição ou de tempos em tempos. O dia 31 vira o último dia nos meses curtos e volta a ser 31 depois.
+  - Avisa uma vez com a antecedência escolhida e outra no dia, das 9h às 21h, com vários no mesmo aviso. No modo privado, sem os nomes.
+  - Avisa também na ausência e no horário de silêncio, porque a conta vence do mesmo jeito.
+  - "Paguei", "Renovei" ou "Resolvi" passa para a próxima data, com "Desfazer".
+- **Corrigido junto:** o projeto com descrição ou objetivos em branco não salvava, e o livro fechava sem avisar. O calendário mostrava o
+  hábito duas vezes no dia em que a série começou.
 
 ## QA
 
@@ -145,12 +162,22 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Desligar o jogo em Configurações: a Taverna e o nível somem, e o resto continua funcionando; ligar de novo
 - [ ] Abrir "Mês" na Evolução, voltar um mês e conferir as horas
 - [ ] A revisão, "Um dia" e o "Mês" no celular
+- [ ] Criar um hábito de 3 vezes por semana, marcar uma vez e conferir que faltam 2, sem falha no dia seguinte
+- [ ] Trocar um hábito diário para "Vezes por semana"
+- [ ] Pôr uma área num projeto e em um hábito, e filtrar o mural e a Biblioteca por ela
+- [ ] Renomear uma área e apagar outra: os projetos continuam lá
+- [ ] Abrir o "Mês" e conferir as horas de cada área
+- [ ] Cadastrar uma conta que vence todo mês, tocar em "Paguei", conferir a próxima data e desfazer
+- [ ] Cadastrar um documento que vence amanhã, com aviso um dia antes: o aviso chega entre 9h e 21h
+- [ ] Os vencimentos aparecem no calendário e na Revisão da semana
+- [ ] Salvar um projeto com os objetivos em branco
+- [ ] Áreas e vencimentos no celular
 
 ## O que falta
 
 Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum), a
-Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 4 (3, 7 e 24) e a Fatia 6 (11, 20, 21, 24 e 26) já estão feitos, e por isso não aparecem
-abaixo.
+Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 4 (3, 7 e 24), a Fatia 6 (11, 20, 21, 24 e 26) e a Fatia 7 (8, 9, 10 e 26) já estão feitos, e
+por isso não aparecem abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
 ([ADR-025](adr/025-single-owner-session.md)).
@@ -161,19 +188,17 @@ abaixo.
 | --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
 | 1   | Qual é o app de notas atual, e em que formato exporta?   | Só a pessoa sabe. Um arquivo exportado, mesmo com poucas notas, já basta                                          | Fatia 3 |
 | 2   | Onde as notas ficam?                                     | Na Biblioteca, ao lado dos projetos, sem criar sala nova                                                          | Fatia 3 |
-| 5   | Quais são as áreas da vida?                              | Começar com 5 (saúde, casa, carreira, estudos, pessoas), que dá para renomear e apagar                            | Fatia 7 |
 | 6   | Uma chave que só cria itens na Descarga, e outra do MCP? | Sim, separadas da do Guardião, cada uma com a sua lista curta de rotas. É decisão de segurança, a confirmar antes | Fatia 8 |
 
 ### O que já existe e será reaproveitado
 
-| O que                 | Onde está                                                            | Para que serve aqui                                           |
-| --------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Fila com hora marcada | `shared/jobs`, confere a cada 30 s                                   | Não perder nenhum aviso de vencimento se o servidor cair (9)  |
-| Lembrete com hora     | `Backend/src/reminders`, `Frontend/public/sw.js`                     | O aviso com antecedência do vencimento (9)                    |
-| Lixeira de 30 dias    | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                         |
-| Fila sem internet     | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                               |
-| Memória               | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
-| Chave por aparelho    | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                          |
+| O que              | Onde está                                                            | Para que serve aqui                                           |
+| ------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Áreas da vida      | `Backend/src/life-areas`, `Frontend/composables/useLifeAreas.ts`     | A área nas notas (16)                                         |
+| Lixeira de 30 dias | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                         |
+| Fila sem internet  | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                               |
+| Memória            | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
+| Chave por aparelho | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                          |
 
 ### Fatia 3: notas, para largar o outro app
 
@@ -184,21 +209,16 @@ abaixo.
 - [ ] Mudança em dois aparelhos guarda as duas versões (15).
 - [ ] Importar com prévia, mantendo títulos e datas. Repetir não duplica (14).
 - [ ] As notas que nasceram na Descarga passam para o lugar novo e saem das Crônicas sem se perder (18).
+- [ ] Área na nota, com as mesmas áreas dos projetos e hábitos (8, 16).
 
 **Parada:** usar por uma semana antes de apagar o outro app.
 
 ### Fatia 5: notas ligadas ao resto
 
-- [ ] Ligar a nota a projeto, tarefa e outra nota, e mostrar a volta em cada um. A área entra na Fatia 7 (16).
+- [ ] Ligar a nota a projeto, tarefa e outra nota, e mostrar a volta em cada um (16).
 - [ ] Fixadas, recentes, etiquetas e notas na busca do app, que hoje só acha tarefas e projetos (17).
 - [ ] Um trecho vira tarefa com 1 toque e fica ligado (18).
 - [ ] Notas na memória da conversa do projeto, menos as particulares. Fecha a pendência da [Fase 16](FASE-16-CHECKLIST.md) (19).
-
-### Fatia 7: áreas, vencimentos e metas da semana
-
-- [ ] Áreas da vida em projetos, hábitos e notas, e o resumo do mês por área (8, 16, 26).
-- [ ] Registro com vencimento, repetição e antecedência do aviso, usando o lembrete da Fatia 1 (9).
-- [ ] Hábito "3 vezes por semana", sem falha nos dias livres (10).
 
 ### Fatia 8: entradas de fora
 
