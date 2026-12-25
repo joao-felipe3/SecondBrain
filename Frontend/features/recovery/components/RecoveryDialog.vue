@@ -21,9 +21,9 @@
       :sub="
         left ? `Fase: ${breathCount(elapsed)}s · Faltam ${formatClock(left)}` : 'Dois minutos cumpridos'
       "
-      :progress="Math.min(1, elapsed / SECONDS.sigh)"
+      :progress="Math.min(1, elapsed / QUEST_SECONDS.sigh)"
     >
-      <button v-if="left" type="button" class="vfe-btn" @click="cancel">Parar</button>
+      <button v-if="left" type="button" class="vfe-btn" @click="quit">Parar</button>
       <button v-else type="button" class="vfe-btn" :disabled="busy" @click="complete">Concluir</button>
     </BreathingScene>
 
@@ -47,7 +47,7 @@
         <button type="button" class="btn is-primary" :disabled="left > 0 || busy" @click="complete">
           Terminei a caminhada
         </button>
-        <button type="button" class="btn" @click="cancel">Desistir</button>
+        <button type="button" class="btn" @click="quit">Desistir</button>
       </template>
 
       <template v-else>
@@ -73,13 +73,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import BreathingScene from '~/components/shared/BreathingScene.vue';
 import { formatClock } from '~/composables/usePomodoro';
 import { useRecovery } from '~/composables/useRecovery';
+import { useQuestClock } from '~/features/recovery/composables/useQuestClock';
 import {
   BREATH_LABELS,
   BREATH_STEPS,
+  QUEST_SECONDS,
   RECOVERY_QUEST_INFO,
   breathCount,
   breathPhase,
@@ -90,19 +92,12 @@ import {
 } from '~/composables/utils/recovery';
 
 const QUEST_IDS: RecoveryQuestId[] = ['sigh', 'walk'];
-const SECONDS: Record<RecoveryQuestId, number> = { sigh: 120, walk: 600 };
 
-const { view, isOpen, quest, open, close, start, cancel, finish } = useRecovery();
+const { view, isOpen, quest, direct, open, close, start, cancel, finish } = useRecovery();
+const { elapsed, left } = useQuestClock();
 const result = ref<RecoveryResult | null>(null);
 const busy = ref(false);
-const now = ref(Date.now());
 
-const elapsed = computed(() =>
-  quest.value ? Math.max(0, (now.value - quest.value.startedAt) / 1000) : 0,
-);
-const left = computed(() =>
-  quest.value ? Math.max(0, Math.ceil(SECONDS[quest.value.id] - elapsed.value)) : 0,
-);
 const breathing = computed(() => quest.value?.id === 'sigh' && !result.value);
 const phase = computed(() => breathPhase(elapsed.value));
 const title = computed(() =>
@@ -128,20 +123,17 @@ function leave() {
   close();
 }
 
-let timer: ReturnType<typeof setInterval> | null = null;
-const stop = () => {
-  if (timer) clearInterval(timer);
-  timer = null;
-};
+/** Parar no meio: volta à lista, ou à Taverna, se foi lá que começou. */
+function quit() {
+  cancel();
+  if (direct.value) close();
+}
+
 watch(
   quest,
   (active) => {
-    stop();
-    now.value = Date.now();
-    if (!active) return;
-    timer = setInterval(() => (now.value = Date.now()), 250);
     // a caminhada terminou com o app fechado
-    if (!left.value && !isOpen.value) open();
+    if (active && !left.value && !isOpen.value) open();
   },
   { immediate: true },
 );
@@ -150,7 +142,6 @@ watch(left, (seconds, before) => {
   if (quest.value.id === 'sigh') void complete();
   else if (!isOpen.value) open();
 });
-onBeforeUnmount(stop);
 </script>
 
 <style scoped>

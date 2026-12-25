@@ -40,6 +40,9 @@ export const RECOVERY_QUEST_INFO: Record<
   },
 };
 
+/** Quanto dura cada uma, em segundos. */
+export const QUEST_SECONDS: Record<RecoveryQuestId, number> = { sigh: 120, walk: 600 };
+
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 

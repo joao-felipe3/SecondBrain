@@ -7,12 +7,16 @@ import { sceneFlameStyle, type LibraryFlame } from '~/composables/scene/useLibra
 
 export const SHOP_IMAGE = { w: 3840, h: 2143 } as const;
 export const SHOP_BG_URL = '/imagens/Shop-expandido.webp';
+/** O cavalete de descanso, recortado com a sombra (scripts/shop-scene/extract_easel.py). */
+export const SHOP_EASEL_URL = '/imagens/Shop-cavalete.webp';
 
 export const SHOP_RECTS = {
   /** pergaminho em branco do quadro de preços (a arte tem x 38,4–60,3% e y 29,4–52,1%) */
   board: { x: 0.384, y: 0.294, w: 0.219, h: 0.227 },
   /** onde fica a lista: dentro das bordas rasgadas e dos pregos */
   list: { x: 0.394, y: 0.306, w: 0.199, h: 0.205 },
+  /** o arco do meio, no pé do quadro: os botões de virar a página */
+  foot: { x: 0.4135, y: 0.574, w: 0.167, h: 0.045 },
 } as const satisfies Record<string, SceneRect>;
 
 export interface ArtBox {
