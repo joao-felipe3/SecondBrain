@@ -12,6 +12,7 @@ import {
 } from '../../../src/combat/rules/threat-roguelite.util';
 import { ThreatScannerService } from '../../../src/combat/services/threat-scanner.service';
 import { RogueliteService } from '../../../src/combat/services/roguelite.service';
+import { absencesOf } from '../helpers/absences';
 
 describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', () => {
   beforeEach(() => {
@@ -82,6 +83,7 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
         ledger as never,
         settingsService as never,
         push as never,
+        absencesOf(),
       );
 
       const first = await scanner.scanNow('default-user', now);
@@ -131,6 +133,7 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
         } as never,
         { getSettings: async () => ({ penaltiesEnabled: true }) } as never,
         { sendPush: async () => ({ sent: 0, deferred: false }) } as never,
+        absencesOf(),
       );
 
       expect((await scanner.scanNow('default-user', now)).drainedSanity).toBe(expected);
@@ -163,11 +166,46 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
         } as never,
         { getSettings: async () => ({ penaltiesEnabled: true }) } as never,
         { sendPush } as never,
+        absencesOf(),
       );
 
       const scan = await scanner.scanNow('default-user', new Date('2026-12-10T12:00:00Z'));
       expect(scan.furiousTasks.map((t) => t.taskId)).toEqual(['aberta']);
       expect(sendPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('não cobra na ausência, e o prazo que caiu nela vale no dia da volta', async () => {
+      const sendPush = jest.fn(async () => ({ sent: 1, deferred: false }));
+      const scanner = new ThreatScannerService(
+        {
+          find: async () => [
+            {
+              _id: 't-1',
+              name: 'Relatório',
+              kind: 'quest',
+              status: 'todo',
+              deadline: new Date('2026-12-08T12:00:00Z'),
+            },
+          ],
+        } as never,
+        { find: async () => [] } as never,
+        {
+          getState: async () => ({ tzOffsetMinutes: 180, extra: { sanity: 100 } }),
+          setExtra: async () => undefined,
+          record: async () => ({ totals: {} }),
+        } as never,
+        { getSettings: async () => ({ penaltiesEnabled: true }) } as never,
+        { sendPush } as never,
+        absencesOf([{ from: '2026-12-07', to: '2026-12-10' }]),
+      );
+
+      const away = await scanner.scanNow('default-user', new Date('2026-12-09T12:00:00Z'));
+      expect(away).toMatchObject({ drainedSanity: 0, alertsSent: 0, furiousTasks: [] });
+      expect(sendPush).not.toHaveBeenCalled();
+
+      // no dia 11, faltam 14 h para o fim do dia: pesa pouco, e não como quem está 3 dias atrasado
+      const back = await scanner.scanNow('default-user', new Date('2026-12-11T13:00:00Z'));
+      expect(back.furiousTasks).toEqual([expect.objectContaining({ sanityDrain: 3 })]);
     });
   });
 
@@ -234,6 +272,7 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
         subModel as never,
         settingsService as never,
         routineService as never,
+        absencesOf(),
       );
 
       // Opt-out por padrão

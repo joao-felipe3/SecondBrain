@@ -1,7 +1,15 @@
 import { DayPlanService } from '@src/projects/services/planning/day-plan.service';
 import { InMemoryProjectRepository, InMemoryTaskRepository } from '../../../helpers/repositories';
+import { absencesOf } from '../../../helpers/absences';
+import type { DaySpan } from '@src/shared/absence/absence.util';
 
 const TODAY = '2026-12-03';
+const [DAY_BEFORE, NEXT, IN_3_DAYS, IN_4_DAYS] = [
+  '2026-12-02',
+  '2026-12-04',
+  '2026-12-06',
+  '2026-12-07',
+];
 const at = (day: string) => new Date(`${day}T15:00:00.000Z`);
 
 /** `find` que devolve a lista (com ou sem `sort`), no formato das cadeias do Mongoose. */
@@ -19,6 +27,7 @@ describe('DayPlanService', () => {
   let service: DayPlanService;
   let tasks: any[];
   let deps: any[];
+  let away: DaySpan[];
   let waves: any[];
   let projects: any[];
   let alerts: { createUnique: jest.Mock };
@@ -63,6 +72,7 @@ describe('DayPlanService', () => {
       explainAi as any,
       settings as any,
       routine as any,
+      absencesOf(away),
       undefined,
       dayEnergy as any,
       undefined,
@@ -72,6 +82,7 @@ describe('DayPlanService', () => {
 
   beforeEach(() => {
     tasks = [];
+    away = [];
     deps = [];
     waves = [];
     projects = [];
@@ -101,6 +112,31 @@ describe('DayPlanService', () => {
     expect(plan.top.map((t) => t.task.id)).toEqual(['b', 'a']);
     expect(plan.risks.map((r) => r.task.id)).toEqual(['b', 'a']);
     expect(plan.today.shown).toHaveLength(2);
+  });
+
+  it('na ausência o plano sai vazio e não cria alerta', async () => {
+    tasks = [row('a', TODAY), row('b', '2026-12-01')];
+    away.push({ from: TODAY, to: TODAY });
+    const plan = await service.getPlan(query());
+    expect(plan).toMatchObject({ away: { from: TODAY, to: TODAY }, capacityMinutes: 0, top: [] });
+    expect(plan.today.shown).toEqual([]);
+    expect(await service.syncRiskAlerts(query())).toEqual({ created: 0, risks: 0 });
+  });
+
+  it('o que venceu numa ausência que acabou ontem vence hoje, com o prazo gravado intacto', async () => {
+    tasks = [row('a', '2026-12-01')];
+    away.push({ from: '2026-11-30', to: DAY_BEFORE });
+    const plan = await service.getPlan(query());
+    expect(plan.away).toBeNull();
+    expect(plan.top[0].reasons).toContain('Vence hoje');
+    expect(plan.top[0].task.deadline).toEqual(at('2026-12-01'));
+  });
+
+  it('não sugere remarcar para um dia de ausência', async () => {
+    tasks = [row('b', '2026-12-01', { pomodorosPlanned: 8 }), row('a', TODAY)];
+    away.push({ from: NEXT, to: IN_3_DAYS });
+    const plan = await service.getPlan(query());
+    expect(plan.risks.find((risk) => risk.task.id === 'b')?.suggestedDay).toBe(IN_4_DAYS);
   });
 
   it('tarefas concluídas ou em "done" não entram no plano', async () => {

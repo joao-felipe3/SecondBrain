@@ -6,7 +6,13 @@
       <button type="button" class="link" @click="$emit('happened', due.blockId)">Sim</button>
     </p>
 
-    <template v-if="state.phase === 'over'">
+    <template v-if="awayUntil">
+      <p class="eyebrow">Ausência</p>
+      <h2 class="quest">Você está fora</h2>
+      <p class="when">Nada vence nem é cobrado até {{ shortDay(awayUntil) }}.</p>
+    </template>
+
+    <template v-else-if="state.phase === 'over'">
       <p class="eyebrow">Agora</p>
       <h2 class="quest">O dia acabou</h2>
       <p class="when">Não há mais janela livre hoje.</p>
@@ -25,7 +31,7 @@
     </template>
 
     <div class="links">
-      <button v-if="state.quests.length > 1" type="button" class="link" @click="skip += 1">
+      <button v-if="!awayUntil && state.quests.length > 1" type="button" class="link" @click="skip += 1">
         Trocar
       </button>
       <button v-if="canReschedule" type="button" class="link all" @click="$emit('reschedule')">
@@ -41,12 +47,19 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { clock } from '~/composables/utils/dayAllocation';
+import { shortDay } from '~/composables/utils/waiting';
 import type { NowState } from '~/composables/utils/dayNow';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
-const props = defineProps<{ state: NowState; due: AnchorDayItem | null; canReschedule?: boolean }>();
+const props = defineProps<{
+  state: NowState;
+  due: AnchorDayItem | null;
+  canReschedule?: boolean;
+  /** O último dia da ausência que cobre hoje. */
+  awayUntil?: string;
+}>();
 defineEmits<{
   (e: 'start', taskId: string): void;
   (e: 'happened', blockId: string): void;

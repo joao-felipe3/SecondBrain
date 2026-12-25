@@ -1,7 +1,12 @@
 <template>
   <!-- Plano do dia selecionado: o que fazer primeiro, em risco, blocos e a lista do dia (pelas regras do servidor) -->
   <div class="plan" aria-label="Plano do dia">
-    <p v-if="isEmpty" class="empty">Nada pede pressa neste dia. Aproveite para adiantar o que quiser.</p>
+    <p v-if="plan.away" class="empty">
+      Você está fora até {{ shortDay(plan.away.to) }}. Nada vence nem é cobrado.
+    </p>
+    <p v-else-if="isEmpty" class="empty">
+      Nada pede pressa neste dia. Aproveite para adiantar o que quiser.
+    </p>
 
     <section v-if="plan.top.length" class="section" aria-label="Para o dia">
       <h3 class="heading">Para fazer primeiro</h3>

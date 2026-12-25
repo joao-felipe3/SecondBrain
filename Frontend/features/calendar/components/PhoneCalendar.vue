@@ -103,6 +103,7 @@ import {
   type DayKey,
 } from '~/features/calendar/composables/calendarDays';
 import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import { dueAfterAbsence } from '~/composables/utils/absence';
 import { isWaiting } from '~/composables/utils/waiting';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 
@@ -178,7 +179,7 @@ function sealClass(item: CalendarItem) {
 }
 
 const isLate = (item: CalendarItem) =>
-  !item.done && !isWaiting(item.task) && item.day < props.calendar.todayKey.value;
+  !item.done && !isWaiting(item.task) && dueAfterAbsence(item.day) < props.calendar.todayKey.value;
 function details(item: CalendarItem) {
   const status = item.done ? 'done' : String(item.task?.status);
   return [

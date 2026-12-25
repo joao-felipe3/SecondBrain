@@ -3,10 +3,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import type * as WebPushType from 'web-push';
 import { envString } from '../config/env';
-import { normalizeTzOffset } from '../gamification/rules/game-days.util';
+import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { RoutineService } from '../routine/routine.service';
 import { SettingsService } from '../settings/settings.service';
+import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { isInQuietHours, type QuietHoursSettingsInput } from './rules/quiet-hours.util';
 import { PushSubscription } from './schemas/push-subscription.schema';
@@ -32,7 +33,7 @@ export type PushFailure =
 export interface PushTestResult {
   sent: boolean;
   reason?: PushFailure | 'vapid-not-configured' | 'no-subscriptions';
-  held?: 'silenced' | 'quiet-hours';
+  held?: 'silenced' | 'away' | 'quiet-hours';
 }
 
 /** O service worker (`Frontend/public/sw.js`) reconhece o teste por esta `tag`. */
@@ -40,7 +41,10 @@ const PUSH_TEST_TAG = 'push-test';
 const DELIVERY_TIMEOUT_MS = 10_000;
 
 export interface SendPushOptions {
-  /** A própria pessoa escolheu a hora: sai também no horário de silêncio, e o celular não o segura para depois. */
+  /**
+   * A própria pessoa escolheu a hora: sai também no horário de silêncio e na ausência, e o celular não o segura para
+   * depois.
+   */
   chosenTime?: boolean;
 }
 
@@ -48,7 +52,13 @@ export interface SendPushResult {
   sent: number;
   deferred: boolean;
   reason?:
-    'opt-out' | 'silenced' | 'quiet-hours' | 'vapid-not-configured' | 'no-subscriptions' | PushFailure;
+    | 'opt-out'
+    | 'silenced'
+    | 'away'
+    | 'quiet-hours'
+    | 'vapid-not-configured'
+    | 'no-subscriptions'
+    | PushFailure;
 }
 
 @Injectable()
@@ -64,6 +74,7 @@ export class PushService {
     private readonly subModel: Model<PushSubscription>,
     private readonly settingsService: SettingsService,
     private readonly routineService: RoutineService,
+    private readonly absences: AbsenceCalendar,
     private readonly ledger?: GameLedgerService,
   ) {
     this.publicKey = envString('VAPID_PUBLIC_KEY') ?? null;
@@ -130,6 +141,9 @@ export class PushService {
       return { sent: 0, deferred: false, reason: 'silenced' };
     }
 
+    if (!chosenTime && (await this.isAwayNow(userId, now))) {
+      return { sent: 0, deferred: false, reason: 'away' };
+    }
     if (!chosenTime && (await this.isQuietNow(userId, settings, now))) {
       return { sent: 0, deferred: true, reason: 'quiet-hours' };
     }
@@ -188,10 +202,18 @@ export class PushService {
 
     const settings = await this.settingsService.getSettings(userId).catch(() => null);
     if (settings?.silenceNotifications) return { sent: true, held: 'silenced' };
+    if (await this.isAwayNow(userId, now)) return { sent: true, held: 'away' };
     if (settings && (await this.isQuietNow(userId, settings, now))) {
       return { sent: true, held: 'quiet-hours' };
     }
     return { sent: true };
+  }
+
+  private async isAwayNow(userId: string, now: Date): Promise<boolean> {
+    const away = await this.absences.away(userId);
+    if (!away.spans.length) return false;
+    const state = await this.ledger?.getState(userId);
+    return away.has(localDayKey(now, normalizeTzOffset(state?.tzOffsetMinutes)));
   }
 
   private async isQuietNow(

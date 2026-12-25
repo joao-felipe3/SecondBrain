@@ -1,14 +1,18 @@
 jest.mock('web-push', () => ({ setVapidDetails: jest.fn(), sendNotification: jest.fn() }));
 import * as webPush from 'web-push';
 import { PushService } from '@src/notifications-push/push.service';
+import { absencesOf } from '../helpers/absences';
+import type { DaySpan } from '@src/shared/absence/absence.util';
 
 const ENDPOINT = 'https://push.test/1';
 const NOON = new Date('2026-12-10T12:00:00Z');
 const NIGHT = new Date('2026-12-10T02:00:00Z');
 const send = jest.mocked(webPush.sendNotification);
 
-function setup(options: { keys?: boolean; settings?: object; subscribed?: boolean } = {}) {
-  const { keys = true, settings = {}, subscribed = true } = options;
+function setup(
+  options: { keys?: boolean; settings?: object; subscribed?: boolean; away?: DaySpan[] } = {},
+) {
+  const { keys = true, settings = {}, subscribed = true, away = [] } = options;
   process.env.VAPID_PUBLIC_KEY = keys ? 'pub' : '';
   process.env.VAPID_PRIVATE_KEY = keys ? 'priv' : '';
   const sub = { _id: 's1', endpoint: ENDPOINT, keys: { p256dh: 'a', auth: 'b' } };
@@ -25,6 +29,7 @@ function setup(options: { keys?: boolean; settings?: object; subscribed?: boolea
         Promise.resolve({ quietHoursStart: 22 * 60, quietHoursEnd: 7 * 60, ...settings }),
     } as never,
     { list: () => Promise.resolve([]) } as never,
+    absencesOf(away),
   );
   return { service, model };
 }
@@ -52,6 +57,24 @@ describe('PushService.sendTest', () => {
     });
     const { service } = setup({ settings: { silenceNotifications: true } });
     expect(await service.sendTest('u', ENDPOINT, NOON)).toEqual({ sent: true, held: 'silenced' });
+    const out = setup({ away: [{ from: '2026-12-08', to: '2026-12-10' }] });
+    expect(await out.service.sendTest('u', ENDPOINT, NOON)).toEqual({ sent: true, held: 'away' });
+  });
+
+  it('na ausência só sai o aviso com a hora que a pessoa escolheu', async () => {
+    const { service } = setup({
+      settings: { pushNotificationsEnabled: true },
+      away: [{ from: '2026-12-08', to: '2026-12-10' }],
+    });
+    const payload = { title: 'Oi', body: 'Teste' };
+    expect(await service.sendPush('u', payload, NOON)).toEqual({
+      sent: 0,
+      deferred: false,
+      reason: 'away',
+    });
+    expect(await service.sendPush('u', payload, NOON, { chosenTime: true })).toMatchObject({ sent: 1 });
+    const back = new Date('2026-12-11T12:00:00Z');
+    expect(await service.sendPush('u', payload, back)).toMatchObject({ sent: 1 });
   });
 
   it('diz quando faltam as chaves ou a inscrição', async () => {

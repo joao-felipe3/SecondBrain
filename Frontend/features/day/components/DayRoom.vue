@@ -65,6 +65,7 @@
           v-else-if="showNow"
           :state="now"
           :due="dueAnchor"
+          :away-until="day.plan.value.away?.to"
           @start="startQuest"
           @happened="onCompleteAnchor"
           @full-day="setView('day')"
@@ -308,6 +309,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { offline } from '~/composables/offline/connection';
 import { useUiGuildStore } from '~/stores/uiGuild';
+import { useAbsence } from '~/features/absence/composables/useAbsence';
 import { useDay } from '~/features/day/composables/useDay';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
 import { isHomeAnchor } from '~/composables/utils/dayClosing';
@@ -362,6 +364,7 @@ const router = useRouter();
 const openEvolution = () => void router.push('/evolution');
 const openPlan = () => void router.push('/evolution?tab=rhythm');
 
+const { comeback } = useAbsence();
 const freshStartOpen = ref(false);
 /** Hoje é um marco (segunda, começo do mês…): só então o recomeço ganha uma placa. */
 const freshStartDue = ref(false);
@@ -680,7 +683,8 @@ onMounted(() => {
         freshStartDue.value = true;
         // sem o personagem ainda não dá para saber se há outra ajuda na vez
         await ensureCharacter().catch(() => undefined);
-        if (!help.value) {
+        // a tela da volta já faz isto
+        if (!help.value && !comeback.value) {
           say(`🌅 ${res.milestoneLabel || 'Marco de Recomeço'} detectado!`, [
             { label: 'Abrir Ritual', run: () => (freshStartOpen.value = true) },
             { label: 'Por que isto?', run: () => openWhy('fresh-start') },

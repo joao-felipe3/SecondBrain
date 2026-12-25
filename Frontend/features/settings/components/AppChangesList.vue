@@ -33,7 +33,7 @@ import { useTaskStore } from '~/stores/task';
 
 interface AppChange {
   id: string;
-  source: 'week-adjust' | 'auto-progress' | 'night-plan';
+  source: 'week-adjust' | 'auto-progress' | 'night-plan' | 'absence';
   title: string;
   reason: string;
   at: string;

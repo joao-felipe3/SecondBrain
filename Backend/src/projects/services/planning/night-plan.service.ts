@@ -21,6 +21,7 @@ import { DayLayoutService } from '../../../routine/day-layout/day-layout.service
 import { RoutineService } from '../../../routine/routine.service';
 import { isMuted } from '../../../settings/muted-suggestions';
 import { SettingsService } from '../../../settings/settings.service';
+import { AbsenceCalendar } from '../../../shared/absence/absence-calendar.service';
 import { AppChangesService } from '../../../shared/app-changes/app-changes.service';
 import { JobQueue } from '../../../shared/jobs/job-queue.service';
 import { shortDay } from '../../../shared/text/labels';
@@ -127,6 +128,7 @@ export class NightPlanService implements OnModuleInit, OnApplicationBootstrap {
     private readonly tasks: TaskRepository,
     private readonly queue: JobQueue,
     private readonly changes: AppChangesService,
+    private readonly absences: AbsenceCalendar,
   ) {}
 
   onModuleInit(): void {
@@ -169,6 +171,7 @@ export class NightPlanService implements OnModuleInit, OnApplicationBootstrap {
     if (await this.plans.exists({ userId: { $eq: userId }, day: { $eq: day } })) return;
     const settings = await this.settings.getSettings(userId);
     if (isMuted(settings, 'night-plan')) return;
+    if ((await this.absences.away(userId)).has(day)) return;
     const tzOffsetMinutes = await this.tzOf(userId);
     const input = await this.inputOf(userId, settings, day, tzOffsetMinutes, now);
     const wording = await this.write(userId, input, settings?.dayPlanAiEnabled !== false);

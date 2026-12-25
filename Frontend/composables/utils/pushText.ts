@@ -50,5 +50,6 @@ export const NEEDS_NEW_SUBSCRIPTION: readonly PushProblem[] = [
 
 export const PUSH_HELD = {
   silenced: 'Os outros avisos estão parados: "Silenciar notificações" está ligado.',
+  away: 'Os outros avisos estão parados: hoje é um dia de ausência.',
   'quiet-hours': 'Os outros avisos estão parados agora, por causa do horário de silêncio.',
 } as const;

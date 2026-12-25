@@ -21,6 +21,7 @@ import { MonitoringModule } from './monitoring/monitoring.module';
 import { CognitiveModule } from './cognitive/cognitive.module';
 import { RecoveryModule } from './recovery/recovery.module';
 import { DataExportModule } from './data-export/data-export.module';
+import { AbsenceModule } from './absence/absence.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { WellbeingModule } from './wellbeing/wellbeing.module';
 import { VitalAlertsModule } from './vital-alerts/vital-alerts.module';
@@ -37,6 +38,7 @@ import { ProgressModule } from './progress/progress.module';
 import { AuthModule } from './shared/auth/auth.module';
 import { CacheModule } from './shared/cache/cache.module';
 import { JobsModule } from './shared/jobs/jobs.module';
+import { AbsenceCalendarModule } from './shared/absence/absence-calendar.module';
 import { AppChangesModule } from './shared/app-changes/app-changes.module';
 import { LiveUpdatesModule } from './shared/live/live-updates.module';
 
@@ -95,6 +97,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     // trabalhos em segundo plano e o registro do que o app mudou (Fase 16, ADR-033)
     JobsModule,
     AppChangesModule,
+    AbsenceCalendarModule,
     // cache das leituras e avisos ao vivo (Fase 7, Onda C)
     CacheModule,
     LiveUpdatesModule,
@@ -125,6 +128,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     WellbeingModule,
     DataExportModule,
     RemindersModule,
+    AbsenceModule,
   ],
   controllers: [HealthController],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)

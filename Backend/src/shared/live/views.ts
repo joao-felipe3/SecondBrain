@@ -17,6 +17,7 @@ export type LiveView =
   | 'progress'
   | 'day-layout'
   | 'commitments'
+  | 'absences'
   | 'wellbeing';
 
 /** Que visões cada gravação deixa velhas. Na dúvida, a visão entra: buscar de novo à toa é barato. */
@@ -34,6 +35,8 @@ export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
   progress: ['progress'],
   'day-layout': ['day-layout'],
   commitment: ['commitments'],
+  // o que conta como atrasado muda junto
+  absence: ['absences', 'character'],
   wellbeing: ['wellbeing'],
 };
 

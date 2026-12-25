@@ -45,6 +45,8 @@ import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
 import { TaskTrashSchema, type TaskTrashDoc } from '@src/tasks/schemas/task-trash.schema';
 import { MongooseTaskRepository } from '@src/tasks/repositories/mongoose-task.repository';
 import { MongooseProjectRepository } from '@src/projects/repositories/mongoose-project.repository';
+import { AbsenceCalendar } from '@src/shared/absence/absence-calendar.service';
+import { Absence, AbsenceSchema } from '@src/shared/absence/absence.schema';
 import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
 import { busOver } from '../../helpers/event-bus';
 
@@ -77,6 +79,9 @@ export interface GameHarness {
   playerXpImport: PlayerXpImportService;
   emitter: { emit: jest.Mock; emitAsync: jest.Mock };
   settings: Record<string, any>;
+  /** Períodos de ausência, no banco em memória. */
+  absences: AbsenceCalendar;
+  absenceModel: Model<Absence>;
   ledger: GameLedgerService;
   hp: HpService;
   consistency: ConsistencyService;
@@ -173,8 +178,10 @@ export async function startGameHarness(): Promise<GameHarness> {
 
   const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
   harness.ledger = new GameLedgerService(ledgerModel, stateModel, bus);
-  harness.hp = new HpService(harness.ledger, taskRepository, projectRepository);
-  harness.consistency = new ConsistencyService(harness.ledger);
+  harness.absenceModel = conn.model<Absence>(Absence.name, AbsenceSchema);
+  harness.absences = new AbsenceCalendar(harness.absenceModel);
+  harness.hp = new HpService(harness.ledger, taskRepository, projectRepository, harness.absences);
+  harness.consistency = new ConsistencyService(harness.ledger, harness.absences);
   harness.durability = new DurabilityService(durabilitySignalModel, harness.ledger, taskRepository);
   const vitals = new VitalLogService(vitalEventModel, bus);
   harness.energy = new EnergyReaderService(harness.ledger, vitals);
@@ -190,6 +197,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.energy,
     vitals,
     harness.dayEnergy,
+    harness.absences,
   );
   harness.vitalLog = vitals;
   harness.vitalsView = new VitalsService(harness.character, harness.ledger, harness.durability, vitals);
@@ -217,7 +225,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.ledger,
     harness.character,
     harness.energy,
-    { list: async () => harness.routineBlocks } as any,
+    { inForce: async () => harness.routineBlocks } as any,
     { closedAtOf: async () => harness.closings } as any,
     settingsService as any,
   );
@@ -256,6 +264,7 @@ export async function startGameHarness(): Promise<GameHarness> {
   harness.reset = async () => {
     touched.clear();
     await Promise.all([
+      harness.absenceModel.deleteMany({}),
       ledgerModel.deleteMany({}),
       stateModel.deleteMany({}),
       taskModel.deleteMany({}),

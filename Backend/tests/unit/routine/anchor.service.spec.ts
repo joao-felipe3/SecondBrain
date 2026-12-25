@@ -57,7 +57,8 @@ function setup() {
   const model = fakeModel();
   const tasks = new InMemoryTaskRepository();
   const publish = jest.fn();
-  const routine = { list: jest.fn().mockResolvedValue(blocks) };
+  const list = jest.fn().mockResolvedValue(blocks);
+  const routine = { list, inForce: list };
   const service = new AnchorService(model as never, routine as never, tasks, { publish } as never);
   return { service, model, tasks, publish };
 }

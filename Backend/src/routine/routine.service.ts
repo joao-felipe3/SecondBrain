@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
+import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
 import { userIdOr } from '../shared/user/default-user';
 import { Commitment } from './commitments/commitment.schema';
 import { RoutineBlock } from './routine-block.schema';
@@ -95,6 +96,7 @@ export class RoutineService {
   constructor(
     @InjectModel(RoutineBlock.name) private readonly model: Model<RoutineBlock>,
     @Optional() @InjectModel(Commitment.name) private readonly commitments?: Model<Commitment>,
+    @Optional() private readonly absences?: AbsenceCalendar,
   ) {}
 
   /** Os compromissos que começam entre os dois dias (incluídos), em ordem. */
@@ -112,10 +114,18 @@ export class RoutineService {
     return rows.map(toCommitment);
   }
 
+  /** A rotina que vale nos `days` dias a partir de `date`: numa ausência, nenhum bloco acontece. */
+  async inForce(userId: string | undefined, date: string, days = 1): Promise<RoutineBlockView[]> {
+    const [blocks, away] = await Promise.all([this.list(userId), this.absences?.away(userIdOr(userId))]);
+    const off = away?.list(addDays(date, -1), addDays(date, days)) ?? [];
+    if (!off.length) return blocks;
+    return blocks.map((block) => ({ ...block, exceptions: [...block.exceptions, ...off] }));
+  }
+
   /** O que ocupa os `days` dias a partir de `date`: a rotina e os compromissos (o da véspera pode invadir o dia). */
   private async busyFrom(userId: string | undefined, date: string, days = 1) {
     const [routine, commitments] = await Promise.all([
-      this.list(userId),
+      this.inForce(userId, date, days),
       this.commitmentsBetween(userId, addDays(date, -1), addDays(date, days)),
     ]);
     return { hasRoutine: routine.length > 0, blocks: [...routine, ...commitments.map(asBlock)] };
@@ -285,7 +295,7 @@ export class RoutineService {
 
   /** Energia que a rotina do dia pede, só dos blocos que terminam depois de `afterMinute`. */
   async energyCostOn(userId: string | undefined, date: string, afterMinute = 0): Promise<number> {
-    return routineEnergyCost(await this.list(userId), date, afterMinute);
+    return routineEnergyCost(await this.inForce(userId, date), date, afterMinute);
   }
 
   /**

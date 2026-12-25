@@ -1,6 +1,6 @@
 // O que uma missão mostra em uma linha, no celular: prazo em palavras, minutos e projeto (mural, agenda e saguão).
 import { dayKey, dayToDate } from '~/composables/utils/dayKeys';
-import { daysUntilDue, isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+import { daysUntilDue, dueDay, isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
 import { followUpText, isWaiting, waitingText } from '~/composables/utils/waiting';
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -21,7 +21,8 @@ export function dueText(task: any, now = new Date()): string {
   if (left < 0) return isTaskDone(task) ? short : left === -1 ? 'Venceu ontem' : `Venceu em ${short}`;
   if (left === 0) return 'Hoje';
   if (left === 1) return 'Amanhã';
-  return left < 7 ? WEEKDAYS[date.getDay()]! : short;
+  // caiu numa ausência: o dia da semana seria o do prazo, e ela só vence na volta
+  return left < 7 && dueDay(task) === day ? WEEKDAYS[date.getDay()]! : short;
 }
 
 /** 52 min · 1h30 · 4h; vazio sem estimativa. */

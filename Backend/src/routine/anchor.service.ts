@@ -85,7 +85,7 @@ export class AnchorService {
     const owner = userIdOr(userId);
     if (!isDayKey(day)) throw new BadRequestException('O dia precisa ser AAAA-MM-DD');
     const [blocks, completions] = await Promise.all([
-      this.routine.list(owner),
+      this.routine.inForce(owner, day),
       this.completionsOf(owner, day),
     ]);
     const occurrences = anchorOccurrences(
