@@ -307,7 +307,7 @@ export class CharacterService {
         }),
       );
       // num dia que pede missões leves, o aviso empurraria uma missão profunda
-      const warning = status.warning && !lightDayReason(dayEnergy, sanity);
+      const warning = status.warning && !lightDayReason(dayEnergy, sanity) && !durability.holdsHeavy;
       noise = { ...status, warning, suggestion: warning ? await this.deepQuestSuggestion() : null };
     }
     const canSwitchToday = extra.combatActive !== true && extra.classChangedDay !== today;

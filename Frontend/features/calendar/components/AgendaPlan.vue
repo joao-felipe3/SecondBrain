@@ -9,6 +9,8 @@
       Nada pede pressa neste dia. Aproveite para adiantar o que quiser.
     </p>
 
+    <HeldHeavyLine class="more held" :light="plan.lightDay" />
+
     <section v-if="plan.top.length" class="section" aria-label="Para o dia">
       <h3 class="heading">Para fazer primeiro</h3>
       <p v-if="explanation?.summary" class="note">✨ {{ explanation.summary }}</p>
@@ -57,6 +59,7 @@
 import { computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import WhyLink from '~/components/shared/WhyLink.vue';
+import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { useSettings } from '~/composables/useSettings';
@@ -209,6 +212,12 @@ async function reschedule(risk: RiskItem) {
   font-size: max(10px, 0.72cqw);
   text-decoration: underline;
   cursor: pointer;
+}
+/* só o convite é sublinhado, não a frase */
+.held {
+  margin: 0;
+  text-align: left;
+  text-decoration: none;
 }
 .open-day {
   align-self: stretch;

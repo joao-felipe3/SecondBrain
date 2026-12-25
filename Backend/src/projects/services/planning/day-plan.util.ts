@@ -65,9 +65,12 @@ export interface PlanTask {
   kind?: 'quest' | 'upkeep';
 }
 
-/** Dia que pede leveza (Fase 14, item 12): Survival ou Sanidade crítica. Os ids vêm da estimativa de esforço. */
+/**
+ * Dia que pede leveza: Survival, Sanidade crítica (Fase 14, item 12) ou dívida de manutenção (Fase 9, item 27). Os ids
+ * vêm da estimativa de esforço.
+ */
 export interface LightDayContext {
-  reason: 'survival' | 'sanity';
+  reason: 'survival' | 'sanity' | 'debt';
   heavy: ReadonlySet<string>;
   light: ReadonlySet<string>;
 }
@@ -140,8 +143,8 @@ export interface DayPlan {
   blocks: Block[];
   risks: RiskItem[];
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
-  /** Por que o plano está leve e quantas missões pesadas saíram das sugestões; `null` num dia comum. */
-  lightDay: { reason: LightDayContext['reason']; heldBack: number } | null;
+  /** Por que o plano está leve e quais missões pesadas saíram das sugestões; `null` num dia comum. */
+  lightDay: { reason: LightDayContext['reason']; heldBack: number; heldIds: string[] } | null;
   /** A última semana leve aceita, mesmo que não cubra `date`. */
   lightWeek: LightWeekPeriod | null;
   /** A ausência que cobre `date`: o plano sai vazio. */
@@ -368,11 +371,13 @@ function lightSwaps(open: PlanTask[], count: number, ctx: PlanContext): ScoredTa
     .slice(0, count);
 }
 
-function heldBackCount(tasks: PlanTask[], ctx: PlanContext): number {
-  return tasks.filter(
-    (task) =>
-      isOpen(task) && !isBlocked(task, ctx) && isRelevantToday(task, ctx) && isHeldBack(task, ctx),
-  ).length;
+/** As pesadas que o dia sugeriria se fosse comum. A que não caberia no topo de qualquer jeito não conta. */
+function lightDayView(tasks: PlanTask[], ctx: PlanContext): DayPlan['lightDay'] {
+  if (!ctx.lightDay) return null;
+  const heldIds = topForToday(tasks, { ...ctx, lightDay: null })
+    .filter(({ task }) => isHeldBack(task, ctx))
+    .map(({ task }) => task.id);
+  return { reason: ctx.lightDay.reason, heldBack: heldIds.length, heldIds };
 }
 
 /** "Hoje": o que vence hoje ou já atrasou, em ordem de pontos; mostra até `max` e diz quantas ficaram de fora. */
@@ -491,7 +496,7 @@ export function buildDayPlan(all: PlanTask[], ctx: PlanContext): DayPlan {
     blocks: suggestBlocks(tasks, ctx),
     risks: atRisk(tasks, ctx),
     today: minimalToday(tasks, ctx, ctx.todayMax ?? MINIMAL_TODAY_MAX),
-    lightDay: ctx.lightDay ? { reason: ctx.lightDay.reason, heldBack: heldBackCount(tasks, ctx) } : null,
+    lightDay: lightDayView(tasks, ctx),
     lightWeek: ctx.lightWeek ?? null,
     away,
   };

@@ -44,22 +44,28 @@ export function energyFit(
   return { reserved, available: level, fits: reserved <= level, estimated };
 }
 
-export type LightDayReason = 'survival' | 'sanity';
+export type LightDayReason = 'survival' | 'sanity' | 'debt';
+
+export interface LightDayView {
+  reason: LightDayReason;
+  heldBack: number;
+  /** As missões pesadas que saíram das sugestões. */
+  heldIds: string[];
+}
 
 /** O dia pede missões leves? Espelho da regra do servidor, para o plano local. */
 export function lightDayFor(snap: CharacterSnapshot | null, date: string): LightDayReason | null {
   if (snap?.status !== 'active' || snap.dayEnergy?.day !== date) return null;
   if (snap.dayEnergy.mode === 'survival' && capacityFactorFor(snap, date) < 1) return 'survival';
-  return criticalVitals(snap).includes('sanity') ? 'sanity' : null;
+  if (criticalVitals(snap).includes('sanity')) return 'sanity';
+  return (snap.durability as { holdsHeavy?: boolean } | null)?.holdsHeavy ? 'debt' : null;
 }
 
-/** Uma linha para o plano do dia; vazia num dia comum. */
-export function lightDayNote(light: { reason: LightDayReason; heldBack: number } | null): string {
-  if (!light?.heldBack) return '';
-  const why = light.reason === 'survival' ? 'Dia de Survival' : 'Sanidade crítica';
-  const what =
-    light.heldBack === 1 ? '1 missão pesada ficou' : `${light.heldBack} missões pesadas ficaram`;
-  return `${why}: ${what} para outro dia. Você ainda pode iniciar qualquer uma.`;
+/** O que a dívida de manutenção tirou das sugestões; vazia quando não tirou nada. */
+export function debtNote(light: LightDayView | null | undefined, short = false): string {
+  if (light?.reason !== 'debt' || !light.heldBack) return '';
+  const what = light.heldBack === 1 ? '1 pesada' : `${light.heldBack} pesadas`;
+  return short ? `${what} fora hoje.` : `Manutenção em dívida: ${what} fora das sugestões.`;
 }
 
 /** "5,5" */

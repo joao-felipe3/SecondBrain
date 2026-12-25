@@ -373,7 +373,7 @@ describe('dia leve (Fase 14, item 12)', () => {
     expect(plan.top[0].reasons).toContain('Pesada');
     expect(plan.top[2].reasons[0]).toBe('Manutenção, leve para hoje');
     expect(plan.blocks.map((b) => b.task.id)).not.toContain('pesada-depois');
-    expect(plan.lightDay).toEqual({ reason: 'survival', heldBack: 1 });
+    expect(plan.lightDay).toEqual({ reason: 'survival', heldBack: 1, heldIds: ['pesada-depois'] });
     // continua na lista de risco e nada é apagado
     expect(plan.today.shown.map((t) => t.task.id)).toEqual(['pesada-hoje']);
   });
@@ -384,5 +384,26 @@ describe('dia leve (Fase 14, item 12)', () => {
     expect(plain.lightDay).toBeNull();
     const none = { ...lightDay, heavy: new Set<string>() };
     expect(topForToday(tasks, ctx({ lightDay: none }))).toHaveLength(3);
+  });
+
+  it('não conta a pesada que não caberia no topo nem num dia comum', () => {
+    const due = ['a', 'b', 'c', 'd'].map((id) => task(id, TODAY));
+    const heavy = [task('entraria', '2026-12-05'), task('sobraria', '2026-12-09')];
+    const context = { ...lightDay, heavy: new Set(['entraria', 'sobraria']) };
+    expect(buildDayPlan([...due, ...heavy], ctx({ lightDay: context })).lightDay).toMatchObject({
+      heldIds: ['entraria'],
+    });
+  });
+
+  it('conta também a pesada que só entraria pelo plano de algumas semanas', () => {
+    const plan = buildDayPlan(
+      [task('do-plano', null, { projectId: 'p1' })],
+      ctx({
+        lightDay: { reason: 'debt', heavy: new Set(['do-plano']), light: new Set<string>() },
+        cycleFocus: new Map([['p1', 'main' as const]]),
+      }),
+    );
+    expect(plan.top).toEqual([]);
+    expect(plan.lightDay).toEqual({ reason: 'debt', heldBack: 1, heldIds: ['do-plano'] });
   });
 });

@@ -41,6 +41,8 @@ export interface DurabilityStateView {
     weakestPillars: Pillar[];
     suggestions: DebtSuggestion[];
   } | null;
+  /** A dívida está tirando as missões pesadas das sugestões de hoje? */
+  holdsHeavy: boolean;
   noDataDays: number | null;
 }
 
@@ -139,6 +141,12 @@ export class DurabilityService {
     await this.ledger.setExtra(userId, { durabilityBypassDay: today });
   }
 
+  /** "Mostrar mesmo assim": hoje as missões pesadas voltam às sugestões, mesmo com a dívida. */
+  async showHeavyToday(userId: string, now: Date = new Date()): Promise<void> {
+    const today = await this.dayKeyOf(userId, now);
+    await this.ledger.setExtra(userId, { heavyShownDay: today });
+  }
+
   /**
    * O dia a partir do qual a falta de Upkeep pesa na Ordem, ou `null` com a Durabilidade desligada ou o jogo em pausa.
    * Ligar ou voltar da pausa recomeça a contagem: o passado não é cobrado.
@@ -225,14 +233,16 @@ export class DurabilityService {
       debt = { weakestPillars: maintenance.weakestPillars, suggestions };
     }
 
+    const enabled = settings?.durabilityEnabled === true;
     return {
-      enabled: settings?.durabilityEnabled === true,
+      enabled,
       value: snap.value,
       pillars: snap.pillars,
       damaged: snap.damaged,
       bypassToday,
       sleepAnsweredToday,
       debt,
+      holdsHeavy: enabled && debt !== null && extra.heavyShownDay !== today,
       noDataDays: maintenance.noDataDays,
     };
   }

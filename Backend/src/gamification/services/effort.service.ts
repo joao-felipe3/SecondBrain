@@ -27,6 +27,7 @@ import { clampSanity } from '../rules/sanity-rules.util';
 import { EffortLog } from '../schemas/effort-log.schema';
 import { CharacterService } from './character.service';
 import { DayEnergyService } from './day-energy.service';
+import { DurabilityService } from './durability.service';
 import { EnergyReaderService, NEUTRAL_ENERGY_FALLBACK } from './energy-reader.service';
 import { GameLedgerService } from './game-ledger.service';
 
@@ -47,7 +48,8 @@ export interface DayEffortView {
 }
 
 export interface LightDay {
-  reason: LightDayReason;
+  /** `debt`: a dívida de manutenção (Fase 9, item 27), só quando o dia já não pede leveza por outro motivo. */
+  reason: LightDayReason | 'debt';
   heavy: Set<string>;
   light: Set<string>;
 }
@@ -62,6 +64,7 @@ export class EffortService {
     private readonly ledger: GameLedgerService,
     private readonly energy: EnergyReaderService,
     private readonly dayEnergy: DayEnergyService,
+    private readonly durability: DurabilityService,
     private readonly tasks: TaskRepository,
     private readonly routine: RoutineService,
     @InjectModel(EffortLog.name) private readonly logs: Model<EffortLog>,
@@ -293,7 +296,11 @@ export class EffortService {
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     if (localDayKey(now, tz) !== date) return null;
     const view = await this.dayEnergy.view(userId, settings, now, state);
-    const reason = lightDayReason(view, clampSanity(state.extra?.sanity));
+    const inDebt = async () =>
+      settings.durabilityEnabled === true &&
+      (await this.durability.state(userId, settings, now, state)).holdsHeavy;
+    const reason =
+      lightDayReason(view, clampSanity(state.extra?.sanity)) ?? ((await inDebt()) ? 'debt' : null);
     if (!reason) return null;
     const answers = await this.answers(userId);
     const period = periodOfMinute(minuteOf(now, tz));

@@ -47,8 +47,15 @@
       </button>
       <button type="button" class="link all" @click="$emit('full-day')">Ver o dia inteiro</button>
     </div>
-    <CyclePlanLine class="link" :class="{ gone: due }" @open="$emit('open-plan')" />
+    <CyclePlanLine class="link" :class="{ gone: due || debtNote(light) }" @open="$emit('open-plan')" />
     <WeekFitLine class="link" @open="$emit('open-plan')" />
+    <HeldHeavyLine
+      v-if="!awayUntil && state.phase !== 'over'"
+      class="link held"
+      :class="{ gone: due }"
+      short
+      :light="light"
+    />
   </div>
 </template>
 
@@ -57,8 +64,10 @@ import { computed, ref } from 'vue';
 import { canSkipAnchor } from '~/composables/utils/anchorStack';
 import { clock } from '~/composables/utils/dayAllocation';
 import { shortDay } from '~/composables/utils/waiting';
+import { debtNote, type LightDayView } from '~/composables/utils/effort';
 import type { NowState } from '~/composables/utils/dayNow';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
+import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
@@ -66,6 +75,7 @@ const props = defineProps<{
   state: NowState;
   due: AnchorDayItem | null;
   canReschedule?: boolean;
+  light?: LightDayView | null;
   /** O último dia da ausência que cobre hoje. */
   awayUntil?: string;
 }>();
@@ -160,7 +170,12 @@ const when = computed(() => {
   text-decoration: underline;
   cursor: pointer;
 }
-/* com a pergunta da âncora em cima, o pergaminho não tem altura para mais uma linha */
+/* só o convite é sublinhado, não a frase */
+.held {
+  white-space: nowrap;
+  text-decoration: none;
+}
+/* o pergaminho não tem altura para mais uma linha: a pergunta da âncora vem antes de todas, e a dívida, antes do plano */
 .link.gone {
   display: none;
 }
@@ -177,5 +192,11 @@ const when = computed(() => {
 .due {
   margin: 0;
   font-size: max(11px, 0.8cqw);
+}
+/* a letra tem um mínimo e o pergaminho não: na janela estreita, quem cede é a entrelinha */
+@media (max-width: 1150px) {
+  .now {
+    line-height: 1.2;
+  }
 }
 </style>

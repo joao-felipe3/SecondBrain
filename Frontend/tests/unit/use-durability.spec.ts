@@ -21,6 +21,7 @@ const sampleState: DurabilityState = {
     weakestPillars: ['sleep', 'order'],
     suggestions: [{ taskId: null, pillar: 'sleep', title: 'Deitar 30 min mais cedo' }],
   },
+  holdsHeavy: false,
   noDataDays: null,
 };
 

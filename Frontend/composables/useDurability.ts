@@ -30,6 +30,8 @@ export interface DurabilityState {
     weakestPillars: DurabilityPillar[];
     suggestions: DebtSuggestion[];
   } | null;
+  /** A dívida está tirando as missões pesadas das sugestões de hoje? */
+  holdsHeavy: boolean;
   noDataDays: number | null;
 }
 
@@ -96,6 +98,22 @@ export const useDurability = () => {
     }
   };
 
+  /** Só por hoje, as missões pesadas voltam às sugestões, mesmo com a dívida de manutenção. */
+  const showHeavy = async (userId: string = getUserId()) => {
+    busyRef.value = true;
+    try {
+      durabilityRef.value = await post<DurabilityState>(
+        `/durability/${encodeURIComponent(userId)}/show-heavy`,
+        {},
+      );
+      // o plano do dia segue o personagem, e é ele quem pede as sugestões de novo
+      scheduleCharacterRefresh(0);
+      return durabilityRef.value;
+    } finally {
+      busyRef.value = false;
+    }
+  };
+
   return {
     state,
     loading: loadingRef,
@@ -103,5 +121,6 @@ export const useDurability = () => {
     fetchDurability,
     recordSleep,
     bypass,
+    showHeavy,
   };
 };

@@ -218,6 +218,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.ledger,
     harness.energy,
     harness.dayEnergy,
+    harness.durability,
     taskRepository,
     { energyCostOn: harness.routineCost } as any,
     effortModel,

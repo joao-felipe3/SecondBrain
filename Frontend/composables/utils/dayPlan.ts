@@ -127,6 +127,12 @@ export function topForToday(
   return [...kept.map((task) => scoreTask(task, today)).sort(byScore), ...swaps].slice(0, limit);
 }
 
+/** As pesadas que um dia leve tirou das sugestões: as que o topo teria num dia comum. */
+export const heldBackIds = (tasks: any[], today: DayKey): string[] =>
+  topForToday(tasks, today)
+    .filter(({ task }) => isHeldBack(task, today))
+    .map(({ task }) => String(task._id ?? task.id));
+
 /** "Hoje": o que vence hoje ou já atrasou, em ordem de pontos; mostra até `max` e diz quantas ficaram de fora. */
 export function minimalToday(
   tasks: any[],

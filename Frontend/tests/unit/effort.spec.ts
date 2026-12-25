@@ -7,8 +7,8 @@ import { offerEffortFor, resetEffortPrompt, useEffortPrompt } from '~/composable
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import { dismissDrop, resetLootDrops, syncLootDrops } from '~/features/loot/composables/useLootDrops';
 import { useSettings } from '~/composables/useSettings';
-import { energyFit, lightDayFor, lightDayNote, type DayEffortView } from '~/composables/utils/effort';
-import { suggestBlocks, topForToday } from '~/composables/utils/dayPlan';
+import { debtNote, energyFit, lightDayFor, type DayEffortView } from '~/composables/utils/effort';
+import { heldBackIds, suggestBlocks, topForToday } from '~/composables/utils/dayPlan';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -153,6 +153,10 @@ describe('Dia leve', () => {
     expect(lightDayFor(snap({ dayEnergy: dismissed }), TODAY)).toBeNull();
     expect(lightDayFor(snap({ sanity: 20, dayEnergy: day() }), TODAY)).toBe('sanity');
     expect(lightDayFor(snap({ status: 'paused', sanity: 20, dayEnergy: day() }), TODAY)).toBeNull();
+    const inDebt = { durability: { holdsHeavy: true }, dayEnergy: day() };
+    expect(lightDayFor(snap(inDebt), TODAY)).toBe('debt');
+    expect(lightDayFor(snap(inDebt), '2026-12-22')).toBeNull();
+    expect(lightDayFor(snap({ ...inDebt, sanity: 20 }), TODAY)).toBe('sanity');
   });
 
   it('o plano local troca a difícil por manutenção, menos a que vence hoje', () => {
@@ -166,11 +170,14 @@ describe('Dia leve', () => {
     expect(ids(topForToday(tasks, TODAY))).toEqual(['hoje', 'depois']);
     expect(ids(topForToday(tasks, TODAY, 5, true))).toEqual(['hoje', 'casa']);
     expect(ids(suggestBlocks(tasks, TODAY, 240, 3, true))).toEqual(['hoje', 'casa']);
+    expect(heldBackIds(tasks, TODAY)).toEqual(['depois']);
   });
 
-  it('explica o que saiu do plano', () => {
-    expect(lightDayNote(null)).toBe('');
-    expect(lightDayNote({ reason: 'sanity', heldBack: 0 })).toBe('');
-    expect(lightDayNote({ reason: 'survival', heldBack: 2 })).toContain('2 missões pesadas ficaram');
+  it('explica o que a dívida tirou das sugestões', () => {
+    expect(debtNote(null)).toBe('');
+    expect(debtNote({ reason: 'debt', heldBack: 0, heldIds: [] })).toBe('');
+    expect(debtNote({ reason: 'survival', heldBack: 1, heldIds: ['a'] })).toBe('');
+    expect(debtNote({ reason: 'debt', heldBack: 2, heldIds: ['a', 'b'] })).toContain('2 pesadas');
+    expect(debtNote({ reason: 'debt', heldBack: 1, heldIds: ['a'] }, true)).toBe('1 pesada fora hoje.');
   });
 });
