@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyTemplateToTask,
   isHabitTask,
   projectIdOf,
   taskToTemplateFields,
+  templateToTaskPatch,
 } from '~/composables/utils/templateFields';
 
 const projects = [
@@ -98,7 +98,10 @@ describe('taskToTemplateFields', () => {
   });
 });
 
-describe('applyTemplateToTask', () => {
+describe('templateToTaskPatch', () => {
+  const fill = (task: object, ...from: Parameters<typeof templateToTaskPatch>) =>
+    Object.assign(task, templateToTaskPatch(...from));
+
   const template = {
     kind: 'task' as const,
     fields: {
@@ -114,7 +117,7 @@ describe('applyTemplateToTask', () => {
 
   it('preenche a tarefa e devolve o projeto como nome', () => {
     const task: any = { name: null, priority: 1, difficult: 1, pomodorosPlanned: 1, project: null };
-    applyTemplateToTask(task, template, projects);
+    fill(task, template, projects);
     expect(task).toMatchObject({
       name: 'Aula de chinês',
       description: 'Tons',
@@ -128,7 +131,7 @@ describe('applyTemplateToTask', () => {
 
   it('projeto que sumiu é ignorado e o que o modelo não tem fica como está', () => {
     const task: any = { project: 'Inglês', priority: 2, description: 'minha' };
-    applyTemplateToTask(
+    fill(
       task,
       {
         kind: 'task',
@@ -154,14 +157,14 @@ describe('applyTemplateToTask', () => {
 
   it('o checklist aplicado é uma cópia (mexer nele não muda o modelo)', () => {
     const task: any = {};
-    applyTemplateToTask(task, template, projects);
+    fill(task, template, projects);
     task.checklist.push('outro');
     expect(template.fields.checklist).toEqual(['revisar', 'exercícios']);
   });
 
   it('modelo de hábito vira hábito, com regra, meta e categoria (com padrões se faltarem)', () => {
     const task: any = {};
-    applyTemplateToTask(
+    fill(
       task,
       {
         kind: 'habit',
@@ -187,7 +190,7 @@ describe('applyTemplateToTask', () => {
     });
 
     const bare: any = {};
-    applyTemplateToTask(
+    fill(
       bare,
       {
         kind: 'habit',

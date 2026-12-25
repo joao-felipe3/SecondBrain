@@ -50,6 +50,9 @@ export function useCalendar() {
   const cursor = ref<DayKey>(todayKey.value);
   const selected = ref<DayKey>(todayKey.value);
   const agendaTab = ref<AgendaTab>('day');
+  const showAgenda = (tab: AgendaTab) => {
+    agendaTab.value = tab;
+  };
   const waves = ref<CalendarWave[]>([]);
   /** ids de missões cujo selo acabou de ser carimbado (movidas ou concluídas): a tela anima por ~0,9 s */
   const stamped = ref<string[]>([]);
@@ -214,6 +217,7 @@ export function useCalendar() {
 
   // markRaw: quem recebe este objeto como prop usa `.value` nas refs; um `reactive` por cima as desembrulharia
   return markRaw({
+    showAgenda,
     todayKey,
     view,
     cursor,

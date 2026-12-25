@@ -12,6 +12,7 @@ import { stateText } from '~/features/tasks/composables/taskRow';
 import TaskWaitingBox from '~/features/tasks/components/panels/TaskWaitingBox.vue';
 import TaskPreview from '~/features/tasks/components/board/TaskPreview.vue';
 import { useTaskStore } from '~/stores/task';
+import { draftOwner } from '../mocks/taskDraft';
 
 const http = vi.hoisted(() => ({ apiRequest: vi.fn() }));
 vi.mock('~/composables/api/http', async (orig) => ({
@@ -101,7 +102,8 @@ describe('TaskWaitingBox', () => {
   };
   const open = (task: any) => {
     useTaskStore().tasks = [{ ...task }];
-    return (wrapper = mount(TaskWaitingBox, { props: { task } }));
+    const { task: shown, provide } = draftOwner(task);
+    return (wrapper = mount(TaskWaitingBox, { props: { task: shown }, global: { provide } }));
   };
 
   it('põe em espera, e o rascunho da folha acompanha', async () => {

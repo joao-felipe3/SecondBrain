@@ -3,6 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { reactive } from 'vue';
 import TaskForm from '~/features/tasks/components/forms/TaskForm.vue';
+import { draftOwner } from '../mocks/taskDraft';
 
 const open = (project: string, projects: any[]) => {
   const task = reactive({
@@ -13,7 +14,11 @@ const open = (project: string, projects: any[]) => {
     pomodorosPlanned: 2,
     checklist: [],
   });
-  const wrapper = shallowMount(TaskForm as any, { props: { task, projects } });
+  const { task: shown, provide } = draftOwner(task);
+  const wrapper = shallowMount(TaskForm as any, {
+    props: { task: shown, projects },
+    global: { provide },
+  });
   return { task, wrapper };
 };
 

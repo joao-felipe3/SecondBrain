@@ -48,6 +48,7 @@ import TaskPaper from '~/features/tasks/components/board/Paper.vue';
 import { useTaskPosition } from '~/features/tasks/composables/useTaskPosition';
 import { getProjectColors } from '~/composables/utils/useColor';
 import { useZoomState } from '~/features/tasks/composables/useZoomState';
+import { provideTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { useZoomController } from '~/features/tasks/composables/useZoomController';
 import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
 
@@ -67,6 +68,7 @@ const { getTaskPositionStyle } = useTaskPosition();
 // Estado
 const zoomState = useZoomState();
 const { zoomedTask, zoomed, create } = zoomState;
+provideTaskDraft(zoomState.editDraft);
 
 // Controle de zoom
 const { zoomIntoTask, zoomOutTask } = useZoomController({

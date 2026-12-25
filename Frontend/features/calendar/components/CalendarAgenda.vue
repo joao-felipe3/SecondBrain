@@ -9,7 +9,7 @@
         class="tab"
         :class="{ 'is-active': calendar.agendaTab.value === tab.id }"
         :aria-selected="calendar.agendaTab.value === tab.id"
-        @click="calendar.agendaTab.value = tab.id"
+        @click="calendar.showAgenda(tab.id)"
       >
         {{ tab.label }}
       </button>

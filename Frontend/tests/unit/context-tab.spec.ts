@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import ContextTab from '~/features/tasks/components/tabs/ContextTab.vue';
 import { useTaskStore } from '~/stores/task';
+import { draftOwner } from '../mocks/taskDraft';
 
 const task = (id: string, priority: number, difficult: number, extra = {}) => ({
   _id: id,
@@ -20,9 +21,10 @@ const projects = [
 function open(current: any, all: any[]) {
   useTaskStore().tasks = all;
   // a lista por prop vem filtrada: a conta não pode depender dela
+  const { provide } = draftOwner(current);
   return mount(ContextTab, {
     props: { task: current, tasks: [current], projects },
-    global: { stubs: { TaskLinksPanel: true, LineageTab: true } },
+    global: { provide, stubs: { TaskLinksPanel: true, LineageTab: true } },
   }).find('[data-testid="value-contribution"]');
 }
 

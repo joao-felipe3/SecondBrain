@@ -231,6 +231,7 @@ import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAcce
 import CognitiveNextStepBar from '~/features/tasks/components/kanban/CognitiveNextStepBar.vue';
 import { useCognitiveSummary } from '~/features/tasks/composables/useCognitiveSummary';
 import { getProjectColors } from '~/composables/utils/useColor';
+import { provideTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { useZoomState } from '~/features/tasks/composables/useZoomState';
 import { useZoomController } from '~/features/tasks/composables/useZoomController';
 import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
@@ -310,6 +311,7 @@ const { playWaxStampSound, playQuillScratchSound, playPaperTearSound } = useGuil
 
 const zoomState = useZoomState();
 const { zoomedTask, zoomed, create } = zoomState;
+provideTaskDraft(zoomState.editDraft);
 
 const { zoomIntoTask, zoomOutTask } = useZoomController({
   emit: (event: string, payload?: any) => emit(event as any, payload),
@@ -337,7 +339,7 @@ async function moveOpenTask(toStatus: KanbanColumnStatus) {
   if (!task || !(await moveTask(task, toStatus))) return false;
   // cumprida: a folha fecha e o feedback de conclusão assume; nas outras a pessoa segue editando
   if (toStatus === 'done') await zoomOutTask();
-  else (task as any).status = toStatus;
+  else zoomState.editDraft(task, { status: toStatus });
   return true;
 }
 

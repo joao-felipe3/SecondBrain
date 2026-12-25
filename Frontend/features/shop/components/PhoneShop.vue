@@ -6,6 +6,8 @@
   <PhoneRoom title="Taverna" art="shop" planks>
     <template #status>{{ coins }} {{ coins === 1 ? 'moeda' : 'moedas' }}</template>
 
+    <PhoneRest />
+
     <PassShelf class="ph-card shop-passes" />
 
     <article v-for="reward in activeRewards" :key="reward.id" class="ph-card shop-row">
@@ -45,6 +47,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PhoneRest from '~/features/shop/components/PhoneRest.vue';
 import PassShelf from '~/features/shop/components/PassShelf.vue';
 import { useCharacter } from '~/composables/useCharacter';
 import { purchaseBlocker, useRewards, type Reward } from '~/composables/useRewards';

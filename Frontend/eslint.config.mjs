@@ -37,8 +37,9 @@ export default tseslint.config(
       ],
       'vue/multi-word-component-names': 'off',
       'vue/no-v-html': 'warn',
-      // erros de verdade no código antigo (props alteradas dentro do filho etc.): avisos até alguém arrumar
-      'vue/no-mutating-props': 'warn',
+      // quem recebe um dado não o altera: pede ao dono (na folha da tarefa, por `useTaskDraft`)
+      'vue/no-mutating-props': 'error',
+      // erros de verdade no código antigo: avisos até alguém arrumar
       'vue/no-use-v-if-with-v-for': 'warn',
       '@typescript-eslint/no-unused-expressions': 'warn',
       '@typescript-eslint/ban-ts-comment': 'warn',

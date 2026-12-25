@@ -1,6 +1,6 @@
 # ADR-038: Cada sala responde a uma pergunta
 
-- **Status**: 📝 Proposto (24/12/2026). Etapas 1 e 2 programadas; a 3 espera um desenho de tela
+- **Status**: 📝 Proposto (24/12/2026). As três etapas programadas
 - **Domínio**: Frontend
 
 ## Contexto
@@ -69,6 +69,19 @@ Memórias) e os botões de virar ficam na prateleira. O Bardo e o Mestre abrem a
 - **Dias inteiros.** Cada página do servidor termina no começo de um dia da pessoa, então nada se repete, nada falta e "3 feitas"
   conta o dia todo. `GET /chronicles/:userId/timeline?kind=&before=` devolve `timeline` e `nextBefore`.
 
+### A Taverna
+
+Um cavalete de lousa, ao lado da lareira, começa o suspiro ou a caminhada com um clique. O suspiro abre a cena de respiração que já
+existia; a caminhada mostra o tempo na própria lousa e continua se a pessoa sair da sala. Parar no meio volta à sala, sem passar pela
+lista de quests. A lousa não fala de prêmio: ele continua valendo e só aparece no fim. No celular é um cartão antes da loja.
+
+O cavalete foi pintado dentro de um recorte da sala, para ter a luz e a sombra dela, e recortado depois
+(`Frontend/scripts/shop-scene/generate_easel.py` e `extract_easel.py`). A primeira versão, montada com a lousa da Oficina, parecia
+colagem.
+
+No quadro da loja, os passes viraram uma linha: o aviso deles tomava o pergaminho e escondia as recompensas. A lista completa abre no
+lugar da loja, e as recompensas passam em páginas, sem rolagem.
+
 ### Regras
 
 - **O Gabinete avisa, não hospeda.** Se algo importa hoje, aparece uma linha com o caminho ("Semana 2 de 4"), uma de cada vez.
@@ -91,7 +104,7 @@ Memórias) e os botões de virar ficam na prateleira. O Bardo e o Mestre abrem a
    do tempo fica no fim de "Sessões" até a etapa 2.
 2. **Linha do tempo em Crônicas**, que passa a continuar visível no modo simples. As três folhas pintadas eram pequenas e deram lugar
    a duas; a linha do tempo saiu de "Sessões".
-3. **Descanso na Taverna.** Também depende de achar lugar na cena pintada.
+3. **Descanso na Taverna**, num cavalete ao lado da lareira. O quadro da loja passou a ter páginas.
 
 Cada etapa funciona sozinha, e dá para parar em qualquer uma.
 

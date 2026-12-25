@@ -43,7 +43,8 @@
 import { onMounted, ref } from 'vue';
 import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
 import TemplatesManager from '~/features/tasks/components/forms/TemplatesManager.vue';
-import { applyTemplateToTask, taskToTemplateFields } from '~/composables/utils/templateFields';
+import { taskToTemplateFields, templateToTaskPatch } from '~/composables/utils/templateFields';
+import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 
 const props = defineProps<{
   task: any;
@@ -52,6 +53,7 @@ const props = defineProps<{
   isCreate?: boolean;
 }>();
 
+const { edit } = useTaskDraft(() => props.task);
 const { usableTemplates, ensureLoaded, save } = useTemplates();
 const templateName = ref('');
 const message = ref('');
@@ -62,7 +64,7 @@ onMounted(() => void ensureLoaded());
 function onPick(id: string) {
   const template = usableTemplates.value.find((t) => t._id === id);
   if (!template) return;
-  applyTemplateToTask(props.task, template, props.projects ?? []);
+  edit(templateToTaskPatch(template, props.projects ?? []));
   message.value = `Modelo “${template.name}” aplicado. Ajuste o que quiser.`;
 }
 

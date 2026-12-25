@@ -92,7 +92,9 @@
           placeholder="Adicionar passo e pressionar Enter…"
           @keydown.enter.prevent="submitNewChecklistItem"
         />
-        <button type="button" class="ai-action-primary" @click="submitNewChecklistItem">+ Adicionar</button>
+        <button type="button" class="ai-action-primary" @click="submitNewChecklistItem">
+          + Adicionar
+        </button>
       </div>
     </div>
     <div v-else class="empty-state">
@@ -106,6 +108,7 @@ import { computed, ref } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useApi } from '~/composables/api/useApi';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { notify } from '~/composables/ui/useNotice';
 
 interface Props {
@@ -118,6 +121,7 @@ const props = withDefaults(defineProps<Props>(), {
   projects: () => [],
 });
 
+const { edit } = useTaskDraft(() => props.task);
 const taskStore = useTaskStore();
 const newItemText = ref('');
 const generatingAi = ref(false);
@@ -178,6 +182,14 @@ const progressColor = computed(() => {
 
 const { playQuillScratchSound } = useGuildAudio();
 
+/** troca um passo por outro no rascunho */
+const replaceItem = (index: number, item: unknown) =>
+  edit({ checklist: checklistItems.value.map((old: unknown, i: number) => (i === index ? item : old)) });
+const addItems = (texts: string[]) =>
+  edit({
+    checklist: [...checklistItems.value, ...texts.map((item) => ({ item, completed: false }))],
+  });
+
 // Methods
 const setChecklistItemCompleted = async (idx: number | string, completed: boolean) => {
   const id = taskId.value;
@@ -189,33 +201,25 @@ const setChecklistItemCompleted = async (idx: number | string, completed: boolea
 
   const item = props.task.checklist[index];
   if (item == null) return;
-  const before = typeof item === 'string' ? item : { ...item };
   /** o passo aparece marcado na hora; se o servidor recusar, volta a ser como era */
   const settle = (saved: unknown) => {
     if (saved) {
       if (completed) playQuillScratchSound();
       return;
     }
-    props.task.checklist[index] = before;
+    replaceItem(index, item);
     notify('Não foi possível marcar o passo. Tente de novo.', 'error');
   };
+  const { completedAt: _before, ...step } = typeof item === 'string' ? { item } : item;
+  replaceItem(index, {
+    ...step,
+    completed,
+    ...(completed ? { completedAt: new Date().toISOString() } : {}),
+  });
   if (typeof item === 'string') {
-    // Se for string, converter para object com completed
-    props.task.checklist[index] = {
-      item,
-      completed,
-      ...(completed ? { completedAt: new Date().toISOString() } : {}),
-    };
     // Persist the whole checklist when legacy string items exist (backend expects objects)
     settle(await taskStore.updateMicroTaskChecklistFull(id, props.task.checklist));
     return;
-  } else {
-    item.completed = completed;
-    if (completed) {
-      item.completedAt = new Date().toISOString();
-    } else {
-      delete item.completedAt;
-    }
   }
 
   // API call - atualiza item específico do checklist
@@ -243,17 +247,16 @@ const persistChecklist = async () => {
 const setChecklistItemText = (idx: number, text: string) => {
   const item = props.task?.checklist?.[idx];
   if (item == null) return;
-  if (typeof item === 'string') props.task.checklist[idx] = { item: text, completed: false };
-  else item.item = text;
+  replaceItem(
+    idx,
+    typeof item === 'string' ? { item: text, completed: false } : { ...item, item: text },
+  );
 };
 
 const submitNewChecklistItem = async () => {
   const clean = newItemText.value.trim();
   if (!props.task) return;
-  if (!Array.isArray(props.task.checklist)) {
-    props.task.checklist = [];
-  }
-  props.task.checklist.push({ item: clean || 'Novo item', completed: false });
+  addItems([clean || 'Novo item']);
   newItemText.value = '';
   await persistChecklist();
 };
@@ -290,12 +293,7 @@ const generateChecklistWithAi = async () => {
 
 const applyAiPreview = async () => {
   if (!props.task || aiPreview.value.length === 0) return;
-  if (!Array.isArray(props.task.checklist)) {
-    props.task.checklist = [];
-  }
-  for (const text of aiPreview.value) {
-    props.task.checklist.push({ item: text, completed: false });
-  }
+  addItems(aiPreview.value);
   aiPreview.value = [];
   await persistChecklist();
 };

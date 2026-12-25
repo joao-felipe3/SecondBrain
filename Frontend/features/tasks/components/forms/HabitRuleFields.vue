@@ -113,10 +113,11 @@ import {
   shortRuleLabel,
   usesWeekdays,
 } from '~/composables/utils/habitRule';
+import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 
-// Como os outros campos do formulário, escreve direto na tarefa em edição. `seriesScope` só existe na tela: diz para
-// onde vai o "Edit" (ver `useTaskActions`).
+// `seriesScope` só existe na tela: diz para onde vai o "Salvar" (ver `useTaskActions`).
 const props = defineProps<{ task: any; isSeries: boolean }>();
+const { edit } = useTaskDraft(() => props.task);
 
 const SCOPES = [
   { value: 'one', label: 'Só esta vez' },
@@ -126,12 +127,12 @@ const SCOPES = [
 const rule = computed(() => props.task.recurringRule ?? {});
 const scope = computed({
   get: () => props.task.seriesScope ?? 'one',
-  set: (value: 'one' | 'series') => (props.task.seriesScope = value),
+  set: (value: 'one' | 'series') => edit({ seriesScope: value }),
 });
 const locked = computed(() => props.isSeries && scope.value !== 'series');
 
 function change(patch: Record<string, unknown>) {
-  props.task.recurringRule = { ...props.task.recurringRule, ...patch };
+  edit({ recurringRule: { ...props.task.recurringRule, ...patch } });
 }
 
 // trocar a frequência leva embora o que ela não usa: sem isso, um "Diário" guardaria os dias do "Semanal"
@@ -186,9 +187,9 @@ const reminder = computed({
   },
   set: (value: string) => {
     // `null` apaga o lembrete próprio no servidor
-    if (value === 'default') props.task.habitReminder = null;
-    else if (value === 'off') props.task.habitReminder = { enabled: false };
-    else props.task.habitReminder = { enabled: true, hour: 9 };
+    if (value === 'default') edit({ habitReminder: null });
+    else if (value === 'off') edit({ habitReminder: { enabled: false } });
+    else edit({ habitReminder: { enabled: true, hour: 9 } });
   },
 });
 const reminderTime = computed(() => {
@@ -198,7 +199,7 @@ const reminderTime = computed(() => {
 function setReminderTime(value: string) {
   const [hour, minute] = value.split(':').map(Number);
   // campo apagado: fica a hora que já valia
-  if (value) props.task.habitReminder = { enabled: true, hour, minute };
+  if (value) edit({ habitReminder: { enabled: true, hour, minute } });
 }
 </script>
 

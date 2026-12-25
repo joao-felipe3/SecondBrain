@@ -1,7 +1,8 @@
 // Estado da folha aberta no mural. Ela edita um rascunho, e não a tarefa da lista: o cartão só muda quando o servidor
 // aceita. Fechar a folha descarta os rascunhos.
-import { computed, ref, toRaw } from 'vue';
+import { computed, reactive, ref, toRaw } from 'vue';
 import { getTaskId } from '~/features/tasks/composables/kanbanRules';
+import type { TaskPatch } from '~/features/tasks/composables/useTaskDraft';
 import type { Task } from '~/models/Task';
 
 /** Cópia funda de dados simples; `structuredClone` não aceita os objetos reativos do Vue. */
@@ -32,6 +33,11 @@ export function useZoomState() {
       draft.value = drafts.get(key)!;
     },
   });
+  /** O único lugar que escreve num rascunho. Folha já fechada: não há mais o que mudar. */
+  function editDraft(task: object, patch: TaskPatch) {
+    const draft = toRaw(task) as Task;
+    if ([...drafts.values()].includes(draft)) Object.assign(reactive(draft), patch);
+  }
   const zoomed = ref(false);
   const create = ref(false);
   const createRef = ref(true);
@@ -39,6 +45,7 @@ export function useZoomState() {
 
   return {
     zoomedTask,
+    editDraft,
     zoomed,
     create,
     createRef,

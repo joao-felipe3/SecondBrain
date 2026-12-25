@@ -11,6 +11,7 @@ vi.mock('~/composables/api/useApi', () => ({
 import TaskForm from '~/features/tasks/components/forms/TaskForm.vue';
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
 import HistoryFocusTab from '~/features/tasks/components/tabs/HistoryFocusTab.vue';
+import { draftOwner } from '../mocks/taskDraft';
 
 const field = defineComponent({ props: ['label'], setup: (p) => () => h('span', String(p.label)) });
 const newTask = () =>
@@ -23,10 +24,11 @@ describe('ficha do contrato', () => {
     ['Create', 'Novo contrato'],
     ['Edit', 'Editar contrato'],
   ])('no computador (%s), tudo em português e sem a data de lembrete', async (createOrEdit, title) => {
-    const task = newTask();
+    const { task, provide } = draftOwner(newTask());
     const wrapper = mount(TaskForm, {
       props: { task, projects: [{ _id: 'p', name: 'TCC' }], createOrEdit },
       global: {
+        provide,
         renderStubDefaultSlot: true,
         stubs: {
           CommonTextField: field,
@@ -52,9 +54,10 @@ describe('ficha do contrato', () => {
   });
 
   it('no celular também não há "Lembrar em"', async () => {
+    const { task, provide } = draftOwner(newTask());
     const wrapper = mount(PhoneTaskForm, {
-      props: { task: newTask(), projects: [{ _id: 'p', name: 'TCC' }], create: true },
-      global: { stubs: { TaskFormTemplates: true, TaskFormKit: true } },
+      props: { task, projects: [{ _id: 'p', name: 'TCC' }], create: true },
+      global: { provide, stubs: { TaskFormTemplates: true, TaskFormKit: true } },
     });
     await flushPromises();
     expect(wrapper.text()).toContain('Prazo');

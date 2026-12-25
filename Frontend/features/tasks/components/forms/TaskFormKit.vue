@@ -2,7 +2,12 @@
   <div v-if="visible" class="kit-editor">
     <p class="kit-title">Kit da missão profunda (opcional)</p>
     <div v-for="(item, idx) in items" :key="idx" class="kit-row">
-      <input v-model="item.ready" type="checkbox" aria-label="Pronto" />
+      <input
+        type="checkbox"
+        aria-label="Pronto"
+        :checked="item.ready"
+        @change="setReady(idx, ($event.target as HTMLInputElement).checked)"
+      />
       <span class="kit-label">{{ item.label }}</span>
       <button type="button" class="kit-remove" aria-label="Remover item" @click="remove(idx)">✕</button>
     </div>
@@ -39,6 +44,13 @@ function add() {
   if (!label || items.value.length >= 12) return;
   emit('update:modelValue', [...items.value, { label, ready: false }]);
   draft.value = '';
+}
+
+function setReady(idx: number, ready: boolean) {
+  emit(
+    'update:modelValue',
+    items.value.map((item, i) => (i === idx ? { ...item, ready } : item)),
+  );
 }
 
 function remove(idx: number) {

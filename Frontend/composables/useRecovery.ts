@@ -54,6 +54,8 @@ const view = ref<RecoveryView | null>(null);
 const isOpen = ref(false);
 const quest = ref<ActiveQuest | null>(null);
 const track = ref<FocusTrack | null>(null);
+/** A quest começou fora da janela (na Taverna): desistir fecha a janela, em vez de mostrar a lista. */
+const direct = ref(false);
 
 /** Volta ao estado de antes de carregar (usado nos testes). */
 export function resetRecoveryState() {
@@ -61,6 +63,7 @@ export function resetRecoveryState() {
   isOpen.value = false;
   quest.value = null;
   track.value = null;
+  direct.value = false;
 }
 
 const url = (path = '') => `/recovery/${encodeURIComponent(getUserId())}${path}`;
@@ -109,10 +112,18 @@ export function useRecovery() {
   };
 
   function start(id: RecoveryQuestId) {
+    direct.value = false;
     pauseFocus();
     setQuest({ id, startedAt: Date.now() });
   }
   const cancel = () => setQuest(null);
+
+  /** Começa sem passar pela lista. Só o suspiro, que tem guia, abre a janela. */
+  function begin(id: RecoveryQuestId) {
+    start(id);
+    direct.value = true;
+    if (id === 'sigh') open();
+  }
 
   async function finish(): Promise<RecoveryResult | null> {
     const done = quest.value;
@@ -130,7 +141,7 @@ export function useRecovery() {
     }
   }
 
-  return { view, isOpen, quest, load, open, close, start, cancel, finish };
+  return { view, isOpen, quest, direct, load, open, close, start, begin, cancel, finish };
 }
 
 /** O aviso da pausa está pedindo resposta? */

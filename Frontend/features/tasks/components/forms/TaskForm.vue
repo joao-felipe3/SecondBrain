@@ -16,11 +16,11 @@
       </button>
     </div>
 
-    <CommonTextField v-model="task.name" label="Título" :required="true" />
-    <CommonDescriptionField v-model="task.description" class="grow-field mb-3" />
+    <CommonTextField v-model="name" label="Título" :required="true" />
+    <CommonDescriptionField v-model="description" class="grow-field mb-3" />
     <div ref="criteria">
       <CommonTextField
-        v-model="task.successCriteria"
+        v-model="successCriteria"
         label="Critério de sucesso"
         class="mt-1"
         placeholder="Como saber que deu certo?"
@@ -72,8 +72,8 @@
     </v-row>
 
     <v-row dense class="mt-n2">
-      <v-col cols="6"><CommonSlider v-model="task.difficult" label="Dificuldade" /></v-col>
-      <v-col cols="6"><CommonSlider v-model="task.priority" label="Prioridade" /></v-col>
+      <v-col cols="6"><CommonSlider v-model="difficult" label="Dificuldade" /></v-col>
+      <v-col cols="6"><CommonSlider v-model="priority" label="Prioridade" /></v-col>
     </v-row>
 
     <v-row dense>
@@ -86,7 +86,7 @@
           :required="isHabitLocal"
       /></v-col>
       <v-col cols="6">
-        <CommonSelect v-model="task.project" label="Projeto" :items="projectNames" :required="true" />
+        <CommonSelect v-model="project" label="Projeto" :items="projectNames" :required="true" />
       </v-col>
     </v-row>
 
@@ -96,7 +96,7 @@
       </v-col>
       <v-col v-if="isHabitLocal" cols="6">
         <CommonSelect
-          v-model="task.recurringRule.frequency"
+          v-model="frequency"
           label="Frequência"
           :items="HABIT_FREQUENCIES"
           :disabled="isSeries && task.seriesScope !== 'series'"
@@ -116,9 +116,9 @@
 
     <TaskReminderField v-if="!isHabitLocal" :task="task" class="mb-2" @close="emit('close')" />
 
-    <CommonEffortSelect class="mt-n1" v-model="task.pomodorosPlanned" />
+    <CommonEffortSelect class="mt-n1" v-model="pomodorosPlanned" />
 
-    <TaskFormKit v-model="task.kit" :visible="isDeepQuest" />
+    <TaskFormKit v-model="kit" :visible="isDeepQuest" />
 
     <TaskFormTemplates :task="task" :projects="projects" :is-create="createOrEdit === 'Create'" />
   </div>
@@ -168,6 +168,15 @@ const emit = defineEmits(['update:is-valid', 'close']);
 const criteria = ref(null);
 
 const {
+  name,
+  description,
+  successCriteria,
+  difficult,
+  priority,
+  project,
+  pomodorosPlanned,
+  kit,
+  frequency,
   projectNames,
   localDeadline,
   formattedDeadline,
