@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 import { resetTemplatesState } from '~/composables/useTemplates';
+import { draftOwner } from '../mocks/taskDraft';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -42,8 +43,9 @@ const habito = {
 };
 
 let wrapper: VueWrapper | null = null;
-const mountIt = async (task: any, isCreate = true) => {
-  wrapper = mount(TaskFormTemplates, { props: { task, projects, isCreate } });
+const mountIt = async (draft: any, isCreate = true) => {
+  const { task, provide } = draftOwner(draft);
+  wrapper = mount(TaskFormTemplates, { props: { task, projects, isCreate }, global: { provide } });
   await flushPromises();
   return wrapper;
 };

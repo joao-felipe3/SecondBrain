@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import ChecklistTab from '~/features/tasks/components/tabs/ChecklistTab.vue';
 import { useTaskStore } from '~/stores/task';
+import { draftOwner } from '../mocks/taskDraft';
 
 const audio = vi.hoisted(() => ({ playQuillScratchSound: vi.fn() }));
 const notify = vi.hoisted(() => vi.fn());
@@ -17,6 +18,11 @@ const stubs = {
   'v-row': true,
 };
 
+const open = (draft: any, extra: object = {}) => {
+  const { task, provide } = draftOwner(draft);
+  return mount(ChecklistTab, { props: { task }, global: { provide, stubs: { ...stubs, ...extra } } });
+};
+
 describe('ChecklistTab: adicionar item', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
@@ -24,7 +30,7 @@ describe('ChecklistTab: adicionar item', () => {
     const store = useTaskStore();
     const spy = vi.spyOn(store, 'updateTask').mockResolvedValue(null as any);
     const task = { title: 'nova' } as any;
-    const w = mount(ChecklistTab, { props: { task }, global: { stubs } });
+    const w = open(task);
     await w.find('.quick-add-row button').trigger('click');
     expect(task.checklist).toEqual([{ item: 'Novo item', completed: false }]);
     expect(spy).not.toHaveBeenCalled();
@@ -34,7 +40,7 @@ describe('ChecklistTab: adicionar item', () => {
     const store = useTaskStore();
     const spy = vi.spyOn(store, 'updateTask').mockResolvedValue(null as any);
     const task = { _id: 't1', checklist: [] } as any;
-    const w = mount(ChecklistTab, { props: { task }, global: { stubs } });
+    const w = open(task);
     await w.find('.quick-add-row button').trigger('click');
     expect(spy).toHaveBeenCalledWith('t1', { checklist: [{ item: 'Novo item', completed: false }] });
   });
@@ -51,10 +57,7 @@ describe('ChecklistTab: marcar um passo', () => {
     const task = { _id: 't1', checklist } as any;
     const slot = { template: '<div><slot /></div>' };
     const Check = { name: 'CheckStub', emits: ['update:modelValue'], template: '<i />' };
-    const w = mount(ChecklistTab, {
-      props: { task },
-      global: { stubs: { ...stubs, 'v-row': slot, 'v-col': slot, 'v-checkbox': Check } },
-    });
+    const w = open(task, { 'v-row': slot, 'v-col': slot, 'v-checkbox': Check });
     const mark = async (done: boolean) => {
       w.findComponent({ name: 'CheckStub' }).vm.$emit('update:modelValue', done);
       await flushPromises();

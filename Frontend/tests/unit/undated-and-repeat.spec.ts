@@ -22,6 +22,7 @@ import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
 import RepeatDays from '~/features/tasks/components/forms/RepeatDays.vue';
 import { repeatLabel, shortRepeatLabel } from '~/composables/utils/repeat';
 import { useTaskStore } from '~/stores/task';
+import { draftOwner } from '../mocks/taskDraft';
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -31,9 +32,13 @@ beforeEach(() => {
 
 const form = (task: Record<string, unknown>) => {
   const edited = reactive({ name: 'Ler', project: 'TCC', pomodorosPlanned: 1, ...task }) as any;
+  const { task: shown, provide } = draftOwner(edited);
   const wrapper = mount(PhoneTaskForm, {
-    props: { task: edited, projects: [{ _id: 'p', name: 'TCC' }], create: true },
-    global: { stubs: { TaskFormTemplates: true, TaskFormKit: true, HabitRuleFields: true } },
+    props: { task: shown, projects: [{ _id: 'p', name: 'TCC' }], create: true },
+    global: {
+      provide,
+      stubs: { TaskFormTemplates: true, TaskFormKit: true, HabitRuleFields: true },
+    },
   });
   const button = (text: string) => wrapper.findAll('button').find((b) => b.text() === text);
   return { task: edited, wrapper, button };

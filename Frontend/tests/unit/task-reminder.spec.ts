@@ -17,6 +17,7 @@ import {
 } from '~/composables/utils/taskReminder';
 import TaskReminderField from '~/features/tasks/components/forms/TaskReminderField.vue';
 import { useTaskStore } from '~/stores/task';
+import { draftOwner } from '../mocks/taskDraft';
 
 const http = vi.hoisted(() => ({ apiRequest: vi.fn() }));
 vi.mock('~/composables/api/http', async (orig) => ({
@@ -175,7 +176,10 @@ describe('com o app aberto', () => {
 });
 
 describe('na ficha', () => {
-  const open = (draft: any) => (wrapper = mount(TaskReminderField, { props: { task: draft } }));
+  const open = (draft: any) => {
+    const { task: shown, provide } = draftOwner(draft);
+    wrapper = mount(TaskReminderField, { props: { task: shown }, global: { provide } });
+  };
   const field = (name: string) => wrapper!.get<HTMLInputElement>(`[aria-label="${name}"]`);
 
   it('marca dia e hora no rascunho, sem tocar no prazo, e diz que toca no silêncio', async () => {

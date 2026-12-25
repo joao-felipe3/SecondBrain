@@ -7,6 +7,7 @@ import HabitPreview from '~/features/tasks/components/board/HabitPreview.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
 import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
 import { useTaskStore } from '~/stores/task';
+import { draftOwner } from '../mocks/taskDraft';
 
 const ui = vi.hoisted(() => ({ notify: vi.fn(), askConfirm: vi.fn() }));
 vi.mock('~/composables/ui/useNotice', () => ({ notify: ui.notify }));
@@ -59,12 +60,14 @@ describe('textos da repetição', () => {
 });
 
 describe('HabitRuleFields', () => {
-  const open = (task: any, isSeries = false) =>
-    mount(HabitRuleFields as any, { props: { task: reactive(task), isSeries } });
+  const open = (draft: any, isSeries = false) => {
+    const { task, provide } = draftOwner(draft);
+    return mount(HabitRuleFields as any, { props: { task, isSeries }, global: { provide } });
+  };
 
   it('escreve dias, intervalo, data final, exceções e lembrete na tarefa', async () => {
     const task = reactive(habit());
-    const wrapper = mount(HabitRuleFields as any, { props: { task, isSeries: false } });
+    const wrapper = open(task);
 
     await byText(wrapper, 'qua').trigger('click');
     await byText(wrapper, 'seg').trigger('click');
@@ -98,7 +101,7 @@ describe('HabitRuleFields', () => {
 
   it('trocar para uma frequência sem dias não guarda os dias antigos', async () => {
     const task = reactive(habit());
-    mount(HabitRuleFields as any, { props: { task, isSeries: false } });
+    open(task);
     task.recurringRule = { ...task.recurringRule, frequency: 'daily' };
     await nextTick();
     expect(task.recurringRule.daysOfWeek).toBeUndefined();

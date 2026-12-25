@@ -46,10 +46,12 @@ import { isTaskDone } from '~/composables/utils/taskDates';
 import { isPutAway } from '~/composables/utils/taskShelf';
 import { followUpText, isWaiting, shortDay, waitingText } from '~/composables/utils/waiting';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
+import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { useTaskStore } from '~/stores/task';
 
 /** O rascunho da folha: o que muda aqui muda nele também, para o "Salvar" não desfazer. */
 const props = defineProps<{ task: any }>();
+const { edit: editDraft } = useTaskDraft(() => props.task);
 const taskStore = useTaskStore();
 
 const id = computed(() => String(props.task?._id ?? props.task?.id ?? ''));
@@ -80,9 +82,8 @@ async function run(change: () => Promise<any>, failure: string): Promise<boolean
   try {
     const saved = await change();
     const { shelf, waiting: to, late, deadline } = saved;
-    Object.assign(props.task, { shelf, waiting: to, late });
     // o prazo escolhido e ainda não salvo fica como está; só o que o servidor mudou entra
-    if (!shelf) props.task.deadline = deadline;
+    editDraft({ shelf, waiting: to, late, ...(shelf ? {} : { deadline }) });
     return true;
   } catch (cause) {
     error.value = apiErrorMessage(cause, failure);

@@ -19,7 +19,7 @@
     </div>
     <textarea
       id="contract-name"
-      v-model="task.name"
+      v-model="name"
       class="ph-input is-title"
       rows="2"
       enterkeyhint="done"
@@ -28,13 +28,13 @@
     <p v-if="enrichNotice" class="form-note" role="status">{{ enrichNotice }}</p>
 
     <label class="ph-label" for="contract-description">Descrição</label>
-    <textarea id="contract-description" v-model="task.description" class="ph-input" rows="3"></textarea>
+    <textarea id="contract-description" v-model="description" class="ph-input" rows="3"></textarea>
 
     <label class="ph-label" for="contract-criteria">Critério de sucesso</label>
     <input
       id="contract-criteria"
       ref="criteria"
-      v-model="task.successCriteria"
+      v-model="successCriteria"
       class="ph-input"
       type="text"
       placeholder="Como saber que deu certo?"
@@ -77,7 +77,7 @@
       <label class="ph-label" for="contract-frequency">Repete</label>
       <select
         id="contract-frequency"
-        v-model="task.recurringRule.frequency"
+        v-model="frequency"
         class="ph-input"
         :disabled="isSeries && task.seriesScope !== 'series'"
       >
@@ -111,7 +111,7 @@
       </div>
       <div>
         <label class="ph-label" for="contract-effort">Esforço</label>
-        <select id="contract-effort" v-model.number="task.pomodorosPlanned" class="ph-input">
+        <select id="contract-effort" v-model.number="pomodorosPlanned" class="ph-input">
           <option v-for="n in effortOptions" :key="n" :value="n">
             {{ n }} {{ n === 1 ? 'pomodoro' : 'pomodoros' }}
           </option>
@@ -142,9 +142,9 @@
     </button>
     <div v-show="more" id="contract-more">
       <label class="ph-label" for="contract-project">Projeto</label>
-      <select id="contract-project" v-model="task.project" class="ph-input">
+      <select id="contract-project" v-model="project" class="ph-input">
         <option :value="null">Sem projeto</option>
-        <option v-for="name in projectNames" :key="name" :value="name">{{ name }}</option>
+        <option v-for="option in projectNames" :key="option" :value="option">{{ option }}</option>
       </select>
 
       <label class="ph-label" for="contract-work-type">Tipo de trabalho</label>
@@ -163,14 +163,14 @@
             type="button"
             class="ph-chip"
             :aria-pressed="Number(task[level.field]) === n"
-            @click="task[level.field] = n"
+            @click="edit({ [level.field]: n })"
           >
             {{ n }}
           </button>
         </div>
       </template>
 
-      <TaskFormKit v-model="task.kit" :visible="isDeepQuest" />
+      <TaskFormKit v-model="kit" :visible="isDeepQuest" />
       <TaskFormTemplates :task="task" :projects="projects" :is-create="create" />
       <slot name="more" />
     </div>
@@ -213,6 +213,14 @@ const effortOptions = computed(() => {
 });
 
 const {
+  edit,
+  name,
+  description,
+  successCriteria,
+  project,
+  pomodorosPlanned,
+  kit,
+  frequency,
   projectNames,
   localDeadline,
   canEnrichWithAi,

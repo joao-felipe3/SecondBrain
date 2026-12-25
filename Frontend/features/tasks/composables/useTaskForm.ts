@@ -1,11 +1,24 @@
 // A lógica do formulário da missão, sem tela: datas, tipo, hábito, projeto pelo nome, preencher com IA e validade.
-// Os campos escrevem direto na tarefa em edição. Quem desenha: `TaskForm.vue` (a folha do mural, no computador) e
-// `PhoneTaskForm.vue` (o contrato em tela cheia, no celular).
+// Cada mudança vai para o rascunho da folha (`useTaskDraft`). Quem desenha: `TaskForm.vue` (a folha do mural, no
+// computador) e `PhoneTaskForm.vue` (o contrato em tela cheia, no celular).
 import { computed, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
+import { useTaskDraft, type TaskPatch } from '~/features/tasks/composables/useTaskDraft';
 import { useSettings } from '~/composables/useSettings';
 import { REPEAT_DEFAULT_DAYS, type RepeatMode } from '~/composables/utils/repeat';
 import { WORK_TYPES, inheritedWorkType } from '~/composables/utils/workType';
+
+const DAILY = { frequency: 'daily', interval: 1 };
+
+const AI_NUMBERS = [
+  'difficult',
+  'priority',
+  'pertOptimisticMinutes',
+  'pertMostLikelyMinutes',
+  'pertPessimisticMinutes',
+  'pertExpectedMinutes',
+  'pomodorosPlanned',
+];
 
 interface TaskFormProps {
   task: any;
@@ -22,6 +35,8 @@ interface TaskFormOptions {
 }
 
 export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel }: TaskFormOptions) {
+  const { edit, field } = useTaskDraft(() => props.task);
+
   // Derived list of project names for the select
   const projectNames = computed(() => (props.projects || []).map((p) => p.name).filter(Boolean));
 
@@ -82,60 +97,38 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
         return;
       }
 
-      if (data.description) props.task.description = data.description;
-      if (data.successCriteria) props.task.successCriteria = data.successCriteria;
-      if (data.definitionOfDone) props.task.definitionOfDone = data.definitionOfDone;
-      if (Number.isFinite(Number(data.difficult))) props.task.difficult = Number(data.difficult);
-      if (Number.isFinite(Number(data.priority))) props.task.priority = Number(data.priority);
+      const patch: TaskPatch = {};
+      for (const name of ['description', 'successCriteria', 'definitionOfDone']) {
+        if (data[name]) patch[name] = data[name];
+      }
+      for (const name of AI_NUMBERS) {
+        if (Number.isFinite(Number(data[name]))) patch[name] = Number(data[name]);
+      }
 
       if (data.kind === 'upkeep' || data.kind === 'quest') {
-        taskKind.value = data.kind;
-        if (data.kind === 'upkeep' && data.pillar) {
-          props.task.pillar = data.pillar;
-        }
+        Object.assign(patch, kindPatch(data.kind));
+        if (data.kind === 'upkeep' && data.pillar) patch.pillar = data.pillar;
       }
 
-      if (data.isHabit) {
-        microTaskTypeUi.value = 'habit';
-        props.task.microTaskType = 'habit';
-        props.task.recurringRule = {
-          frequency: data.frequency || 'daily',
-          interval: 1,
-        };
-      } else {
-        microTaskTypeUi.value = 'None';
-        props.task.microTaskType = undefined;
-        props.task.recurringRule = undefined;
-      }
+      microTaskTypeUi.value = data.isHabit ? 'habit' : 'None';
+      patch.microTaskType = data.isHabit ? 'habit' : undefined;
+      patch.recurringRule = data.isHabit
+        ? { ...DAILY, frequency: data.frequency || 'daily' }
+        : undefined;
 
       const parsedDeadline = parseLocalIsoDate(data.deadline);
       if (parsedDeadline) {
         localDeadline.value = parsedDeadline;
-        props.task.deadline = parsedDeadline.toISOString();
-      }
-
-      if (Number.isFinite(Number(data.pertOptimisticMinutes))) {
-        props.task.pertOptimisticMinutes = Number(data.pertOptimisticMinutes);
-      }
-      if (Number.isFinite(Number(data.pertMostLikelyMinutes))) {
-        props.task.pertMostLikelyMinutes = Number(data.pertMostLikelyMinutes);
-      }
-      if (Number.isFinite(Number(data.pertPessimisticMinutes))) {
-        props.task.pertPessimisticMinutes = Number(data.pertPessimisticMinutes);
-      }
-      if (Number.isFinite(Number(data.pertExpectedMinutes))) {
-        props.task.pertExpectedMinutes = Number(data.pertExpectedMinutes);
-      }
-      if (Number.isFinite(Number(data.pomodorosPlanned))) {
-        props.task.pomodorosPlanned = Number(data.pomodorosPlanned);
+        patch.deadline = parsedDeadline.toISOString();
       }
 
       if (Array.isArray(data.checklist) && data.checklist.length > 0) {
-        props.task.checklist = data.checklist.map((item: unknown) => ({
+        patch.checklist = data.checklist.map((item: unknown) => ({
           item: String(item),
           completed: false,
         }));
       }
+      edit(patch);
 
       const pertSummary = data.pertExpectedMinutes ? ` PERT ~${data.pertExpectedMinutes}min` : '';
       enrichNotice.value =
@@ -156,19 +149,23 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     props.task.microTaskType === 'habit' || isHabit ? 'habit' : props.task.microTaskType || 'None',
   );
 
+  /** a regra que já havia, com intervalo; sem regra, todo dia */
+  function habitRule() {
+    const rule = props.task.recurringRule;
+    return rule ? { ...rule, interval: rule.interval || 1 } : { ...DAILY };
+  }
+  const frequency = computed({
+    get: () => props.task.recurringRule?.frequency,
+    set: (value: string) => edit({ recurringRule: { ...props.task.recurringRule, frequency: value } }),
+  });
+
   function toggleHabit() {
     if (isHabitLocal.value) {
       microTaskTypeUi.value = 'None';
-      props.task.microTaskType = undefined;
-      props.task.recurringRule = undefined;
+      edit({ microTaskType: undefined, recurringRule: undefined });
     } else {
       microTaskTypeUi.value = 'habit';
-      props.task.microTaskType = 'habit';
-      if (!props.task.recurringRule) {
-        props.task.recurringRule = { frequency: 'daily', interval: 1 };
-      } else if (!props.task.recurringRule.interval) {
-        props.task.recurringRule.interval = 1;
-      }
+      edit({ microTaskType: 'habit', recurringRule: habitRule() });
     }
   }
 
@@ -176,16 +173,14 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   const repeatMode = computed({
     get: (): RepeatMode | null => props.task.repeat?.mode ?? null,
     set: (mode) => {
-      if (mode === 'after-done') {
-        props.task.repeat = { mode, days: props.task.repeat?.days ?? REPEAT_DEFAULT_DAYS };
-      } else props.task.repeat = mode ? { mode } : null;
+      const days = props.task.repeat?.days ?? REPEAT_DEFAULT_DAYS;
+      if (mode === 'after-done') edit({ repeat: { mode, days } });
+      else edit({ repeat: mode ? { mode } : null });
     },
   });
   const repeatDays = computed({
     get: () => props.task.repeat?.days ?? REPEAT_DEFAULT_DAYS,
-    set: (days: number) => {
-      props.task.repeat = { mode: 'after-done', days };
-    },
+    set: (days: number) => edit({ repeat: { mode: 'after-done', days } }),
   });
 
   // Quest (padrão) vs Upkeep (manutenção de pilar, sem XP nem moedas)
@@ -194,29 +189,21 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     { title: 'Alimentação', value: 'food' },
     { title: 'Ordem', value: 'order' },
   ];
+  function kindPatch(kind: string): TaskPatch {
+    return { kind, pillar: kind === 'upkeep' ? props.task.pillar || 'order' : undefined };
+  }
   const taskKind = computed({
     get: () => (props.task.kind === 'upkeep' ? 'upkeep' : 'quest'),
-    set: (value: string) => {
-      props.task.kind = value;
-      if (value === 'upkeep' && !props.task.pillar) {
-        props.task.pillar = 'order';
-      } else if (value === 'quest') {
-        props.task.pillar = undefined;
-      }
-    },
+    set: (value: string) => edit(kindPatch(value)),
   });
   const taskPillar = computed({
     get: () => props.task.pillar || 'order',
-    set: (value: string) => {
-      props.task.pillar = value;
-    },
+    set: (value: string) => edit({ pillar: value }),
   });
   /** O tipo só desta tarefa; a primeira opção (`null`) diz o que ela herda. O projeto aqui é o nome dele. */
   const workType = computed({
     get: () => props.task.workType ?? null,
-    set: (value: string | null) => {
-      props.task.workType = value;
-    },
+    set: (value: string | null) => edit({ workType: value }),
   });
   const workTypeOptions = computed(() => {
     const project = (props.projects || []).find((p) => p.name && p.name === props.task.project);
@@ -240,7 +227,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     props.task &&
     (props.task.pomodorosPlanned === null || props.task.pomodorosPlanned === undefined)
   ) {
-    props.task.pomodorosPlanned = 1;
+    edit({ pomodorosPlanned: 1 });
   }
 
   // Computed property controlado exclusivamente pelo toggle local para permitir ativar e desativar livremente
@@ -256,34 +243,35 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   );
 
   watch(microTaskTypeUi, (value) => {
-    props.task.microTaskType = value === 'None' ? undefined : value;
-
+    const microTaskType = value === 'None' ? undefined : value;
     if (value === 'habit') {
-      props.task.repeat = null;
-      if (!props.task.recurringRule) {
-        props.task.recurringRule = { frequency: 'daily', interval: 1 };
-      } else if (!props.task.recurringRule.interval) {
-        props.task.recurringRule.interval = 1;
-      }
+      edit({ microTaskType, repeat: null, recurringRule: habitRule() });
     } else {
-      props.task.recurringRule = undefined;
-      if (props.task.checklist === undefined) {
-        props.task.autoGenerateChecklist = true;
-      }
+      edit({
+        microTaskType,
+        recurringRule: undefined,
+        ...(props.task.checklist === undefined ? { autoGenerateChecklist: true } : {}),
+      });
     }
   });
 
   watch(localDeadline, (val) => {
-    if (val && val instanceof Date && !Number.isNaN(val.getTime())) {
-      props.task.deadline = val.toISOString();
-    } else {
-      props.task.deadline = null;
-    }
+    const valid = val instanceof Date && !Number.isNaN(val.getTime());
+    edit({ deadline: valid ? val.toISOString() : null });
   });
 
   // Inicializa regra padrão se já é hábito (editando existente)
   if (isHabitLocal.value && !props.task.recurringRule) {
-    props.task.recurringRule = { frequency: 'daily', interval: 1 };
+    edit({ recurringRule: { ...DAILY } });
+  }
+
+  /** o projeto pode vir como nome, id ou objeto; o formulário guarda o nome. Desconhecido vira `null` */
+  function projectNameOf(value: any, names: string[]): string | null {
+    if (!value) return null;
+    if (value.name) return value.name;
+    if (names.includes(value)) return value;
+    const id = value._id ?? value;
+    return (props.projects || []).find((project) => project._id === id)?.name || null;
   }
 
   function normalizeTaskProject() {
@@ -291,33 +279,8 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     if (!props.task) return;
     // a lista de projetos ainda não chegou (missão aberta por link): limpar agora tiraria a missão do projeto dela
     if (props.task.project && !props.projects?.length) return;
-    const p = props.task.project;
-    if (!p) {
-      props.task.project = null;
-      return;
-    }
-
-    if (typeof p === 'object') {
-      if (p.name) {
-        props.task.project = p.name;
-        return;
-      }
-      const foundById = (props.projects || []).find((pr) => pr._id === p._id);
-      props.task.project = foundById ? foundById.name || null : null;
-      return;
-    }
-
-    if (typeof p === 'string') {
-      if (names.includes(p)) return;
-      // or it may be an id that we can map to a name
-      const found = (props.projects || []).find((pr) => pr._id === p);
-      if (found) {
-        props.task.project = found.name || null;
-        return;
-      }
-      // otherwise clear invalid value
-      props.task.project = null;
-    }
+    const name = projectNameOf(props.task.project, names);
+    if (props.task.project !== name) edit({ project: name });
   }
 
   normalizeTaskProject();
@@ -350,6 +313,16 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   );
 
   return {
+    edit,
+    name: field('name'),
+    description: field('description'),
+    successCriteria: field('successCriteria'),
+    difficult: field('difficult'),
+    priority: field('priority'),
+    project: field('project'),
+    pomodorosPlanned: field('pomodorosPlanned'),
+    kit: field('kit'),
+    frequency,
     projectNames,
     localDeadline,
     formattedDeadline,

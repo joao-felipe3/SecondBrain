@@ -51,10 +51,12 @@ import {
   whenText,
 } from '~/composables/utils/taskReminder';
 import { isTaskDone } from '~/composables/utils/taskDates';
+import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { useTaskStore } from '~/stores/task';
 
 /** O rascunho da folha: `remindAt` só existe nele quando a pessoa mexeu no lembrete. */
 const props = defineProps<{ task: any }>();
+const { edit } = useTaskDraft(() => props.task);
 const emit = defineEmits<{ close: [] }>();
 const taskStore = useTaskStore();
 const { effective } = useSettings();
@@ -91,19 +93,19 @@ onMounted(() => void checkThisDevice().catch(() => undefined));
 
 function start() {
   open.value = true;
-  props.task.remindAt = suggestedReminder(props.task).toISOString();
+  edit({ remindAt: suggestedReminder(props.task).toISOString() });
 }
 
 function set(newDay: string, newTime: string) {
   if (!newDay || !newTime) return;
   const chosen = new Date(`${newDay}T${newTime}`);
-  if (!Number.isNaN(chosen.getTime())) props.task.remindAt = chosen.toISOString();
+  if (!Number.isNaN(chosen.getTime())) edit({ remindAt: chosen.toISOString() });
 }
 
 function clear() {
   open.value = false;
   // `null` tira também no servidor
-  props.task.remindAt = props.task.reminder ? null : undefined;
+  edit({ remindAt: props.task.reminder ? null : undefined });
 }
 
 async function conclude() {
@@ -117,7 +119,7 @@ async function snooze() {
   busy.value = true;
   try {
     const { reminder } = await taskStore.snoozeReminder(id.value);
-    props.task.reminder = reminder;
+    edit({ reminder });
     notify(`Lembro de novo ${whenText(reminder!.at)}.`, 'success');
   } catch {
     notify('Não foi possível adiar o lembrete agora. Tente de novo.', 'error');

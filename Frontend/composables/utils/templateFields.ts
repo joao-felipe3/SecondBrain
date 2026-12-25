@@ -91,28 +91,26 @@ export function taskToTemplateFields(
 }
 
 /**
- * Preenche a tarefa (do formulário) com o modelo. O que o modelo não tem fica como está. O projeto volta como
- * nome, que é como o formulário o guarda; se o projeto do modelo não existe mais, é ignorado.
+ * O que o modelo muda na tarefa do formulário. O que ele não tem fica de fora. O projeto volta como nome, que é como o
+ * formulário o guarda; se o projeto do modelo não existe mais, é ignorado.
  */
-export function applyTemplateToTask(
-  task: any,
+export function templateToTaskPatch(
   template: Pick<TaskTemplate, 'kind' | 'fields'>,
   projects: ProjectLike[] = [],
 ) {
   const f = template.fields;
-  task.name = f.name;
-  if (f.description) task.description = f.description;
-  if (f.priority) task.priority = f.priority;
-  if (f.difficulty) task.difficult = f.difficulty;
-  if (f.pomodorosPlanned) task.pomodorosPlanned = f.pomodorosPlanned;
+  const patch: Record<string, unknown> = { name: f.name, checklist: [...f.checklist] };
+  if (f.description) patch.description = f.description;
+  if (f.priority) patch.priority = f.priority;
+  if (f.difficulty) patch.difficult = f.difficulty;
+  if (f.pomodorosPlanned) patch.pomodorosPlanned = f.pomodorosPlanned;
   const project = f.projectId ? projects.find((p) => (p._id ?? p.id) === f.projectId) : undefined;
-  if (project?.name) task.project = project.name;
-  task.checklist = [...f.checklist];
+  if (project?.name) patch.project = project.name;
   if (template.kind === 'habit') {
-    task.microTaskType = 'habit';
-    task.recurringRule = { ...(f.recurringRule ?? HABIT_DEFAULT_RULE) };
-    task.target = f.target ?? 5;
-    task.category = f.category ?? 'health';
+    patch.microTaskType = 'habit';
+    patch.recurringRule = { ...(f.recurringRule ?? HABIT_DEFAULT_RULE) };
+    patch.target = f.target ?? 5;
+    patch.category = f.category ?? 'health';
   }
-  return task;
+  return patch;
 }

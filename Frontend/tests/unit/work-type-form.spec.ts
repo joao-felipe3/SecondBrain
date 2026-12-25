@@ -11,6 +11,7 @@ vi.mock('~/composables/api/useApi', () => ({
 
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
 import { isVagueTask } from '~/features/mirror/utils/vagueTask';
+import { draftOwner } from '../mocks/taskDraft';
 
 const projects = [
   { _id: 'p1', name: 'TCC', workType: 'writing' },
@@ -24,10 +25,11 @@ const open = async (extra: object = {}, create = true) => {
     pomodorosPlanned: 1,
     ...extra,
   });
+  const { task: shown, provide } = draftOwner(task);
   const wrapper = mount(PhoneTaskForm, {
-    props: { task, projects, create },
+    props: { task: shown, projects, create },
     attachTo: document.body,
-    global: { stubs: { TaskFormTemplates: true, TaskFormKit: true } },
+    global: { provide, stubs: { TaskFormTemplates: true, TaskFormKit: true } },
   });
   await flushPromises();
   return { task, wrapper };
