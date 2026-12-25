@@ -266,6 +266,7 @@ import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPag
 import PhoneBookHead from '~/features/projects/components/PhoneBookHead.vue';
 import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';
+import { apiErrorMessage } from '~/composables/api/http';
 import type { PropType } from 'vue';
 import { useCarousel } from '~/features/projects/composables/useCarousel';
 import {
@@ -416,13 +417,13 @@ const saveEdit = async () => {
     // edições que só vivem na tela (a WBS) são gravadas antes; se falhar, o livro segue em edição
     if (!(await saveAllPages())) return;
     const id = getProjectId(props.project as any);
-    if (id) {
-      const { data } = await api.update(id, draft.value);
-      emit('updated', data);
-    } else {
-      const { data } = await api.create(draft.value);
-      emit('updated', data);
+    const { data, error } = id ? await api.update(id, draft.value) : await api.create(draft.value);
+    // com erro, o livro segue em edição: fechar perderia o que foi escrito
+    if (error) {
+      notify(`Não foi possível salvar o projeto: ${apiErrorMessage(error)}`, 'error');
+      return;
     }
+    emit('updated', data);
     cancelEdit();
   } finally {
     saving.value = false;

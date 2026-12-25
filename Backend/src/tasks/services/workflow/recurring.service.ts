@@ -17,6 +17,13 @@ import {
   todayDateKey,
   toDateKey,
   withSeriesDay,
+  carriedToWeek,
+  goalFrom,
+  goalOf,
+  goalStart,
+  atTimeOf,
+  isWeeklyGoal,
+  nextGoalOccurrence,
 } from './utils/recurring.utils';
 import {
   hasProgress,
@@ -177,6 +184,7 @@ export class TasksRecurringService {
     task: TaskRecord,
     nextDeadline: Date,
     missedBefore = 0,
+    goalLeft?: number,
   ): RecurringTaskOccurrenceDto {
     const recurringRule = task.recurringRule
       ? this.normalizeRecurringRule(task.recurringRule, {
@@ -194,6 +202,7 @@ export class TasksRecurringService {
       normalizedChecklist,
       parentRecurringId,
       missedBefore,
+      goalLeft,
     });
   }
 
@@ -217,6 +226,9 @@ export class TasksRecurringService {
     const template = await this.currentTemplate(series, task);
     if (template?.seriesStatus && template.seriesStatus !== 'active') return null;
 
+    const source = template ?? task;
+    if (isWeeklyGoal(source.recurringRule)) return this.nextOfGoal(task, series, source);
+
     const scheduled = scheduledDateOf(task);
     const scheduledKey = toDateKey(scheduled);
     const alreadyThere = series.some(
@@ -227,7 +239,6 @@ export class TasksRecurringService {
     );
     if (alreadyThere) return null;
 
-    const source = template ?? task;
     const plan = planNextOccurrence(scheduled, source.recurringRule ?? task.recurringRule, {
       todayKey: todayDateKey(),
       movedTo: task.deadline,
@@ -235,9 +246,58 @@ export class TasksRecurringService {
     return plan ? this.createOccurrence(source, plan.date, plan.missed) : null;
   }
 
-  private createOccurrence(source: TaskRecord, date: Date, missed = 0): Promise<TaskRecord> {
+  /**
+   * Meta semanal: a ocorrência feita ou pulada guarda o dia em que isso aconteceu, e a seguinte depende de quantas já
+   * foram na semana. Adiar não cria outra: há sempre uma aberta só.
+   */
+  private async nextOfGoal(
+    task: TaskRecord,
+    series: TaskRecord[],
+    source: TaskRecord,
+  ): Promise<TaskRecord | null> {
+    if (!task.isConcluded) return null;
+    const todayKey = todayDateKey();
+    const last = scheduledDateOf(task);
+    const settled: TaskPatch = {
+      ...carriedToWeek(task, todayKey),
+      recurringDate: atTimeOf(todayKey, last),
+    };
+    await this.tasks!.update(task.id, settled);
+    if (openOccurrences(series).some((other) => other.id !== task.id)) return null;
+
+    const week = [
+      ...series.filter((other) => other.id !== task.id),
+      { ...task, ...settled } as TaskRecord,
+    ];
+    const rule = source.recurringRule!;
+    const next = nextGoalOccurrence(week, rule, last, todayKey);
+    return next ? this.createOccurrence(source, next.date, 0, next.goalLeft) : null;
+  }
+
+  /** As metas semanais que ficaram abertas numa semana que já fechou passam para a de hoje. Devolve quantas. */
+  public async carryWeeklyGoals(todayKey: string = todayDateKey()): Promise<number> {
+    const open = await this.tasks!.find({ habit: true, concluded: false, shelved: false });
+    let moved = 0;
+    for (const task of open) {
+      if (isSeriesTemplate(task) || !isWeeklyGoal(task.recurringRule)) continue;
+      const patch = carriedToWeek(task, todayKey);
+      if (!patch) continue;
+      await this.tasks!.update(task.id, patch);
+      moved += 1;
+    }
+    return moved;
+  }
+
+  private createOccurrence(
+    source: TaskRecord,
+    date: Date,
+    missed = 0,
+    goalLeft?: number,
+  ): Promise<TaskRecord> {
     this.ensureTasksWriteService();
-    return this.tasksWriteService!.createTaskCore(this.buildOccurrencePayload(source, date, missed));
+    return this.tasksWriteService!.createTaskCore(
+      this.buildOccurrencePayload(source, date, missed, goalLeft),
+    );
   }
 
   /** O modelo da série (já em dia, no caso de uma série antiga); `null` se a tarefa não tem um. */
@@ -254,14 +314,46 @@ export class TasksRecurringService {
   /** Troca a regra da série: vale para o modelo e para as ocorrências abertas. As já feitas ficam como estão. */
   public async updateRecurringRule(id: string, recurringRule: RecurringRuleDto): Promise<TaskRecord> {
     const task = await this.getSeriesTask(id);
-    const rule = withSeriesDay(this.editedRule(recurringRule, task), scheduledDateOf(task));
-
-    const targets = (await this.findRecurringSeries(seriesIdOf(task))).filter(
-      (t) => isSeriesTemplate(t) || !t.isConcluded,
-    );
-    for (const target of targets) await this.tasks!.update(target.id, { recurringRule: rule });
-
+    await this.applyRule(task, recurringRule);
     return (await this.tasks!.findById(id)) ?? task;
+  }
+
+  /** Grava a regra no modelo e nas abertas. `start`: o prazo escolhido na mesma edição, se houver. */
+  private async applyRule(task: TaskRecord, edited: RecurringRuleDto, start?: Date): Promise<void> {
+    const series = await this.findRecurringSeries(seriesIdOf(task));
+    const rule = withSeriesDay(this.editedRule(edited, task), scheduledDateOf(task));
+    const before = task.recurringRule;
+    const [was, is] = [isWeeklyGoal(before), isWeeklyGoal(rule)];
+
+    let open: TaskPatch = {};
+    if (is && was && goalOf(before) === goalOf(rule)) {
+      rule.goalSince = before!.goalSince;
+    } else if (is) {
+      const from = new Date(start ?? task.deadline ?? scheduledDateOf(task));
+      // a que já era da meta termina no domingo: o começo dela é hoje
+      const begin = goalFrom(series, rule, was ? scheduledDateOf(task) : from, todayDateKey());
+      rule.goalSince = begin.date;
+      open = { ...goalStart(begin.date, rule), goalLeft: begin.goalLeft };
+      // as datas em branco da regra antiga não viram semanas em falha
+      if (!was) open.recurringMissedBefore = null;
+    } else if (was) {
+      const [scheduled, todayKey] = [scheduledDateOf(task), todayDateKey()];
+      const from = toDateKey(scheduled) > todayKey ? scheduled : atTimeOf(todayKey, scheduled);
+      const first = calculateFirstRecurringDate(from, rule) ?? from;
+      open = {
+        recurringDate: first,
+        deadline: first,
+        goalLeft: null,
+        recurringMissedBefore: null,
+      };
+    }
+
+    for (const target of series) {
+      if (isSeriesTemplate(target)) await this.tasks!.update(target.id, { recurringRule: rule });
+      else if (!target.isConcluded) {
+        await this.tasks!.update(target.id, { ...open, recurringRule: rule });
+      }
+    }
   }
 
   /**
@@ -281,7 +373,14 @@ export class TasksRecurringService {
       await this.tasksWriteService!.update(target.id, { ...shared });
     }
 
-    if (recurringRule) await this.updateRecurringRule(id, recurringRule);
+    if (recurringRule) {
+      await this.applyRule(task, recurringRule, own.deadline ?? undefined);
+      // a meta semanal dá o prazo da ocorrência; a folha manda o antigo de volta junto com o resto
+      const [was, is] = [isWeeklyGoal(task.recurringRule), isWeeklyGoal(recurringRule)];
+      const untouched =
+        own.deadline && task.deadline && toDateKey(new Date(own.deadline)) === toDateKey(task.deadline);
+      if (was !== is || (is && untouched)) delete own.deadline;
+    }
     // por último: adiar esta ocorrência já cria a seguinte, que precisa nascer do modelo e da regra novos
     if (!task.isConcluded) await this.tasksWriteService!.update(id, { ...own });
     return (await this.tasks!.findById(id)) ?? task;
@@ -325,6 +424,7 @@ export class TasksRecurringService {
 
     const todayKey = todayDateKey();
     const open = openOccurrences(series).at(-1);
+    if (isWeeklyGoal(template.recurringRule)) return this.resumeGoal(series, template, open, todayKey);
     if (open) {
       await this.returnToGame(open);
       if (!open.deadline || toDateKey(open.deadline) < todayKey) {
@@ -345,6 +445,30 @@ export class TasksRecurringService {
       todayKey,
     });
     return plan ? this.createOccurrence(template, plan.date) : null;
+  }
+
+  /** A meta semanal volta de hoje em diante, e a semana da volta não conta como falha. */
+  private async resumeGoal(
+    series: TaskRecord[],
+    template: TaskRecord,
+    open: TaskRecord | undefined,
+    todayKey: string,
+  ): Promise<TaskRecord | null> {
+    const last = open ?? series.filter((t) => !isSeriesTemplate(t)).at(-1) ?? template;
+    const begin = goalFrom(series, template.recurringRule!, scheduledDateOf(last), todayKey);
+    const rule = { ...template.recurringRule!, goalSince: begin.date };
+    if (rule.endDate && toDateKey(begin.date) > toDateKey(rule.endDate)) return null;
+    await this.tasks!.update(template.id, { recurringRule: rule });
+    if (!open) {
+      return this.createOccurrence({ ...template, recurringRule: rule }, begin.date, 0, begin.goalLeft);
+    }
+    await this.returnToGame(open);
+    return this.tasks!.update(open.id, {
+      ...goalStart(begin.date, rule),
+      goalLeft: begin.goalLeft,
+      recurringRule: rule,
+      late: false,
+    });
   }
 
   /** Uma data final no passado só é aceita se já era a da série (editar o nome de um hábito que terminou). */

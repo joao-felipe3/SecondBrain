@@ -79,7 +79,7 @@
     <v-row dense>
       <v-col cols="6"
         ><CommonDatePickerField
-          label="Prazo"
+          :label="startsGoal ? 'Começa em' : 'Prazo'"
           v-model="localDeadline"
           :formatted="formattedDeadline"
           :minDate="getYesterday()"
@@ -110,6 +110,13 @@
     <template v-if="isHabitLocal">
       <HabitSeriesControls v-if="isSeries" :task="task" @changed="emit('close')" />
       <HabitRuleFields :task="task" :is-series="isSeries" />
+      <!-- a área é do hábito, não de um dia dele -->
+      <CommonSelect
+        v-if="!isSeries || task.seriesScope === 'series'"
+        v-model="areaId"
+        label="Área da vida"
+        :items="areaOptions"
+      />
     </template>
 
     <RepeatDays v-else-if="repeatMode === 'after-done'" v-model="repeatDays" class="mb-2" />
@@ -187,6 +194,7 @@ const {
   enrichWithAi,
   isSeries,
   isHabitLocal,
+  startsGoal,
   toggleHabit,
   repeatMode,
   repeatDays,
@@ -195,6 +203,8 @@ const {
   taskPillar,
   workType,
   workTypeOptions,
+  areaId,
+  areaOptions,
   isDeepQuest,
 } = useTaskForm(props, {
   isHabit: props.isHabit,

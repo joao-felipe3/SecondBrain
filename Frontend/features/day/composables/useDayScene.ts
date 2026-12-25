@@ -27,9 +27,6 @@ export const DAY_RECTS = {
 /** Região da esquerda onde ficarão as engrenagens 3D (Fatia 7): nada de interface nela. */
 export const DAY_GEAR_REGION = { x: 0, y: 0.1, w: 0.14, h: 0.54 } as const satisfies SceneRect;
 
-/** Recorte exato da mesinha lateral com a gaveta (3840×2161) para animação de abertura no hover. */
-export const DAY_DRAWER_BOX = { x: 3240, y: 1561, w: 600, h: 600 } as const;
-
 /**
  * Chamas pintadas na arte, em px da imagem de 3840: onde vão os sprites animados (centro, ponta da chama pintada e
  * base: a borda do copo da tocha, o pavio da vela, o leito de brasas). A fogueira leva três sprites lado a lado,

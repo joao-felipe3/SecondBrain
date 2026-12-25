@@ -2,6 +2,7 @@
 // (tarefas, hábitos, prazos de projetos e ondas) e o reagendamento por arrastar.
 import { computed, markRaw, ref, watch } from 'vue';
 import { useCalendarFilters } from '~/features/calendar/composables/useCalendarFilters';
+import { useDueItems } from '~/composables/useDueItems';
 import { useCommitments } from '~/features/calendar/composables/useCommitments';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
@@ -19,6 +20,7 @@ import {
   dayKey,
   dayToDeadline,
   deadlineDay,
+  dueCalendarItems,
   groupByDay,
   longDayLabel,
   monthTitle,
@@ -74,9 +76,13 @@ export function useCalendar() {
 
   const { commitments, loadCommitments, saveCommitment, removeCommitment } = useCommitments();
 
+  const { items: dueItems, ensure: ensureDueItems } = useDueItems();
+
   const items = computed<CalendarItem[]>(() => [
     // sem projeto: com um escolhido no filtro, saem da tela
-    ...(calendarFilters.matchesProject(undefined) ? commitmentItems(commitments.value) : []),
+    ...(calendarFilters.matchesProject(undefined)
+      ? [...commitmentItems(commitments.value), ...dueCalendarItems(dueItems.value)]
+      : []),
     ...taskItems(calendarFilters.filterTasks(taskStore.tasks ?? [], todayKey.value), projectsList.value),
     ...projectDeadlineItems(goalProjectsList.value).filter((item) =>
       calendarFilters.matchesProject(item.projectId),
@@ -152,6 +158,7 @@ export function useCalendar() {
       projectStore.loadProjects?.(),
       loadWaves(),
       loadDated(),
+      ensureDueItems(),
     ]);
   }
 

@@ -74,6 +74,7 @@ describe('filtros e visões', () => {
   it('expandFilters devolve todos os campos, vazios quando a visão não usa', () => {
     expect(expandFilters({ dueFilter: 'today' })).toEqual({
       projectFilter: '',
+      areaFilter: '',
       typeFilter: '',
       priorityFilter: '',
       statusFilter: '',

@@ -31,12 +31,10 @@
           :state="month.state.value"
           @retry="month.load"
         />
-        <FocusPanels
-          v-else-if="tab === 'focus'"
-          :view="focus.data.value"
-          :state="focus.state.value"
-          @retry="focus.load"
-        />
+        <template v-else-if="tab === 'focus'">
+          <FocusPanels :view="focus.data.value" :state="focus.state.value" @retry="focus.load" />
+          <GuardianWeekPanels v-if="isEnabled" />
+        </template>
         <template v-else-if="tab === 'tasks'">
           <TasksPanels :view="tasks.data.value" :state="tasks.state.value" @retry="tasks.load" />
           <BiasPanel />
@@ -55,6 +53,7 @@
             :period="period"
             @retry="tasks.load"
           />
+          <CheckinPanel v-if="isEnabled" />
           <PortraitSection />
         </template>
         <TrainingLog v-else />
@@ -66,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useMonitoring } from '~/composables/useMonitoring';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import BiasPanel from '~/features/evolution/components/BiasPanel.vue';
 import ChartTip from '~/features/evolution/components/ChartTip.vue';
@@ -89,8 +89,12 @@ import LoadPanel from '~/features/mirror/components/LoadPanel.vue';
 import PatternsPanel from '~/features/mirror/components/PatternsPanel.vue';
 import PortraitSection from '~/features/mirror/components/PortraitSection.vue';
 import TechniquesSection from '~/features/mirror/components/TechniquesSection.vue';
+import CheckinPanel from '~/features/monitoring/components/CheckinPanel.vue';
+import GuardianWeekPanels from '~/features/monitoring/components/GuardianWeekPanels.vue';
 
 const { isPhone } = usePhoneLayout();
+/** A Vigília ligada: sem ela, não há Guardião nem check-in para mostrar. */
+const { isEnabled } = useMonitoring();
 const { tab, period, askedMonth, month, time, projects, focus, tasks, until } = useEvolution();
 /** As outras visões mostram o de agora, sem período. */
 const hasPeriod = computed(() => ['time', 'focus', 'tasks'].includes(tab.value));

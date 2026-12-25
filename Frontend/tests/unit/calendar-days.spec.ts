@@ -245,6 +245,18 @@ describe('marcas dos dias', () => {
 });
 
 describe('taskItems', () => {
+  it('mostra as vezes do hábito, não o modelo da série', () => {
+    const rule = { microTaskType: 'habit', recurringRule: { frequency: 'weekly-goal' } };
+    const items = taskItems(
+      [
+        { _id: 'modelo', deadline: '2026-12-25', isRecurringInstance: false, ...rule },
+        { _id: 'vez', deadline: '2026-12-27', parentRecurringId: 'modelo', ...rule },
+      ],
+      [],
+    );
+    expect(items.map((i) => i.id)).toEqual(['vez']);
+  });
+
   it('deixa de fora a tarefa guardada ou arquivada', () => {
     const deadline = '2026-12-10T12:00:00.000Z';
     const items = taskItems(

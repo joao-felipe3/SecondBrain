@@ -4,6 +4,7 @@ import {
   CreateTaskDto,
 } from '../../../dto/task/create-task.dto';
 import { TaskRecord } from '../../../domain/task.types';
+import { goalDeadline, goalOf, isWeeklyGoal } from './weekly-goal.utils';
 
 // ===========================================================================
 // Re-export specific utils for backwards compatibility
@@ -12,6 +13,7 @@ export * from './recurring-validation.utils';
 export * from './recurring-calculation.utils';
 export * from './recurring-exception.utils';
 export * from './recurring-dates.utils';
+export * from './weekly-goal.utils';
 
 // ===========================================================================
 // Task & Payload Normalization Utils
@@ -87,22 +89,26 @@ export function assembleOccurrencePayload(params: {
   normalizedChecklist: CreateTaskDto['checklist'];
   parentRecurringId: string;
   missedBefore?: number;
+  goalLeft?: number;
 }): RecurringTaskOccurrenceDto {
   const { task, nextDeadline, recurringRule, normalizedChecklist, parentRecurringId } = params;
+  const goal = isWeeklyGoal(recurringRule) ? recurringRule! : null;
+  const deadline = goal ? goalDeadline(nextDeadline, goal) : nextDeadline;
   const payload: RecurringTaskOccurrenceDto = {
     ...(occurrenceSourceFields(task) as unknown as RecurringTaskOccurrenceDto),
     checklist: normalizedChecklist,
-    deadline: nextDeadline,
+    deadline,
     pomodorosDid: 0,
     isConcluded: false,
     late: false,
-    notification: new Date(nextDeadline.getTime() - 60 * 60 * 1000),
+    notification: new Date(deadline.getTime() - 60 * 60 * 1000),
     parentRecurringId,
     isRecurringInstance: true,
     recurringState: 'pending',
     recurringRule,
     recurringDate: nextDeadline,
     recurringMissedBefore: params.missedBefore || undefined,
+    goalLeft: goal ? (params.goalLeft ?? goalOf(goal)) : undefined,
     status: 'todo',
     statusUpdatedAt: new Date(),
     kanbanOrder: 0,

@@ -264,6 +264,7 @@ export const SAVED_VIEW_FILTER_KEYS = [
   'statusFilter',
   'difficultyFilter',
   'dueFilter',
+  'areaFilter',
 ] as const;
 export const SAVED_VIEW_SORT_KEYS = ['', 'deadline', 'priority', 'difficulty', 'created'] as const;
 export const SAVED_VIEW_SORT_DIRECTIONS = ['asc', 'desc'] as const;

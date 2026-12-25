@@ -18,7 +18,7 @@ import { TasksMetricsService } from '../analysis/metrics.service';
 import { CreateManyTasksOptionsDto } from '../../dto/task/create-many-tasks-options.dto';
 import { TasksInputService } from './input.service';
 import { isSeriesTemplate, seriesContentOf, syncLegacyTemplate } from './utils/habit-series.utils';
-import { normalizeRecurringRule, withSeriesDay } from './utils/recurring.utils';
+import { goalStart, isWeeklyGoal, normalizeRecurringRule, withSeriesDay } from './utils/recurring.utils';
 import { anchorRepeat, editedRepeat } from './utils/repeat.utils';
 import { ChecklistOperationsService } from '../intelligence/checklist-operations.service';
 
@@ -277,6 +277,7 @@ export class TasksWriteService {
       isRecurringInstance: true,
       recurringState: 'pending',
       recurringDate: scheduled,
+      ...(isWeeklyGoal(rule) ? goalStart(scheduled, rule) : {}),
     });
   }
 
@@ -357,6 +358,7 @@ export class TasksWriteService {
     'pillar',
     'kit',
     'workType',
+    'areaId',
     'project',
     'parentTaskId',
     'parentWbsNodeId',

@@ -15,6 +15,8 @@
       aria-label="Procurar projeto pelo nome"
     />
 
+    <AreaPicker v-model="area" :projects="projects" class="library-area" />
+
     <button
       v-for="item in items"
       :key="item.id"
@@ -34,6 +36,9 @@
         <span class="ph-card-title">{{ item.name }}</span>
         <span class="ph-card-meta">
           {{ item.status }} ·
+          <template v-if="areaName(areas, item.project.areaId)"
+            >{{ areaName(areas, item.project.areaId) }} ·
+          </template>
           <span :class="{ 'is-late': item.overdue }">{{ deadlineText(item) }}</span>
         </span>
         <span class="library-progress">
@@ -44,7 +49,7 @@
     </button>
 
     <p v-if="!items.length" class="ph-empty">
-      {{ projects.length ? 'Nenhum projeto com esse nome.' : 'Nenhum projeto na estante ainda.' }}
+      {{ projects.length ? 'Nenhum projeto com esse filtro.' : 'Nenhum projeto na estante ainda.' }}
     </p>
 
     <template #dock>
@@ -62,6 +67,9 @@ import {
   progressText,
   type ProjectListItem,
 } from '~/features/projects/composables/useProjectList';
+import AreaPicker from '~/features/projects/components/AreaPicker.vue';
+import { useLifeAreas } from '~/composables/useLifeAreas';
+import { areaName } from '~/composables/utils/lifeAreas';
 import type { Project } from '~/models/Project';
 
 /** Com poucos projetos a busca só ocuparia espaço (mesma conta da lista do computador) */
@@ -71,7 +79,9 @@ const props = defineProps<{ projects: Project[] }>();
 const emit = defineEmits<{ 'select-project': [project: Project]; 'create-project': [] }>();
 
 const query = ref('');
-const items = computed(() => buildProjectList(props.projects, query.value));
+const area = ref('');
+const { areas } = useLifeAreas();
+const items = computed(() => buildProjectList(props.projects, query.value, new Date(), area.value));
 const countText = computed(() =>
   props.projects.length === 1 ? '1 projeto' : `${props.projects.length} projetos`,
 );

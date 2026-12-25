@@ -35,6 +35,7 @@ export const SERIES_CONTENT_FIELDS = [
   'contextTag',
   'themeTag',
   'workType',
+  'areaId',
   'habitReminder',
 ] as const;
 

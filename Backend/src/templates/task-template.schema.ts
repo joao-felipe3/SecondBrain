@@ -15,12 +15,17 @@ export interface TemplateFields {
   /** Texto da tarefa (opcional). */
   description?: string;
   /** Só nos modelos de hábito: a regra de repetição, a meta semanal e a categoria. */
-  recurringRule?: { frequency: HabitFrequency; interval: number; daysOfWeek?: number[] };
+  recurringRule?: {
+    frequency: HabitFrequency;
+    interval: number;
+    daysOfWeek?: number[];
+    timesPerWeek?: number;
+  };
   target?: number;
   category?: HabitCategory;
 }
 
-export type HabitFrequency = 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly';
+export type HabitFrequency = 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly' | 'weekly-goal';
 export type HabitCategory = 'health' | 'productivity' | 'learning' | 'fitness' | 'mindfulness' | 'other';
 
 @Schema({ collection: 'task_templates', timestamps: true })

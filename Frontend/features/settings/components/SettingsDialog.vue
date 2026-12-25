@@ -270,6 +270,7 @@
               persistent-hint
               :color="ACCENT"
             />
+            <LifeAreasSettings :active="dialog && section === 'planejamento'" />
             <AbsenceSettings :active="dialog && section === 'planejamento'" />
           </section>
 
@@ -508,6 +509,7 @@ import MonitoringSettingsSection from '~/features/settings/components/Monitoring
 import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import ExportSettings from '~/features/settings/components/ExportSettings.vue';
+import LifeAreasSettings from '~/features/areas/components/LifeAreasSettings.vue';
 import AbsenceSettings from '~/features/absence/components/AbsenceSettings.vue';
 import MemorySettings from '~/features/settings/components/MemorySettings.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';

@@ -6,6 +6,9 @@ import { useApi } from '~/composables/api/useApi';
 import { useTaskDraft, type TaskPatch } from '~/features/tasks/composables/useTaskDraft';
 import { useSettings } from '~/composables/useSettings';
 import { REPEAT_DEFAULT_DAYS, type RepeatMode } from '~/composables/utils/repeat';
+import { isWeeklyGoal } from '~/composables/utils/habitRule';
+import { useLifeAreas } from '~/composables/useLifeAreas';
+import { areaName, inheritedArea } from '~/composables/utils/lifeAreas';
 import { WORK_TYPES, inheritedWorkType } from '~/composables/utils/workType';
 
 const DAILY = { frequency: 'daily', interval: 1 };
@@ -210,6 +213,21 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     return [{ title: inheritedWorkType(taskKind.value, project), value: null }, ...WORK_TYPES];
   });
 
+  /** Só no hábito: a tarefa comum fica na área do projeto dela. */
+  const { areas, ensure: ensureAreas } = useLifeAreas();
+  void ensureAreas();
+  const areaId = computed({
+    get: () => (areaName(areas.value, props.task.areaId) ? props.task.areaId! : null),
+    set: (value: string | null) => edit({ areaId: value }),
+  });
+  const areaOptions = computed(() => {
+    const project = (props.projects || []).find((p) => p.name && p.name === props.task.project);
+    return [
+      { title: inheritedArea(areas.value, project), value: null },
+      ...areas.value.map(({ id, name }) => ({ title: name, value: id })),
+    ];
+  });
+
   const { effective: effectiveSettings } = useSettings();
   const isDeepQuest = computed(() => {
     if (taskKind.value !== 'quest') return false;
@@ -264,6 +282,9 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
   if (isHabitLocal.value && !props.task.recurringRule) {
     edit({ recurringRule: { ...DAILY } });
   }
+
+  /** a meta semanal vale até o domingo: ao criar, a data é a do começo */
+  const startsGoal = computed(() => !isSeries.value && isWeeklyGoal(props.task.recurringRule));
 
   /** o projeto pode vir como nome, id ou objeto; o formulário guarda o nome. Desconhecido vira `null` */
   function projectNameOf(value: any, names: string[]): string | null {
@@ -333,6 +354,7 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     enrichWithAi,
     isSeries,
     isHabitLocal,
+    startsGoal,
     toggleHabit,
     repeatMode,
     repeatDays,
@@ -341,6 +363,8 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     taskPillar,
     workType,
     workTypeOptions,
+    areaId,
+    areaOptions,
     isDeepQuest,
     isFormValid,
   };

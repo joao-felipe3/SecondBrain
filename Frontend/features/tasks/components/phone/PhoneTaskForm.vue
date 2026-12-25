@@ -91,7 +91,7 @@
 
     <div class="field-pair">
       <div>
-        <label class="ph-label" for="contract-deadline">Prazo</label>
+        <label class="ph-label" for="contract-deadline">{{ startsGoal ? 'Começa em' : 'Prazo' }}</label>
         <input
           id="contract-deadline"
           class="ph-input"
@@ -146,6 +146,16 @@
         <option :value="null">Sem projeto</option>
         <option v-for="option in projectNames" :key="option" :value="option">{{ option }}</option>
       </select>
+
+      <!-- a área é do hábito, não de um dia dele -->
+      <template v-if="isHabitLocal && (!isSeries || task.seriesScope === 'series')">
+        <label class="ph-label" for="contract-area">Área da vida</label>
+        <select id="contract-area" v-model="areaId" class="ph-input">
+          <option v-for="option in areaOptions" :key="option.value ?? ''" :value="option.value">
+            {{ option.title }}
+          </option>
+        </select>
+      </template>
 
       <label class="ph-label" for="contract-work-type">Tipo de trabalho</label>
       <select id="contract-work-type" v-model="workType" class="ph-input">
@@ -229,6 +239,7 @@ const {
   enrichWithAi,
   isSeries,
   isHabitLocal,
+  startsGoal,
   toggleHabit,
   repeatMode,
   repeatDays,
@@ -237,6 +248,8 @@ const {
   taskPillar,
   workType,
   workTypeOptions,
+  areaId,
+  areaOptions,
   isDeepQuest,
 } = useTaskForm(props, {
   isHabit: isHabitTask(props.task),

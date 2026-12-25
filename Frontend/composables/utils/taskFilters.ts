@@ -28,6 +28,9 @@ export interface TaskFilters {
   difficultyFilter?: string;
   dueFilter?: string;
   searchQuery?: string;
+  areaFilter?: string;
+  /** Os projetos da área escolhida: a tarefa sem área própria está na do projeto. */
+  areaProjects?: ReadonlySet<string>;
 }
 
 export interface TaskSort {
@@ -59,6 +62,13 @@ export function matchesTaskFilters(
   today: DayKey = dayKey(new Date()),
 ): boolean {
   if (filters.projectFilter && String(task?.project ?? '') !== filters.projectFilter) return false;
+
+  if (filters.areaFilter) {
+    const inside = task?.areaId
+      ? task.areaId === filters.areaFilter
+      : filters.areaProjects?.has(String(task?.project ?? ''));
+    if (!inside) return false;
+  }
 
   if (filters.searchQuery?.trim()) {
     const q = filters.searchQuery.trim().toLowerCase();
@@ -119,6 +129,7 @@ export function difficultyBucket(difficulty: unknown): Exclude<DifficultyFilter,
 export function countActiveFilters(filters: TaskFilters): number {
   return [
     filters.projectFilter,
+    filters.areaFilter,
     filters.typeFilter,
     filters.priorityFilter,
     filters.statusFilter,

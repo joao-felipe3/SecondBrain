@@ -50,6 +50,12 @@ export class HabitSummaryDto {
   missedCount!: number;
 
   @ApiPropertyOptional({
+    description: 'Meta semanal: feitas e meta da semana de hoje. A sequência e as falhas contam semanas',
+    example: { done: 1, goal: 3 },
+  })
+  week?: { done: number; goal: number };
+
+  @ApiPropertyOptional({
     type: String,
     nullable: true,
     example: '2026-05-29T00:00:00.000Z',

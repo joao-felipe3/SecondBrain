@@ -57,6 +57,17 @@
           </label>
         </div>
         <label class="field">
+          <span>Área da vida</span>
+          <select
+            class="field-input edit-area"
+            :value="areaName(areas, local.areaId) ? local.areaId : ''"
+            @change="emitField('areaId', inputValue($event) || null)"
+          >
+            <option value="">Sem área</option>
+            <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.name }}</option>
+          </select>
+        </label>
+        <label class="field">
           <span>Tipo de trabalho das tarefas</span>
           <select
             class="field-input edit-work-type"
@@ -100,6 +111,9 @@
           <span class="cover-chip"
             >Prazo {{ formatDateBr(forecast?.deadline ?? project.deadline) }}</span
           >
+          <span v-if="areaName(areas, project.areaId)" class="cover-chip">{{
+            areaName(areas, project.areaId)
+          }}</span>
           <span v-if="project.workType" class="cover-chip">{{ workTypeTitle(project.workType) }}</span>
         </p>
 
@@ -245,6 +259,8 @@ const endingSealed = ref(false);
 const autoEndingPrompted = ref(false);
 import { useApi } from '~/composables/api';
 import { WORK_TYPES, workTypeTitle } from '~/composables/utils/workType';
+import { areaName } from '~/composables/utils/lifeAreas';
+import { useLifeAreas } from '~/composables/useLifeAreas';
 import { getUserId } from '~/composables/utils/userId';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
@@ -278,6 +294,7 @@ const FIELDS = [
   'color',
   'status',
   'workType',
+  'areaId',
   'githubRepo',
   'narrativeMode',
   'shortTermGoal',
@@ -298,6 +315,9 @@ const emit = defineEmits<{
   /** encerrar ou reabrir o ciclo mudou a situação do projeto (P-05) */
   'project-changed': [];
 }>();
+
+const { areas, ensure: ensureAreas } = useLifeAreas();
+void ensureAreas();
 
 const local = reactive<Record<string, any>>({});
 

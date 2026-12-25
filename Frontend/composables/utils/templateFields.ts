@@ -1,5 +1,6 @@
 // Tarefa ⇄ modelo: copia só o que vale repetir (nome, texto, prioridade, dificuldade, esforço, projeto, passos do
 // checklist e, nos hábitos, a regra de repetição). Funções puras, usadas pelo formulário da tarefa.
+import { isWeeklyGoal, timesPerWeek } from '~/composables/utils/habitRule';
 import type { TaskTemplate, TemplateFields } from '~/composables/useTemplates';
 
 type ProjectLike = { _id?: string; id?: string; name?: string };
@@ -17,8 +18,17 @@ const FREQUENCY_LABEL: Record<string, string> = {
 
 /** "todo dia", "a cada 2 dias úteis"... para mostrar a regra de repetição de um hábito. */
 export function habitRuleLabel(
-  rule?: { frequency?: string; interval?: number; daysOfWeek?: number[] } | null,
+  rule?: {
+    frequency?: string;
+    interval?: number;
+    daysOfWeek?: number[];
+    timesPerWeek?: number;
+  } | null,
 ): string {
+  if (rule?.frequency === 'weekly-goal') {
+    const times = rule.timesPerWeek ?? 1;
+    return `${times} ${times === 1 ? 'vez' : 'vezes'} por semana`;
+  }
   // "toda segunda": uma repetição semanal num dia só
   if (rule?.frequency === 'weekly' && rule.daysOfWeek?.length === 1) {
     return `toda ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][rule.daysOfWeek[0]!]}`;
@@ -82,6 +92,7 @@ export function taskToTemplateFields(
       frequency: String(rule.frequency ?? 'daily'),
       interval: intOrNull(rule.interval) ?? 1,
       ...(days.length ? { daysOfWeek: days } : {}),
+      ...(isWeeklyGoal(rule) ? { timesPerWeek: timesPerWeek(rule) } : {}),
     };
     const target = intOrNull(task?.target);
     if (target) fields.target = target;

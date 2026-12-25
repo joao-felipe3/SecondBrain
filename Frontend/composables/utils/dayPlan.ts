@@ -30,7 +30,8 @@ export const MAX_BLOCKS = 3;
 // guardada, arquivada ou pausada não entra no plano, como no servidor
 const isOpen = (task: any) =>
   Boolean(task?._id ?? task?.id) && !isTaskDone(task) && !task?.shelf && !isRecurringTemplate(task);
-const isRecurringTemplate = (task: any) =>
+/** O modelo da série só guarda a regra: quem aparece nas telas são as vezes dela. */
+export const isRecurringTemplate = (task: any) =>
   Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId;
 
 /** Pomodoros que ainda faltam (no mínimo 1: uma tarefa aberta sempre pede ao menos um). */

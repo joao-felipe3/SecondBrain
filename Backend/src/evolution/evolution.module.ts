@@ -5,6 +5,7 @@ import { Debrief, DebriefSchema } from '../mirror/schemas/debrief.schema';
 import { StartHelp, StartHelpSchema } from '../mirror/schemas/start-help.schema';
 import { ContextSignal, ContextSignalSchema } from '../monitoring/schemas/context-signal.schema';
 import { EmaCheckin, EmaCheckinSchema } from '../monitoring/schemas/ema-checkin.schema';
+import { LifeAreasModule } from '../life-areas/life-areas.module';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -20,6 +21,7 @@ import { EvolutionTimeService } from './services/evolution-time.service';
 @Module({
   imports: [
     GamificationModule,
+    LifeAreasModule,
     PomodoroModule,
     ProjectsModule,
     SettingsModule,

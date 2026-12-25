@@ -133,6 +133,17 @@ describe('livro do projeto no celular', () => {
     expect(w.emitted('updated')).toHaveLength(1);
   });
 
+  it('se o servidor recusa, o livro segue em edição com o que foi escrito', async () => {
+    api.update.mockResolvedValue({ data: null, error: new Error('recusado') });
+    const w = await openBook(saved);
+    await foot(w, 'Editar').trigger('click');
+    await w.find('.geral').trigger('click');
+    await foot(w, 'Salvar').trigger('click');
+    await flushPromises();
+    expect(w.emitted('updated')).toBeUndefined();
+    expect(w.find('.geral').classes()).toContain('editing');
+  });
+
   it('voltar com mudança pergunta antes de perder; sem mudança fecha direto', async () => {
     const { question } = useConfirmState();
     const w = await openBook(saved);

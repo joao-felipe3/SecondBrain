@@ -278,6 +278,7 @@ describe('Evolução (Fase 17)', () => {
         now: { minutes: 0, tasks: 0, routine: 0 },
         before: null,
         projects: [],
+        areas: [],
       });
     });
 

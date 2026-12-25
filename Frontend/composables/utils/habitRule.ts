@@ -1,5 +1,6 @@
 // Regra de repetição de um hábito na tela: textos curtos e as datas (data final e exceções) como "AAAA-MM-DD".
 import type { RecurringRule } from '~/models/Task';
+import { addDays, dayToDate, deadlineDay, type DayKey } from './dayKeys';
 
 /** Segunda primeiro, como na semana da série; o valor é o do servidor (0 = domingo). */
 export const HABIT_WEEKDAYS = [
@@ -18,7 +19,11 @@ export const HABIT_FREQUENCIES = [
   { title: 'Semanal', value: 'weekly' },
   { title: 'Quinzenal', value: 'biweekly' },
   { title: 'Mensal', value: 'monthly' },
+  { title: 'Vezes por semana', value: 'weekly-goal' },
 ];
+
+/** Quantas vezes por semana a meta começa pedindo. */
+export const DEFAULT_TIMES_PER_WEEK = 3;
 
 const SHORT_LABEL: Record<string, string> = {
   daily: 'Diário',
@@ -31,6 +36,11 @@ const SHORT_LABEL: Record<string, string> = {
 type Rule = Partial<RecurringRule> | null | undefined;
 
 const frequencyOf = (rule: Rule) => String(rule?.frequency || 'daily').toLowerCase();
+
+/** "3 vezes por semana, em qualquer dia": os dias livres não são falha. */
+export const isWeeklyGoal = (rule: Rule) => frequencyOf(rule) === 'weekly-goal';
+
+export const timesPerWeek = (rule: Rule) => Number(rule?.timesPerWeek) || 1;
 
 /** Semanal e quinzenal podem marcar dias; nas outras frequências eles não se aplicam. */
 export const usesWeekdays = (rule: Rule) => ['weekly', 'biweekly'].includes(frequencyOf(rule));
@@ -52,6 +62,7 @@ export function intervalUnit(rule: Rule): string {
 
 /** Para o cartão: "Diário", "seg, qua, sex", "A cada 2 semanas". */
 export function shortRuleLabel(rule: Rule): string {
+  if (isWeeklyGoal(rule)) return `${timesPerWeek(rule)}x por semana`;
   const interval = Number(rule?.interval) || 1;
   const unit = intervalUnit(rule);
   const days = usesWeekdays(rule)
@@ -65,9 +76,38 @@ export function shortRuleLabel(rule: Rule): string {
   return base === 'Semanal' ? days.join(', ') : `${base}: ${days.join(', ')}`;
 }
 
-/** A sequência conta vezes seguidas; só é em "dias" quando o hábito é diário. */
+/** Segunda-feira da semana de um dia. */
+export const mondayOf = (day: DayKey): DayKey => addDays(day, -((dayToDate(day).getDay() + 6) % 7));
+
+type GoalTask = {
+  recurringRule?: Rule;
+  recurringDate?: unknown;
+  deadline?: unknown;
+  goalLeft?: number;
+};
+
+/** Como vai a semana, no lugar do prazo: "Faltam 2 até domingo" ou, com a meta batida, "A partir de segunda". */
+export function goalStatus(task: GoalTask, today: DayKey): string | null {
+  const until = deadlineDay(task?.deadline);
+  if (!isWeeklyGoal(task?.recurringRule) || !until || until < today) return null;
+  const from = deadlineDay(task.recurringDate);
+  if (from && mondayOf(from) > mondayOf(today)) {
+    return mondayOf(from) === addDays(mondayOf(today), 7) && from === mondayOf(from)
+      ? 'A partir de segunda'
+      : `A partir de ${from.slice(8)}/${from.slice(5, 7)}`;
+  }
+  const left = Math.max(1, Number(task.goalLeft) || timesPerWeek(task.recurringRule));
+  const end = dayToDate(until).getDay() === 0 ? 'domingo' : `${until.slice(8)}/${until.slice(5, 7)}`;
+  return `${left === 1 ? 'Falta 1' : `Faltam ${left}`} até ${until === today ? 'hoje' : end}`;
+}
+
+/** A sequência conta vezes seguidas; só é em "dias" quando o hábito é diário, e em semanas na meta semanal. */
 export const streakUnit = (rule: Rule) =>
-  frequencyOf(rule) === 'daily' && (Number(rule?.interval) || 1) === 1 ? 'd' : 'x';
+  isWeeklyGoal(rule)
+    ? ' sem'
+    : frequencyOf(rule) === 'daily' && (Number(rule?.interval) || 1) === 1
+      ? 'd'
+      : 'x';
 
 /** Data do servidor (meia-noite UTC) ou já em texto → "AAAA-MM-DD". */
 export function ruleDay(value: unknown): string {

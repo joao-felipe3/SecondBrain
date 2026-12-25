@@ -33,6 +33,7 @@ export interface TaskDocument extends Document, TaskContexts {
   postponeCount?: number;
   successCriteria?: string;
   workType?: WorkType;
+  areaId?: string;
 }
 
 export const TaskSchema = new Schema<TaskDocument>({
@@ -74,6 +75,7 @@ export const TaskSchema = new Schema<TaskDocument>({
   pillar: { type: String, enum: ['sleep', 'food', 'order'] },
   // tipo de trabalho escolhido só para esta tarefa; sem ele, vale o do projeto (ADR-026)
   workType: { type: String, enum: WORK_TYPES },
+  areaId: { type: String },
   // Fase 9: âncora da rotina a que a tarefa está presa (bloco da rotina ou `manual:...`) e o dia dela
   anchorBlockId: { type: String },
   anchorDay: { type: String },
@@ -126,6 +128,8 @@ export const TaskSchema = new Schema<TaskDocument>({
       interval: { type: Number },
       daysOfWeek: { type: [Number] },
       dayOfMonth: { type: Number },
+      timesPerWeek: { type: Number },
+      goalSince: { type: Date },
       endDate: { type: Date },
       exceptions: {
         type: [
@@ -153,6 +157,7 @@ export const TaskSchema = new Schema<TaskDocument>({
   // data que a regra deu à ocorrência (o prazo pode ser adiado) e quantas datas ficaram em branco antes dela
   recurringDate: { type: Date },
   recurringMissedBefore: { type: Number },
+  goalLeft: { type: Number },
   // só no modelo da série: ativa (ou sem o campo), pausada ou encerrada
   seriesStatus: { type: String, enum: ['active', 'paused', 'ended'] },
   habitReminder: {

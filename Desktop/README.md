@@ -144,7 +144,7 @@ O combinado está na [ADR-027](../Project/adr/027-source-lock-opened-by-rewards.
 
 ## Relatório e histórico
 
-Ficam na aba "Semana" da Torre de Vigília: os últimos 7 dias, uma sugestão de regra no máximo e cada coisa que o Guardião
+Ficam na visão "Foco" da Evolução: os últimos 7 dias, uma sugestão de regra no máximo e cada coisa que o Guardião
 fez, com o motivo. É tudo conta local do backend, sem IA.
 
 ## Pausa e silêncio

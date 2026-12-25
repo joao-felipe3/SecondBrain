@@ -196,11 +196,11 @@ const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
-export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'guardian' | 'contract' | 'week' | 'ema';
+export type MonitoringDrawerTab = 'guardian' | 'ifthen' | 'contract';
 
 const busy = ref(false);
 const drawerOpen = ref(false);
-const drawerTab = ref<MonitoringDrawerTab>('signals');
+const drawerTab = ref<MonitoringDrawerTab>('guardian');
 
 export function resetMonitoringState() {
   signals.value = [];
@@ -216,7 +216,7 @@ export function resetMonitoringState() {
   lastPromptAt.value = 0;
   busy.value = false;
   drawerOpen.value = false;
-  drawerTab.value = 'signals';
+  drawerTab.value = 'guardian';
 }
 
 export interface RoutineSleepBlock {
@@ -325,6 +325,11 @@ export function useMonitoring() {
     return promptDue.value;
   }
 
+  /** Abre a pergunta da Vigília, com o check-in, na hora em que a pessoa pede. */
+  function askNow() {
+    promptDue.value = true;
+  }
+
   function dismissPrompt(nowMs = Date.now()) {
     promptDue.value = false;
     lastPromptAt.value = nowMs;
@@ -418,7 +423,7 @@ export function useMonitoring() {
     rules.value = rules.value.filter((r) => r._id !== ruleId);
   }
 
-  function openDrawer(tab: MonitoringDrawerTab = 'signals') {
+  function openDrawer(tab: MonitoringDrawerTab = 'guardian') {
     drawerTab.value = tab;
     drawerOpen.value = true;
     void loadSignals();
@@ -615,6 +620,7 @@ export function useMonitoring() {
     isEnabled,
     isPaused,
     checkPromptDue,
+    askNow,
     dismissPrompt,
     loadSignals,
     loadRules,

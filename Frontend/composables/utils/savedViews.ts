@@ -77,9 +77,10 @@ export function makeView(
 }
 
 /** Todos os campos de filtro, vazios quando a visão não os usa (para aplicar a visão por cima do que estava ligado). */
-export function expandFilters(filters: TaskFilters): Required<TaskFilters> {
+export function expandFilters(filters: TaskFilters): Required<Omit<TaskFilters, 'areaProjects'>> {
   return {
     projectFilter: filters.projectFilter ?? '',
+    areaFilter: filters.areaFilter ?? '',
     typeFilter: filters.typeFilter ?? '',
     priorityFilter: filters.priorityFilter ?? '',
     statusFilter: filters.statusFilter ?? '',
