@@ -3,6 +3,7 @@ import { startE2eApp, type E2eApp } from './support/e2e-app';
 interface ChecklistItemResponse {
   item: string;
   completed: boolean;
+  completedAt?: string;
   order?: number;
 }
 
@@ -108,6 +109,10 @@ describe('Sprint 2: Checklist Validation & Historical Context (E2E)', () => {
 
       const checklist = body.checklist ?? [];
       expect(checklist[0]?.completed).toBe(true);
+      const saved = await e2e.http.get(`/tasks/${taskId}`).expect(200);
+      const at = (saved.body as TaskResponse).checklist?.[0]?.completedAt;
+      expect(at).toBe(checklist[0]?.completedAt);
+      expect(Number.isNaN(Date.parse(at ?? ''))).toBe(false);
       expect(body.completionPercentage).toBeDefined();
       expect(body.completionPercentage).toBeGreaterThan(0);
     });

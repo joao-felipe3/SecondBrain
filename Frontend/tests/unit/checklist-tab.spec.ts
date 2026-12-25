@@ -62,7 +62,7 @@ describe('ChecklistTab: marcar um passo', () => {
       w.findComponent({ name: 'CheckStub' }).vm.$emit('update:modelValue', done);
       await flushPromises();
     };
-    return { task, mark };
+    return { task, mark, w };
   };
 
   it('a pena risca quando o servidor aceita, e só ao marcar', async () => {
@@ -75,6 +75,19 @@ describe('ChecklistTab: marcar um passo', () => {
     await mark(false);
     expect(audio.playQuillScratchSound).not.toHaveBeenCalled();
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('mostra quando o passo foi marcado; sem a hora guardada, só "Completo"', () => {
+    const at = new Date(2026, 11, 25, 14, 30).toISOString();
+    const { w } = mountWith([
+      { item: 'Ler', completed: true, completedAt: at },
+      { item: 'Antigo', completed: true },
+      { item: 'Resumir', completed: false },
+    ]);
+    expect(w.findAll('.item-timestamp').map((el) => el.text())).toEqual([
+      'Completo em 25/12/2026 14:30',
+      'Completo',
+    ]);
   });
 
   it.each([

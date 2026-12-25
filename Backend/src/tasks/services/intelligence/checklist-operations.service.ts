@@ -81,6 +81,8 @@ export class ChecklistOperationsService {
     }
 
     checklistItem.completed = Boolean(completed);
+    if (!checklistItem.completed) delete checklistItem.completedAt;
+    else checklistItem.completedAt ??= new Date();
 
     const checklistObjects = checklist.filter(
       (item): item is TaskChecklistEntry => typeof item !== 'string',

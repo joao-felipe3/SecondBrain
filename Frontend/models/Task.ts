@@ -6,7 +6,7 @@ export interface ChecklistItem {
   item: string;
   completed?: boolean;
   order?: number;
-  /** Quando o passo foi marcado: só na tela, o servidor não guarda. */
+  /** Quando o passo foi marcado; os marcados antes de o servidor guardar a hora ficam sem. */
   completedAt?: string;
 }
 

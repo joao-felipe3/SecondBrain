@@ -33,6 +33,12 @@ export class ChecklistItemDto {
   @IsOptional()
   @IsNumber()
   order?: number;
+
+  @ApiPropertyOptional({ description: 'When the item was checked' })
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  completedAt?: Date;
 }
 
 export class RecurringExceptionDto {

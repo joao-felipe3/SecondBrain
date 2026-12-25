@@ -587,7 +587,9 @@ async function toggleStep(step: { index: number; completed: boolean }, box: HTML
     // passo antigo, só texto: o servidor espera objetos, então grava a lista inteira convertida
     const full = task.checklist.map((item, index) => {
       const asObject = typeof item === 'string' ? { item, completed: false } : { ...item };
-      return index === step.index ? { ...asObject, completed: true } : asObject;
+      return index === step.index
+        ? { ...asObject, completed: true, completedAt: new Date().toISOString() }
+        : asObject;
     });
     if (!settle(await taskStore.updateMicroTaskChecklistFull(id, full))) return;
     void useCombatSocket()

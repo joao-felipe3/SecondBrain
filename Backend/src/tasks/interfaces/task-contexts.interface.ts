@@ -4,6 +4,7 @@ export interface TaskChecklistItem {
   item: string;
   completed: boolean;
   order: number;
+  completedAt?: Date;
 }
 
 export interface TaskRecurringRule {

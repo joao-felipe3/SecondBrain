@@ -89,7 +89,7 @@ describe('repetição comum', () => {
         project: 'p',
         waveId: 'w',
         parentWbsNodeId: '1.1',
-        checklist: [{ item: 'Comprar', completed: true, order: 0 }],
+        checklist: [{ item: 'Comprar', completed: true, order: 0, completedAt: at('2026-12-24') }],
         kit: [{ label: 'Chave', ready: true }],
         pomodorosDid: 3,
         repeat: { mode: 'after-done', days: 30 },
@@ -99,10 +99,11 @@ describe('repetição comum', () => {
     expect(draft).toMatchObject({
       name: 'Trocar o filtro',
       project: 'p',
-      checklist: [{ item: 'Comprar', completed: false }],
+      checklist: [{ item: 'Comprar', completed: false, order: 0 }],
       kit: [{ label: 'Chave', ready: false }],
       repeat: { mode: 'after-done', days: 30, previousId: 'a' },
     });
+    expect(draft.checklist?.[0]).not.toHaveProperty('completedAt');
     expect(Object.keys(draft)).not.toEqual(
       expect.arrayContaining(['waveId', 'parentWbsNodeId', 'pomodorosDid']),
     );

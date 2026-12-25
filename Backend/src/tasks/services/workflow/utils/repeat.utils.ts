@@ -105,7 +105,7 @@ export function nextRepeatDraft(task: TaskRecord & { repeat: TaskRepeat }, now: 
     definitionOfDone: task.definitionOfDone,
     successCriteria: task.successCriteria,
     checklist: task.checklist?.map((step) =>
-      typeof step === 'string' ? step : { ...step, completed: false },
+      typeof step === 'string' ? step : { item: step.item, completed: false, order: step.order },
     ),
     pomodorosPlanned: task.pomodorosPlanned,
     pertOptimisticMinutes: task.pertOptimisticMinutes,

@@ -172,7 +172,7 @@ describe('tela de foco', () => {
 
     await wrapper!.findAll<HTMLInputElement>('.focus-checklist input')[0]!.trigger('change');
     expect(full).toHaveBeenCalledWith('b', [
-      { item: 'antigo', completed: true },
+      { item: 'antigo', completed: true, completedAt: new Date().toISOString() },
       { item: 'novo', completed: true },
     ]);
   });

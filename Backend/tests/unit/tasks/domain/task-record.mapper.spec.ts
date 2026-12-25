@@ -64,6 +64,25 @@ describe('mapeador de tarefa (Fase 7, itens 4 e 5)', () => {
       expect(record.themeTag).toEqual(['leitura']);
     });
 
+    it('o passo marcado traz a hora; o desmarcado e o antigo, não', () => {
+      const at = '2026-12-25T14:30:00.000Z';
+      const { checklist } = toTaskRecord({
+        ...old,
+        checklist: [
+          { item: 'a', completed: true, completedAt: at },
+          { item: 'b', completed: false, completedAt: at },
+          { item: 'c', completed: true },
+        ],
+      });
+
+      expect(checklist).toEqual([
+        { item: 'a', completed: true, order: 0, completedAt: new Date(at) },
+        { item: 'b', completed: false, order: 0 },
+        { item: 'c', completed: true, order: 0 },
+      ]);
+      expect(checklist?.[2]).not.toHaveProperty('completedAt');
+    });
+
     it('situação desconhecida vira "todo"', () => {
       expect(toTaskRecord({ ...old, status: 'completed', recurringState: '???' })).toMatchObject({
         status: 'todo',

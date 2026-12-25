@@ -129,7 +129,13 @@ function checklistOf(value: unknown): Array<string | TaskChecklistEntry> | undef
   return value.map((entry) => {
     if (typeof entry === 'string') return entry;
     const e = (entry ?? {}) as Raw;
-    return { item: textOf(e.item) ?? '', completed: Boolean(e.completed), order: Number(e.order) || 0 };
+    const completed = Boolean(e.completed);
+    return compact({
+      item: textOf(e.item) ?? '',
+      completed,
+      order: Number(e.order) || 0,
+      completedAt: completed ? dateOf(e.completedAt) : undefined,
+    });
   });
 }
 

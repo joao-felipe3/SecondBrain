@@ -1,4 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { compact, dateOf } from '../../../shared/persistence/plain';
+import { TaskChecklistEntry } from '../../domain/task.types';
 import { CreateTaskDto, ChecklistItemDto } from '../../dto/task/create-task.dto';
 
 @Injectable()
@@ -29,14 +31,14 @@ export class TasksInputService {
 
   public normalizeChecklist(
     checklist?: Array<string | ChecklistItemDto>,
-  ): Array<{ item: string; completed: boolean; order: number }> | undefined {
+  ): TaskChecklistEntry[] | undefined {
     if (!Array.isArray(checklist) || checklist.length === 0) {
       return undefined;
     }
 
     const normalized = checklist
       .map((entry, index) => this.normalizeChecklistItem(entry, index))
-      .filter((entry): entry is { item: string; completed: boolean; order: number } => entry !== null);
+      .filter((entry): entry is TaskChecklistEntry => entry !== null);
 
     return normalized.length > 0 ? normalized : undefined;
   }
@@ -60,7 +62,7 @@ export class TasksInputService {
   private normalizeChecklistItem(
     entry: string | ChecklistItemDto,
     index: number,
-  ): { item: string; completed: boolean; order: number } | null {
+  ): TaskChecklistEntry | null {
     if (typeof entry === 'string') {
       const item = entry.trim();
       return item ? { item, completed: false, order: index } : null;
@@ -70,10 +72,12 @@ export class TasksInputService {
     const item = String(entry.item || '').trim();
     if (!item) return null;
 
-    return {
+    const completed = Boolean(entry.completed);
+    return compact({
       item,
-      completed: Boolean(entry.completed),
+      completed,
       order: Number.isFinite(entry.order) ? Number(entry.order) : index,
-    };
+      completedAt: completed ? dateOf(entry.completedAt) : undefined,
+    });
   }
 }

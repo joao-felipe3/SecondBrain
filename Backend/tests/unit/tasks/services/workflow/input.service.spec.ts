@@ -77,5 +77,20 @@ describe('TasksInputService', () => {
         { item: 'Step B', completed: false, order: 1 },
       ]);
     });
+
+    it('mantém a hora só do passo marcado, e descarta uma data inválida', () => {
+      const at = '2026-12-25T14:30:00.000Z';
+      const res = service.normalizeChecklist([
+        { item: 'A', completed: true, completedAt: at as any },
+        { item: 'B', completed: false, completedAt: at as any },
+        { item: 'C', completed: true, completedAt: 'ontem' as any },
+      ]);
+
+      expect(res).toEqual([
+        { item: 'A', completed: true, order: 0, completedAt: new Date(at) },
+        { item: 'B', completed: false, order: 1 },
+        { item: 'C', completed: true, order: 2 },
+      ]);
+    });
   });
 });

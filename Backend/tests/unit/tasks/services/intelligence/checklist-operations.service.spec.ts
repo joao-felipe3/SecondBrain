@@ -74,6 +74,24 @@ describe('ChecklistOperationsService', () => {
       expect(tasks.get(validTaskId)?.checklist?.[0]).toMatchObject({ item: 'Step 1', completed: true });
     });
 
+    it('guarda a hora ao marcar, não a troca se marcar de novo e a apaga ao desmarcar', async () => {
+      const mark = async (completed: boolean) => {
+        const task = await service.updateChecklistItem({
+          taskId: validTaskId,
+          itemIndex: '0',
+          completed,
+        });
+        return (task.checklist?.[0] as { completedAt?: Date }).completedAt;
+      };
+      const first = await mark(true);
+      expect(first).toBeInstanceOf(Date);
+      expect(Math.abs(Date.now() - first!.getTime())).toBeLessThan(60_000);
+
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(await mark(true)).toEqual(first);
+      expect(await mark(false)).toBeUndefined();
+    });
+
     it('should throw BadRequestException if itemIndex is out of range', async () => {
       await expect(
         service.updateChecklistItem({

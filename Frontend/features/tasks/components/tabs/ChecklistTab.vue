@@ -73,7 +73,7 @@
               />
             </div>
             <div v-if="isItemCompleted(item)" class="item-timestamp">
-              Completo em {{ getCompletionTime(item) }}
+              {{ completionText(item) }}
             </div>
           </v-col>
         </v-row>
@@ -151,20 +151,14 @@ const isItemCompleted = (item: string | (ChecklistItem & { description?: string 
   return item?.completed || false;
 };
 
-const getCompletionTime = (item: string | (ChecklistItem & { description?: string })): string => {
+/** "Completo em 25/12/2026 14:30"; sem a hora guardada, só "Completo". */
+const completionText = (item: string | (ChecklistItem & { description?: string })): string => {
   if (typeof item === 'string' || !item?.completedAt) {
-    return 'N/A';
+    return 'Completo';
   }
-  try {
-    const date = new Date(item.completedAt);
-    return (
-      date.toLocaleDateString('pt-BR') +
-      ' ' +
-      date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-    );
-  } catch {
-    return 'N/A';
-  }
+  const date = new Date(item.completedAt);
+  const time = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `Completo em ${date.toLocaleDateString('pt-BR')} ${time}`;
 };
 
 // Computed

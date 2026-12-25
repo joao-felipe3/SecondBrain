@@ -20,6 +20,8 @@ export interface TaskChecklistEntry {
   item: string;
   completed: boolean;
   order: number;
+  /** Quando foi marcado. Some ao desmarcar; passo marcado antes de o campo existir fica sem. */
+  completedAt?: Date;
 }
 
 export interface TaskRecurrenceRule {
