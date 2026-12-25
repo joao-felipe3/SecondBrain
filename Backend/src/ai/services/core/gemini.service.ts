@@ -3,7 +3,7 @@ import { GeminiExecutorService } from './gemini-executor.service';
 import { ChecklistAiService } from '../tasks/checklist-ai.service';
 import { PertAiService } from '../tasks/pert-ai.service';
 import { SuggestionsAiService } from '../tasks/suggestions-ai.service';
-import { DependencyAiService } from '../tasks/dependency-ai.service';
+import { DependencyAiService, type InferredDependency } from '../tasks/dependency-ai.service';
 import {
   ChecklistPromptParams,
   ChecklistWithHistoryPromptParams,
@@ -75,11 +75,11 @@ export class GeminiService {
     userPrompt?: string;
     existingTaskNames?: string[];
     chunkHours?: number;
-  }): Promise<{ suggestions: any[]; isFallback: boolean }> {
+  }): Promise<{ suggestions: Record<string, unknown>[]; isFallback: boolean }> {
     return this.suggestionsAiService.getTaskSuggestions(params);
   }
 
-  generateMockSuggestions(projectName: string): any[] {
+  generateMockSuggestions(projectName: string): Record<string, unknown>[] {
     return this.suggestionsAiService.generateMockSuggestions(projectName);
   }
 
@@ -88,7 +88,7 @@ export class GeminiService {
     maxOutputTokens: number;
     model?: string;
     promptId?: 'tasks.dependencies' | 'tasks.dependencies-inter-leaf';
-  }): Promise<any[]> {
+  }): Promise<InferredDependency[]> {
     return this.dependencyAiService.inferDependencies(params);
   }
 

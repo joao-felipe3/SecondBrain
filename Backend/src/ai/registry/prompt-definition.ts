@@ -27,7 +27,7 @@ export interface SanitizeLimits {
   maxDepth: number;
 }
 
-export interface PromptDefinition<TArgs extends unknown[] = any[], TOut = unknown> {
+export interface PromptDefinition<TArgs extends unknown[] = never[], TOut = unknown> {
   readonly id: string;
   readonly version: number;
   readonly description: string;

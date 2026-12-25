@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { WBSNodeDto } from '../../dto/wbs.dto';
+import { WBSLeafProjectContext } from '../../interfaces/drafts.interface';
 import * as prompts from '../../../ai/prompts';
 
 /**
@@ -8,7 +9,7 @@ import * as prompts from '../../../ai/prompts';
 @Injectable()
 export class PromptBuilderService {
   buildMicroTasksOutlinePrompt(params: {
-    project: any;
+    project: WBSLeafProjectContext;
     node: WBSNodeDto;
     currentPath: string;
     level: number;
@@ -19,7 +20,7 @@ export class PromptBuilderService {
   }
 
   buildMicroTasksOutlineWithPlanPrompt(params: {
-    project: any;
+    project: WBSLeafProjectContext;
     node: WBSNodeDto;
     currentPath: string;
     level: number;
@@ -35,7 +36,7 @@ export class PromptBuilderService {
   }
 
   buildMicroTaskDetailsPrompt(params: {
-    project: any;
+    project: WBSLeafProjectContext;
     node: WBSNodeDto;
     currentPath: string;
     level: number;
@@ -57,7 +58,7 @@ export class PromptBuilderService {
   }
 
   buildMicroTaskDetailsBatchPrompt(params: {
-    project: any;
+    project: WBSLeafProjectContext;
     node: WBSNodeDto;
     currentPath: string;
     level: number;
@@ -81,7 +82,7 @@ export class PromptBuilderService {
   }
 
   buildMicroTasksPrompt(params: {
-    project: any;
+    project: WBSLeafProjectContext;
     node: WBSNodeDto;
     currentPath: string;
     level: number;
@@ -92,7 +93,7 @@ export class PromptBuilderService {
   }
 
   buildMicroTasksPlannerPrompt(params: {
-    project: any;
+    project: WBSLeafProjectContext;
     node: WBSNodeDto;
     currentPath: string;
     level: number;
@@ -104,7 +105,7 @@ export class PromptBuilderService {
   }
 
   buildMicroTasksGeneratorPrompt(params: {
-    project: any;
+    project: WBSLeafProjectContext;
     node: WBSNodeDto;
     currentPath: string;
     level: number;

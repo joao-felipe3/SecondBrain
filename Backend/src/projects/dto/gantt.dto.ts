@@ -1,3 +1,5 @@
+import type { CPMDiagnosticsDto } from '../../tasks/dto/dependencies/cpm-diagnostics.dto';
+
 export interface GanttTaskItem {
   id: string;
   name: string;
@@ -36,7 +38,7 @@ export interface GanttDataResponse {
   dependencies: GanttDependencyItem[];
   criticalPath: string[];
   alerts: string[];
-  diagnostics?: Record<string, any>;
+  diagnostics?: CPMDiagnosticsDto;
   packageCriticality?: Array<{
     packageId: string;
     packagePath?: string;

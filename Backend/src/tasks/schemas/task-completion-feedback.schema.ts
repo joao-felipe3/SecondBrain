@@ -5,7 +5,7 @@ export interface TaskCompletionFeedbackDocument extends Document {
   project?: Types.ObjectId;
   modelName?: string;
   promptVersion?: string;
-  inputSnapshot?: any;
+  inputSnapshot?: Record<string, unknown>;
   feedback?: string; // LLM-generated feedback
   error?: string; // if generation failed
   createdAt?: Date;

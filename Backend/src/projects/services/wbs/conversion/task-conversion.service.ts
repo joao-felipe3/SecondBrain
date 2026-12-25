@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { WBSNodeDto } from '../../../dto/wbs.dto';
 import { convertDraftsToTasks } from '../utils/task-conversion-helpers.util';
-import { Task } from '../../../interfaces/wbs-conversion.interface';
+import { DraftToTaskContext, Task } from '../../../interfaces/wbs-conversion.interface';
 import { MicroTaskDraft } from '../../../interfaces/drafts.interface';
 
 /**
@@ -10,10 +9,7 @@ import { MicroTaskDraft } from '../../../interfaces/drafts.interface';
  */
 @Injectable()
 export class TaskConversionService {
-  convertDraftsToTasks(
-    drafts: MicroTaskDraft[],
-    context: { wbsNode?: WBSNodeDto; project?: { _id?: any; id?: any }; path?: string } = {},
-  ): Promise<Task[]> {
+  convertDraftsToTasks(drafts: MicroTaskDraft[], context: DraftToTaskContext = {}): Promise<Task[]> {
     return Promise.resolve(convertDraftsToTasks(drafts, context));
   }
 }

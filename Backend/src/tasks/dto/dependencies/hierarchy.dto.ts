@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { Types } from 'mongoose';
 import { IsNumber, IsOptional, Min, Max } from 'class-validator';
 
 export class TaskLineageQueryDto {
@@ -52,7 +53,7 @@ export class ValueContributionResponseDto {
     description: 'Detalhamento dos nós da sub-árvore',
   })
   breakdown!: Array<{
-    _id: any;
+    _id: string | Types.ObjectId;
     experience: number;
     isConcluded: boolean;
   }>;

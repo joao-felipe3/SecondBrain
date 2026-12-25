@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { CPMDiagnosticsDto } from '../../tasks/dto/dependencies/cpm-diagnostics.dto';
 
 export class PertDiagramNode {
   @ApiProperty({ description: 'ID of the task/node' })
@@ -152,7 +153,7 @@ export class PertDiagramDataResponse {
     additionalProperties: true,
     description: 'Diagnostic metadata',
   })
-  diagnostics?: Record<string, any>;
+  diagnostics?: CPMDiagnosticsDto;
 
   @ApiPropertyOptional({
     type: [PackageCriticalityDto],

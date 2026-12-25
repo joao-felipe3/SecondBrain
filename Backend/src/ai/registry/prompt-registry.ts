@@ -33,5 +33,5 @@ export function buildPrompt<Id extends PromptId>(id: Id, ...args: PromptArgs<Id>
 }
 
 export function listPrompts(): PromptDefinition[] {
-  return Object.values(PROMPT_CATALOG) as PromptDefinition[];
+  return Object.values(PROMPT_CATALOG);
 }

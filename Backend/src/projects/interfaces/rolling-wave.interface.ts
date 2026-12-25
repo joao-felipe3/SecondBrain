@@ -1,5 +1,6 @@
 import { Types, Model } from 'mongoose';
 import type { TaskPatch } from '../../tasks/domain/task.types';
+import type { ProjectWaveDocument } from '../schemas/project-wave.schema';
 import { Logger } from '@nestjs/common';
 import { Collection } from 'mongodb';
 
@@ -36,7 +37,7 @@ export interface PendingTasksResult {
 }
 
 export interface FreshMongoExecuteDto<T> {
-  waveModel: Model<any>;
+  waveModel: Model<ProjectWaveDocument>;
   operation: (collection: Collection) => Promise<T>;
   operationName: string;
   logger: Logger;
@@ -53,7 +54,7 @@ export interface WaveDataInput {
 }
 
 export interface PersistWaveChunkedDto {
-  waveModel: Model<any>;
+  waveModel: Model<ProjectWaveDocument>;
   projectId: string;
   wave: WaveDataInput;
   logger: Logger;

@@ -6,7 +6,7 @@ import type { WBSNodeDto } from '../../projects/dto/wbs.dto';
 import { getLeafNodesWithPaths } from '../../projects/services/wbs/utils/wbs-helpers.util';
 import type { ScopePackage } from '../../projects/utils/wbs-packages.util';
 import type { JourneyKind } from '../schemas/requirement.schema';
-import { normalizeKind } from '../services/utils/rtm.utils';
+import { normalizeKind, type JourneyRecord } from '../services/utils/rtm.utils';
 import { buildJourneyScope } from '../services/utils/rtm-scope.util';
 
 export interface DraftJourneyItem {
@@ -33,7 +33,7 @@ export interface JourneyStepOutput {
   totalItems: number;
 }
 
-export function toJourneyItems(records: Array<Record<string, any>>): DraftJourneyItem[] {
+export function toJourneyItems(records: JourneyRecord[]): DraftJourneyItem[] {
   return records.map((r) => ({
     id: String(r._id),
     description: String(r.description ?? ''),

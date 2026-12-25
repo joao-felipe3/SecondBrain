@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import { WBSNodeDto } from '../dto/wbs.dto';
 
 export interface MicroTaskOutline {
@@ -20,8 +21,11 @@ export interface MicroTaskDetails {
 
 export interface MicroTaskDraft extends MicroTaskOutline, MicroTaskDetails {}
 
+/** O projeto que chega à geração: documento, registro do repositório ou só o que o rascunho tem. */
 export interface WBSLeafProjectContext {
-  _id?: string;
+  _id?: string | Types.ObjectId | null;
+  id?: string | null;
+  name?: string;
   description?: string;
   smartObjective?: {
     summary?: string;
@@ -107,7 +111,7 @@ export interface WBSLeafPlanResultDto {
   themes: Array<{ name: string; criteria?: string }>;
   workflow: string[];
   milestones?: Array<{ name?: string; goal?: string; atMinutes?: number }>;
-  constraints?: any;
+  constraints?: Record<string, unknown>;
 }
 
 export interface AssignMilestonesParamsDto {

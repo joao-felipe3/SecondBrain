@@ -18,7 +18,7 @@ export class DraftPlanGenerationService {
     private readonly cacheService: CacheService,
   ) {}
 
-  private hashKey(input: any): string {
+  private hashKey(input: unknown): string {
     return hashKey(input);
   }
 

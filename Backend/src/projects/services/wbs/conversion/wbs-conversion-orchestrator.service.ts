@@ -18,6 +18,7 @@ import {
   MicroTaskOutline,
   Task,
   TasksServiceSubset,
+  WBSLeafProjectContext,
 } from '../../../interfaces';
 
 // Responsible for orchestrating the conversion of WBS nodes to tasks,
@@ -128,7 +129,7 @@ export class WbsConversionOrchestrationService {
   // ========== STAGE 1: Draft Generation Helper ==========
   private async stage1DraftGeneration(p: {
     node: WBSNodeDto;
-    project: { name?: string; _id?: any; id?: any };
+    project: WBSLeafProjectContext;
     path: string;
     opts: Required<ConversionOptions>;
     chunkMinutes: number[];
@@ -193,7 +194,7 @@ export class WbsConversionOrchestrationService {
   private async stage3TaskConversion(p: {
     drafts: MicroTaskDraft[];
     node: WBSNodeDto;
-    project: { name?: string; _id?: any; id?: any };
+    project: WBSLeafProjectContext;
     path: string;
     result: ConversionResult;
     startMs: number;
@@ -227,7 +228,7 @@ export class WbsConversionOrchestrationService {
 
   private async generateDrafts(
     node: WBSNodeDto,
-    project: { name?: string; _id?: any; id?: any },
+    project: WBSLeafProjectContext,
     path: string,
     opts: Required<ConversionOptions>,
     chunkMinutes: number[],
@@ -274,7 +275,7 @@ export class WbsConversionOrchestrationService {
     params: GenerateTasksForSingleLeafParams,
   ): Promise<GenerateTasksForSingleLeafResult> {
     const { leafNode, nodePath, projectId, tasksService, preferences, saveTasks = false } = params;
-    const project = params.project as { name?: string; _id?: any; id?: any };
+    const project = params.project;
 
     const result = await this.convertWbsToTasks({
       node: leafNode,
@@ -319,7 +320,7 @@ export class WbsConversionOrchestrationService {
    */
   async completeLeafTasks(params: CompleteLeafTasksParams): Promise<CompleteLeafTasksResult> {
     const { leafNode, nodePath, existingTaskNames, preferences } = params;
-    const project = params.project as { name?: string; _id?: any; id?: any };
+    const project = params.project;
     const missingMinutes = Math.round(Math.max(0, params.missingHours) * 60);
     if (missingMinutes < MICRO_TASK_MIN_MINUTES) {
       return { tasks: [], generatedHours: 0, pomodorosGenerated: 0 };
@@ -356,7 +357,7 @@ export class WbsConversionOrchestrationService {
 
   private handleSingleLeafConversionError(result: ConversionResult): void {
     console.error(`Erro na conversão: ${result.error?.stage} - ${result.error?.message}`);
-    if (result.error?.originalError) throw result.error.originalError;
+    if (result.error?.originalError) throw result.error.originalError as Error;
     throw new Error(`WBS conversion failed: ${result.error?.message}`);
   }
 
@@ -408,14 +409,14 @@ export class WbsConversionOrchestrationService {
     };
   }
 
-  private logIfVerbose(message: string, data?: any): void {
+  private logIfVerbose(message: string, data?: unknown): void {
     if (this.config.isVerboseTaskLogsEnabled()) {
       const ts = this.config.getNowIso();
       console.log(`[WbsOrchestrator][${ts}] ${message}`, data || '');
     }
   }
 
-  private logError(message: string, data?: any): void {
+  private logError(message: string, data?: unknown): void {
     console.error(`[WbsOrchestrator][ERROR] ${message}`, data || '');
   }
 }

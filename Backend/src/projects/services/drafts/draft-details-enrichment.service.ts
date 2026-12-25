@@ -110,7 +110,7 @@ export class DraftDetailsEnrichmentService {
         maxOutputTokens: paramsDto.maxTokens,
         temperature: 0.15,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (isJsonishError(err)) {
         return await attemptDetails({
           maxOutputTokens: paramsDto.retryMaxTokens,
@@ -145,7 +145,7 @@ export class DraftDetailsEnrichmentService {
         maxOutputTokens: detailsBatchMaxTokens,
         temperature: 0.15,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (isJsonishError(err)) {
         if (depth < 3) {
           return this.splitAndGenerateDetails(enrichParams, depth);

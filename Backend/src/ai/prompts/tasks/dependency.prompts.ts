@@ -60,7 +60,7 @@ export function buildInferInterLeafPrompt(params: {
   projectId?: string;
   /** Só a contagem entra no texto; a tabela vai em `leafTable`. */
   leaves: readonly unknown[];
-  leafTable: any[];
+  leafTable: readonly unknown[];
 }): string {
   const minEdgesHint = params.leaves.length >= 6 ? 1 : 0;
   return [

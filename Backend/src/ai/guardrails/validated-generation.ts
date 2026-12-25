@@ -44,7 +44,10 @@ function shorten(text: string): string {
 }
 
 /** Lê a resposta no formato do prompt, saneia e valida com o esquema do registro. Não lança. */
-export function parseAiOutput<T>(definition: PromptDefinition<any[], T>, raw: string): ParsedOutput<T> {
+export function parseAiOutput<T>(
+  definition: PromptDefinition<never[], T>,
+  raw: string,
+): ParsedOutput<T> {
   let value: unknown;
   try {
     if (definition.format === 'text') value = String(raw ?? '').trim();
@@ -57,7 +60,7 @@ export function parseAiOutput<T>(definition: PromptDefinition<any[], T>, raw: st
   return check(definition, value);
 }
 
-function check<T>(definition: PromptDefinition<any[], T>, value: unknown): ParsedOutput<T> {
+function check<T>(definition: PromptDefinition<never[], T>, value: unknown): ParsedOutput<T> {
   const clean = sanitizeAiValue(value, definition.limits);
   const result = definition.output.safeParse(clean);
   if (result.success) return { ok: true, value: result.data };
@@ -65,7 +68,7 @@ function check<T>(definition: PromptDefinition<any[], T>, value: unknown): Parse
 }
 
 const definitionOf = <Id extends PromptId>(promptId: Id) =>
-  getPrompt(promptId) as unknown as PromptDefinition<any[], PromptOutput<Id>>;
+  getPrompt(promptId) as unknown as PromptDefinition<never[], PromptOutput<Id>>;
 
 /**
  * Para quem lê a resposta com um parser próprio, mais tolerante: o valor lido passa pelo mesmo saneamento e esquema.

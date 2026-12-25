@@ -110,7 +110,7 @@ export class DraftsAiService {
 
     try {
       return await attempt(baseMaxTokens, temperature ?? 0.2);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (chunkMinutes.length > 1 && isJsonishError(err)) {
         const mid = Math.ceil(chunkMinutes.length / 2);
         const left = await this.generateSinglePassWithoutPlan(
@@ -181,7 +181,7 @@ export class DraftsAiService {
 
     try {
       return await attempt(baseMaxTokens, temperature ?? 0.2);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (chunkMinutes.length > 1 && isJsonishError(err)) {
         const mid = Math.ceil(chunkMinutes.length / 2);
         const left = await this.generateSinglePassWithPlan(
@@ -252,7 +252,7 @@ export class DraftsAiService {
 
     try {
       return await attempt(baseMaxTokens, temperature ?? 0.2);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (chunkMinutes.length > 1 && isJsonishError(err)) {
         const mid = Math.ceil(chunkMinutes.length / 2);
         const left = await this.generateOutlineWithoutPlan(
@@ -323,7 +323,7 @@ export class DraftsAiService {
 
     try {
       return await attempt(baseMaxTokens, temperature ?? 0.2);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (chunkMinutes.length > 1 && isPartialOutlineError(err)) {
         const mid = Math.ceil(chunkMinutes.length / 2);
         const left = await this.generateOutlineWithPlan(

@@ -18,7 +18,7 @@ import { plannerSchema, draftsSchema } from '../../schemas/drafts-validation.sch
 export class DraftProcessingService {
   constructor() {}
 
-  validatePlannerPlan(plan: any): WBSLeafPlanResultDto {
+  validatePlannerPlan(plan: unknown): WBSLeafPlanResultDto {
     const parsed = plannerSchema.safeParse(plan);
     if (!parsed.success) {
       const issues = parsed.error.issues
@@ -29,7 +29,7 @@ export class DraftProcessingService {
     return parsed.data;
   }
 
-  validateDrafts(drafts: any[]): MicroTaskDraft[] {
+  validateDrafts(drafts: unknown[]): MicroTaskDraft[] {
     const parsed = draftsSchema.safeParse(drafts);
     if (!parsed.success) {
       const issues = parsed.error.issues

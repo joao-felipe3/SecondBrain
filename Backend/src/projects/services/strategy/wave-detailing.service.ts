@@ -121,7 +121,7 @@ export class WaveDetailingService {
       avoidTaskTitles,
     });
 
-    const tasks = (result.tasks || []).map((task: Record<string, unknown>) => ({
+    const tasks = (result.tasks || []).map((task) => ({
       ...task,
       waveId,
       waveSliceId: sliceId,
@@ -187,7 +187,7 @@ export class WaveDetailingService {
   ): Promise<number> {
     const sliceOrder = new Map<string, number>();
     (wave.slices as SliceDoc[]).forEach((slice, index) => sliceOrder.set(String(slice._id), index));
-    const rank = (task: Record<string, any>) => sliceOrder.get(String(task.waveSliceId || '')) ?? 9999;
+    const rank = (task: TaskRecord) => sliceOrder.get(String(task.waveSliceId || '')) ?? 9999;
 
     const pending = tasks
       .filter((task) => !task.isConcluded)

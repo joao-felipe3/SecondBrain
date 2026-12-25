@@ -443,7 +443,7 @@ export class AutoInferDependenciesResponseDto {
   dependenciesSuggested!: number;
 
   @ApiProperty({ description: 'Estrutura de dependências sugeridas por nó folha' })
-  previewByLeaf!: any;
+  previewByLeaf!: Record<string, unknown>;
 
   @ApiProperty({ type: ApplySummaryDto, required: false })
   applySummary?: ApplySummaryDto;

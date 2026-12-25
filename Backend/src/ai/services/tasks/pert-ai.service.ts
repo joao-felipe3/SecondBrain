@@ -66,7 +66,7 @@ export class PertAiService {
     return `pert:${type}:${desc}`;
   }
 
-  private async getPertCache(key: string): Promise<any> {
+  private async getPertCache(key: string): Promise<unknown> {
     try {
       if (this.checklistRedisClient) {
         const raw = await this.checklistRedisClient.get(key);
@@ -86,7 +86,7 @@ export class PertAiService {
     return local.value;
   }
 
-  private async setPertCache(key: string, value: any): Promise<void> {
+  private async setPertCache(key: string, value: unknown): Promise<void> {
     try {
       if (this.checklistRedisClient) {
         await this.checklistRedisClient.set(key, JSON.stringify(value), 'EX', this.pertCacheTtlSeconds);

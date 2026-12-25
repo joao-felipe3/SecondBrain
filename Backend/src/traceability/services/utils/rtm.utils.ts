@@ -1,4 +1,14 @@
+import type { Types } from 'mongoose';
 import { JourneyKind, RequirementType, Requirement } from '../../schemas/requirement.schema';
+
+/** Um item da jornada como sai do banco (`lean`): os ids ainda são ObjectId. */
+export interface JourneyRecord {
+  _id: unknown;
+  description: string;
+  kind?: string;
+  type?: string;
+  parentItemId?: string | Types.ObjectId;
+}
 
 function safeStringify(val: unknown): string {
   if (val === null || val === undefined) {

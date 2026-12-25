@@ -6,6 +6,15 @@ import { sanitizeAiValue } from '../../guardrails/sanitize-output';
 
 type DependencyPromptId = 'tasks.dependencies' | 'tasks.dependencies-inter-leaf';
 
+/** Uma dependência sugerida pela IA, já com os ids em texto; quem chama confere se as tarefas existem. */
+export interface InferredDependency {
+  taskId: string;
+  dependsOnTaskId: string;
+  relationship: string;
+  reason?: string;
+  confidence?: number;
+}
+
 @Injectable()
 export class DependencyAiService {
   constructor(private readonly geminiExecutor: GeminiExecutorService) {}
@@ -19,7 +28,7 @@ export class DependencyAiService {
     maxOutputTokens: number;
     model?: string;
     promptId?: DependencyPromptId;
-  }): Promise<any[]> {
+  }): Promise<InferredDependency[]> {
     const { prompt, maxOutputTokens, model } = params;
     const promptId = params.promptId ?? 'tasks.dependencies';
     const response = await this.geminiExecutor.generateContent(prompt, {

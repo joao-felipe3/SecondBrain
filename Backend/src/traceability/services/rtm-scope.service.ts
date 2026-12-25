@@ -1,13 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Requirement as RequirementSchema, RequirementDocument } from '../schemas/requirement.schema';
 import { WBSNodeDocument } from '../../projects/schemas/wbs-node.schema';
 import { GeminiService } from '../../ai/services/core/gemini.service';
 import { buildOrphanLinkPrompt, buildScopeCreatePrompt, buildScopeLinkPrompt } from '../../ai/prompts';
 import { RTMValidationService } from './rtm-validation.service';
 import { keepValidItems } from '../../ai/guardrails/validated-generation';
-import { normalizeKind, parseJsonArray } from './utils/rtm.utils';
+import { normalizeKind, parseJsonArray, type JourneyRecord } from './utils/rtm.utils';
 import { asText, type ScopePackage } from './utils/rtm-scope.util';
 
 const KIND_LABEL: Record<string, string> = {
@@ -19,6 +19,15 @@ const KIND_LABEL: Record<string, string> = {
 /** Itens por chamada à IA (a lista de pacotes vai inteira em cada lote) */
 const LINK_BATCH = 30;
 const MAX_LINKS_PER_ITEM = 3;
+
+/** O que se lê de um nó da WBS para criar um pacote ao lado dos que já existem. */
+interface ScopeNode {
+  _id: unknown;
+  name: string;
+  parentId?: string | Types.ObjectId | null;
+  level?: number;
+  order?: number;
+}
 
 export interface OrphanSuggestion {
   packageId: string;
@@ -122,7 +131,7 @@ export class RTMScopeService {
   /** A mesma sugestão para pacotes que podem não estar salvos (o rascunho do agente). Não grava nada. */
   async suggestForPackages(
     packages: ScopePackage[],
-    items: Array<Record<string, any>>,
+    items: JourneyRecord[],
   ): Promise<OrphanSuggestion[]> {
     const itemIds = new Set(items.map((r) => String(r._id)));
     const chosen = new Map<string, string>();
@@ -186,7 +195,7 @@ export class RTMScopeService {
       return this.result(true, 0, 0, 'Todos os itens da jornada já estão no escopo da WBS.');
     }
 
-    const all = nodes as unknown as Array<Record<string, any>>;
+    const all: ScopeNode[] = nodes;
     const parentIds = new Set(all.filter((n) => n.parentId).map((n) => String(n.parentId)));
     // Entregas: nós com filhos (os pacotes novos entram como irmãos dos pacotes atuais)
     const deliverables = all.filter((n) => parentIds.has(String(n._id)));
@@ -270,11 +279,7 @@ export class RTMScopeService {
   }
 
   /** Mantém as horas das entregas = soma dos filhos ao inserir um pacote. */
-  private async addHoursToAncestors(
-    parentId: string,
-    hours: number,
-    nodes: Array<Record<string, any>>,
-  ): Promise<void> {
+  private async addHoursToAncestors(parentId: string, hours: number, nodes: ScopeNode[]): Promise<void> {
     const byId = new Map(nodes.map((n) => [String(n._id), n]));
     const seen = new Set<string>();
     let current = byId.get(parentId);
@@ -288,7 +293,7 @@ export class RTMScopeService {
     }
   }
 
-  private describeItems(items: Array<Record<string, any>>): string {
+  private describeItems(items: JourneyRecord[]): string {
     return items
       .map(
         (r) =>

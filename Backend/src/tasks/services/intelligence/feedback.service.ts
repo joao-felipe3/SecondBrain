@@ -178,7 +178,7 @@ export class FeedbackService {
     return task;
   }
 
-  private createInputSnapshot(task: TaskRecord): Record<string, any> {
+  private createInputSnapshot(task: TaskRecord): Record<string, unknown> {
     return {
       name: task.name,
       description: task.description,
@@ -249,7 +249,7 @@ export class FeedbackService {
 
   private async saveUserFeedback(
     task: TaskRecord,
-    inputSnapshot: Record<string, any>,
+    inputSnapshot: Record<string, unknown>,
     payload: CompletionFeedbackPayloadDto,
   ): Promise<string> {
     const feedbackText = JSON.stringify(payload);
@@ -271,7 +271,7 @@ export class FeedbackService {
 
   private async saveErrorFeedback(
     task: TaskRecord,
-    inputSnapshot: Record<string, any>,
+    inputSnapshot: Record<string, unknown>,
     error: Error,
   ): Promise<void> {
     await this.feedbackModel.create({

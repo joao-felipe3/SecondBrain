@@ -53,11 +53,11 @@ export function validateDraftDetails(details: unknown): {
   return parsed.data;
 }
 
-export function validatePlannerPlan(plan: any): {
+export function validatePlannerPlan(plan: unknown): {
   themes: Array<{ name: string; criteria?: string }>;
   workflow: string[];
   milestones?: Array<{ name?: string; goal?: string; atMinutes?: number }>;
-  constraints?: any;
+  constraints?: Record<string, unknown>;
 } {
   const parsed = plannerSchema.safeParse(plan);
   if (!parsed.success) {
@@ -124,7 +124,7 @@ export function getProjectId(project: unknown): string {
   return '';
 }
 
-export function hashKey(input: any): string {
+export function hashKey(input: unknown): string {
   const raw = typeof input === 'string' ? input : JSON.stringify(input);
   return createHash('sha1').update(raw).digest('hex').slice(0, 16);
 }
@@ -132,7 +132,7 @@ export function hashKey(input: any): string {
 export function buildDraftsCacheKey(params: {
   prefix: 'drafts' | 'drafts_with_plan';
   projectId: string;
-  fingerprint: any;
+  fingerprint: unknown;
 }): string {
   const h = hashKey(params.fingerprint);
   return `${params.prefix}:${params.projectId}:${h}`;

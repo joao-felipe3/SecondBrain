@@ -1,4 +1,3 @@
-import { Types } from 'mongoose';
 import type { TaskRecord as Task } from '../../tasks/domain/task.types';
 import { WBSNodeDto } from '../dto/wbs.dto';
 import { MicroTaskDraft, WBSLeafProjectContext } from './drafts.interface';
@@ -22,7 +21,7 @@ export interface ConversionOptions {
 export interface ConversionResult {
   success: boolean;
   tasks: Task[];
-  auditFindings?: any[];
+  auditFindings?: unknown[];
   appliedFixes?: string[];
   metadata: {
     strategy: GenerationStrategy;
@@ -35,7 +34,7 @@ export interface ConversionResult {
   error?: {
     stage: 'draft-generation' | 'draft-processing' | 'task-conversion' | 'audit';
     message: string;
-    originalError?: any;
+    originalError?: unknown;
   };
 }
 
@@ -48,8 +47,11 @@ export interface LeafAuditResult {
 }
 
 export interface TasksServiceSubset {
-  create: (dto: any) => Promise<any>;
-  createMany?: (dtos: any[], options?: any) => Promise<any[]>;
+  create: (dto: Partial<Task>) => Promise<unknown>;
+  createMany?: (
+    dtos: Partial<Task>[],
+    options?: { resolveProject?: boolean; recalculateProjectStats?: boolean },
+  ) => Promise<unknown[]>;
   recalculateProjectStats?: (projectId: string) => Promise<void>;
 }
 
@@ -57,7 +59,7 @@ export interface GenerateTasksForSingleLeafParams {
   leafNode: WBSNodeDto;
   nodePath: string;
   projectId: string;
-  project: any;
+  project: WBSLeafProjectContext;
   /** Obrigatório só quando saveTasks=true. */
   tasksService?: TasksServiceSubset;
   preferences?: {
@@ -109,7 +111,7 @@ export interface AutoFixMonotonyParams {
 
 export interface ConvertWbsToTasksParams {
   node: WBSNodeDto;
-  project: { name?: string; _id?: any; id?: any };
+  project: WBSLeafProjectContext;
   path: string;
   options?: ConversionOptions;
 }
@@ -196,7 +198,7 @@ export interface WbsThemeMapAiOutput {
 }
 
 export interface GenerateTasksForSingleLeafResult {
-  tasks: any[];
+  tasks: Task[];
   leafNode: WBSNodeDto;
   nodePath: string;
   estimatedHours: number;
@@ -206,7 +208,7 @@ export interface GenerateTasksForSingleLeafResult {
 
 export interface DraftToTaskContext {
   wbsNode?: WBSNodeDto;
-  project?: { _id?: string | Types.ObjectId | null; id?: string | null };
+  project?: Pick<WBSLeafProjectContext, '_id' | 'id'>;
   path?: string;
 }
 
@@ -234,14 +236,14 @@ export type AuditAction = 'rebaseline' | 'simplify' | 'regenerate';
 export interface CompleteLeafTasksParams {
   leafNode: WBSNodeDto;
   nodePath: string;
-  project: any;
+  project: WBSLeafProjectContext;
   existingTaskNames: string[];
   missingHours: number;
   preferences?: { modelOverride?: string };
 }
 
 export interface CompleteLeafTasksResult {
-  tasks: any[];
+  tasks: Task[];
   generatedHours: number;
   pomodorosGenerated: number;
 }
