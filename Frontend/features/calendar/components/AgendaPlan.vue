@@ -1,6 +1,7 @@
 <template>
   <!-- Plano do dia selecionado: o que fazer primeiro, em risco, blocos e a lista do dia (pelas regras do servidor) -->
   <div class="plan" aria-label="Plano do dia">
+    <WeekPriorities class="week" />
     <p v-if="plan.away" class="empty">
       Você está fora até {{ shortDay(plan.away.to) }}. Nada vence nem é cobrado.
     </p>
@@ -56,6 +57,7 @@
 import { computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import WhyLink from '~/components/shared/WhyLink.vue';
+import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { useSettings } from '~/composables/useSettings';
 import { notify } from '~/composables/ui/useNotice';
@@ -95,6 +97,14 @@ async function reschedule(risk: RiskItem) {
   display: flex;
   flex-direction: column;
   gap: 0.7cqw;
+}
+
+.week {
+  --wp-gap: 0.2cqw;
+  font-size: max(10px, 0.8cqw);
+  line-height: 1.3;
+  color: #f3dcaa;
+  text-shadow: 0 1px 0 rgba(30, 12, 2, 0.8);
 }
 
 .heading {

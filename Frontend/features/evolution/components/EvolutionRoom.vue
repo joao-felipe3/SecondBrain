@@ -7,9 +7,12 @@
   <div class="evolution">
     <!-- só depois de saber se é celular, para não montar a tela errada antes da certa -->
     <component :is="isPhone ? EvolutionPhone : EvolutionStage" v-if="isPhone !== null" v-model="tab">
-      <template v-if="hasPeriod" #controls>
-        <EvolutionSwitch v-model="period" label="Período" :options="PERIODS" />
-        <span v-if="until">Semanas completas, até {{ longDay(until) }}</span>
+      <template v-if="hasPeriod || (tab === 'month' && month.data.value)" #controls>
+        <template v-if="hasPeriod">
+          <EvolutionSwitch v-model="period" label="Período" :options="PERIODS" />
+          <span v-if="until">Semanas completas, até {{ longDay(until) }}</span>
+        </template>
+        <MonthPager v-else :view="month.data.value!" @pick="askedMonth = $event" />
       </template>
 
       <main>
@@ -22,6 +25,12 @@
             @retry="projects.load"
           />
         </template>
+        <MonthPanels
+          v-else-if="tab === 'month'"
+          :view="month.data.value"
+          :state="month.state.value"
+          @retry="month.load"
+        />
         <FocusPanels
           v-else-if="tab === 'focus'"
           :view="focus.data.value"
@@ -66,6 +75,8 @@ import EvolutionSwitch from '~/features/evolution/components/EvolutionSwitch.vue
 import FlowPanel from '~/features/evolution/components/FlowPanel.vue';
 import FocusPanels from '~/features/evolution/components/FocusPanels.vue';
 import HelpPanel from '~/features/evolution/components/HelpPanel.vue';
+import MonthPager from '~/features/evolution/components/MonthPager.vue';
+import MonthPanels from '~/features/evolution/components/MonthPanels.vue';
 import ProjectsPanel from '~/features/evolution/components/ProjectsPanel.vue';
 import TasksPanels from '~/features/evolution/components/TasksPanels.vue';
 import TimePanel from '~/features/evolution/components/TimePanel.vue';
@@ -80,7 +91,7 @@ import PortraitSection from '~/features/mirror/components/PortraitSection.vue';
 import TechniquesSection from '~/features/mirror/components/TechniquesSection.vue';
 
 const { isPhone } = usePhoneLayout();
-const { tab, period, time, projects, focus, tasks, until } = useEvolution();
+const { tab, period, askedMonth, month, time, projects, focus, tasks, until } = useEvolution();
 /** As outras visões mostram o de agora, sem período. */
 const hasPeriod = computed(() => ['time', 'focus', 'tasks'].includes(tab.value));
 /** Quantos padrões viraram técnica aqui: a lista ao lado se atualiza. */

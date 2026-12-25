@@ -202,7 +202,7 @@
       </div>
 
       <button type="button" class="archive-link" @click="openTaskArchive">
-        <span aria-hidden="true">🗃️</span> Arquivadas e lixeira
+        <span aria-hidden="true">🗃️</span> Um dia e lixeira
       </button>
     </div>
   </component>

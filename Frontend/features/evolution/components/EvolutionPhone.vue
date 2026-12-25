@@ -163,16 +163,16 @@ h1 {
     url(/imagens/phone/plank.webp) 0 40% / 300px;
 }
 
-/* seis visões não cabem numa linha só */
+/* sete visões não cabem numa linha só */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   margin: 16px 14px 0;
 }
 
 .tabs :deep(button) {
-  padding: 0 4px;
-  font-size: 1.15rem;
+  padding: 0 2px;
+  font-size: 1.05rem;
 }
 
 .controls {

@@ -2,7 +2,13 @@
   <Teleport to="body">
     <Transition name="hero-sheet">
       <div v-if="player.isSheetOpen" class="hero-sheet-overlay" @click.self="player.closeSheet()">
-        <div class="hero-sheet" role="dialog" aria-modal="true" aria-labelledby="hero-sheet-title">
+        <div
+          class="hero-sheet"
+          :class="{ 'is-simple': !gameOn }"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="hero-sheet-title"
+        >
           <button
             type="button"
             class="settings-btn"
@@ -23,7 +29,7 @@
             <UiWaxSeal color="red" size="sm" icon="✕" interactive />
           </button>
 
-          <div class="sheet-portrait">
+          <div v-if="gameOn" class="sheet-portrait">
             <HeroAvatar
               :level="player.level"
               :equipped="player.equipped"
@@ -37,7 +43,11 @@
           </div>
 
           <div class="sheet-body">
-            <header>
+            <!-- modo simples (Fase 17B, item 21): com o jogo desligado, fica só o que é da pessoa -->
+            <header v-if="!gameOn">
+              <h2 id="hero-sheet-title" class="sheet-title">Como estou</h2>
+            </header>
+            <header v-else>
               <p class="sheet-kicker">Ficha do Aventureiro</p>
               <h2 id="hero-sheet-title" class="sheet-title">{{ tier.name }}</h2>
               <p class="sheet-level">
@@ -52,7 +62,7 @@
               </p>
             </header>
 
-            <div class="xp">
+            <div v-if="gameOn" class="xp">
               <div
                 class="xp-bar"
                 role="progressbar"
@@ -74,7 +84,7 @@
             <!-- abas em vez de uma pilha de seções: a ficha cabe na tela sem rolar -->
             <div class="sheet-tabs" role="tablist" aria-label="Seções da ficha" @keydown="onTabKey">
               <button
-                v-for="t in TABS"
+                v-for="t in tabs"
                 :id="`hero-tab-${t.id}`"
                 :key="t.id"
                 type="button"
@@ -136,12 +146,17 @@
                     }}
                   </template>
                   <template v-else
-                    >Sem check-in hoje. O herói muda de semblante com a sua resposta.</template
+                    >Sem check-in hoje.<template v-if="gameOn">
+                      O herói muda de semblante com a sua resposta.</template
+                    ></template
                   >
                 </p>
               </section>
 
-              <HeroGameSections part="today" @navigate="player.closeSheet()" />
+              <HeroGameSections v-if="gameOn" part="today" @navigate="player.closeSheet()" />
+              <button v-else type="button" class="slot-item" @click="openRecovery">
+                🌬️ Fazer uma pausa guiada
+              </button>
             </div>
 
             <div
@@ -201,7 +216,7 @@
                   <dt>Peso</dt>
                   <dd>{{ weightLabel }}</dd>
                 </dl>
-                <label class="body-toggle">
+                <label v-if="gameOn" class="body-toggle">
                   <input
                     type="checkbox"
                     :checked="wellbeing.settings.bodyFollowsLogs"
@@ -292,6 +307,8 @@ import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
 import HeroVitalsPanel from '~/features/hero/components/HeroVitalsPanel.vue';
 import StressCheckin from '~/features/hero/components/StressCheckin.vue';
 import HeroSkillTree from '~/features/hero/components/HeroSkillTree.vue';
+import { useGameOn } from '~/composables/useGameSwitch';
+import { useRecovery } from '~/composables/useRecovery';
 import { currentCharacter, scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
   levelProgress,
@@ -327,19 +344,29 @@ const TABS: { id: SheetTab; label: string }[] = [
   { id: 'historico', label: 'Histórico' },
   { id: 'skills', label: 'Habilidades' },
 ];
+/** O que não é do jogo: o check-in, os avisos e o corpo. */
+const SIMPLE_TABS: typeof TABS = [
+  { id: 'hoje', label: 'Hoje' },
+  { id: 'alertas', label: 'Alertas' },
+  { id: 'heroi', label: 'Corpo' },
+];
+const gameOn = useGameOn();
+const { open: openRecovery } = useRecovery();
+const tabs = computed(() => (gameOn.value ? TABS : SIMPLE_TABS));
 const tab = ref<SheetTab>('hoje');
 /** Setas, Home e End trocam de aba, como num tablist. */
 function onTabKey(event: KeyboardEvent) {
-  const i = TABS.findIndex((t) => t.id === tab.value);
+  const list = tabs.value;
+  const i = list.findIndex((t) => t.id === tab.value);
   let to = i;
-  if (event.key === 'ArrowRight') to = (i + 1) % TABS.length;
-  else if (event.key === 'ArrowLeft') to = (i - 1 + TABS.length) % TABS.length;
+  if (event.key === 'ArrowRight') to = (i + 1) % list.length;
+  else if (event.key === 'ArrowLeft') to = (i - 1 + list.length) % list.length;
   else if (event.key === 'Home') to = 0;
-  else if (event.key === 'End') to = TABS.length - 1;
+  else if (event.key === 'End') to = list.length - 1;
   else return;
   event.preventDefault();
-  tab.value = TABS[to]!.id;
-  document.getElementById(`hero-tab-${TABS[to]!.id}`)?.focus();
+  tab.value = list[to]!.id;
+  document.getElementById(`hero-tab-${list[to]!.id}`)?.focus();
 }
 
 // no celular as abas ficam numa fita: a escolhida desliza para o meio
@@ -463,7 +490,7 @@ watch(
   async (open) => {
     if (typeof document === 'undefined') return;
     if (open) {
-      tab.value = player.sheetTab;
+      tab.value = tabs.value.some(({ id }) => id === player.sheetTab) ? player.sheetTab : 'hoje';
       scheduleCharacterRefresh(0);
       wellbeing.load();
       wellbeing.touch();
@@ -516,6 +543,11 @@ watch(
   box-shadow:
     inset 0 0 18px rgba(110, 75, 40, 0.4),
     0 22px 40px rgba(0, 0, 0, 0.7);
+}
+
+.hero-sheet.is-simple {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(520px, 100%);
 }
 
 .settings-btn {

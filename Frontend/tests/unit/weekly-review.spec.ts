@@ -15,9 +15,16 @@ import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { UNDATED_LIMIT, reviewDue, reviewSections } from '~/composables/utils/weeklyReview';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { resetSomeday } from '~/composables/useSomeday';
+import { resetWeekPriorities } from '~/composables/useWeekPriorities';
 import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+const priorities = vi.hoisted(() => ({ request: vi.fn() }));
+vi.mock('~/composables/api/http', async (original) => ({
+  ...(await original<typeof import('~/composables/api/http')>()),
+  apiRequest: priorities.request,
+}));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 const observerApi = vi.hoisted(() => ({ report: vi.fn() }));
 vi.mock('~/composables/api/useObserverApi', () => ({ useObserverApi: () => observerApi }));
@@ -129,6 +136,8 @@ let wrapper: VueWrapper | null = null;
 let updateTask: ReturnType<typeof vi.fn>;
 const notices = () => useNotices().notices.value.map((n) => n.text);
 const section = (label: string) => wrapper!.find(`section[aria-label="${label}"]`);
+/** As listas do passo "Prazos" (com nada, a lista não existe). */
+const list = (label: string) => wrapper!.find(`ul[aria-label="${label}"]`);
 /** Vai a um passo pela navegação de selos. */
 const goTo = async (label: string) => {
   await wrapper!.find(`nav button[aria-label="${label}"]`).trigger('click');
@@ -148,6 +157,9 @@ beforeEach(() => {
   resetSettingsState();
   resetPomodoroState();
   resetRemindersState();
+  resetSomeday();
+  resetWeekPriorities();
+  priorities.request.mockReset().mockResolvedValue({ chosenOn: null, items: [] });
   window.localStorage.clear();
   http.get.mockReset().mockResolvedValue({});
   observerApi.report.mockReset().mockResolvedValue({ findings: [], unavailable: [] });
@@ -178,62 +190,67 @@ describe('WeeklyReviewDialog', () => {
   it('mostra os passos, um de cada vez, e que ainda não houve revisão', async () => {
     await mountReview([task('velha', '2026-12-01'), task('solta', null), task('amanha', '2026-12-04')]);
     expect(wrapper!.find('.wr-note').text()).toBe('Você ainda não fez a revisão da semana.');
-    expect(wrapper!.findAll('nav .wr-step')).toHaveLength(6);
+    expect(wrapper!.findAll('nav .wr-step')).toHaveLength(7);
     expect(section('Retrospectiva').exists()).toBe(true); // abre no primeiro
-    expect(section('Atrasadas').exists()).toBe(false);
+    expect(section('Prazos').exists()).toBe(false);
 
-    await goTo('Atrasadas');
-    expect(section('Atrasadas').find('.wr-name').text()).toBe('Tarefa velha');
-    expect(section('Atrasadas').find('.wr-btn').text()).toBe('Replanejar para 03/12');
-    await goTo('Sem prazo');
-    expect(section('Sem prazo').find('.wr-btn').text()).toBe('Datar para 04/12');
+    await goTo('Prazos');
+    expect(list('Atrasadas').find('.wr-name').text()).toBe('Tarefa velha');
+    expect(list('Atrasadas').find('.wr-btn').text()).toBe('Replanejar para 03/12');
+    expect(list('Sem prazo').find('.wr-btn').text()).toBe('Datar para 04/12');
     await goTo('Próxima semana');
     expect(section('Próxima semana').find('.wr-chip').text()).toBe('04/12');
   });
 
-  it('Próximo e Anterior andam pelos seis passos; no último vira Concluir revisão', async () => {
+  it('Próximo e Anterior andam pelos sete passos; no último vira Concluir revisão', async () => {
     await mountReview([]);
     const label = () => wrapper!.find('section').attributes('aria-label');
     const next = () => wrapper!.findAll('.wr-actions button').find((b) => b.text() === 'Próximo');
     const previous = () => wrapper!.findAll('.wr-actions button').find((b) => b.text() === 'Anterior')!;
     expect(previous().attributes('disabled')).toBeDefined();
     const seen: string[] = [label()!];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await next()!.trigger('click');
       seen.push(label()!);
     }
     expect(seen).toEqual([
       'Retrospectiva',
       'Metas e ritmo',
-      'Atrasadas',
-      'Sem prazo',
-      'Estante',
+      'Descarga',
+      'Prazos',
+      'Aguardando',
+      'Um dia',
       'Próxima semana',
     ]);
     expect(next()).toBeUndefined();
     expect(finishButton()).toBeDefined();
     await previous().trigger('click');
-    expect(label()).toBe('Estante');
+    expect(label()).toBe('Um dia');
   });
 
   it('passos vazios dizem que está tudo em ordem', async () => {
     await mountReview([]);
-    await goTo('Atrasadas');
-    expect(section('Atrasadas').find('.wr-empty').text()).toBe('Nada atrasado. Bom trabalho.');
-    await goTo('Sem prazo');
-    expect(section('Sem prazo').find('.wr-empty').text()).toBe('Tudo tem prazo.');
+    await goTo('Descarga');
+    expect(section('Descarga').text()).toContain('Mente livre');
+    await goTo('Prazos');
+    expect(
+      section('Prazos')
+        .findAll('.wr-empty')
+        .map((p) => p.text()),
+    ).toEqual(['Nada atrasado. Bom trabalho.', 'Tudo tem prazo.']);
+    await goTo('Aguardando');
+    expect(section('Aguardando').text()).toContain('Você não está esperando nada de ninguém.');
     await goTo('Próxima semana');
     expect(section('Próxima semana').find('.wr-empty').text()).toBe('Nada vence nos próximos 7 dias.');
   });
 
   it('replanejar e datar gravam o prazo e avisam', async () => {
     await mountReview([task('velha', '2026-12-01'), task('solta', null)]);
-    await goTo('Atrasadas');
-    await section('Atrasadas').find('.wr-btn').trigger('click');
+    await goTo('Prazos');
+    await list('Atrasadas').find('.wr-btn').trigger('click');
     await flushPromises();
     expect(updateTask).toHaveBeenLastCalledWith('velha', { deadline: dayToDeadline('2026-12-03') });
-    await goTo('Sem prazo');
-    await section('Sem prazo').find('.wr-btn').trigger('click');
+    await list('Sem prazo').find('.wr-btn').trigger('click');
     await flushPromises();
     expect(updateTask).toHaveBeenLastCalledWith('solta', { deadline: dayToDeadline('2026-12-04') });
     expect(notices()).toEqual(['“Tarefa velha” ficou para 03/12.', '“Tarefa solta” ficou para 04/12.']);
@@ -242,8 +259,8 @@ describe('WeeklyReviewDialog', () => {
   it('se não conseguir mudar o prazo, avisa', async () => {
     updateTask.mockResolvedValue(null);
     await mountReview([task('velha', '2026-12-01')]);
-    await goTo('Atrasadas');
-    await section('Atrasadas').find('.wr-btn').trigger('click');
+    await goTo('Prazos');
+    await list('Atrasadas').find('.wr-btn').trigger('click');
     await flushPromises();
     expect(notices()).toEqual(['Não foi possível mudar o prazo da tarefa.']);
   });
@@ -265,16 +282,16 @@ describe('WeeklyReviewDialog', () => {
 
   it('ao reabrir no dia seguinte, a revisão usa o dia novo', async () => {
     await mountReview([task('vence-hoje', TODAY)]);
-    await goTo('Atrasadas');
-    expect(section('Atrasadas').find('.wr-empty').exists()).toBe(true);
+    await goTo('Prazos');
+    expect(list('Atrasadas').exists()).toBe(false);
     closeWeeklyReview();
     await flushPromises();
     vi.setSystemTime(new Date(2026, 11, 4, 9, 0));
     openWeeklyReview();
     await flushPromises();
     expect(section('Retrospectiva').exists()).toBe(true); // reabre no primeiro passo
-    await goTo('Atrasadas');
-    expect(section('Atrasadas').find('.wr-name').text()).toBe('Tarefa vence-hoje');
+    await goTo('Prazos');
+    expect(list('Atrasadas').find('.wr-name').text()).toBe('Tarefa vence-hoje');
   });
 
   it('se não conseguir registrar a revisão, avisa e mantém aberto', async () => {
@@ -430,8 +447,8 @@ describe('WeeklyReviewDialog: retrospectiva e ritmo', () => {
     expect(section('Metas e ritmo').find('.wr-empty').text()).toContain(
       'Não foi possível carregar o ritmo',
     );
-    await goTo('Atrasadas');
-    expect(section('Atrasadas').find('.wr-name').text()).toBe('Tarefa velha');
+    await goTo('Prazos');
+    expect(list('Atrasadas').find('.wr-name').text()).toBe('Tarefa velha');
   });
 
   it('ritmo: cada projeto com a barra da meta semanal, a situação, o que falta e o conselho', async () => {
@@ -522,6 +539,127 @@ describe('WeeklyReviewDialog: retrospectiva e ritmo', () => {
     expect(section('Metas e ritmo').find('.wr-empty').text()).toBe(
       'Nenhum projeto com meta para medir.',
     );
+  });
+});
+
+describe('WeeklyReviewDialog: Descarga, Aguardando, Um dia e prioridades', () => {
+  const answers: Record<string, unknown> = {};
+  const open = async (tasks: any[] = []) => {
+    summaryApi.get.mockImplementation(async (path: string) =>
+      path in answers
+        ? { data: answers[path], error: null }
+        : { data: null, error: new Error('sem servidor') },
+    );
+    useTaskStore().tasks = tasks as any;
+    wrapper = mount(WeeklyReviewDialog, {
+      attachTo: document.body,
+      global: { components: { VDialog: Dialog, VCard: Card } },
+    });
+    openWeeklyReview();
+    await flushPromises();
+  };
+  const saved = () => priorities.request.mock.calls.filter(([, options]) => options?.method === 'PUT');
+  /** O servidor devolve a lista que recebeu. */
+  const echo = () =>
+    priorities.request.mockImplementation(async (_path: string, options?: any) => ({
+      chosenOn: options ? options.body.today : null,
+      items: (options?.body.items ?? []).map((item: any, i: number) => ({
+        id: `w${i}`,
+        taskId: null,
+        done: false,
+        ...item,
+      })),
+    }));
+  beforeEach(() => {
+    for (const key of Object.keys(answers)) delete answers[key];
+    echo();
+  });
+
+  it('com a Descarga desligada, o passo dela não existe', async () => {
+    http.get.mockResolvedValue({ enabledModules: { brainDump: false } });
+    useSettings().settings.value = { enabledModules: { brainDump: false } } as any;
+    await open();
+    const labels = wrapper!.findAll('nav .wr-step').map((b) => b.attributes('aria-label'));
+    expect(labels).not.toContain('Descarga');
+    expect(labels).toHaveLength(6);
+  });
+
+  it('Aguardando: em ordem de cobrar, com "Chegou" e a cobrança para daqui a 7 dias', async () => {
+    const store = useTaskStore();
+    store.endWaiting = vi.fn().mockResolvedValue({}) as any;
+    store.startWaiting = vi.fn().mockResolvedValue({}) as any;
+    const waiting = (id: string, who: string, followUpOn?: string) =>
+      task(id, null, { shelf: 'waiting', waiting: { for: who, since: '2026-11-30', followUpOn } });
+    await open([waiting('b', 'Ana'), waiting('a', 'o banco', '2026-12-02')]);
+    await goTo('Aguardando');
+    const rows = section('Aguardando').findAll('.wr-item');
+    expect(rows.map((row) => row.find('.wr-name').text())).toEqual(['Tarefa a', 'Tarefa b']);
+    await rows[0]!.find('.wr-link').trigger('click');
+    await flushPromises();
+    expect(store.startWaiting).toHaveBeenCalledWith('a', { for: 'o banco', followUpOn: '2026-12-10' });
+    await rows[1]!.find('.wr-btn').trigger('click');
+    await flushPromises();
+    expect(store.endWaiting).toHaveBeenCalledWith('b');
+  });
+
+  it('Um dia: mostra os 8 mais novos e leva à lista inteira', async () => {
+    answers['/someday'] = {
+      items: Array.from({ length: 10 }, (_, i) => ({
+        id: `s${i}`,
+        kind: i ? 'task' : 'thought',
+        name: `Guardada ${i}`,
+        projectId: null,
+        since: '2026-12-01',
+      })),
+    };
+    await open();
+    await goTo('Um dia');
+    expect(section('Um dia').findAll('li')).toHaveLength(8);
+    expect(section('Um dia').find('li').text()).toContain('Da Descarga · desde 01/12/2026');
+    expect(section('Um dia').find('.wr-archive').text()).toBe('Ver as 10 e a lixeira');
+  });
+
+  it('prioridades: escolhe da semana que vem, liga o nome de uma tarefa e para em três', async () => {
+    await open([task('a', '2026-12-05'), task('b', '2026-12-06'), task('solta', null)]);
+    await goTo('Próxima semana');
+    const type = async (text: string) => {
+      await wrapper!.find('input[aria-label="Nova prioridade"]').setValue(text);
+      await wrapper!.find('form').trigger('submit');
+      await flushPromises();
+    };
+    await wrapper!.find('[aria-label="Priorizar “Tarefa a”"]').trigger('click');
+    await flushPromises();
+    await type('Tarefa solta');
+    await type('  Descansar no sábado ');
+    expect(saved().at(-1)![1].body).toEqual({
+      today: TODAY,
+      items: [
+        { name: 'Tarefa a', taskId: 'a' },
+        { name: 'Tarefa solta', taskId: 'solta' },
+        { name: 'Descansar no sábado' },
+      ],
+    });
+    // com três, não há como escolher a quarta
+    expect(wrapper!.find('input[aria-label="Nova prioridade"]').exists()).toBe(false);
+    expect(wrapper!.find('[aria-label="Priorizar “Tarefa b”"]').attributes('disabled')).toBeDefined();
+    await wrapper!.find('[aria-label="Tirar “Tarefa solta” das prioridades"]').trigger('click');
+    await flushPromises();
+    expect(saved().at(-1)![1].body.items).toHaveLength(2);
+  });
+
+  it('concluir a revisão renova o que continuou na lista; o que já foi feito sai', async () => {
+    priorities.request.mockImplementation(async () => ({
+      chosenOn: '2026-11-26',
+      items: [
+        { id: 'x', name: 'Continua', taskId: null, done: false },
+        { id: 'y', name: 'Já feita', taskId: null, done: true },
+      ],
+    }));
+    await open();
+    await goTo('Próxima semana');
+    await finishButton()!.trigger('click');
+    await flushPromises();
+    expect(saved()[0]![1].body).toEqual({ today: TODAY, items: [{ name: 'Continua' }] });
   });
 });
 

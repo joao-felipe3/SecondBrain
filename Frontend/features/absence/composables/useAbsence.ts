@@ -235,9 +235,10 @@ export function useAbsence() {
     notify(withRestored('Pronto, o dia está arrumado.', view.restored), 'success');
     const count = body.archiveTaskIds.length;
     if (count) {
-      offerRestore(count === 1 ? '1 tarefa arquivada.' : `${count} tarefas arquivadas.`, [
-        ...body.archiveTaskIds,
-      ]);
+      offerRestore(
+        count === 1 ? '1 tarefa foi para “Um dia”.' : `${count} tarefas foram para “Um dia”.`,
+        [...body.archiveTaskIds],
+      );
     }
     return null;
   }

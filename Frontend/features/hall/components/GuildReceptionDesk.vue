@@ -27,7 +27,7 @@
               </svg>
             </header>
 
-            <div class="streak">
+            <div v-if="gameOn" class="streak">
               <span class="streak-ring">
                 <svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -61,7 +61,7 @@
             </ul>
 
             <!-- XP e nível vêm do snapshot do personagem (Fase 6), não de uma conta local -->
-            <div class="xp-ribbon">
+            <div v-if="gameOn" class="xp-ribbon">
               <span class="xp-label">
                 {{ player.synced ? `Nível ${player.level}` : 'Experiência acumulada' }}
                 <small v-if="character && character.status !== 'active'" class="xp-status">
@@ -100,6 +100,7 @@ import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { usePlayerStore } from '~/stores/player';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
+import { useGameOn } from '~/composables/useGameSwitch';
 import { useCharacter } from '~/composables/useCharacter';
 import { STATUS_LABELS } from '~/composables/utils/character';
 import { isOutOfPlay } from '~/composables/utils/waiting';
@@ -124,6 +125,7 @@ const isOpen = computed(() => uiGuildStore.isReceptionOpen);
 // o Registro do balcão: os números das tarefas, o streak e o XP do herói. A ficha completa (vida, moedas, missões,
 // conquistas) é a do herói, aberta pelo medalhão do estandarte (uma ficha só, 05/12/2026).
 const { snapshot: character, refreshCharacter } = useCharacter();
+const gameOn = useGameOn();
 const player = usePlayerStore();
 const closeBtn = ref<HTMLButtonElement | null>(null);
 

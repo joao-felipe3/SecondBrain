@@ -108,6 +108,7 @@ import { openSearch } from '~/composables/ui/useSearchPalette';
 import { openSettings } from '~/composables/ui/useSettingsDialog';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useBrainDump } from '~/composables/useBrainDump';
+import { useGameOn } from '~/composables/useGameSwitch';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
@@ -132,6 +133,7 @@ const { isMuted, toggleMute } = useGuildAudio();
 const { isIdle, isRunning, display } = usePomodoro();
 const focusPanel = useFocusPanel();
 const brainDump = useBrainDump();
+const gameOn = useGameOn();
 const player = usePlayerStore();
 const alertsStore = useAlertsStore();
 const alerts = computed(() => alertsStore.unreadCount);
@@ -145,8 +147,13 @@ const moreItems = computed<MoreItem[]>(() => [
   { icon: '📚', label: 'Projetos', to: '/projects' },
   { icon: '📖', label: 'Crônicas', to: '/chronicles' },
   { icon: '⚗️', label: 'Evolução', to: '/evolution' },
-  { icon: '🍺', label: 'Taverna', to: '/shop' },
-  { icon: '🛡️', label: 'Herói', run: () => player.openSheet(), badge: alerts.value },
+  ...(gameOn.value ? [{ icon: '🍺', label: 'Taverna', to: '/shop' }] : []),
+  {
+    icon: '🛡️',
+    label: gameOn.value ? 'Herói' : 'Como estou',
+    run: () => player.openSheet(),
+    badge: alerts.value,
+  },
   { icon: '📝', label: 'Revisão', run: openWeeklyReview },
   { icon: '⚙️', label: 'Ajustes', run: openSettings },
 ]);

@@ -4,7 +4,7 @@
   <nav v-if="here && !inHall && !isPhone" class="room-nav" aria-label="Salas da guilda">
     <div class="room-links">
       <NuxtLink
-        v-for="(room, index) in GUILD_ROOMS"
+        v-for="room in roomsFor(gameOn)"
         :key="room.id"
         :to="room.path"
         class="room-link"
@@ -13,7 +13,7 @@
         :aria-label="
           room.id === current?.id ? `${room.label} (você está aqui)` : `Ir para ${room.label}`
         "
-        :title="`${room.label} (Alt+${index + 1})`"
+        :title="`${room.label} (Alt+${GUILD_ROOMS.indexOf(room) + 1})`"
         @click="onGo(room)"
       >
         <span class="room-icon" aria-hidden="true">{{ room.icon }}</span>
@@ -29,7 +29,7 @@
         @click="player.openSheet()"
       >
         <span class="room-icon" aria-hidden="true">🛡️</span>
-        <span class="room-label">Herói · Nv {{ player.level }}</span>
+        <span class="room-label">{{ gameOn ? `Herói · Nv ${player.level}` : 'Como estou' }}</span>
         <span v-if="alertsStore.unreadCount" class="hero-alerts" aria-hidden="true">{{
           alertsStore.unreadCount
         }}</span>
@@ -43,6 +43,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
+import { useGameOn } from '~/composables/useGameSwitch';
 import { currentCharacter } from '~/composables/useCharacter';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
@@ -52,9 +53,11 @@ import {
   isDayShortcut,
   roomOf,
   roomOfShortcut,
+  roomsFor,
   type GuildRoomLink,
 } from '~/composables/ui/useRoomNav';
 
+const gameOn = useGameOn();
 const player = usePlayerStore();
 const alertsStore = useAlertsStore();
 /** os alertas ficam numa aba da ficha: o botão avisa quantos ainda não foram lidos */
@@ -63,9 +66,13 @@ const alertsText = computed(() => {
   return n ? ` · ${n} ${n === 1 ? 'alerta não lido' : 'alertas não lidos'}` : '';
 });
 const heroLabel = computed(
-  () => `Abrir a ficha do herói, nível ${player.level} (tecla C)${alertsText.value}`,
+  () =>
+    (gameOn.value
+      ? `Abrir a ficha do herói, nível ${player.level} (tecla C)`
+      : 'Abrir “Como estou” (tecla C)') + alertsText.value,
 );
 const heroTitle = computed(() => {
+  if (!gameOn.value) return `Como estou (C): energia, avisos e corpo${alertsText.value}`;
   const c = currentCharacter.value;
   const status = c ? ` · vida ${c.hp}/${c.maxHp} · ${c.coins} moedas` : '';
   return `Herói e inventário (C): nível ${player.level}${status}${alertsText.value}`;
@@ -94,6 +101,7 @@ function onKeydown(event: KeyboardEvent) {
     return;
   }
   const room = roomOfShortcut(event);
+  if (room?.id === 'shop' && !gameOn.value) return;
   if (!room || !here.value || room.path === here.value) return;
   event.preventDefault();
   onGo(room);

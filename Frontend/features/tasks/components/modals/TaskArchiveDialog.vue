@@ -1,5 +1,5 @@
 <template>
-  <!-- Arquivadas e lixeira: abre pelos filtros do mural e pela Estante da Revisão da Semana -->
+  <!-- Um dia e lixeira: abre pelos filtros do mural, pela Descarga e pela Revisão da Semana -->
   <v-dialog
     :model-value="isOpen"
     max-width="760"
@@ -9,40 +9,44 @@
   >
     <div v-if="isOpen" class="ta-scroll">
       <ScrollPanel
-        title="Arquivadas e lixeira"
-        subtitle="O que saiu do mural e ainda pode voltar"
+        title="Um dia e lixeira"
+        subtitle="O que você guardou para depois e o que apagou"
         @close="isOpen = false"
       >
-        <p v-if="failed" class="ta-empty" role="alert">
-          Não foi possível abrir a lista agora.
-          <button type="button" class="ta-link" @click="load">Tentar de novo</button>
-        </p>
-        <p v-else-if="loading && !archived.length && !trashed.length" class="ta-empty">Procurando…</p>
-        <template v-else>
-          <section v-for="section in sections" :key="section.title" class="ta-section">
-            <h3>{{ section.title }}</h3>
-            <p v-if="section.hint" class="ta-hint">{{ section.hint }}</p>
-            <p v-if="!section.items.length" class="ta-empty">{{ section.empty }}</p>
-            <ul v-else class="ta-list">
-              <li v-for="item in section.items" :key="item.id" class="ta-item">
-                <span class="ta-name">
-                  {{ item.name }}
-                  <small v-if="item.project">{{ item.project }}</small>
-                </span>
-                <span v-if="item.when" class="ta-chip">{{ item.when }}</span>
-                <button
-                  type="button"
-                  class="ta-btn"
-                  :aria-label="`Restaurar “${item.name}”`"
-                  :disabled="busy !== null"
-                  @click="bringBack(item.id, item.name, item.projectId)"
-                >
-                  {{ busy === item.id ? 'Trazendo…' : 'Restaurar' }}
-                </button>
-              </li>
-            </ul>
-          </section>
-        </template>
+        <section class="ta-section" aria-label="Um dia">
+          <h3>Um dia</h3>
+          <SomedayList />
+        </section>
+        <section class="ta-section" aria-label="Lixeira">
+          <h3>Lixeira</h3>
+          <p class="ta-hint">O que você apaga fica aqui por 30 dias e depois some de vez.</p>
+          <p v-if="failed" class="ta-empty" role="alert">
+            Não foi possível abrir a lixeira agora.
+            <button type="button" class="ta-link" @click="load">Tentar de novo</button>
+          </p>
+          <p v-else-if="loading && !trashed.length" class="ta-empty">Procurando…</p>
+          <p v-else-if="!trashed.length" class="ta-empty">A lixeira está vazia.</p>
+          <ul v-else class="ta-list">
+            <li v-for="item in trashed" :key="item.id" class="ta-item">
+              <span class="ta-name">
+                {{ item.name }}
+                <small v-if="projectOf(item.projectId)">{{ projectOf(item.projectId) }}</small>
+              </span>
+              <span class="ta-chip">
+                {{ item.daysLeft === 1 ? 'some em 1 dia' : `some em ${item.daysLeft} dias` }}
+              </span>
+              <button
+                type="button"
+                class="ta-btn"
+                :aria-label="`Restaurar “${item.name}”`"
+                :disabled="busy !== null"
+                @click="bringBack(item.id, item.name, item.projectId)"
+              >
+                {{ busy === item.id ? 'Trazendo…' : 'Restaurar' }}
+              </button>
+            </li>
+          </ul>
+        </section>
       </ScrollPanel>
     </div>
   </v-dialog>
@@ -53,49 +57,29 @@ import { computed, ref, watch } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import { notify } from '~/composables/ui/useNotice';
 import { useTaskArchive } from '~/composables/useTaskArchive';
+import SomedayList from '~/features/planning/components/SomedayList.vue';
+import { useSomeday } from '~/composables/useSomeday';
 import { archivedProjectIds } from '~/features/tasks/composables/kanbanRules';
 import { useProjectStore } from '~/stores/project';
 import { useTaskStore } from '~/stores/task';
 
-const { isOpen, archived, trashed, loading, failed, load, restore } = useTaskArchive();
+const { isOpen, trashed, loading, failed, load, restore } = useTaskArchive();
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
+const someday = useSomeday();
 const busy = ref<string | null>(null);
 
 const projectNames = computed(
   () => new Map((projectStore.projects as any[]).map((p) => [String(p._id), String(p.name ?? '')])),
 );
 const projectOf = (id: string | null) => (id ? projectNames.value.get(id) : undefined);
-const dayLabel = (day: string) => day.split('-').reverse().join('/');
-
-const sections = computed(() => [
-  {
-    title: 'Arquivadas',
-    hint: '',
-    empty: 'Nenhuma tarefa arquivada.',
-    items: archived.value.map((item) => ({
-      ...item,
-      project: projectOf(item.projectId),
-      when: item.since ? `desde ${dayLabel(item.since)}` : '',
-    })),
-  },
-  {
-    title: 'Lixeira',
-    hint: 'O que você apaga fica aqui por 30 dias e depois some de vez.',
-    empty: 'A lixeira está vazia.',
-    items: trashed.value.map((item) => ({
-      ...item,
-      project: projectOf(item.projectId),
-      when: item.daysLeft === 1 ? 'some em 1 dia' : `some em ${item.daysLeft} dias`,
-    })),
-  },
-]);
 
 watch(
   isOpen,
   (open) => {
     if (!open) return;
     void load();
+    void someday.load();
     void projectStore.loadProjects();
   },
   { immediate: true },

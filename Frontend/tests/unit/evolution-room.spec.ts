@@ -73,7 +73,7 @@ describe('as visões da Evolução', () => {
 
   it('abre no tempo; o ritmo, as descobertas e as sessões não têm período', async () => {
     await open();
-    expect(views()).toEqual(['Tempo', 'Foco', 'Tarefas', 'Ritmo', 'Sobre mim', 'Sessões']);
+    expect(views()).toEqual(['Tempo', 'Mês', 'Foco', 'Tarefas', 'Ritmo', 'Sobre mim', 'Sessões']);
     expect(wrapper.find('.controls').exists()).toBe(true);
     await click('Ritmo');
     expect(shown()).toEqual(['cycle-plan-panel-stub', 'load-panel-stub']);
@@ -124,7 +124,7 @@ describe('as visões da Evolução', () => {
     try {
       await open();
       expect(wrapper.find('.stage').exists()).toBe(false);
-      expect(views()).toHaveLength(6);
+      expect(views()).toHaveLength(7);
     } finally {
       vi.unstubAllGlobals();
     }

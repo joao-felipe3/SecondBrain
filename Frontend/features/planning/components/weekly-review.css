@@ -1,0 +1,395 @@
+.wr-scroll {
+  height: 100%;
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  --seal-red: #8e1408;
+  font-family: 'IM Fell English', Georgia, serif;
+  color: var(--ink);
+}
+
+/* os passos: selos numerados, o atual em vermelho vivo e os já vistos mais claros */
+.wr-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+  margin-bottom: 0.7rem;
+}
+
+.wr-step {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.wr-step-seal {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 47% 53% 45% 55% / 52% 46% 54% 48%;
+  background: radial-gradient(circle at 36% 30%, #b99b6a, #8a6a3a 60%, #4d3515);
+  box-shadow:
+    inset 0 0 0 2px rgba(60, 30, 5, 0.4),
+    0 2px 4px rgba(40, 12, 4, 0.45);
+  font-size: 1.1rem;
+  color: #f6e4bd;
+}
+
+.wr-step.is-done .wr-step-seal {
+  background: radial-gradient(circle at 36% 30%, #7fa468, #4f7a3a 60%, #27441a);
+}
+
+.wr-step.is-current .wr-step-seal {
+  background: radial-gradient(circle at 36% 30%, #d25540, #96241a 55%, #5c0f0a);
+  transform: scale(1.12);
+}
+
+.wr-step-label {
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.wr-step.is-current .wr-step-label {
+  font-weight: 700;
+  color: var(--seal-red);
+}
+
+.wr-note,
+.wr-hint {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.wr-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.5rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.wr-section h3::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ink-soft), transparent);
+}
+
+.wr-sub {
+  margin: 0.8rem 0 0.4rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.wr-empty {
+  margin: 0.4rem 0;
+  font-size: 1.3rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* números grandes da semana */
+.wr-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  list-style: none;
+}
+
+.wr-stats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.3rem;
+  border: 2px solid rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+  text-align: center;
+}
+
+.wr-stats strong {
+  font-family: var(--font-guild-title, serif);
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+
+.wr-stats span {
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+/* o foco de cada dia, em barras de tinta */
+.wr-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+  align-items: end;
+  margin: 0 0 0.4rem;
+}
+
+.wr-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.wr-bar-value {
+  min-height: 1.1rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.wr-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 90px;
+  border-bottom: 2px solid var(--ink-soft);
+}
+
+.wr-bar-fill {
+  display: block;
+  width: 70%;
+  min-height: 2px;
+  margin: 0 auto;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #b8431f, #8e1408);
+}
+
+.wr-bar-day {
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+}
+
+.wr-list,
+.wr-done,
+.wr-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wr-done {
+  gap: 0.25rem;
+  font-size: 1.2rem;
+}
+
+.wr-item,
+.wr-project {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+}
+
+.wr-project {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.wr-project-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wr-review-plan {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  color: inherit;
+}
+
+.wr-dot {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1.5px solid rgba(36, 16, 2, 0.6);
+  border-radius: 50%;
+}
+
+.wr-name {
+  flex: 1 1 12rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.wr-chip {
+  padding: 0.05rem 0.6rem;
+  border: 1.5px solid rgba(36, 16, 2, 0.45);
+  border-radius: 999px;
+  background: rgba(214, 178, 110, 0.4);
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+.wr-chip--on_track {
+  border-color: rgba(60, 110, 40, 0.7);
+  background: rgba(120, 170, 90, 0.3);
+}
+
+.wr-chip--tight {
+  border-color: rgba(160, 100, 10, 0.7);
+  background: rgba(220, 160, 50, 0.3);
+}
+
+.wr-chip--late {
+  border-color: rgba(142, 20, 8, 0.65);
+  background: rgba(190, 70, 50, 0.22);
+  color: #6c0f06;
+}
+
+.wr-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.wr-goal-track {
+  display: block;
+  height: 10px;
+  border: 1px solid rgba(36, 16, 2, 0.4);
+  border-radius: 999px;
+  background: rgba(36, 16, 2, 0.12);
+  overflow: hidden;
+}
+
+.wr-goal-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #b8431f, #8e1408);
+}
+
+.wr-goal-text,
+.wr-project-line {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
+}
+
+.wr-advice {
+  margin: 0;
+  font-size: 1.25rem;
+  font-style: italic;
+}
+
+.wr-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+}
+
+/* botão: faixa vermelha de pontas recortadas, como o "Novo projeto" */
+.wr-btn {
+  padding: 0.3rem 1.2rem;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.2rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.wr-btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+.wr-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.wr-btn--main {
+  padding: 0.5rem 1.8rem;
+  font-size: 1.4rem;
+}
+
+.wr-link {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.3rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.wr-archive {
+  margin-top: 0.8rem;
+}
+
+.wr-section h3 + h3,
+.wr-list + h3 {
+  margin-top: 1.2rem;
+}
+
+.wr-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+.wr-link:hover:not(:disabled) {
+  color: var(--seal-red);
+}
+
+.wr-link:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .wr-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wr-step-label {
+    font-size: 0.85rem;
+  }
+
+  .wr-btn,
+  .wr-link {
+    min-height: 44px;
+  }
+}

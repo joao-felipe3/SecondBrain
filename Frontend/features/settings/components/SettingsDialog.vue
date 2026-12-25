@@ -284,7 +284,7 @@
             <v-checkbox
               v-model="localSettings.gamificationEnabled"
               label="Gamificação ligada"
-              hint="XP, moedas, vida e nível pelo que você faz. Desligada, nada é contado."
+              hint="XP, moedas, vida e nível pelo que você faz. Desligada, nada é contado, a Taverna sai da navegação e fica só o seu trabalho."
               persistent-hint
               :color="ACCENT"
             />

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
+import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
@@ -89,6 +90,25 @@ describe('GuildRoomNav', () => {
     await nav.vm.$nextTick();
     expect(nav.find('.hero-alerts').text()).toBe('1');
     expect(nav.find('.hero-link').attributes('aria-label')).toContain('1 alerta não lido');
+  });
+
+  it('com o jogo desligado, a Taverna e o nível somem e os números das outras salas não mudam', async () => {
+    useSettings().settings.value = { gamificationEnabled: false } as any;
+    try {
+      const nav = mountNav();
+      const hrefs = nav.findAll('.room-link').map((link) => link.attributes('href'));
+      expect(hrefs).not.toContain('/shop');
+      expect(hrefs).toContain('/chronicles');
+      expect(nav.find('.hero-link').text()).toContain('Como estou');
+      expect(nav.html()).not.toContain('Nv ');
+      expect(nav.find('[href="/day"]').attributes('title')).toContain('Alt+6');
+      document.dispatchEvent(key('5'));
+      expect(push).not.toHaveBeenCalled();
+      document.dispatchEvent(key('6'));
+      expect(push).toHaveBeenCalledWith('/day');
+    } finally {
+      resetSettingsState();
+    }
   });
 
   it('no celular não aparece: quem navega é a barra de baixo', async () => {
