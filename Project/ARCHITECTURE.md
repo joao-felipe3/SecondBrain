@@ -1,254 +1,447 @@
-# Arquitetura do Backend: mapa de contextos
+# Arquitetura do SecondBrain
 
-Estado depois da Onda E da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md), [ADR-013](adr/013-view-cache-and-live-updates.md) e [ADR-014](adr/014-prompt-registry-and-ai-guardrails.md).
+Como o sistema está montado em 25/12/2026, perto do release. O porquê de cada escolha está nas [ADRs](adr/README.md); aqui
+fica o mapa: as partes, quem depende de quem e as regras que valem para código novo.
+
+- [Visão C4](#visão-c4): as partes do sistema
+- [Contextos e módulos](#contextos-e-módulos) e [catálogo de eventos](#catálogo-de-eventos) do Backend
+- [Trabalho em segundo plano](#trabalho-em-segundo-plano)
+- [Tarefa](#tarefa-campos-por-contexto) e [projeto](#projeto-campos-por-contexto): campos por contexto
+- [Frontend](#frontend) e [Guardião e extensão](#guardião-e-extensão)
+- [Acesso](#acesso), [publicação](#publicação) e [testes](#testes-e-conferências)
+- [Regras do código](#regras-do-código)
 
 ## Visão C4
-
-Os diagramas seguem o modelo C4 (contexto, contêineres, componentes), em Mermaid para o GitHub desenhar.
 
 ### Nível 1: contexto
 
 ```mermaid
 flowchart LR
-  user(["Usuário<br/>uma pessoa só, sem login"])
-  sb["SecondBrain<br/>tarefas, projetos, pomodoro<br/>e o jogo do herói"]
-  gemini[("Google Gemini<br/>geração de texto e embeddings")]
-  user -- "usa pelo navegador" --> sb
-  sb -- "prompts com id e versão<br/>(ADR-014)" --> gemini
+  user(["Usuário<br/>um dono só"])
+  sb["SecondBrain<br/>tarefas, projetos, foco, rotina<br/>e o jogo do herói"]
+  gemini[("Google Gemini<br/>texto, embeddings, pesquisa e música")]
+  github[("GitHub<br/>avisos de push e pull request")]
+  push[("Serviço de push<br/>do navegador")]
+  user -- "usa no computador<br/>e no celular" --> sb
+  sb -- "prompts com id e versão" --> gemini
+  github -- "webhook assinado" --> sb
+  sb -- "avisos com o app fechado" --> push
+  push --> user
 ```
+
+Gemini, GitHub e push são opcionais no uso: sem eles, as funções que dependem deles ficam de fora e o resto continua.
 
 ### Nível 2: contêineres
 
 ```mermaid
 flowchart LR
   user(["Usuário"])
+  subgraph pc ["Computador (opcional)"]
+    ext["Extensão<br/>Chrome e Edge"]
+    guard["Guardião<br/>Tauri 2, Rust"]
+  end
   subgraph sb ["SecondBrain"]
-    fe["Frontend<br/>Nuxt 3, Vue 3, Pinia"]
-    be["Backend<br/>NestJS 11, API REST + SSE"]
+    fe["Frontend<br/>Nuxt 4, Vue 3, Pinia<br/>instalável, abre sem internet"]
+    be["Backend<br/>NestJS 11"]
     db[("MongoDB<br/>Atlas; em memória nos testes")]
-    redis[("Redis (opcional, P-01)<br/>cache e repasse de eventos")]
+    redis[("Redis (opcional)<br/>cache e repasse de eventos")]
   end
   gemini[("Google Gemini")]
   user --> fe
-  fe -- "HTTP JSON<br/>tipos gerados do OpenAPI" --> be
-  be -- "SSE /events/stream<br/>view.updated" --> fe
+  fe -- "HTTP JSON" --> be
+  be -- "SSE /events/stream" --> fe
+  fe <-- "WebSocket /combat" --> be
+  ext -- "domínio da aba<br/>só em 127.0.0.1" --> guard
+  guard -- "HTTP com a credencial<br/>do aparelho" --> be
   be -- "Mongoose" --> db
   be -. "se REDIS_URL existir" .-> redis
-  be -- "@google/generative-ai" --> gemini
+  be --> gemini
 ```
 
-Sem `REDIS_URL`, o cache fica em memória e o repasse de eventos fica desligado. Nada depende dele para funcionar.
+Nada depende do Redis: sem `REDIS_URL`, o cache fica em memória. O repasse de eventos pede também `EVENTS_REDIS_PUBSUB=1`.
 
-### Nível 3: componentes do Backend
+### Nível 3: camadas do Backend
 
 ```mermaid
 flowchart TB
-  subgraph http ["Entrada HTTP"]
-    ctrl["Controllers<br/>(sem Model; DomainErrorFilter)"]
-    sse["LiveUpdatesController<br/>/events/stream"]
+  subgraph entrada ["Entrada"]
+    ctrl["Controllers<br/>HTTP"]
+    ws["CombatGateway<br/>WebSocket"]
+    sse["LiveUpdatesController<br/>SSE"]
   end
-  subgraph domain ["Contextos do domínio"]
-    tasks["Tarefas<br/>TasksModule"]
-    projects["Projetos e planejamento<br/>ProjectsModule"]
-    rtm["Rastreabilidade<br/>TraceabilityModule"]
-    pomodoro["Pomodoro<br/>PomodoroModule"]
-    game["Jogo<br/>GamificationModule"]
-    player["Herói<br/>PlayerModule"]
-    settings["Configurações<br/>SettingsModule"]
+  subgraph dominio ["Domínio"]
+    core["Núcleo<br/>tarefas, projetos, foco, rotina"]
+    life["Organização pessoal<br/>lembretes, ausências, áreas, vencimentos"]
+    game["Jogo<br/>herói, combate, crônicas, aventura"]
+    watch["Percepção<br/>vigília, progresso, avisos"]
+    reflect["Reflexão<br/>diário, espelho, evolução, memória"]
   end
-  subgraph shared ["shared/"]
-    bus["DomainEventBus<br/>@OnDomainEvent, event_failures"]
-    stores["TaskStoreModule, ProjectStoreModule<br/>repositórios com tipos do domínio"]
-    cache["ViewCache<br/>cache por etiqueta"]
-    live["LiveUpdatesService<br/>trackChanges, juntar avisos"]
+  subgraph base ["shared/"]
+    auth["Sessão e guard"]
+    bus["DomainEventBus"]
+    jobs["JobQueue"]
+    live["LiveUpdatesService<br/>e ViewCache"]
   end
-  subgraph ai ["ai/ (infraestrutura, global)"]
-    registry["Registro de prompts<br/>e guardrails"]
-    executor["GeminiExecutorService"]
-  end
-  ctrl --> tasks & projects & rtm & pomodoro & game & player & settings
-  tasks & projects --> stores
-  rtm --> tasks & projects
-  projects --> tasks & pomodoro
-  player --> game
-  game --> pomodoro
-  tasks & pomodoro & settings & game -- "publicam" --> bus
-  bus -- "entrega" --> projects & game & tasks
-  stores -- "gravação" --> live
-  live --> cache
+  repos["Repositórios de tarefa e projeto"]
+  ai["ai/<br/>prompts, conferência e orçamento"]
+  auth --> entrada
+  entrada --> dominio
+  dominio --> repos
+  dominio -- "publica e ouve" --> bus
+  bus -- "falha que pode repetir" --> jobs
+  dominio --> ai
+  repos -- "toda gravação avisa" --> live
   live --> sse
-  tasks & projects & rtm --> registry
-  registry --> executor
 ```
-
-As setas de `bus` mostram quem ouve. A camada `ai/` não importa nenhum contexto (`ai-not-to-domain`).
 
 ## Contextos e módulos
 
-| Contexto                | Módulo Nest          | Pasta               | Coleções que registra (dono)                                             |
-| :---------------------- | :------------------- | :------------------ | :----------------------------------------------------------------------- |
-| Tarefas                 | `TasksModule`        | `src/tasks/`        | `TaskDependency`, `ProjectBuffer`, `TaskCompletionFeedback`, `TaskAlert` |
-| Projetos e planejamento | `ProjectsModule`     | `src/projects/`     | `ProjectWave`, `ProjectProgress`, `WBSNode`, `Risk`                      |
-| Rastreabilidade (RTM)   | `TraceabilityModule` | `src/traceability/` | `Requirement`                                                            |
-| Jogo                    | `GamificationModule` | `src/gamification/` | livro-razão, personagem, recompensas, ciclos e saque                     |
-| Pomodoro                | `PomodoroModule`     | `src/pomodoro/`     | `PomodoroSession`                                                        |
-| Herói                   | `PlayerModule`       | `src/player/`       | `Player`, `XpEntry`, `Checkin`                                           |
-| IA (infraestrutura)     | `AIModule` (global)  | `src/ai/`           | nenhuma                                                                  |
+Os módulos ficam em `Backend/src/`. Na coluna "Importa", o sufixo `Module` foi omitido. Tudo o que está em
+[Base comum](#base-comum) como global não precisa ser importado.
 
-`Task` e `Project` ficam com os repositórios (`TaskStoreModule` e `ProjectStoreModule`), importados por quem lê ou
-grava. Fora de `repositories/` ninguém injeta o Model deles, e controller nenhum injeta Model: as duas regras estão
-no `eslint.config.mjs`.
+### Núcleo
 
-### Mapa dos contextos
+| Módulo               | Pasta           | Coleções de que é dono                                                                                                                                                                                | Importa                                                                                                                   |
+| :------------------- | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `TasksModule`        | `tasks/`        | `TaskDependency`, `ProjectBuffer`, `TaskCompletionFeedback`, `TaskAlert`                                                                                                                              | TaskStore, ProjectStore, Settings, Pomodoro                                                                               |
+| `ProjectsModule`     | `projects/`     | `ProjectWave`, `Risk`, `ProjectProgress`, `WBSNode`, `ProjectMaterial`, `ProjectMaterialChunk`, `ProjectChatMessage`, `ProjectResult`, `ProjectPlanReview`, `AgentRun`, `WeekAdjustment`, `NightPlan` | AppChanges, Jobs, Memory, Tasks, TaskStore, ProjectStore, Settings, Pomodoro, Routine, Gamification, LightWeek, CyclePlan |
+| `TraceabilityModule` | `traceability/` | `Requirement`                                                                                                                                                                                         | Tasks, TaskStore, Projects                                                                                                |
+| `PomodoroModule`     | `pomodoro/`     | `PomodoroSession`                                                                                                                                                                                     | TaskStore, Settings                                                                                                       |
+| `RoutineModule`      | `routine/`      | `RoutineBlock`, `AnchorCompletion`, `DayClosing`, `DayLayout`, `Commitment`                                                                                                                           | TaskStore, AiTasks                                                                                                        |
+| `TemplatesModule`    | `templates/`    | `TaskTemplate`                                                                                                                                                                                        | nenhum                                                                                                                    |
+| `SettingsModule`     | `settings/`     | `Settings`                                                                                                                                                                                            | nenhum                                                                                                                    |
+
+`Task`, `TaskTrash` e `Project` são dos repositórios (`TaskStoreModule` e `ProjectStoreModule`), que qualquer módulo pode importar
+para ler ou gravar.
+
+### Organização pessoal
+
+| Módulo                 | Pasta              | Coleções de que é dono                       | Importa                                                                        |
+| :--------------------- | :----------------- | :------------------------------------------- | :----------------------------------------------------------------------------- |
+| `CognitiveModule`      | `cognitive/`       | `BrainDumpItem`, `WoopPlan`, `FreshStartLog` | AI, Chronicles, Gamification, Monitoring, ProjectStore, Settings, TaskStore    |
+| `RemindersModule`      | `reminders/`       | `ReminderKey`                                | Gamification, NotificationsPush, Tasks                                         |
+| `AbsenceModule`        | `absence/`         | nenhuma (`Absence` é da base comum)          | Cognitive, Gamification, Tasks                                                 |
+| `WeekPrioritiesModule` | `week-priorities/` | `WeekPriorities`                             | TaskStore                                                                      |
+| `LifeAreasModule`      | `life-areas/`      | `LifeAreas`                                  | ProjectStore, TaskStore                                                        |
+| `DueItemsModule`       | `due-items/`       | `DueItem`                                    | Gamification, NotificationsPush                                                |
+| `WellbeingModule`      | `wellbeing/`       | `WellbeingEntry`, `WellbeingSettings`        | nenhum: é dado de saúde, só a rota dele lê, e não vai para a IA nem para o log |
+
+### Jogo
+
+| Módulo               | Pasta           | Coleções de que é dono                                                                                                                                | Importa                                                                       |
+| :------------------- | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `GamificationModule` | `gamification/` | `GameLedgerEntry`, `CharacterState`, `GameReward`, `GameCycle`, `GameLoot`, `DurabilitySignal`, `VitalEvent`, `EffortLog`, `SourceLock`, `RewardPass` | Settings, Templates, TaskStore, Routine, ProjectStore, Pomodoro               |
+| `PlayerModule`       | `player/`       | `Player`, `XpEntry`, `Checkin`                                                                                                                        | Gamification                                                                  |
+| `RpgModule`          | `rpg/`          | `RpgEntity`, `RealmLore`, `RpgGenerationJob`                                                                                                          | AI, Settings, TaskStore, Pomodoro, Gamification                               |
+| `CombatModule`       | `combat/`       | `CombatSession`, `CriticalStrikeLog`                                                                                                                  | Auth, Gamification, NotificationsPush, ProjectStore, Rpg, Settings, TaskStore |
+| `ChroniclesModule`   | `chronicles/`   | `ChronicleEntry`, `BardSong`                                                                                                                          | AI, Gamification, Rpg, Settings, Pomodoro, TaskStore, ProjectStore            |
+| `AdventureModule`    | `adventure/`    | `AdventureState`                                                                                                                                      | Gamification, Settings                                                        |
+| `RecoveryModule`     | `recovery/`     | nenhuma                                                                                                                                               | Gamification, Monitoring, Adventure, Pomodoro                                 |
+| `VitalAlertsModule`  | `vital-alerts/` | nenhuma                                                                                                                                               | Gamification, Monitoring                                                      |
+
+### Percepção
+
+| Módulo                    | Pasta                 | Coleções de que é dono                                                                                                                      | Importa                                                                                  |
+| :------------------------ | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------- |
+| `MonitoringModule`        | `monitoring/`         | `MonitoringPrivacyRule`, `ContextSignal`, `IfThenRule`, `InterventionLog`, `GuardianConfig`, `GuardianFocus`, `FocusContract`, `EmaCheckin` | AI, Combat, Settings, Gamification, Pomodoro, Progress, Routine, TaskStore, ProjectStore |
+| `ProgressModule`          | `progress/`           | `AutoRule`, `ProgressSuggestion`, `TaskLink`                                                                                                | AiTasks, AppChanges, Gamification, Pomodoro, Routine, Settings, Tasks                    |
+| `NotificationsPushModule` | `notifications-push/` | `PushSubscription`                                                                                                                          | Settings, Routine, Gamification                                                          |
+
+### Reflexão
+
+| Módulo            | Pasta        | Coleções de que é dono                                              | Importa                                                                                                       |
+| :---------------- | :----------- | :------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ |
+| `JournalModule`   | `journal/`   | `TaskHistory`                                                       | Gamification, Pomodoro, Settings, TaskStore                                                                   |
+| `MirrorModule`    | `mirror/`    | `Debrief`, `PatternChoice`, `SelfProfile`, `StartHelp`, `Technique` | CyclePlan, Gamification, Journal, LightWeek, Monitoring, Pomodoro, ProjectStore, Routine, Settings, TaskStore |
+| `CyclePlanModule` | `mirror/`    | `CyclePlan`                                                         | Gamification, LightWeek, Pomodoro, ProjectStore, TaskStore                                                    |
+| `LightWeekModule` | `mirror/`    | `LightWeek`                                                         | nenhum                                                                                                        |
+| `EvolutionModule` | `evolution/` | nenhuma: só lê e calcula                                            | Gamification, LifeAreas, Pomodoro, Projects, Settings, TaskStore, Monitoring, Mirror                          |
+| `MemoryModule`    | `memory/`    | `MemoryItem`, `MemoryState`                                         | AI, Jobs, ProjectStore, TaskStore                                                                             |
+
+### Base comum
+
+| Módulo                  | Pasta                 | O que dá aos outros                                                                            | Coleções                                             | Global |
+| :---------------------- | :-------------------- | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------- | :----: |
+| `AuthModule`            | `shared/auth/`        | a sessão do dono, o guard e a credencial do Guardião                                           | `OwnerCredential`, `AuthSession`, `DeviceCredential` |  não   |
+| `DomainEventsModule`    | `shared/events/`      | o barramento e o registro de falhas dos ouvintes                                               | `EventFailure`                                       |  sim   |
+| `JobsModule`            | `shared/jobs/`        | a fila de trabalhos no MongoDB                                                                 | `BackgroundJob`                                      |  sim   |
+| `AppChangesModule`      | `shared/app-changes/` | o registro do que o app mudou sozinho, com desfazer                                            | `AppChange`                                          |  sim   |
+| `AbsenceCalendarModule` | `shared/absence/`     | os dias em que a pessoa está fora, para ninguém cobrar                                         | `Absence`                                            |  sim   |
+| `CacheModule`           | `shared/cache/`       | cache geral e cache das visões, por etiqueta                                                   | nenhuma                                              |  sim   |
+| `LiveUpdatesModule`     | `shared/live/`        | os avisos ao vivo (SSE)                                                                        | nenhuma                                              |  não   |
+| `AIModule`              | `ai/`                 | todas as chamadas à IA. `AiTasksModule`, `AiProjectsModule` e `AiBudgetModule` são partes dele | `AiSpendDay`                                         |  sim   |
+| `DataExportModule`      | `data-export/`        | o "Exportar tudo". Coleção nova precisa entrar no catálogo dele, ou um teste falha             | nenhuma                                              |  não   |
+
+### Como os contextos se ligam
 
 ```mermaid
-flowchart LR
-  tasks["Tarefas"]
-  projects["Projetos e<br/>planejamento"]
-  rtm["Rastreabilidade"]
-  pomodoro["Pomodoro"]
+flowchart TB
+  reflect["Reflexão"]
+  watch["Percepção"]
+  life["Organização pessoal"]
   game["Jogo"]
-  player["Herói"]
-  settings["Configurações"]
-  ai["IA<br/>(infraestrutura)"]
-  projects -- "importa (cliente)" --> tasks
-  projects -- "lê sessões" --> pomodoro
-  rtm -- "importa" --> tasks & projects
-  player -- "importa" --> game
-  game -- "lê sessões" --> pomodoro
-  tasks -. "eventos task.*" .-> projects & game
-  pomodoro -. "pomodoro.session_logged" .-> game
-  settings -. "settings.updated" .-> game
+  projects["Projetos"]
+  tasks["Tarefas, pomodoro,<br/>rotina e configurações"]
+  repos[("Repositórios de<br/>tarefa e projeto")]
+  reflect --> watch & game & projects & tasks
+  life --> watch & game & tasks
+  watch --> game & tasks
+  projects --> game & tasks
+  projects -- "memória, semana leve<br/>e plano do ciclo" --> reflect
+  game --> tasks
+  game -- "combate, recuperação<br/>e alertas dos vitais" --> watch
+  tasks --> repos
+  tasks -. "task.*, pomodoro.*,<br/>settings.*, anchor.*" .-> game & projects & watch & reflect
   game -. "cycle.*" .-> projects
-  tasks & projects & rtm --> ai
 ```
 
-Linha cheia: importação de módulo (o de cima é cliente do de baixo). Pontilhada: evento de domínio, sem importação.
+Linha cheia: importação de módulo. Pontilhada: evento de domínio, sem importação. O desenho junta módulos em grupos e mostra só as
+ligações principais; a lista exata é a das tabelas.
 
-**Quem importa quem** (sem ciclos, conferido pelo `npm run lint:deps`):
+- **Tarefas e pomodoro não importam o módulo do jogo.** Eles publicam o que aconteceu, e o jogo ouve
+  ([ADR-011](adr/011-domain-events-bus.md)). Tarefas usa apenas funções puras de data que moram em `gamification/`.
+- **Projetos lê o jogo** para o plano da noite, a semana leve e o ajuste da semana: a Energia, o esforço e o fuso da pessoa.
+- **Setas nos dois sentidos entre grupos não são ciclo de módulos.** Projetos usa três módulos pequenos da reflexão, e quem importa
+  projetos é a evolução. Do mesmo jeito, combate, recuperação e alertas dos vitais usam a percepção, que lê o jogo. O
+  `npm run lint:deps` avisa sobre importação circular entre arquivos.
+- **A IA não conhece o domínio.** `ai/` não importa nenhum contexto (regra `ai-not-to-domain`, que barra). Caso de uso com regra de
+  projeto mora em `projects/`.
 
-- `ProjectsModule` importa `TasksModule` e `PomodoroModule` (a revisão semanal lê as sessões).
-- `TraceabilityModule` importa `TasksModule` e `ProjectsModule`; ninguém importa a rastreabilidade.
-- `GamificationModule` importa `PomodoroModule` (os ciclos leem as sessões).
-- `PlayerModule` importa `GamificationModule`.
-- `AIModule` é global: qualquer módulo usa os serviços de IA sem importá-lo. A IA não importa o domínio (regra
-  `ai-not-to-domain` do `lint:deps`): os casos de uso de IA com regra de projeto (rascunhos, WBS, ondas) moram em
-  `projects/`.
+**Coleções emprestadas.** Alguns módulos leem, ou completam, a coleção de outro registrando o schema dele, para não fechar um ciclo
+de módulos:
 
-Os módulos não chamam o jogo: tarefas, projetos e pomodoro publicam eventos de domínio (ADR-011) e o jogo ouve.
-
-**Exceção registrada:** `GamificationModule` também registra `XpEntry` e `Checkin`, do herói. Só a importação única
-do XP antigo (`player-xp-import.service.ts`) os lê, e importar o `PlayerModule` ali fecharia um ciclo. A exceção sai
-quando a importação for removida.
+| Coleção                       | Dono           | Também registram                         |
+| :---------------------------- | :------------- | :--------------------------------------- |
+| `XpEntry`, `Checkin`          | `player`       | `gamification` (importação do XP antigo) |
+| `Debrief`                     | `mirror`       | `tasks`, `evolution`                     |
+| `StartHelp`                   | `mirror`       | `evolution`                              |
+| `ContextSignal`, `EmaCheckin` | `monitoring`   | `evolution`                              |
+| `InterventionLog`             | `monitoring`   | `recovery`                               |
+| `VitalEvent`                  | `gamification` | `recovery`                               |
+| `DayClosing`                  | `routine`      | `notifications-push`                     |
+| `TaskLink`                    | `progress`     | `projects`                               |
+| `BrainDumpItem`               | `cognitive`    | `memory`                                 |
 
 ## Catálogo de eventos
 
-Nomes em `src/shared/events/catalog.ts` (`contexto.fato_no_passado`); as classes ficam ao lado
-(`task.events.ts`, `game.events.ts`…). Os ouvintes rodam depois da resposta (assíncronos), a não ser os marcados
-"síncrono". Falha de ouvinte vai para `event_failures` e pode ser reprocessada (P-04). Com `REDIS_URL`, todo evento
-também sai no canal do Redis para consumidores de fora.
+Nomes em `src/shared/events/catalog.ts` (`contexto.fato_no_passado`); as classes ficam ao lado. Os ouvintes rodam depois da
+resposta, a não ser os marcados "síncrono".
 
-| Evento                    | Quem publica                                  | Quem ouve                                                                                                     |
-| :------------------------ | :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| `task.created`            | `TasksWriteService`                           | projetos (`TaskEventsListener`: estatísticas)                                                                 |
-| `task.bulk_created`       | `TasksWriteService`                           | projetos (estatísticas)                                                                                       |
-| `task.updated`            | `TasksWriteService`                           | projetos (estatísticas)                                                                                       |
-| `task.status_moved`       | `TasksCompletionService`                      | projetos (estatísticas)                                                                                       |
-| `task.progress_updated`   | `TasksCompletionService`, `TasksService`      | projetos (horas trabalhadas); tarefas (`DeviationAlertListener`)                                              |
-| `task.completed`          | `TasksCompletionService`                      | jogo (XP e moedas no livro-razão); projetos (horas e progresso); tarefas (alerta de desvio; hábito, síncrono) |
-| `task.recurring_skipped`  | `TasksCompletionService`                      | jogo (registro; a sequência continua); tarefas (hábito, síncrono)                                             |
-| `task.postponed`          | `TasksWriteService`, `TasksCompletionService` | monitoramento (regras se-então); tarefas (hábito, síncrono)                                                   |
-| `task.deleted`            | `TasksWriteService`, `TasksRecurringService`  | projetos (estatísticas)                                                                                       |
-| `pomodoro.session_logged` | `PomodoroService`                             | jogo                                                                                                          |
-| `settings.updated`        | `SettingsService`                             | jogo                                                                                                          |
-| `cycle.closed`            | `CyclesService` (jogo)                        | projetos (`CycleEventsListener`, síncrono: arquiva)                                                           |
-| `cycle.reopened`          | `CyclesService` (jogo)                        | projetos (síncrono: desarquiva)                                                                               |
-| `game.reward_granted`     | `GameLedgerService`                           | ninguém: auditoria e o WebSocket da Fase 10                                                                   |
-| `game.level_up`           | `GameLedgerService`                           | ninguém: auditoria                                                                                            |
-| `character.checked_in`    | `CharacterService`                            | ninguém: auditoria                                                                                            |
+| Evento                       | Quem publica                                  | Quem ouve                                                                                                                                             |
+| :--------------------------- | :-------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `task.created`               | `TasksWriteService`                           | projetos (estatísticas); rpg (monstro da tarefa)                                                                                                      |
+| `task.bulk_created`          | `TasksWriteService`                           | projetos; rpg                                                                                                                                         |
+| `task.updated`               | `TasksWriteService`, `TaskArchiveService`     | projetos; memória ↻                                                                                                                                   |
+| `task.status_moved`          | `TasksCompletionService`                      | projetos; monitoramento; diário; memória ↻                                                                                                            |
+| `task.progress_updated`      | `TasksCompletionService`, `TasksService`      | projetos (horas); tarefas (alerta de desvio)                                                                                                          |
+| `task.completed`             | `TasksCompletionService`                      | tarefas (próxima do hábito e próxima da repetição, síncronos; alerta de desvio); jogo (XP e moedas) ↻; projetos; combate; crônicas; diário; memória ↻ |
+| `task.recurring_skipped`     | `TasksCompletionService`                      | tarefas (hábito, síncrono); jogo ↻                                                                                                                    |
+| `task.postponed`             | `TasksWriteService`, `TasksCompletionService` | tarefas (hábito, síncrono); monitoramento (regras se-então); diário                                                                                   |
+| `task.deleted`               | `TasksWriteService`, `TasksRecurringService`  | projetos; tarefas (dependências); memória ↻                                                                                                           |
+| `pomodoro.session_logged`    | `PomodoroService`                             | jogo ↻; combate; aventura; monitoramento (sinais e regras se-então)                                                                                   |
+| `pomodoro.session_tracked`   | `PomodoroService`                             | jogo                                                                                                                                                  |
+| `pomodoro.session_untracked` | `PomodoroService`                             | jogo (estorno) ↻                                                                                                                                      |
+| `settings.updated`           | `SettingsService`                             | jogo                                                                                                                                                  |
+| `anchor.completed`           | `AnchorService` (rotina)                      | jogo (Durabilidade) ↻                                                                                                                                 |
+| `cycle.closed`               | `CyclesService` (jogo)                        | projetos (arquiva, síncrono)                                                                                                                          |
+| `cycle.reopened`             | `CyclesService` (jogo)                        | projetos (desarquiva, síncrono)                                                                                                                       |
+| `game.reward_granted`        | `GameLedgerService`                           | combate (recuo quando a vida cai); alertas dos vitais                                                                                                 |
+| `game.level_up`              | `GameLedgerService`                           | crônicas (marco)                                                                                                                                      |
+| `vital.changed`              | `VitalLogService` (jogo)                      | combate; alertas dos vitais                                                                                                                           |
+| `character.energy_reported`  | `CharacterService` (jogo)                     | monitoramento (regras se-então)                                                                                                                       |
+| `adventure.region_finished`  | `AdventureService`                            | crônicas                                                                                                                                              |
+| `github.activity`            | `GithubWebhookController` (combate)           | progresso (sugestões)                                                                                                                                 |
+| `braindump.changed`          | `BrainDumpService`, `SomedayService`          | memória ↻                                                                                                                                             |
+| `ai.budget_reached`          | `AiBudgetService`                             | tarefas (cria o alerta)                                                                                                                               |
+| `character.checked_in`       | `CharacterService` (jogo)                     | ninguém: auditoria                                                                                                                                    |
+| `day.closed`                 | `ClosingService` (rotina)                     | ninguém: auditoria                                                                                                                                    |
 
-Um teste falha se um evento fora da lista de auditoria (`AUDIT_ONLY_EVENTS`) ficar sem ouvinte. O teste de carga
-(`npm run test:load`) confere que 500 `task.completed` seguidos chegam todos ao livro-razão, sem falha de ouvinte.
+**↻** marca o ouvinte com `retry: true`: a falha é tentada de novo sozinha, pela fila. Só entra quem pode repetir sem somar duas vezes.
+A falha dos outros fica em `event_failures` até alguém rodar `npm run events:replay`.
+
+Evento sem ouvinte precisa estar em `AUDIT_ONLY_EVENTS`; fora dela, um teste falha.
+
+## Trabalho em segundo plano
+
+Tudo roda no processo do Backend, e nada disso roda nos testes. **Dois Backends no mesmo banco dobram as verificações**, então o do
+computador não deve ficar ligado junto com o da nuvem.
+
+- **Fila** (`JobQueue`, [ADR-033](adr/033-background-jobs-and-app-changes.md)): conferida a cada 30 segundos, um trabalho por vez, até 4
+  tentativas. Um trabalho pode rodar mais de uma vez, e o resultado precisa ser o mesmo. Usam: plano da noite, memória, entrega de
+  lembretes e ouvintes com `retry`.
+- **Verificações por tempo**, cada uma no serviço dono:
+
+| O que confere                                                                                         | De quanto em quanto | Serviço                                                                                      |
+| :---------------------------------------------------------------------------------------------------- | :------------------ | :------------------------------------------------------------------------------------------- |
+| Lembretes cuja hora chegou                                                                            | 15 s                | `RemindersService`                                                                           |
+| Regras se-então com hora marcada                                                                      | 1 min               | `InterventionEngineService`                                                                  |
+| Sessões encerradas ainda ligadas ao combate                                                           | 1 min               | `CombatGateway`                                                                              |
+| Vencimentos, regras automáticas de progresso, metas semanais de hábito e o lembrete de encerrar o dia | 10 min              | `DueNoticesService`, `AutoRulesService`, `WeeklyGoalCarryService`, `ShutdownReminderService` |
+| Tarefas atrasadas que viram ameaça                                                                    | 1 h                 | `ThreatScannerService`                                                                       |
+
+- A geração do jogo (`rpg/`) e o agente de projeto (`projects/agent/`) têm filas próprias, mais antigas.
+- **O que o app muda sozinho** fica em `app_changes`, com o motivo e o jeito de desfazer.
 
 ## Tarefa: campos por contexto
 
-A coleção `tasks` é uma só (P-02). A separação está nos tipos (`src/tasks/domain/task.types.ts`), e o
-`TaskRecord` que os repositórios devolvem junta os três contextos num objeto puro.
+A coleção `tasks` é uma só. A separação está nos tipos (`src/tasks/domain/task.types.ts`, com a lista completa e comentada), e o
+`TaskRecord` que o repositório devolve junta os contextos num objeto puro.
 
-| Contexto                                        | Campos                                                                                                                                                                                                                                                                                                                         | Quem grava                                                                                                                                                                           |
-| :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Núcleo** (`TaskCoreContext`)                  | `userId`, `name`, `description`, `definitionOfDone`, `checklist`, `deadline`, `notification`, `priority`, `difficult`, `status`, `statusUpdatedAt`, `kanbanOrder`, `isConcluded`, `late`, `project`, `parentTaskId`, recorrência (`recurrency`, `recurringRule`, `parentRecurringId`, `isRecurringInstance`, `recurringState`) | `TasksWriteService`, `TasksCompletionService` (estado, conclusão, mural), `TasksRecurringService`, `ChecklistOperationsService`. O replanejamento das ondas também move o `deadline` |
-| **Planejamento** (`TaskPlanningContext`)        | pomodoros (`pomodorosPlanned`, `pomodorosDid`), PERT (`pert*`), WBS e ondas (`parentWbsNodeId`, `wbsPath`, `waveId`, `waveSliceId`, `generationBatchId`, `milestoneId`), EVM (`evm*`), tipo e modo (`microTaskType`, `cognitiveMode`, `contextTag`, `themeTag`)                                                                | `TasksPertService`, a conversão da WBS e o detalhamento das ondas (projetos), `TasksCompletionService` (pomodoro feito). Os campos `evm*` hoje só são lidos                          |
-| **Rastreabilidade** (`TaskTraceabilityContext`) | `requirementIds`, `journeyItemIds`, `rtmRisk`, `rtmRiskReason`                                                                                                                                                                                                                                                                 | a RTM. Hoje só são lidos: o vínculo vive no `Requirement`                                                                                                                            |
-| **Jogo**                                        | nenhum                                                                                                                                                                                                                                                                                                                         | `experience` e `prize` são legado (P-06): ficam no banco, e os mapeadores não os leem nem gravam. A recompensa sai só do livro-razão do jogo                                         |
+| Contexto                                        | O que guarda                                                                                                       | Quem grava                                                                                                                                                                        |
+| :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Núcleo** (`TaskCoreContext`)                  | nome, critério de pronto, checklist, prazo (opcional), lembrete, situação, ordem no mural, recorrência e repetição | `TasksWriteService`; `TasksCompletionService` (situação e conclusão); `TasksRecurringService` e `TasksRepeatService`; `ChecklistOperationsService`; `RemindersService` (lembrete) |
+| **Planejamento** (`TaskPlanningContext`)        | pomodoros, PERT, vínculo com a WBS e as ondas, EVM, tipo e modo de trabalho                                        | `TasksPertService`; a conversão da WBS e as ondas (projetos); `TasksCompletionService` (pomodoro feito e EVM)                                                                     |
+| **Classificação** (`TaskClassificationContext`) | missão ou manutenção, tipo de trabalho, área da vida, âncora da rotina, estante (`shelf`) e espera por alguém      | `TasksWriteService`; `AnchorService`; `ClosingService` e `TaskArchiveService` (estante); `TaskWaitingService`                                                                     |
+| **Rastreabilidade** (`TaskTraceabilityContext`) | requisitos, itens de jornada e risco                                                                               | nenhum serviço preenche (a API aceita): o vínculo vive no `Requirement`                                                                                                           |
+
+- **Concluir tem um caminho só**, `TasksCompletionService.markAsConcluded`. A regra do checklist completo está em
+  `src/tasks/domain/completion-rule.ts` e vale para qualquer tela, aviso ou sugestão; hábito não precisa do checklist. O Frontend tem a
+  mesma regra em `kanbanRules.ts`, para recusar na hora: mudar uma pede mudar a outra.
+- **O jogo não grava na tarefa.** `experience` e `prize` são campos antigos: só a soma da árvore de tarefas ainda lê o primeiro. A
+  recompensa sai do livro-razão.
 
 ## Projeto: campos por contexto
 
 Tipos em `src/projects/domain/project.types.ts`.
 
-| Contexto                                    | Campos                                                                                                                          | Quem grava                                                                                  |
-| :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------ |
-| **Núcleo** (`ProjectCoreContext`)           | `userId`, `name`, `description`, `color`, `kind`, `status`, `startDate`, `deadline`, `tasks`, `backlogIdeas`, `archivedByCycle` | `ProjectsService`; o ouvinte do ciclo arquiva e desarquiva                                  |
-| **Planejamento** (`ProjectPlanningContext`) | `smartObjective`, `shortTermGoal`, `midTermGoal`, `longTermGoal`, `yearlyGoals`                                                 | criação do projeto, `PaceService` (metas por ano)                                           |
-| **Análise** (`ProjectAnalyticsContext`)     | `plannedHours`, `totalHoursWorked`, `progressPercentage`                                                                        | `ProjectStatsService`. O `plannedHours` entra na criação e é recalculado pelas estatísticas |
-| **Jogo**                                    | nenhum                                                                                                                          | `experience` e `reward` são legado (P-06), como na tarefa                                   |
+| Contexto                                    | O que guarda                                                                                            | Quem grava                                                                                                  |
+| :------------------------------------------ | :------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------- |
+| **Núcleo** (`ProjectCoreContext`)           | nome, cor, tipo, situação, datas, ideias soltas, repositório do GitHub, tipo de trabalho e área da vida | `ProjectsService`; o ouvinte do ciclo arquiva e desarquiva                                                  |
+| **Planejamento** (`ProjectPlanningContext`) | objetivo SMART, metas de curto, médio e longo prazo e metas por ano                                     | `ProjectsService` (o livro do projeto); o planejamento e o agente de projeto; `PaceService` (metas por ano) |
+| **Análise** (`ProjectAnalyticsContext`)     | horas planejadas, horas trabalhadas e progresso                                                         | `ProjectStatsService`: o valor digitado em `plannedHours` é recalculado quando as tarefas ou a WBS mudam    |
 
-## Frontend: o herói como ator
+`experience` e `reward` também são campos antigos.
 
-Estado da Fase 6/10 no Frontend ([ADR-015](adr/015-hero-actor-and-stage.md)). O app diz o que aconteceu; o ator decide
-a reação; o desenho só executa. A Fase 10 liga a FSM de combate do servidor no mesmo lugar.
+## Frontend
+
+Nuxt 4 em `Frontend/`. Cada sala do app é uma página em `pages/`, e o que ela faz mora em `features/`.
+
+| Pasta                  | O que fica ali                                                                                           |
+| :--------------------- | :------------------------------------------------------------------------------------------------------- |
+| `features/<assunto>/`  | componentes, composables e utilitários de um assunto (`tasks`, `projects`, `day`, `hero`, `monitoring`…) |
+| `stores/`              | estado do Pinia que várias salas usam: tarefas, projetos, herói, combate, alertas                        |
+| `composables/api/`     | a única porta para o Backend: `apiRequest` e `useApi`, com o erro sempre em `ApiError`                   |
+| `composables/live/`    | escuta o `/events/stream` e recarrega a visão avisada                                                    |
+| `composables/offline/` | o que deixa o app abrir e aceitar algumas ações sem internet                                             |
+| `public/sw.js`         | service worker: guarda a casca do app e mostra os avisos. Nunca guarda respostas da API                  |
+
+**Concluir com "Desfazer".** A tarefa aparece concluída na hora, e o servidor só é avisado 6 segundos depois
+(`stores/task.held.ts`), porque a conclusão rende XP e cria a próxima ocorrência, e isso não tem volta. Mexer na tarefa, encerrar o dia
+ou sair confirma antes.
+
+**Sem internet.** As leituras que montam as salas têm uma cópia no aparelho (`readCache.ts`). Check-ins, Descarga, pomodoro, distribuição
+do dia e registros de bem-estar entram numa fila local (`outbox.ts`) e são enviados, na ordem, quando a conexão volta. O resto avisa que
+não deu.
+
+### O herói como ator
+
+O app diz o que aconteceu, o ator decide a reação e o desenho só executa ([ADR-015](adr/015-hero-actor-and-stage.md)).
 
 ```mermaid
 flowchart LR
-  subgraph app["O que o app já sabe"]
-    L["Nível novo<br/>(player.leveledUpTo)"]
-    G["Ganhos do razão<br/>(player.recent)"]
-    P["Foco em andamento<br/>(usePomodoro)"]
-    E["Energia e peso<br/>(wellbeing)"]
-  end
-  subgraph fase10["Fase 10 (a trazer)"]
-    WS["WebSocket: FSM de combate<br/>IDLE, CHARGING, FLOW, INTERRUPTED"]
+  subgraph app["O que o app sabe"]
+    P["Herói: nível e ganhos<br/>(stores/player)"]
+    F["Foco em andamento<br/>(usePomodoro)"]
+    B["Corpo e bem-estar<br/>(stores/wellbeing)"]
   end
   R["useHeroReactions"]
-  S["stores/heroActor<br/>react() · setFocusing()"]
-  A["heroActor.ts<br/>REACTIONS · COMBAT_STATE_MAP"]
-  H["HeroAvatar<br/>gesto + parâmetros"]
-  PP["prepareHeroPuppet<br/>itens presos aos ossos + foco"]
-  C["GuildPuppetCanvas<br/>(boneco 2D, WebGL)"]
-  L --> R
-  G --> R
+  S["stores/heroActor"]
+  H["HeroAvatar<br/>boneco 2D"]
+  WS["Backend<br/>WebSocket /combat"]
+  C["stores/combat<br/>IDLE, CHARGING, FLOW_STATE, INTERRUPTED"]
+  M["useCombatChoreography<br/>a sequência de golpes de cada estado"]
+  A["Arena em pixel art"]
   P --> R
+  F --> R
   R --> S
-  WS -.-> S
-  S --> A
-  E --> H
   S --> H
-  A --> H
-  H --> C
-  PP --> C
+  B -- "na ficha" --> H
+  WS --> C
+  C --> M
+  M --> A
 ```
 
-- **Ator** = rig (`puppet.json`) + tabela estado → parâmetros e gesto. Inimigos usam o mesmo `GuildPuppetCanvas` e a
-  mesma ideia de store, cada um com o seu rig.
-- **Palco** = layout: canvases lado a lado e CSS, sem motor de cena.
-- Estados de combate sem arte (dano, ataque, vitória) estão como `pendingArt` na `COMBAT_STATE_MAP`.
+O estado do combate vem do servidor. O Frontend só escolhe a animação de cada estado
+([ADR-017](adr/017-phase-10-rpg-combat-and-chronicles.md), [ADR-020](adr/020-phase-10-pixel-art-direction.md)).
 
-## Regras da camada
+## Guardião e extensão
 
-- **Tipos do domínio, não documentos.** Repositórios devolvem objetos puros: `id` e `_id` em texto, datas como `Date`,
-  sem `save()` nem getters. Na mudança parcial (`TaskPatch`, `ProjectPatch`), `null` apaga o campo (`$unset`).
-- **Casos de uso direto.** Os controllers chamam o serviço que faz o trabalho (`TasksWriteService`,
-  `TasksCompletionService`, `TaskQueryService`…). A fachada `TasksService` guarda só o que tem regra própria.
-- **Erros do domínio.** Os serviços lançam `NotFoundError`, `InvalidInputError`, `ConflictError` e `AiRateLimitError`
-  (`src/shared/errors/`); o `DomainErrorFilter` global responde 404, 400, 409 e 429. Controller não lê o texto da
-  mensagem para escolher o status.
-- **Cache e avisos ao vivo** ([ADR-013](adr/013-view-cache-and-live-updates.md)). Toda gravação pelo Mongoose nas
-  coleções das visões avisa (`trackChanges`); o aviso derruba o cache por etiqueta (`ViewCache`) e vira um
-  `view.updated` no fluxo SSE (`/events/stream`). Os eventos de domínio seguem sendo como um módulo reage ao outro.
-- **IA com registro e guardrails** ([ADR-014](adr/014-prompt-registry-and-ai-guardrails.md)). Toda chamada leva o
-  `promptId` do registro (`src/ai/registry/`) e o log grava `id@versão`. Os fluxos de resposta curta usam
-  `generateValidated`: saneia, valida com o esquema do prompt, tenta mais uma vez com o erro anexado e, se falhar,
-  deixa a regra local da funcionalidade responder. Histórico longo passa pelo `ContextWindowManager`.
-- **Configuração por módulo.** `registerAs` agrupa as variáveis de um módulo com padrão e limites
-  (`src/tasks/config/tasks.config.ts`), sobre a leitura validada de `src/config/env.ts`. Só o módulo de tarefas
-  migrou até agora; os outros estão nas pendências do plano.
+Clientes opcionais, só para Windows com Chrome ou Edge. Sem eles, o app funciona igual. Detalhes no
+[README do Guardião](../Desktop/README.md) e no [da extensão](../Extension/README.md).
+
+- **Extensão** (`Extension/`, JavaScript sem build): diz ao Guardião o domínio da aba à vista, por `http://127.0.0.1:47615`, e cobre o
+  site quando ele manda. Não fala com o Backend.
+- **Guardião** (`Desktop/`, Tauri 2): vê a janela ativa, compara com as fontes cadastradas e envia categoria, duração e horário. O nome do
+  app ou do site só vai se a pessoa ligar essa opção, e o título da janela não sai nem fica guardado. Sem rede, os sinais esperam numa
+  fila no computador.
+- **Quem decide é o Backend.** Fontes, trava, passes e contratos de foco ficam em `monitoring/` e `gamification/`, e o Guardião busca a
+  configuração e a aplica ([ADR-019](adr/019-os-guardian-friendly-default-and-opt-in-executioner.md),
+  [ADR-027](adr/027-source-lock-opened-by-rewards.md)).
+
+## Acesso
+
+[ADR-025](adr/025-single-owner-session.md): o app tem um dono só, sem cadastro.
+
+- **`AUTH_REQUIRED`** liga a exigência de sessão. No uso local ela pode ficar desligada. Na nuvem, sem ela o Backend não sobe.
+- **Toda rota é fechada por padrão** (`SessionGuard`). A exceção é explícita: `@Public()` (entrada, saúde, webhook do GitHub, que
+  confere a assinatura, e os botões do lembrete, que usam uma chave de uso único).
+- **Navegador**: cookie `HttpOnly`. **Guardião**: credencial do aparelho, que só abre as rotas com `@GuardianDevice()`.
+- **Rota nova** usa `@CurrentUser()` e não recebe `userId` do cliente.
+- O WebSocket confere a sessão por conta própria, ao conectar e depois a cada minuto.
+
+## Publicação
+
+```mermaid
+flowchart LR
+  user(["Navegador"]) -- "HTTPS" --> caddy["Caddy<br/>certificado"]
+  guard["Guardião"] -- "HTTPS" --> caddy
+  subgraph servidor ["Servidor próprio, Docker"]
+    caddy --> app["Um processo Node<br/>site pronto em /<br/>API em /api"]
+  end
+  app --> atlas[("MongoDB Atlas")]
+  app --> gemini[("Google Gemini")]
+```
+
+Na nuvem, o Backend entrega também o site já gerado (`SITE_DIR`), e tudo vive num endereço só. No computador são dois processos: o
+Frontend na 8080 e o Backend na 3000. O passo a passo está em [DEPLOY.md](DEPLOY.md), e a cópia de segurança, em [BACKUP.md](BACKUP.md).
+
+O limite de pedidos por minuto, o cache e os avisos ao vivo ficam na memória do processo. **Rodar mais de uma cópia do app pede rever
+esses três e o trabalho em segundo plano.**
+
+## Testes e conferências
+
+| O quê                             | Onde                                   | Comando                  |
+| :-------------------------------- | :------------------------------------- | :----------------------- |
+| Unidade e integração do Backend   | `Backend/tests/unit`, `integration`    | `npm test`               |
+| Ponta a ponta: o servidor inteiro | `Backend/tests/e2e`                    | `npm run test:e2e`       |
+| Carga                             | `Backend/tests/load`                   | `npm run test:load`      |
+| Telas e composables               | `Frontend/tests/unit`                  | `npm run test:unit`      |
+| Guardião e extensão               | `Desktop/src-tauri`, `Extension/tests` | `cargo test`, `npm test` |
+| Fronteiras entre pastas           | `Backend/.dependency-cruiser.js`       | `npm run lint:deps`      |
+
+Nenhum teste usa o banco real nem chama a IA: o MongoDB sobe em memória, e em `NODE_ENV=test` o Backend recusa endereço de banco que não
+seja local. O GitHub roda tudo isso nos pull requests para a `main`, menos a carga; o Guardião
+e a extensão, só quando mudam.
+
+## Regras do código
+
+- **Tipos do domínio, não documentos.** Repositórios devolvem objetos puros: `id` e `_id` em texto, datas como `Date`, sem `save()`. Na
+  mudança parcial (`TaskPatch`, `ProjectPatch`), `null` apaga o campo.
+- **Model só onde pode.** Fora de `repositories/`, ninguém injeta o Model de tarefa ou de projeto, e nenhum controller injeta Model. O
+  `eslint.config.mjs` barra os dois.
+- **Todo campo de DTO precisa de um validador** (`@IsString()`, `@IsArray()`…). O servidor remove, sem avisar, o campo que não tem.
+  Teste que monta o app à mão deve usar o mesmo `ValidationPipe` do `main.ts`, com `whitelist: true`, senão não percebe.
+- **Casos de uso direto.** O controller chama o serviço que faz o trabalho (`TasksWriteService`, `TaskQueryService`…). A fachada
+  `TasksService` guarda só o que tem regra própria.
+- **Erros.** Os do domínio (`src/shared/errors/`) viram 404, 400, 409 e 429 no `DomainErrorFilter`. Muitos serviços ainda lançam as
+  exceções do Nest, com o mesmo resultado para a tela. Ninguém lê o texto da mensagem para escolher o status.
+- **Cache e avisos ao vivo** ([ADR-013](adr/013-view-cache-and-live-updates.md)). O schema com `trackChanges` avisa a cada gravação; o
+  aviso derruba o cache da visão e vira um `view.updated` para a tela. Visão nova entra em `src/shared/live/views.ts`.
+- **IA** ([ADR-014](adr/014-prompt-registry-and-ai-guardrails.md)). Toda chamada leva o `promptId` do registro, e toda resposta que vira
+  dado é conferida antes de ser gravada. Se a IA falha, a regra local da função responde. `AiBudgetService` soma o gasto do dia:
+  chamada paga que passaria do teto (`AI_DAILY_BUDGET_USD`) é recusada, e a pessoa recebe um alerta. Modelo grátis continua.
+- **Variáveis de ambiente** entram no `ENV_CATALOG` (`src/config/env.ts`) e são lidas por `envString`, `envNumber` ou `envFlag`. Só
+  tarefas agrupa as suas com `registerAs`.
+
+Os diagramas PlantUML e o texto de [`architecture/`](architecture/README.md) são anteriores a este documento. Onde houver diferença,
+vale o que está aqui.
