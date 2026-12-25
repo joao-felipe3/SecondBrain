@@ -3,6 +3,7 @@
 // no mesmo quadrado em qualquer fuso e as comparações são simples (texto ordena como data).
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { clock } from '~/composables/utils/dayAllocation';
+import { isRecurringTemplate } from '~/composables/utils/dayPlan';
 import type { DueItem } from '~/composables/utils/dueItems';
 import { isPutAway } from '~/composables/utils/taskShelf';
 import { isWaiting } from '~/composables/utils/waiting';
@@ -160,7 +161,7 @@ export function taskItems(tasks: any[], projects: any[]): CalendarItem[] {
     // a que espera por alguém não vence: aparece no dia de cobrar
     const waiting = isWaiting(task);
     const day = waiting ? (task.waiting?.followUpOn ?? null) : deadlineDay(task?.deadline);
-    if (!day || isPutAway(task)) continue;
+    if (!day || isPutAway(task) || isRecurringTemplate(task)) continue;
     const project = byId.get(String(task?.project ?? ''));
     items.push({
       id: idOf(task),
