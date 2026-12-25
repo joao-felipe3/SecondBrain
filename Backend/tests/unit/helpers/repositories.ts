@@ -78,6 +78,7 @@ function matchesTask(task: TaskRecord, c: TaskCriteria): boolean {
     const touched = time(task.statusUpdatedAt) >= c.dueUntil.openOrTouchedSince.getTime();
     if (task.isConcluded && !touched) return false;
   }
+  if (c.kind && (task.kind ?? 'quest') !== c.kind) return false;
   if (c.shelved === false && task.shelf) return false;
   if (c.shelved === true && !task.shelf) return false;
   if (c.shelf && task.shelf !== c.shelf) return false;

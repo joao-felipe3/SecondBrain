@@ -97,10 +97,12 @@ export interface GameHarness {
   effortModel: Model<EffortLog>;
   /** Custo de energia da rotina, por teste (a rotina de verdade tem o teste dela). */
   routineCost: jest.Mock;
-  /** Âncoras tocadas (a rotina de verdade tem o seu teste): `touch` registra o toque, `completionAt` responde ao Combo. */
+  /** Âncoras (a rotina de verdade tem o seu teste): `touch` abre o Combo e `meals` são as refeições respondidas. */
   anchors: {
     touch: (blockId: string, day: string, at: Date) => void;
-    completionAt: (userId: string, blockId: string, day: string) => Promise<Date | null>;
+    comboFrom: (userId: string, blockId: string, day: string) => Promise<Date | null>;
+    meals: { ate: number; skipped: number };
+    mealsOn: (userId: string, day: string) => Promise<{ ate: number; skipped: number }>;
   };
   listener: GameEventsListener;
   backfill: GameBackfillService;
@@ -156,8 +158,10 @@ export async function startGameHarness(): Promise<GameHarness> {
   const harness = {
     anchors: {
       touch: (blockId: string, day: string, at: Date) => void touched.set(`${blockId}:${day}`, at),
-      completionAt: (_userId: string, blockId: string, day: string) =>
+      comboFrom: (_userId: string, blockId: string, day: string) =>
         Promise.resolve(touched.get(`${blockId}:${day}`) ?? null),
+      meals: { ate: 0, skipped: 0 },
+      mealsOn: () => Promise.resolve(harness.anchors.meals),
     },
     conn,
     ledgerModel,
@@ -182,7 +186,12 @@ export async function startGameHarness(): Promise<GameHarness> {
   harness.absences = new AbsenceCalendar(harness.absenceModel);
   harness.hp = new HpService(harness.ledger, taskRepository, projectRepository, harness.absences);
   harness.consistency = new ConsistencyService(harness.ledger, harness.absences);
-  harness.durability = new DurabilityService(durabilitySignalModel, harness.ledger, taskRepository);
+  harness.durability = new DurabilityService(
+    durabilitySignalModel,
+    harness.ledger,
+    taskRepository,
+    harness.absences,
+  );
   const vitals = new VitalLogService(vitalEventModel, bus);
   harness.energy = new EnergyReaderService(harness.ledger, vitals);
   harness.dayEnergy = new DayEnergyService(harness.ledger, harness.durability, harness.energy);
@@ -263,6 +272,7 @@ export async function startGameHarness(): Promise<GameHarness> {
 
   harness.reset = async () => {
     touched.clear();
+    harness.anchors.meals = { ate: 0, skipped: 0 };
     await Promise.all([
       harness.absenceModel.deleteMany({}),
       ledgerModel.deleteMany({}),

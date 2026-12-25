@@ -6,7 +6,6 @@ import { currentCharacter, scheduleCharacterRefresh } from './useCharacter';
 
 export type DurabilityPillar = 'sleep' | 'food' | 'order';
 export type SleepAnswer = 'good' | 'ok' | 'bad';
-export type FoodAnswer = 'ate' | 'skipped';
 
 export interface PillarStatus {
   value: number;
@@ -83,22 +82,6 @@ export const useDurability = () => {
     }
   };
 
-  /**
-   * Contrato com a Fatia 2 (Âncoras): ao confirmar a âncora da refeição, chamar `recordFood('ate' | 'skipped')`.
-   */
-  const recordFood = async (answer: FoodAnswer, userId: string = getUserId()) => {
-    busyRef.value = true;
-    try {
-      durabilityRef.value = await post<DurabilityState>(
-        `/durability/${encodeURIComponent(userId)}/signals`,
-        { pillar: 'food', answer },
-      );
-      return durabilityRef.value;
-    } finally {
-      busyRef.value = false;
-    }
-  };
-
   /** Dispensa a penalidade de Durabilidade apenas para o dia de hoje. */
   const bypass = async (userId: string = getUserId()) => {
     busyRef.value = true;
@@ -119,7 +102,6 @@ export const useDurability = () => {
     busy: busyRef,
     fetchDurability,
     recordSleep,
-    recordFood,
     bypass,
   };
 };

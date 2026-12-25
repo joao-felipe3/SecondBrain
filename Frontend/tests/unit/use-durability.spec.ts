@@ -48,10 +48,10 @@ describe('useDurability', () => {
     expect(state.value).toEqual(sampleState);
   });
 
-  it('records sleep and food signals and updates state', async () => {
+  it('records the sleep answer and updates state', async () => {
     const updated = { ...sampleState, sleepAnsweredToday: true, value: 55, damaged: false };
     http.post.mockResolvedValue(updated);
-    const { state, recordSleep, recordFood } = useDurability();
+    const { state, recordSleep } = useDurability();
 
     await recordSleep('good', 'u1');
     expect(http.post).toHaveBeenCalledWith('/durability/u1/signals', {
@@ -59,12 +59,6 @@ describe('useDurability', () => {
       answer: 'good',
     });
     expect(state.value?.sleepAnsweredToday).toBe(true);
-
-    await recordFood('ate', 'u1');
-    expect(http.post).toHaveBeenCalledWith('/durability/u1/signals', {
-      pillar: 'food',
-      answer: 'ate',
-    });
   });
 
   it('requests daily bypass via POST /durability/:userId/bypass', async () => {

@@ -12,8 +12,12 @@ precisava de um orçamento real, de gatilhos por evento da rotina e de um jeito 
    não gera XP, instâncias nem ruído nas listas. Horários são minutos do relógio de parede; o dia chega do cliente
    como chave `AAAA-MM-DD`.
 2. **Âncora é um bloco da rotina marcado como tal.** Concluir é um toque manual; sem toque, fica "não registrada" e
-   nada é bloqueado nem punido. O Combo X2 é um `RewardModifier` (ADR-011), com pilha de até 3 tarefas.
+   nada é bloqueado nem punido. O Combo X2 é um `RewardModifier` (ADR-011), com pilha de até 3 tarefas. Marcada mais
+   de 30 min depois do fim do horário, a âncora vale como feita, mas não dá Combo. Uma refeição também aceita "Pulei".
 3. **Durabilidade é média de sinais diários** por pilar (7 dias, dia sem dado não conta), não saldo acumulado. A
+   Alimentação do dia é a média das refeições respondidas (feita 100, pulada 30). A exceção é a Ordem: um dia fechado
+   sem nenhum Upkeep vale 30, porque só ela não tem pergunta própria e, sem isso, a barra nunca chegaria à avaria.
+   Hoje, ausência, dias sem abrir o app e jogo em pausa não contam, e ligar ou voltar recomeça a contagem. A
    penalidade é única no pipeline (só a pior vale, piso ×0,5) e o interruptor nasce desligado.
 4. **Bloco Maker é um `kind` do pomodoro**, sem tabela nova de sessão.
 5. **Guardar é um atributo da tarefa** (`shelf: 'parked' | 'archived'`), não uma lista à parte: o plano do dia e os

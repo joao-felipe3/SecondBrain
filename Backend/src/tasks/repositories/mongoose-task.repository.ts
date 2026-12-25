@@ -44,6 +44,14 @@ function addStateCriteria(criteria: TaskCriteria, filter: Filter, and: Filter[])
   if (criteria.skipped === true) filter.recurringState = 'skipped';
 }
 
+/** A parte do filtro que fala do tipo (Quest ou Upkeep) e da estante. */
+function addPlaceCriteria(criteria: TaskCriteria, filter: Filter): void {
+  if (criteria.kind) filter.kind = criteria.kind === 'upkeep' ? 'upkeep' : { $ne: 'upkeep' };
+  if (criteria.shelved === false) filter.shelf = { $in: [null] };
+  if (criteria.shelved === true) filter.shelf = { $in: ['parked', 'archived'] };
+  if (criteria.shelf) filter.shelf = criteria.shelf;
+}
+
 /** Campos de texto que o filtro compara por igualdade. */
 const PLAIN_FIELDS = ['parentWbsNodeId', 'waveId', 'microTaskType', 'areaId'] as const;
 
@@ -107,9 +115,7 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
       ],
     });
   }
-  if (criteria.shelved === false) filter.shelf = { $in: [null] };
-  if (criteria.shelved === true) filter.shelf = { $in: ['parked', 'archived'] };
-  if (criteria.shelf) filter.shelf = criteria.shelf;
+  addPlaceCriteria(criteria, filter);
   if (criteria.anchoredTo) {
     filter.anchorBlockId = criteria.anchoredTo.blockId;
     filter.anchorDay = criteria.anchoredTo.day;

@@ -4,6 +4,14 @@
     <p v-if="due" class="due">
       {{ due.name }} já aconteceu?
       <button type="button" class="link" @click="$emit('happened', due.blockId)">Sim</button>
+      <button
+        v-if="canSkipAnchor(due)"
+        type="button"
+        class="link skip"
+        @click="$emit('skipped', due.blockId)"
+      >
+        Pulei
+      </button>
     </p>
 
     <template v-if="awayUntil">
@@ -46,6 +54,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { canSkipAnchor } from '~/composables/utils/anchorStack';
 import { clock } from '~/composables/utils/dayAllocation';
 import { shortDay } from '~/composables/utils/waiting';
 import type { NowState } from '~/composables/utils/dayNow';
@@ -62,7 +71,7 @@ const props = defineProps<{
 }>();
 defineEmits<{
   (e: 'start', taskId: string): void;
-  (e: 'happened', blockId: string): void;
+  (e: 'happened' | 'skipped', blockId: string): void;
   (e: 'full-day' | 'close-day' | 'reschedule' | 'open-plan'): void;
 }>();
 
@@ -161,6 +170,9 @@ const when = computed(() => {
 }
 .all {
   opacity: 0.8;
+}
+.skip {
+  margin-left: 0.6em;
 }
 .due {
   margin: 0;

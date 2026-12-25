@@ -15,15 +15,25 @@ export class AnchorCompletedEvent extends DomainEvent {
   }
 }
 
-/** `anchor.undone`: o toque na âncora foi desfeito. */
+/** `anchor.skipped`: o usuário disse que pulou a refeição. */
+export class AnchorSkippedEvent extends DomainEvent {
+  constructor(
+    userId: string,
+    readonly blockId: string,
+    readonly day: string,
+    readonly kind: string,
+  ) {
+    super(userId);
+  }
+}
+
+/** `anchor.undone`: a resposta à âncora (aconteceu ou pulei) foi desfeita. */
 export class AnchorUndoneEvent extends DomainEvent {
   constructor(
     userId: string,
     readonly blockId: string,
     readonly day: string,
     readonly kind: string,
-    /** Outra âncora do mesmo tipo continua marcada no dia (ex.: o jantar, ao desfazer o almoço). */
-    readonly sameKindLeft: boolean,
   ) {
     super(userId);
   }
