@@ -86,6 +86,8 @@ const SHADOWS: Record<string, { left: number; top: number; width: number; height
  * com 0,82 o Mestre de pé fica ~1,25× o Bardo sentado (o barril, ~0,85 m, dá ~1,8 m ao Mestre).
  */
 const SCALE: Record<string, number> = { bard: 0.82 };
+/** Quanto cada um se afasta do quadro, em larguras do recorte: foram pintados na frente das folhas de antes. */
+const ASIDE: Record<string, number> = { bard: -0.26, mentor: 0.24 };
 const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
 
 const npcs = Object.entries(life as unknown as Record<string, LifeEntry>)
@@ -96,7 +98,7 @@ const npcs = Object.entries(life as unknown as Record<string, LifeEntry>)
     const [x0, y0, w0, h0] = v.rect as [number, number, number, number];
     const k = SCALE[key] ?? 1;
     const [w, h] = [w0 * k, h0 * k];
-    const [x, y] = [x0 + (w0 - w) / 2, y0 + h0 - h];
+    const [x, y] = [x0 + (w0 - w) / 2 + w * (ASIDE[key] ?? 0), y0 + h0 - h];
     const s = SHADOWS[key];
     return {
       id: key,
@@ -138,11 +140,5 @@ const npcs = Object.entries(life as unknown as Record<string, LifeEntry>)
   inset: 0;
   width: 100%;
   height: 100%;
-}
-/* no celular e em janelas altas não há palco pintado: sem os personagens */
-@media not all and (min-width: 901px) and (min-aspect-ratio: 5/4) {
-  .chronicles-life {
-    display: none;
-  }
 }
 </style>

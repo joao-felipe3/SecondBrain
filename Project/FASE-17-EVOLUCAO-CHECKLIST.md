@@ -20,7 +20,7 @@ As visões que vieram da gaveta "Diário, Flow & Viés" do Gabinete:
 
 - **Ritmo**: "Estou seguindo o meu plano?" e "Estou me cobrando demais?"
 - **Sobre mim**: o que se repete, as suas técnicas, o que ajuda a destravar e o que o app já sabe
-- **Sessões**: o que você fez, com a nota de cada sessão, e o que já ficou pronto
+- **Sessões**: o que você fez, com a nota de cada sessão (o que já ficou pronto mudou para o Salão de Crônicas)
 - Em **Tarefas**: "Onde eu mais erro a previsão?" e "Que tarefas estão fora da medida?"
 
 ## Como os números são feitos

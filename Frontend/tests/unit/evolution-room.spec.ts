@@ -33,7 +33,6 @@ import EvolutionRoom from '~/features/evolution/components/EvolutionRoom.vue';
 import EvolutionStage from '~/features/evolution/components/EvolutionStage.vue';
 import FlowPanel from '~/features/evolution/components/FlowPanel.vue';
 import HelpPanel from '~/features/evolution/components/HelpPanel.vue';
-import TimelinePanel from '~/features/evolution/components/TimelinePanel.vue';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 
 const ok = (data: unknown) => Promise.resolve({ data, error: null });
@@ -64,7 +63,6 @@ describe('as visões da Evolução', () => {
     HelpPanel: true,
     PortraitSection: true,
     TrainingLog: true,
-    TimelinePanel: true,
   };
   const open = async () => {
     wrapper = mount(EvolutionRoom, { global: { stubs: STUBS } });
@@ -88,7 +86,7 @@ describe('as visões da Evolução', () => {
       'portrait-section-stub',
     ]);
     await click('Sessões');
-    expect(shown()).toEqual(['training-log-stub', 'timeline-panel-stub']);
+    expect(shown()).toEqual(['training-log-stub']);
   });
 
   it('a visão fica no endereço, e outro endereço troca de visão', async () => {
@@ -315,22 +313,5 @@ describe('O que me ajuda a destravar?', () => {
       view: { helped: [{ id: 'split', count: 7 }], needs: { minAnswers: 6 } } as never,
     });
     expect(wrapper.text()).toContain('Últimas 12 semanas');
-  });
-});
-
-describe('linha do tempo', () => {
-  it('mostra o que ficou pronto, e uma falha oferece tentar de novo', async () => {
-    wrapper = mount(TimelinePanel);
-    await flushPromises();
-    http.get.mockImplementation(() =>
-      ok({
-        timeline: [
-          { id: '1', title: 'Vogais', subtitle: 'Chinês', occurredAt: '2026-12-18T12:00:00.000Z' },
-        ],
-      }),
-    );
-    await click('Tentar de novo');
-    expect(wrapper.find('li').text()).toContain('18/12');
-    expect(wrapper.find('li').text()).toContain('Vogais');
   });
 });

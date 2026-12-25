@@ -1,6 +1,6 @@
 # ADR-038: Cada sala responde a uma pergunta
 
-- **Status**: 📝 Proposto (24/12/2026). Etapa 1 programada; etapas 2 e 3 esperam um desenho de tela
+- **Status**: 📝 Proposto (24/12/2026). Etapas 1 e 2 programadas; a 3 espera um desenho de tela
 - **Domínio**: Frontend
 
 ## Contexto
@@ -59,6 +59,16 @@ de baixo. No celular fica a mesa da oficina no topo, e os painéis continuam de 
 A arte foi gerada pela pessoa e teve as cores acertadas por material (pedra, madeira, tecido, lousa) para combinar com as outras
 salas, sem um filtro por cima de tudo. `Frontend/scripts/evolution-scene/build_evolution.py` prepara os arquivos.
 
+### O Salão de Crônicas
+
+O quadro tem duas folhas com a linha do tempo, um dia depois do outro, em páginas e sem rolagem. Os filtros (Tudo, Tarefas, Notas e
+Memórias) e os botões de virar ficam na prateleira. O Bardo e o Mestre abrem a folha deles no lugar da segunda, e o diário continua
+à esquerda. Com o jogo desligado (`gamificationEnabled`), os dois não aparecem, e o texto não fala de nível, missão nem epílogo.
+
+- **Uma linha por tarefa.** Concluir uma tarefa também grava uma "Vitória": enquanto a tarefa existir, só ela aparece.
+- **Dias inteiros.** Cada página do servidor termina no começo de um dia da pessoa, então nada se repete, nada falta e "3 feitas"
+  conta o dia todo. `GET /chronicles/:userId/timeline?kind=&before=` devolve `timeline` e `nextBefore`.
+
 ### Regras
 
 - **O Gabinete avisa, não hospeda.** Se algo importa hoje, aparece uma linha com o caminho ("Semana 2 de 4"), uma de cada vez.
@@ -79,8 +89,8 @@ salas, sem um filtro por cima de tudo. `Frontend/scripts/evolution-scene/build_e
 
 1. **A gaveta vira tela.** A Evolução entra na barra com as visões novas, e o Gabinete perde a gaveta e a placa do Recomeço. A linha
    do tempo fica no fim de "Sessões" até a etapa 2.
-2. **Linha do tempo em Crônicas**, que passa a continuar visível no modo simples. As folhas pintadas são pequenas: precisa de um
-   desenho de tela antes.
+2. **Linha do tempo em Crônicas**, que passa a continuar visível no modo simples. As três folhas pintadas eram pequenas e deram lugar
+   a duas; a linha do tempo saiu de "Sessões".
 3. **Descanso na Taverna.** Também depende de achar lugar na cena pintada.
 
 Cada etapa funciona sozinha, e dá para parar em qualquer uma.
@@ -91,7 +101,8 @@ Cada etapa funciona sozinha, e dá para parar em qualquer uma.
 - As cores das abas foram feitas para a gaveta. Cada painel passou a usar as da Evolução, com botões de 44px.
 - Em janelas pequenas, os objetos pintados dos lados são cortados: quem não pode encolher é a lousa.
 - Seis visões não cabem numa linha no celular: viram duas fileiras de três.
-- Backend, rotas da API e dados não mudam. O endereço de cada sala também não.
+- Os dados e o endereço de cada sala não mudam. Só a rota da linha do tempo mudou, porque agora volta no tempo.
+- O Bardo e o Mestre ficam a um clique; antes as folhas deles já estavam abertas.
 
 ## Alternativas
 

@@ -112,7 +112,7 @@
           @click="accept"
         />
       </template>
-      <p v-else class="mentor-counsel">O Mestre guardou a conversa desta semana no Diário.</p>
+      <p v-else class="mentor-counsel">O Mestre guardou a conversa desta semana na linha do tempo.</p>
     </template>
   </section>
 </template>
@@ -294,5 +294,5 @@ onMounted(() => {
 });
 </script>
 
-<style scoped src="~/features/chronicles/chronicles-room.css"></style>
+<style scoped src="~/features/chronicles/sheet.css"></style>
 <style scoped src="~/features/chronicles/mentor-sheet.css"></style>

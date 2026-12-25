@@ -12,7 +12,6 @@ import { RpgEntity } from '../rpg/schemas/rpg-entity.schema';
 import { SettingsService } from '../settings/settings.service';
 import type { RegionEnding } from '../shared/events';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
-import { TaskRepository } from '../tasks/repositories/task.repository';
 import { ProjectRepository } from '../projects/repositories/project.repository';
 import { evenLines, localBardLyrics, usableLyrics } from './bard-song';
 import { BardSongService } from './bard-song.service';
@@ -55,7 +54,6 @@ export class ChroniclesService {
     @Optional() private readonly gemini?: GeminiExecutorService,
     @Optional() private readonly songs?: BardSongService,
     @Optional() @InjectModel(BardSong.name) private readonly songModel?: Model<BardSong>,
-    @Optional() private readonly taskRepository?: TaskRepository,
     @Optional() private readonly projectRepository?: ProjectRepository,
     @Optional()
     @InjectModel(PomodoroSession.name)
@@ -403,97 +401,6 @@ export class ChroniclesService {
       generationSource: 'local',
       metadata: facts,
     });
-  }
-
-  /** Diário / Valor Armazenado (Fase 12, itens 7 e 13): progresso recente + linha do tempo unificada. */
-  async getTimeline(userId: string = DEFAULT_USER_ID, limit = 25, now: Date = new Date()) {
-    const safeLimit = Math.min(80, Math.max(1, Number(limit) || 25));
-    const [entries, completedTasks, projects, settings] = await Promise.all([
-      this.entryModel.find({ userId }).sort({ createdAt: -1 }).limit(safeLimit).lean().exec(),
-      this.taskRepository
-        ? this.taskRepository.find({ concluded: true }, { sort: [['statusUpdatedAt', -1]], limit: 50 })
-        : Promise.resolve([]),
-      this.projectRepository ? this.projectRepository.find({}) : Promise.resolve([]),
-      this.settingsService.getSettings(userId).catch(() => null),
-    ]);
-
-    const streakSnap = await this.consistency.settleStreak(
-      userId,
-      (settings ?? {}) as unknown as GameSettings,
-      now,
-    );
-
-    const projectNameById = new Map<string, string>();
-    for (const p of projects) {
-      const pid = String(
-        (p as unknown as { id?: string; _id?: string }).id ??
-          (p as unknown as { _id?: string })._id ??
-          '',
-      );
-      const pname = String(
-        (p as unknown as { name?: string; title?: string }).name ??
-          (p as unknown as { title?: string }).title ??
-          '',
-      );
-      if (pid && pname) projectNameById.set(pid, pname);
-    }
-
-    const sevenDaysAgoMs = now.getTime() - 7 * 24 * 60 * 60 * 1000;
-    const fourteenDaysAgoMs = now.getTime() - 14 * 24 * 60 * 60 * 1000;
-    let completedLast7Days = 0;
-    const projectCounts = new Map<string, number>();
-
-    const taskTimeline = completedTasks.map((t) => {
-      const occurredAt = new Date(t.statusUpdatedAt ?? t.createdAt ?? now);
-      const ms = occurredAt.getTime();
-      if (ms >= sevenDaysAgoMs) completedLast7Days += 1;
-      const pid = t.project ? String(t.project) : '';
-      if (pid && ms >= fourteenDaysAgoMs) {
-        projectCounts.set(pid, (projectCounts.get(pid) ?? 0) + 1);
-      }
-      const pname = pid ? projectNameById.get(pid) : undefined;
-      return {
-        id: `task:${String(t.id || t._id)}`,
-        kind: 'task-victory' as const,
-        title: t.name,
-        subtitle: pname || 'Missão cumprida',
-        projectId: pid || null,
-        occurredAt: occurredAt.toISOString(),
-      };
-    });
-
-    const entryTimeline = entries.map((e) => ({
-      id: `chronicle:${String((e as unknown as { _id?: string })._id ?? '')}`,
-      kind: e.kind,
-      title: e.title,
-      subtitle: e.body,
-      projectId: e.projectId ?? null,
-      occurredAt: new Date(e.createdAt ?? now).toISOString(),
-    }));
-
-    const timeline = [...entryTimeline, ...taskTimeline]
-      .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
-      .slice(0, safeLimit);
-
-    const advancingProjects = Array.from(projectCounts.entries())
-      .map(([projectId, completedCount]) => ({
-        projectId,
-        projectName: projectNameById.get(projectId) || 'Projeto',
-        completedCount,
-      }))
-      .sort((a, b) => b.completedCount - a.completedCount)
-      .slice(0, 6);
-
-    return {
-      progressSummary: {
-        currentStreakDays: streakSnap.current ?? 0,
-        bestStreakDays: streakSnap.best ?? 0,
-        completedLast7Days,
-        totalCompletedRecent: completedTasks.length,
-        advancingProjects,
-      },
-      timeline,
-    };
   }
 
   /** Registra uma nota rápida no Diário (ex.: conversão da Caixa de Descarga — Fase 12, item 26). */

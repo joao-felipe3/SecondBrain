@@ -1,399 +1,339 @@
-/* a sala pintada preenche a tela (scripts/chronicles_scene.py) */
-.chronicles-room {
-  position: relative;
-  /* contexto próprio: a pintura (z-index -1) fica acima do fundo do app */
-  isolation: isolate;
-  box-sizing: border-box;
-  min-height: 100dvh;
-  /* os painéis começam abaixo do estandarte da pintura */
-  padding: max(96px, 35vh) 24px 24px;
-  color: #241002;
-  /* letra de livro (traço firme e números na linha): a IM Fell, de impressão antiga, borra pequena */
-  font-family: 'Alegreya', Georgia, serif;
-  font-variant-numeric: lining-nums;
-}
-.chronicles-room::before {
-  content: '';
+/* O Salão de Crônicas no computador (`ChroniclesRoom.vue`): a sala pintada e o que fica sobre o quadro. */
+
+.room {
   position: fixed;
   inset: 0;
-  z-index: -1;
-  background: url('/imagens/Chronicles-expandido.webp') center top / cover no-repeat #120e0c;
-}
-/* a placa fica à direita: a barra de salas ocupa o canto esquerdo */
-.chronicles-header {
-  position: absolute;
-  top: 14px;
-  right: 16px;
-  max-width: 300px;
-  padding: 8px 16px;
-  text-align: center;
-  color: #f6e7c4;
-  background: linear-gradient(180deg, #4a2f18, #2c1a0c);
-  border: 2px solid #8a6430;
-  border-radius: 8px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
-}
-.chronicles-header h1 {
-  margin: 0;
-  font-family: 'IM Fell English SC', Georgia, serif;
-  font-size: 1.35em;
-  font-weight: 400;
-}
-.chronicles-header p {
-  margin: 2px 0 0;
-  font-size: 0.78em;
-}
-.chronicles-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 22px;
-  max-width: 1040px;
-  margin: 0 auto;
+  overflow: hidden;
+  isolation: isolate;
+  background: #120e0c;
+  color: #2e1503;
+  /* letra de livro (traço firme e números na linha): a IM Fell, de impressão antiga, borra pequena */
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
 }
 
-/* as folhas são as da pintura da sala (scripts/chronicles_parchments.py): o miolo estica, as bordas não */
-.sheet {
-  --ink: #2e1503;
-  --seal: #8e1408;
-  font-size: 1rem;
-  /* traço grosso: tinta pequena sobre papel pintado precisa de corpo para ler */
-  font-weight: 600;
-  min-height: 250px;
+/* janela mais larga que 2,4:1 (rara): além da pintura, a mesma sala desfocada e escura */
+.room::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/imagens/Chronicles-expandido.webp') center / cover no-repeat;
+  filter: blur(18px) brightness(0.55);
+  transform: scale(1.08);
+}
+
+/* a altura da pintura é a da janela; mais estreita que 16:9, só perde um pouco das laterais */
+.stage {
+  --w: calc(100dvh * 16 / 9);
+  position: absolute;
+  top: 0;
+  left: calc((100vw - var(--w)) / 2);
+  width: var(--w);
+  height: 100dvh;
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+/* a pintura vai além do palco: 17,5% de cada lado (2,4:1) */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 -17.5%;
+  z-index: -1;
+  background: url('/imagens/Chronicles-quadro.webp') 0 0 / 100% 100% no-repeat;
+}
+
+/* o título fica na pedra acima do quadro: uma metade de cada lado do brasão */
+h1 {
+  position: absolute;
+  top: 13.5%;
+  left: 27.53%;
+  display: flex;
+  gap: 7.5cqw;
+  align-items: center;
+  justify-content: center;
+  width: 44.92%;
+  height: 5.61%;
+  color: #f3d993;
+  font:
+    400 2.24cqw 'IM Fell English SC',
+    Georgia,
+    serif;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 2px 2px #1c0b02,
+    0 0 10px #1c0b02cc;
+}
+
+/* as folhas do quadro: o miolo estica, as bordas não */
+.paper {
+  position: absolute;
+  top: 25.6%;
+  box-sizing: border-box;
+  width: 19.9%;
+  height: 40.4%;
+  border-color: transparent;
   border-style: solid;
-  color: var(--ink);
-  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.55));
-  text-align: center;
-}
-.sheet--pinned {
-  border-width: 40px 28px 52px;
+  border-width: 2.4cqw 1.6cqw 2.6cqw;
   border-image: url('/imagens/chronicles/folha.webp') 68 42 78 42 fill stretch;
+  filter: brightness(0.93) saturate(0.8) drop-shadow(0 0.4cqw 0.4cqw #0008);
 }
-.sheet--scroll {
-  border-width: 30px 48px 38px;
+
+.paper.is-left {
+  left: 29.9%;
+}
+
+.paper.is-right {
+  left: 50.2%;
+}
+
+.paper.is-scroll {
+  border-width: 1.6cqw 2.4cqw;
   border-image: url('/imagens/chronicles/rolo.webp') 50 68 62 68 fill stretch;
 }
-/* título de cada folha em letra de livro bem carregada: a IM Fell só tem um peso e sumia no papel */
-.sheet h2 {
-  margin: 0 0 6px;
-  font-family: 'Alegreya SC', Georgia, serif;
-  font-size: 1.3em;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-  color: #1e0b01;
-}
-.sheet h2::after {
-  content: '❦';
-  display: block;
-  font-size: 0.9em;
-  color: var(--seal);
-}
-.sheet-note {
-  margin: 0 0 8px;
-  font-style: italic;
-  font-size: 0.9em;
-}
-/* aviso escrito em tinta vermelha: o recado da folha e o rótulo do campo que ficou vazio */
-.sheet .is-warning,
-.ink-field:has([aria-invalid]) span {
-  color: var(--seal);
+
+/* o texto das duas folhas é um só: duas colunas, com o vão entre os papéis no meio */
+.frame {
+  position: absolute;
+  top: calc(25.6% + 2.3cqw);
+  left: 31cqw;
+  width: 38cqw;
+  height: calc(40.4% - 4.5cqw);
+  /* `clip`, e não `hidden`: nem o foco do teclado desloca a folha por conta própria */
+  overflow: clip;
+  font-size: max(0.93cqw, 12px);
+  line-height: 1.24;
 }
 
-.diary-tabs {
+.flow {
+  width: 36.3cqw;
+  height: 100%;
+  margin-left: 0.8cqw;
+  columns: 2;
+  column-gap: 4.3cqw;
+  column-fill: auto;
+  translate: calc(var(--page) * (-100% - 4.3cqw));
+  transition: translate 0.35s ease;
+}
+
+.has-guest .frame,
+.is-single .frame {
+  width: 17.6cqw;
+}
+
+.has-guest .flow,
+.is-single .flow {
+  width: 16cqw;
+  columns: 1;
+}
+
+.is-single .paper.is-left {
+  left: 40.05%;
+}
+
+.is-single .paper.is-right {
+  display: none;
+}
+
+.is-single .frame {
+  left: 41.15cqw;
+}
+
+.flow :deep(.day) {
+  margin-bottom: 0.75em;
+}
+
+.flow :deep(h2) {
+  font:
+    800 1.08em 'Alegreya SC',
+    Georgia,
+    serif;
+}
+
+.flow :deep(small) {
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 600;
+}
+
+.flow :deep(strong) {
+  font-weight: 800;
+}
+
+.flow :deep(li p) {
+  font-size: 0.94em;
+}
+
+/* a prateleira do quadro */
+.shelf {
+  position: absolute;
+  top: 66.3%;
+  left: 34.5%;
   display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin-bottom: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 33%;
+  height: max(1.75cqw, 24px);
+  color: #ffe9bd;
+  font:
+    700 max(0.95cqw, 12px) 'Alegreya SC',
+    Georgia,
+    serif;
+  text-shadow:
+    0 1px 2px #2a0f05,
+    0 0 3px #2a0f05;
+  white-space: nowrap;
 }
 
-.diary-tabs button {
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  opacity: 0.65;
+.filters,
+.pager {
+  display: flex;
+  gap: 0.2cqw;
+  align-items: center;
+  height: 100%;
 }
 
-.diary-tabs button[aria-pressed='true'] {
-  border-bottom-color: currentColor;
-  opacity: 1;
+.filters button {
+  height: 100%;
+  padding: 0 0.6cqw;
+  border-radius: 0.3cqw;
 }
 
-.entry p {
-  white-space: pre-line;
-}
-
-.entries-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 4px 0 0;
-  max-height: 44vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(46, 21, 3, 0.45) transparent;
-  text-align: left;
-}
-.entry + .entry {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed rgba(46, 21, 3, 0.4);
-}
-.entry-meta {
-  font-family: 'Alegreya SC', Georgia, serif;
-  font-size: 0.85em;
-  font-weight: 700;
-  color: var(--seal);
-}
-.entry strong {
-  font-weight: 800;
-  font-size: 1.05em;
-}
-.entry p {
-  margin: 2px 0 0;
-  font-size: 0.95em;
-  line-height: 1.35;
-}
-
-.bard-verse {
-  margin: 6px 0 20px;
-  font-style: italic;
-  font-size: 1.1em;
-  line-height: 1.45;
-}
-
-/* escrever direto no papel: linha de tinta no lugar da caixa */
-.ink-field {
-  display: block;
-  margin-bottom: 8px;
-  text-align: left;
-}
-.ink-field span {
-  display: block;
-  font-size: 0.9em;
-}
-.ink-field textarea,
-.ink-field select {
-  appearance: auto;
-  display: block;
-  width: 100%;
-  border: 0;
-  background-color: transparent;
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 1em;
-  font-weight: inherit;
-}
-.ink-field textarea {
-  /* a pauta acompanha o espaço entre as linhas */
-  --line: 1.5em;
-  resize: none;
-  line-height: var(--line);
-  background-image: repeating-linear-gradient(
-    transparent 0 calc(var(--line) - 1px),
-    rgba(46, 21, 3, 0.45) calc(var(--line) - 1px) var(--line)
-  );
-  background-attachment: local;
-}
-.ink-field select {
-  appearance: auto;
-  padding: 2px 0;
-  border-bottom: 1px solid rgba(46, 21, 3, 0.45);
-  cursor: pointer;
-}
-.ink-field option {
+.filters button[aria-pressed='true'] {
   background: #f0ddb0;
+  color: #2e1503;
+  text-shadow: none;
 }
-/* no campo, o foco é uma mancha de tinta leve, sem caixa em volta */
-.ink-field textarea:focus-visible,
-.ink-field select:focus-visible {
+
+.pager button {
+  display: grid;
+  place-items: center;
+  width: max(2.2cqw, 24px);
+  height: 100%;
+}
+
+.pager button:disabled {
+  opacity: 0.35;
+}
+
+.pager svg {
+  width: max(1.05cqw, 12px);
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.2;
+}
+
+.shelf button:hover:enabled:not([aria-pressed='true']) {
+  color: #fff;
+}
+
+.shelf button:focus-visible {
+  outline: 2px solid #ffe19a;
+  outline-offset: 1px;
+}
+
+/* o Bardo e o Mestre são clicáveis por inteiro; a plaquinha no chão diz o que acontece */
+.who {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.who.is-bard {
+  top: 52%;
+  left: 17.5%;
+  width: 13%;
+  height: 47.5%;
+}
+
+.who.is-mentor {
+  top: 44%;
+  left: 70.5%;
+  width: 13%;
+  height: 55.5%;
+}
+
+.who span {
+  padding: 0.25cqw 0.9cqw 0.35cqw;
+  border: 2px solid #8a6430;
+  border-radius: 8px;
+  background: linear-gradient(#4a2f18, #2c1a0c);
+  box-shadow: 0 4px 10px #0009;
+  color: #f6e7c4;
+  font:
+    700 max(0.95cqw, 13px) 'Alegreya SC',
+    Georgia,
+    serif;
+  white-space: nowrap;
+}
+
+.who:hover span {
+  background: linear-gradient(#6b4524, #3d2512);
+}
+
+.who:focus-visible {
   outline: none;
-  background-color: rgba(142, 20, 8, 0.09);
 }
 
-/*
- * Computador: a sala é um palco 16:9 que cobre a janela, e as folhas já estão pregadas no quadro
- * (scripts/chronicles_parchments.py, mesmas frações de HUNG em 2560x1440). Aqui só entra a tinta.
- */
-@media (min-width: 960px) and (min-aspect-ratio: 5/4) {
-  .chronicles-room {
-    height: 100dvh;
-    padding: 0;
-    overflow: hidden;
-  }
-  /* janela mais larga que 2,4:1 (rara): além da pintura larga, a mesma sala desfocada e escura */
-  .chronicles-room::before {
-    background-position: center;
-    filter: blur(18px) brightness(0.55);
-    transform: scale(1.08);
-  }
-  .chronicles-stage {
-    /* a altura da pintura sempre cabe na janela (mais estreita que 16:9 só perde um pouco das laterais) */
-    --w: calc(100dvh * 16 / 9);
-    position: fixed;
-    width: var(--w);
-    height: calc(var(--w) * 9 / 16);
-    left: calc((100vw - var(--w)) / 2);
-    top: calc((100dvh - var(--w) * 9 / 16) / 2);
-    container-type: inline-size;
-    isolation: isolate;
-  }
-  /* a pintura vai além do palco: 17,5% de cada lado (2,4:1), e em janela larga as laterais são a própria sala */
-  .chronicles-stage::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -17.5%;
-    right: -17.5%;
-    z-index: -1;
-    background: url('/imagens/Chronicles-mural.webp') 0 0 / 100% 100% no-repeat;
-  }
+.who:focus-visible span {
+  outline: 3px solid #ffe19a;
+  outline-offset: 2px;
+}
 
-  /* o título fica na pedra acima do quadro: uma metade de cada lado do brasão */
-  .chronicles-header {
-    position: absolute;
-    left: 27.53%;
-    top: 13.5%;
-    width: 44.92%;
-    height: 5.61%;
-    display: grid;
-    place-items: center;
-    max-width: none;
-    padding: 0;
-    background: none;
-    border: 0;
-    box-shadow: none;
-  }
-  .chronicles-header p {
-    display: none;
-  }
-  .chronicles-header h1 {
-    display: flex;
-    gap: 7.5cqw;
-    font-size: 2.24cqw;
-    color: #f3d993;
-    text-shadow:
-      0 2px 2px #1c0b02,
-      0 0 10px rgba(28, 11, 2, 0.8);
-    letter-spacing: 0.04em;
-  }
-
-  .chronicles-grid {
-    display: contents;
-  }
-  .sheet {
-    position: absolute;
+/* janela estreita ou mais quadrada: os botões do canto da tela cobririam a plaquinha do Bardo */
+@media (max-aspect-ratio: 3/2), (max-width: 1200px) {
+  .who {
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    border: 0;
-    filter: none;
-    /* abaixo de 11 px a letra borra; janelas menores que ~1150x650 são raras no computador */
-    font-size: max(0.96cqw, 11px);
+    padding-bottom: 62px;
   }
-  .sheet--diary {
-    left: 28.7%;
-    top: 25.91%;
-    width: 13.6%;
-    height: 40.55%;
-    /* a lista desce até o enrolado do papel; o chapéu do Bardo fica num canto (ver --hat abaixo) */
-    padding: 2.25cqw 1.68cqw 2.4cqw 1.91cqw;
-    /* o canto de baixo que o chapéu e o rosto do Bardo cobrem, medido em 2560x1440 */
-    --hat-w: 3.4cqw;
-    --hat-h: 4.5cqw;
+}
+
+/* quase quadrada: os dois ficam cortados nas laterais, e as plaquinhas vêm para baixo do quadro */
+@media (max-aspect-ratio: 5/4) {
+  .who.is-bard,
+  .who.is-mentor {
+    top: 72%;
+    width: auto;
+    height: auto;
+    padding: 0;
   }
-  /* nas folhas pregadas o título vai numa linha só, sem o floreio: sobra lugar para a lista e os campos */
-  .sheet--pinned h2 {
-    margin-bottom: 0.3em;
-    font-size: 1.13em;
-    letter-spacing: 0;
-    white-space: nowrap;
+
+  .who.is-bard {
+    left: 34.5%;
   }
-  .sheet--pinned h2::after {
-    display: none;
+
+  .who.is-mentor {
+    right: 32.5%;
+    left: auto;
   }
-  .sheet--mentor {
-    left: 43.35%;
-    top: 26.53%;
-    width: 13.6%;
-    height: 39.3%;
-    padding: 2.15cqw 1.68cqw 3.7cqw;
+}
+
+.close {
+  position: absolute;
+  top: calc(25.6% + 1cqw);
+  right: 34%;
+  color: #8e1408;
+  font-size: max(0.85cqw, 12px);
+  text-decoration: underline;
+}
+
+.close:focus-visible {
+  outline: 2px dotted currentColor;
+}
+
+/* ver `sheet.css`: em janela baixa a primeira linha do texto fica ao lado */
+@media (max-height: 700px) {
+  .close {
+    right: 32.2%;
   }
-  /* os campos ficam no alto da folha e o lacre no pé, acima do enrolado */
-  .sheet--mentor .wax-seal {
-    margin-top: auto;
-  }
-  .sheet--bard {
-    left: 58.01%;
-    top: 26.84%;
-    width: 13.6%;
-    height: 29.48%;
-    padding: 2.47cqw 2.81cqw 2.92cqw;
-  }
-  .entries-list {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-    /* a última linha some aos poucos: mostra que a lista continua (rola) sem barra de rolagem sobre o papel */
-    scrollbar-width: none;
-    mask-image: linear-gradient(#000 calc(100% - 1.3em), transparent);
-  }
-  .entries-list::-webkit-scrollbar {
-    display: none;
-  }
-  /* o texto contorna o chapéu: a forma só ocupa o pé da coluna, e o resto da linha segue até a direita */
-  .sheet--diary .entries-list::before {
-    content: '';
-    float: left;
-    width: var(--hat-w);
-    height: 100%;
-    shape-outside: polygon(
-      0 calc(100% - var(--hat-h)),
-      100% calc(100% - var(--hat-h)),
-      100% 100%,
-      0 100%
-    );
-  }
-  /* ao rolar até o fim, a última linha para acima do chapéu */
-  .sheet--diary .entries-list::after {
-    content: '';
-    display: block;
-    height: var(--hat-h);
-  }
-  .entry strong {
-    display: block;
-    margin: 0.05em 0 0.15em;
-    font-size: 1em;
-    line-height: 1.2;
-  }
-  .bard-verse {
-    margin: 0 0 0.3em;
-    font-size: 0.95em;
-    line-height: 1.22;
-  }
-  .entry p {
-    line-height: 1.28;
-  }
-  .sheet .wax-seal {
-    align-self: center;
-  }
-  .ink-field {
-    margin-bottom: 0.45em;
-  }
-  .ink-field span {
-    font-size: 0.86em;
-  }
-  .ink-field textarea {
-    --line: 1.4em;
-  }
-  /* o recado do Mestre pode ter duas linhas: cabe sem empurrar o lacre para o enrolado da folha */
-  .sheet--mentor .sheet-note {
-    margin-bottom: 0.2em;
-    font-size: 0.82em;
-    line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    transition: none;
   }
 }
