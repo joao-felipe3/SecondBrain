@@ -71,6 +71,8 @@ const DUST = Array.from({ length: 18 }, (_, i) => {
 });
 </script>
 
+<style scoped src="~/assets/css/fire-strip.css"></style>
+<style scoped src="~/assets/css/flame-glow.css"></style>
 <style scoped>
 .library-lights {
   position: absolute;
@@ -289,44 +291,20 @@ const DUST = Array.from({ length: 18 }, (_, i) => {
   aspect-ratio: 64 / 96;
 }
 
-/* flipbook de 16 quadros, o mesmo das tochas do saguão e do mural */
 .fire-sprite {
-  width: 100%;
-  height: 100%;
-  background-image: url('~/assets/img/fire-spritesheet-16.png');
-  background-size: 1600% 100%;
-  background-repeat: no-repeat;
-  animation: libFire 1s steps(16, jump-none) infinite;
   animation-delay: var(--flame-delay, 0s);
-  will-change: background-position;
 }
 
 .is-candle .fire-sprite {
-  background-image: url('~/assets/img/candle-spritesheet-16.png');
   animation-duration: 1.25s;
 }
 
-/* brilho curto: a arte já tem a luz pintada; aqui só pulsa (sem lavar a parede de laranja) */
-.flame-glow {
-  position: absolute;
-  inset: -70%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(255, 180, 60, 0.26) 0%,
-    rgba(255, 120, 30, 0.1) 40%,
-    transparent 75%
-  );
-  filter: blur(10px);
-  mix-blend-mode: screen;
-  will-change: opacity, transform;
-  animation: libGlow 1.5s ease-in-out infinite alternate;
-  animation-delay: var(--flame-delay, 0s);
+.is-candle .fire-sprite::before {
+  background-image: url('~/assets/img/candle-spritesheet-16.png');
 }
 
 .is-candle .flame-glow {
   inset: -120%;
-  filter: blur(6px);
 }
 
 .vignette {
@@ -336,30 +314,6 @@ const DUST = Array.from({ length: 18 }, (_, i) => {
 }
 
 /* ---------- Animações ---------- */
-@keyframes libFire {
-  from {
-    background-position: 0% 0;
-  }
-  to {
-    background-position: 100% 0;
-  }
-}
-
-@keyframes libGlow {
-  0% {
-    opacity: 0.5;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 0.6;
-    transform: scale(0.98);
-  }
-}
-
 @keyframes windowBreath {
   0%,
   100% {

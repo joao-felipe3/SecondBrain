@@ -1,0 +1,41 @@
+/*
+ * Halo curto de uma chama: a arte já tem a luz pintada, aqui ela só pulsa.
+ *
+ * O degradê já é o resultado de um borrão de 10px. Com `filter: blur()` a placa de vídeo refazia o borrão a cada quadro.
+ * O pulso anda em degraus de ~70ms, pequenos demais para se ver, para a sala não precisar de 60 quadros por segundo.
+ */
+.flame-glow {
+  position: absolute;
+  inset: -70%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 174, 57, 0.225) 0%,
+    rgba(255, 171, 55, 0.209) 10%,
+    rgba(255, 162, 51, 0.175) 20%,
+    rgba(255, 147, 43, 0.137) 30%,
+    rgba(255, 130, 35, 0.101) 40%,
+    rgba(255, 121, 31, 0.07) 50%,
+    rgba(255, 120, 30, 0.041) 60%,
+    rgba(255, 120, 30, 0.02) 66%,
+    rgba(255, 120, 30, 0) 70.7%
+  );
+  mix-blend-mode: screen;
+  will-change: opacity, transform;
+  animation: flameGlow 1.5s steps(11) infinite alternate;
+  animation-delay: var(--flame-delay, 0s);
+}
+
+@keyframes flameGlow {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0.6;
+    transform: scale(0.98);
+  }
+}

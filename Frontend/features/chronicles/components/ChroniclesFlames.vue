@@ -35,6 +35,8 @@ const flames = TORCHES.map((t, k) => {
 });
 </script>
 
+<style scoped src="~/assets/css/fire-strip.css"></style>
+<style scoped src="~/assets/css/flame-glow.css"></style>
 <style scoped>
 .chronicles-flames {
   position: absolute;
@@ -49,57 +51,26 @@ const flames = TORCHES.map((t, k) => {
   aspect-ratio: 72 / 108;
 }
 .fire-sprite {
-  width: 100%;
-  height: 100%;
-  background-image: url('~/assets/img/fire-spritesheet-16.png');
-  background-size: 1600% 100%;
-  background-repeat: no-repeat;
-  animation: chroniclesFire 1s steps(16, jump-none) infinite;
   animation-delay: var(--flame-delay, 0s);
-  will-change: background-position;
   /* a base do sprite é um bulbo branco: esmaece embaixo, como se o fogo saísse de dentro do copo */
   -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 32%);
   mask-image: linear-gradient(to top, transparent 0%, #000 32%);
 }
-/* brilho curto: a luz já está pintada na parede; aqui só pulsa um pouco */
+/* um pouco mais forte que o das outras salas */
 .flame-glow {
-  position: absolute;
   inset: -40%;
-  border-radius: 50%;
-  opacity: 0.8;
   background: radial-gradient(
     ellipse at center,
-    rgba(255, 180, 60, 0.28) 0%,
-    rgba(255, 120, 30, 0.12) 40%,
-    transparent 75%
+    rgba(255, 174, 57, 0.246) 0%,
+    rgba(255, 170, 55, 0.23) 10%,
+    rgba(255, 161, 50, 0.195) 20%,
+    rgba(255, 145, 43, 0.157) 30%,
+    rgba(255, 128, 34, 0.119) 40%,
+    rgba(255, 121, 30, 0.084) 50%,
+    rgba(255, 120, 30, 0.05) 60%,
+    rgba(255, 120, 30, 0.022) 67%,
+    rgba(255, 120, 30, 0) 70.7%
   );
-  filter: blur(10px);
-  mix-blend-mode: screen;
-  will-change: opacity, transform;
-  animation: chroniclesGlow 1.5s ease-in-out infinite alternate;
-  animation-delay: var(--flame-delay, 0s);
-}
-@keyframes chroniclesFire {
-  from {
-    background-position: 0% 0;
-  }
-  to {
-    background-position: 100% 0;
-  }
-}
-@keyframes chroniclesGlow {
-  0% {
-    opacity: 0.5;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 0.6;
-    transform: scale(0.98);
-  }
 }
 /* como as tochas do saguão, sem trava de prefers-reduced-motion (o Windows reporta reduce com frequência) */
 @media not all and (min-width: 901px) and (min-aspect-ratio: 5/4) {

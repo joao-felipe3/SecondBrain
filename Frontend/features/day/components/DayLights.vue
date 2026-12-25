@@ -97,13 +97,26 @@ const DUST = Array.from({ length: 16 }, (_, i) => {
 .beam-ray {
   position: absolute;
   inset: 0;
+  /* o degradê já vem borrado: com `filter: blur()` o borrão era refeito a cada quadro, a parte mais cara da sala */
   background: linear-gradient(
     to bottom,
-    transparent 0%,
-    rgba(255, 196, 140, 0.16) 25%,
-    rgba(255, 216, 168, 0.5) 50%,
-    rgba(255, 196, 140, 0.16) 75%,
-    transparent 100%
+    rgba(255, 196, 140, 0.02) 0%,
+    rgba(255, 196, 140, 0.045) 6%,
+    rgba(255, 197, 141, 0.08) 12%,
+    rgba(255, 199, 144, 0.121) 18%,
+    rgba(255, 203, 150, 0.183) 25%,
+    rgba(255, 208, 157, 0.261) 32%,
+    rgba(255, 211, 161, 0.332) 38%,
+    rgba(255, 213, 164, 0.391) 44%,
+    rgba(255, 214, 165, 0.414) 50%,
+    rgba(255, 213, 164, 0.391) 56%,
+    rgba(255, 211, 161, 0.332) 62%,
+    rgba(255, 208, 157, 0.261) 68%,
+    rgba(255, 203, 150, 0.183) 75%,
+    rgba(255, 199, 144, 0.121) 82%,
+    rgba(255, 197, 141, 0.08) 88%,
+    rgba(255, 196, 140, 0.045) 94%,
+    rgba(255, 196, 140, 0.02) 100%
   );
   -webkit-mask-image: linear-gradient(
     to right,
@@ -121,7 +134,6 @@ const DUST = Array.from({ length: 16 }, (_, i) => {
     rgba(0, 0, 0, 0.65) 55%,
     transparent 100%
   );
-  filter: blur(0.35cqw);
   will-change: opacity, transform;
 }
 

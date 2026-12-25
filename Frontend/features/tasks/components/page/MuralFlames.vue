@@ -35,6 +35,8 @@ function flameStyle(f: MuralFlame, k: number): Record<string, string> {
 }
 </script>
 
+<style scoped src="~/assets/css/fire-strip.css"></style>
+<style scoped src="~/assets/css/flame-glow.css"></style>
 <style scoped>
 .mural-flames {
   position: absolute;
@@ -86,68 +88,36 @@ function flameStyle(f: MuralFlame, k: number): Record<string, string> {
   aspect-ratio: 14 / 21;
 }
 
-/* flipbook de 16 quadros, o mesmo das tochas do saguão */
 .fire-sprite {
-  width: 100%;
-  height: 100%;
-  background-image: url('~/assets/img/fire-spritesheet-16.png');
-  background-size: 1600% 100%;
-  background-repeat: no-repeat;
-  animation: muralFire 1s steps(16, jump-none) infinite;
   animation-delay: var(--flame-delay, 0s);
-  will-change: background-position;
 }
 
 .is-candle .fire-sprite {
-  background-image: url('~/assets/img/candle-spritesheet-16.png');
   animation-duration: 1.25s;
 }
 
-/* brilho curto e discreto: a arte já tem a luz pintada; aqui só pulsa um pouco (nada de lavar a parede) */
+.is-candle .fire-sprite::before {
+  background-image: url('~/assets/img/candle-spritesheet-16.png');
+}
+
+/* um pouco mais forte que o das outras salas; o halo é maior, então o borrão embutido é mais curto */
 .flame-glow {
-  position: absolute;
-  inset: -70%;
-  border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    rgba(255, 180, 60, 0.28) 0%,
-    rgba(255, 120, 30, 0.12) 40%,
-    transparent 75%
+    rgba(255, 177, 58, 0.262) 0%,
+    rgba(255, 172, 56, 0.237) 10%,
+    rgba(255, 162, 51, 0.199) 20%,
+    rgba(255, 146, 43, 0.159) 30%,
+    rgba(255, 125, 32, 0.12) 40%,
+    rgba(255, 120, 30, 0.085) 50%,
+    rgba(255, 120, 30, 0.051) 60%,
+    rgba(255, 120, 30, 0.02) 67%,
+    rgba(255, 120, 30, 0) 70.7%
   );
-  filter: blur(10px);
-  mix-blend-mode: screen;
-  will-change: opacity, transform;
-  animation: muralGlow 1.5s ease-in-out infinite alternate;
-  animation-delay: var(--flame-delay, 0s);
 }
 
 .is-candle .flame-glow {
   inset: -110%;
-  filter: blur(8px);
-}
-
-@keyframes muralFire {
-  from {
-    background-position: 0% 0;
-  }
-  to {
-    background-position: 100% 0;
-  }
-}
-
-@keyframes muralGlow {
-  0% {
-    opacity: 0.5;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 0.6;
-    transform: scale(0.98);
-  }
 }
 
 /* sem trava de prefers-reduced-motion, como as tochas do saguão: no Windows com "Mostrar animações" desligado

@@ -23,6 +23,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { restedFrame } from '~/composables/scene/restedFrame';
 import { dayBoxStyle } from '~/features/day/composables/useDayScene';
 import {
   GEARS_BOX,
@@ -49,8 +50,6 @@ const boxStyle = dayBoxStyle(GEARS_BOX);
 const OUTLINE = 4;
 const OUTLINE_STEPS = 12;
 const OUTLINE_BIAS = 14 / 600;
-/** ~30 quadros por segundo bastam para um giro lento e poupam a placa de vídeo */
-const FRAME_MS = 33;
 
 interface GpuPart {
   part: GearPart;
@@ -70,10 +69,10 @@ let gpu: GpuPart[] = [];
 let uniforms: Record<string, WebGLUniformLocation | null> = {};
 let attribs = { pos: 0, normal: 0 };
 let camera: Mat4 = identity();
-let raf = 0;
+/** cancela o próximo quadro; vazio quando está parado */
+let cancel: (() => void) | null = null;
 let observer: ResizeObserver | undefined;
 let lastFrame = 0;
-let lastDraw = 0;
 let wheel = 0;
 let boost = 1;
 
@@ -140,8 +139,8 @@ function onLost(event: Event) {
 }
 
 function stop() {
-  cancelAnimationFrame(raf);
-  raf = 0;
+  cancel?.();
+  cancel = null;
 }
 
 /** O tamanho em pixels acompanha o do palco (com um pouco de supersampling para suavizar as bordas) */
@@ -198,11 +197,10 @@ function draw(now: number) {
 }
 
 function frame(now: number) {
-  raf = requestAnimationFrame(frame);
-  if (now - lastDraw < FRAME_MS) return;
+  // ~30 quadros por segundo bastam para um giro lento e poupam a placa de vídeo
+  cancel = restedFrame(frame);
   const dt = Math.min(0.1, (now - (lastFrame || now)) / 1000);
   lastFrame = now;
-  lastDraw = now;
   // o mouse em cima acelera as rodas aos poucos, e ao sair elas voltam ao ritmo
   boost += ((hot.value ? HOVER_BOOST : 1) - boost) * (1 - Math.exp(-dt / 0.4));
   wheel = (wheel + WHEEL_SPEED * boost * dt) % 36000;
@@ -220,7 +218,7 @@ onMounted(() => {
   }
   draw(performance.now());
   visible.value = true;
-  raf = requestAnimationFrame(frame);
+  cancel = restedFrame(frame);
   if (typeof ResizeObserver !== 'undefined' && canvas.value) {
     observer = new ResizeObserver(resize);
     observer.observe(canvas.value);

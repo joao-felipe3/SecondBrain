@@ -384,9 +384,9 @@ onBeforeUnmount(() => clearTimeout(spinTimer));
   opacity: 1;
 }
 
-/* o brilho pintado some enquanto o modelo 3D gira */
+/* com o modelo 3D na cena o brilho pintado sai de vez: só transparente, ele continuava redesenhando a página */
 .sphere.is-3d .shine {
-  opacity: 0;
+  display: none;
 }
 
 .hit {

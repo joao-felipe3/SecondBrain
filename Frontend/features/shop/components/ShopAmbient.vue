@@ -203,6 +203,7 @@ function clipInset(box: { x: number; y: number; w: number; h: number }): string 
   desligados o navegador reporta reduce e nada se mexeria.
 -->
 <style scoped src="~/assets/css/fire-strip.css"></style>
+<style scoped src="~/assets/css/flame-glow.css"></style>
 <style scoped>
 .shop-ambient {
   position: absolute;
@@ -354,46 +355,12 @@ function clipInset(box: { x: number; y: number; w: number; h: number }): string 
   mask-image: linear-gradient(to top, transparent 0%, #000 36%);
 }
 
-.flame-glow {
-  position: absolute;
-  inset: -70%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(255, 180, 60, 0.26) 0%,
-    rgba(255, 120, 30, 0.1) 40%,
-    transparent 75%
-  );
-  filter: blur(10px);
-  mix-blend-mode: screen;
-  will-change: opacity, transform;
-  animation: shopGlow 1.5s ease-in-out infinite alternate;
-  animation-delay: var(--flame-delay, 0s);
-}
-
 .is-torch .flame-glow {
   inset: -40%;
-  opacity: 0.8;
 }
 
 .is-candle .flame-glow {
   inset: -120%;
-  filter: blur(6px);
-}
-
-@keyframes shopGlow {
-  0% {
-    opacity: 0.5;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 0.6;
-    transform: scale(0.98);
-  }
 }
 
 /* ---------- lareira ---------- */

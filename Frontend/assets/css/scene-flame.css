@@ -1,0 +1,35 @@
+/* Tochas e velas de uma sala pintada. Usa junto `fire-strip.css` (a chama) e `flame-glow.css` (o halo). */
+.flame {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 64 / 96;
+  transform-origin: center bottom;
+}
+
+.fire-sprite {
+  animation-delay: var(--flame-delay, 0s);
+}
+
+.is-candle .fire-sprite {
+  animation-duration: 1.25s;
+}
+
+.is-candle .fire-sprite::before {
+  background-image: url('~/assets/img/candle-spritesheet-16.png');
+}
+
+/* a base do sprite é um bulbo branco: esmaece embaixo, como se a chama saísse de dentro do copo ou do leito de brasas */
+.is-torch .fire-sprite {
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 36%);
+  mask-image: linear-gradient(to top, transparent 0%, #000 36%);
+}
+
+.is-torch .flame-glow {
+  inset: -40%;
+}
+
+.is-candle .flame-glow {
+  inset: -120%;
+}

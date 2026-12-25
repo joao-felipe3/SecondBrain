@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { mount } from '@vue/test-utils';
 import { FRAME_REST_MS, restedFrame } from '~/composables/scene/restedFrame';
 import { createHallFrameScheduler } from '~/features/hall/composables/useHallFrameScheduler';
@@ -80,5 +82,23 @@ describe('cenas em repouso gastam menos', () => {
     notify([{ target, isIntersecting: true }]);
     expect(wrapper.findAll('.is-offscreen')).toHaveLength(0);
     wrapper.unmount();
+  });
+});
+
+/** `filter` no halo e `background-position` na chama fazem a sala inteira ser redesenhada a cada quadro. */
+describe('as chamas das salas usam o fogo e o halo em comum', () => {
+  it.each([
+    'components/scene/SceneFlames.vue',
+    'features/calendar/components/CalendarFlames.vue',
+    'features/chronicles/components/ChroniclesFlames.vue',
+    'features/day/components/DayFlames.vue',
+    'features/projects/components/LibraryLights.vue',
+    'features/shop/components/ShopAmbient.vue',
+    'features/tasks/components/page/MuralFlames.vue',
+  ])('%s', (path) => {
+    const source = readFileSync(resolve(process.cwd(), path), 'utf-8');
+    expect(source).toContain('~/assets/css/fire-strip.css');
+    expect(source).toContain('~/assets/css/flame-glow.css');
+    expect(source).not.toMatch(/background-position|\.flame-glow \{[^}]*filter:/);
   });
 });
