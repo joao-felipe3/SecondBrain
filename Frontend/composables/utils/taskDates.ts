@@ -2,6 +2,7 @@
 // prazo. Tudo que usa prazo (lembretes, risco, pontuação do dia, filtros) deve passar por aqui, nunca comparar
 // instantes ou datas em UTC. O "hoje" é sempre um argumento (um `DayKey`), para os testes e para o `date` que o
 // cliente manda aos endpoints. Quando houver horário (Fase 9), muda-se `dueMoment`.
+import { dueAfterAbsence } from '~/composables/utils/absence';
 import { addDays, dayToDate, deadlineDay, type DayKey } from '~/composables/utils/dayKeys';
 import { isWaiting } from '~/composables/utils/waiting';
 
@@ -10,18 +11,24 @@ export function taskDayKey(task: any): DayKey | null {
   return deadlineDay(task?.deadline);
 }
 
-/** Fim do dia local do prazo (23:59:59.999), ou `null` sem prazo. */
-export function dueMoment(task: any): Date | null {
+/** O dia em que a tarefa vence de fato: o do prazo ou, se ele caiu numa ausência, o primeiro de volta. */
+export function dueDay(task: any): DayKey | null {
   const day = taskDayKey(task);
+  return day && dueAfterAbsence(day);
+}
+
+/** Fim do dia local em que a tarefa vence (23:59:59.999), ou `null` sem prazo. */
+export function dueMoment(task: any): Date | null {
+  const day = dueDay(task);
   if (!day) return null;
   const date = dayToDate(day);
   date.setHours(23, 59, 59, 999);
   return date;
 }
 
-/** Dias de calendário entre `today` e o prazo: 0 = vence hoje, 1 = amanhã, -1 = venceu ontem. `null` sem prazo. */
+/** Dias de calendário entre `today` e o dia em que ela vence: 0 = vence hoje, 1 = amanhã, -1 = venceu ontem. `null` sem prazo. */
 export function daysUntilDue(task: any, today: DayKey): number | null {
-  const day = taskDayKey(task);
+  const day = dueDay(task);
   if (!day) return null;
   // meio-dia local nos dois lados: a diferença é um número inteiro de dias mesmo na virada do horário de verão
   return Math.round((dayToDate(day).getTime() - dayToDate(today).getTime()) / 86_400_000);

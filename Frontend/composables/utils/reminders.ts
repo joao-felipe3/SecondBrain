@@ -1,12 +1,12 @@
 // Regras dos lembretes (sem tela e sem timer): quais tarefas avisar hoje pelo prazo e quando a pessoa está parada. O
 // prazo é só uma data, então o aviso é por dia, a partir de uma hora configurada (no dia do prazo ou na véspera).
 import { addDays, type DayKey } from '~/composables/utils/dayKeys';
-import { isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+import { dueDay, isTaskDone } from '~/composables/utils/taskDates';
 import { isWaiting } from '~/composables/utils/waiting';
 
 export interface DeadlineReminder {
   task: any;
-  /** O prazo da tarefa (dia), para a chave de "já avisado". */
+  /** O dia em que ela vence, para a chave de "já avisado". */
   deadlineDay: DayKey;
   /** `today`: vence hoje; `tomorrow`: vence amanhã (aviso na véspera). */
   when: 'today' | 'tomorrow';
@@ -36,7 +36,7 @@ export function dueReminders(
   const result: DeadlineReminder[] = [];
   for (const task of tasks || []) {
     if (!isReminderTask(task) || task.habitReminder || currentHour < hour) continue;
-    const deadlineDay = taskDayKey(task);
+    const deadlineDay = dueDay(task);
     if (!deadlineDay || addDays(deadlineDay, -leadDays) !== today) continue;
     result.push({ task, deadlineDay, when: leadDays > 0 ? 'tomorrow' : 'today' });
   }

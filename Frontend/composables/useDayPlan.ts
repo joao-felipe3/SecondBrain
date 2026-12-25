@@ -5,6 +5,7 @@ import { useApi } from '~/composables/api/useApi';
 import { currentCharacter } from '~/composables/useCharacter';
 import { capacityFactorFor } from '~/composables/utils/dayEnergy';
 import { lightDayFor, type LightDayReason } from '~/composables/utils/effort';
+import { absenceOn, absences, type DaySpan } from '~/composables/utils/absence';
 import { cyclePlanVersion } from '~/composables/useCyclePlan';
 import { currentLightWeek, withLightWeek } from '~/composables/useLightWeek';
 import { useSettings } from '~/composables/useSettings';
@@ -38,6 +39,8 @@ export interface DayPlanView {
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
   /** Survival ou Sanidade crítica: quantas missões pesadas saíram das sugestões. */
   lightDay: { reason: LightDayReason; heldBack: number } | null;
+  /** A ausência que cobre o dia: o plano fica vazio. */
+  away: DaySpan | null;
   /** De onde veio: o servidor (mais completo) ou o cálculo local. */
   source: 'server' | 'local';
 }
@@ -76,6 +79,7 @@ function fromServer(data: any): DayPlanView {
       hidden: (data.today?.hidden ?? []).map(withIds),
     },
     lightDay: data.lightDay ?? null,
+    away: data.away ?? null,
     source: 'server',
   };
 }
@@ -93,8 +97,9 @@ export function useDayPlan(date: Ref<string>) {
   const todayMax = computed(() => (effective.value.minimalToday ? MINIMAL_TODAY_MAX : TODAY_UNLIMITED));
 
   const local = computed<DayPlanView>(() => {
-    const tasks = taskStore.tasks as any[];
-    const today = Math.round(capacity.value * dayFactor.value);
+    const away = absenceOn(date.value);
+    const tasks = away ? [] : (taskStore.tasks as any[]);
+    const today = away ? 0 : Math.round(capacity.value * dayFactor.value);
     return {
       date: date.value,
       capacityMinutes: today,
@@ -104,6 +109,7 @@ export function useDayPlan(date: Ref<string>) {
       risks: atRisk(tasks, date.value, capacity.value),
       today: minimalToday(tasks, date.value, todayMax.value),
       lightDay: null,
+      away,
       source: 'local',
     };
   });
@@ -245,6 +251,7 @@ export function useDayPlan(date: Ref<string>) {
       effective.value.planWeightDependencies,
       // o plano de algumas semanas: mudou, ou a pessoa desligou o empurrão dele
       cyclePlanVersion.value,
+      absences.value,
       effective.value.mutedSuggestions?.includes('cycle-plan'),
       taskStore.tasks,
       taskStore.tasks.length,

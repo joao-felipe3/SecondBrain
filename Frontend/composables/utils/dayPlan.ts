@@ -1,8 +1,9 @@
 // Plano do dia por regras (sem IA e sem rede): quais tarefas fazer primeiro, o que está em risco, quando replanejar e
 // como encaixar blocos de pomodoros. Tudo por dia local (`taskDates.ts`) e com o "hoje" como argumento. Os pesos
 // ficam num único objeto para ajustar sem caçar números pelo código.
+import { absenceOn } from '~/composables/utils/absence';
 import { addDays, type DayKey } from '~/composables/utils/dayKeys';
-import { daysUntilDue, isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+import { daysUntilDue, dueDay, isTaskDone } from '~/composables/utils/taskDates';
 
 export const PLAN_WEIGHTS = {
   /** Atrasada: base + por dia de atraso (até o teto). */
@@ -154,7 +155,7 @@ export function loadByDay(tasks: any[]): Map<DayKey, number> {
   const load = new Map<DayKey, number>();
   for (const task of tasks || []) {
     if (!isOpen(task)) continue;
-    const day = taskDayKey(task);
+    const day = dueDay(task);
     if (!day) continue;
     load.set(day, (load.get(day) ?? 0) + remainingPomodoros(task) * MINUTES_PER_POMODORO);
   }
@@ -170,7 +171,7 @@ export function suggestDay(task: any, tasks: any[], from: DayKey, capacityMinute
   const need = remainingPomodoros(task) * MINUTES_PER_POMODORO;
   for (let i = 0; i < 14; i++) {
     const day = addDays(from, i);
-    if ((load.get(day) ?? 0) + need <= capacityMinutes) return day;
+    if (!absenceOn(day) && (load.get(day) ?? 0) + need <= capacityMinutes) return day;
   }
   return from;
 }

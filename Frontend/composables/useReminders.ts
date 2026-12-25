@@ -20,6 +20,8 @@ import {
   whenText,
 } from '~/composables/utils/taskReminder';
 import { deadlineCount, dueReminders, followUpReminders, idleDue } from '~/composables/utils/reminders';
+import { absenceOn } from '~/composables/utils/absence';
+import { todayKey } from '~/composables/utils/dayKeys';
 import { isSuggestionOn } from '~/composables/utils/suggestions';
 import { isWaiting } from '~/composables/utils/waiting';
 import { reviewDue } from '~/composables/utils/weeklyReview';
@@ -270,6 +272,8 @@ export function useReminders() {
   }
 
   function tick() {
+    // na ausência só tocam os lembretes com a hora que a pessoa marcou
+    if (absenceOn(todayKey())) return;
     checkDeadlines();
     checkFollowUps();
     checkShutdown();

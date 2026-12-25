@@ -17,6 +17,8 @@
       <WeeklyReviewDialog />
       <TaskArchiveDialog />
       <ReminderHost />
+      <AbsenceRibbon v-if="!isFocusMode" />
+      <ComebackDialog v-if="!isFocusMode" />
       <LootOfferDialog />
       <RogueliteRetreatNotice />
       <SentinelPill v-if="!isFocusMode" />
@@ -49,6 +51,9 @@ import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';
 import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
 import TaskArchiveDialog from '~/features/tasks/components/modals/TaskArchiveDialog.vue';
+import AbsenceRibbon from '~/features/absence/components/AbsenceRibbon.vue';
+import ComebackDialog from '~/features/absence/components/ComebackDialog.vue';
+import { startAbsence } from '~/features/absence/composables/useAbsence';
 import ReminderHost from '~/components/shared/ReminderHost.vue';
 import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import WhySuggestedDialog from '~/features/settings/components/WhySuggestedDialog.vue';
@@ -98,6 +103,8 @@ onMounted(() => {
   useHeroReactions();
   useLootDrops();
   useGuardianFocus();
+  // quem sumiu por uns dias ganha a tela da volta, e a ausência marcada vale desde a primeira conta
+  startAbsence();
 });
 </script>
 
