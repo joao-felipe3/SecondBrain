@@ -41,6 +41,19 @@
         "skipTaskbar": true,
         "focus": false,
         "create": false
+      },
+      {
+        "label": "capture",
+        "url": "capture.html",
+        "title": "Anotar na Descarga",
+        "width": 560,
+        "height": 130,
+        "resizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "center": true,
+        "create": false
       }
     ],
     "security": {

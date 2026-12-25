@@ -160,6 +160,34 @@ $('pause-hour').addEventListener('click', async () => {
   await refresh();
 });
 
+function describeCapture({ hasKey, pending, error, shortcutTaken }) {
+  const lines = [
+    hasKey
+      ? 'Já há uma guardada neste computador. Preencha só para trocar.'
+      : 'Sem a chave, o atalho fica desligado.',
+  ];
+  if (shortcutTaken) {
+    lines.push('Outro programa já usa Ctrl+Alt+D. Use "Anotar na Descarga" no menu da bandeja.');
+  }
+  if (pending) lines.push(`${count(pending, 'texto espera', 'textos esperam')} envio. ${error ?? ''}`);
+  return lines.join(' ').trim();
+}
+
+const refreshCapture = async () =>
+  ($('capture-hint').textContent = describeCapture(await invoke('capture_status')));
+
+$('capture-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    await invoke('set_capture_key', { key: $('capture-key').value });
+    $('capture-key').value = '';
+    $('capture-message').textContent = 'Salva.';
+    await refreshCapture();
+  } catch (error) {
+    $('capture-message').textContent = String(error);
+  }
+});
+
 const refreshAutostart = async () => ($('autostart').checked = await invoke('autostart'));
 
 $('autostart').addEventListener('change', async (event) => {
@@ -199,8 +227,11 @@ $('form').addEventListener('submit', async (event) => {
 
 refresh();
 refreshAutostart();
+refreshCapture();
 // pode ter mudado no Gerenciador de Tarefas
 window.addEventListener('focus', refreshAutostart);
 setInterval(() => {
-  if (!document.hidden) refresh();
+  if (document.hidden) return;
+  refresh();
+  refreshCapture();
 }, 2000);

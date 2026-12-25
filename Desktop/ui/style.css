@@ -251,3 +251,18 @@ progress::-webkit-progress-value {
   border: 0;
   background: none;
 }
+.capture {
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 14px 16px;
+  align-content: center;
+  overflow: hidden;
+  border: 1px solid #e0a84e;
+}
+.capture form {
+  gap: 6px;
+  margin: 0;
+}
+.capture .note {
+  margin: 0;
+}
