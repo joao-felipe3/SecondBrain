@@ -68,6 +68,7 @@ Memórias) e os botões de virar ficam na prateleira. O Bardo e o Mestre abrem a
 - **Uma linha por tarefa.** Concluir uma tarefa também grava uma "Vitória": enquanto a tarefa existir, só ela aparece.
 - **Dias inteiros.** Cada página do servidor termina no começo de um dia da pessoa, então nada se repete, nada falta e "3 feitas"
   conta o dia todo. `GET /chronicles/:userId/timeline?kind=&before=` devolve `timeline` e `nextBefore`.
+- **Sem as notas.** Desde 25/12/2026 elas têm lugar próprio, na Biblioteca ([ADR-039](039-notes.md)), e o filtro "Notas" saiu.
 
 ### A Taverna
 

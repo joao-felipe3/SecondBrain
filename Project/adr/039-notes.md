@@ -1,0 +1,80 @@
+# ADR-039: As notas têm lugar próprio, texto puro e ficam fora da IA
+
+- **Status**: ✅ Aceito (25/12/2026)
+- **Domínio**: Backend e Frontend
+
+## Contexto
+
+A única nota que existia nascia na Caixa de Descarga e virava um registro das Crônicas, com o tipo da conversa do Mestre
+(`mentor-note`). Não dava para editar, buscar nem apagar. A Fase 17B pede notas de verdade (itens 6, 15, 18 e 19).
+
+A pessoa usava o ColorNote, mas as notas de lá já não são usadas, e hoje ela anota só de vez em quando. Por isso não há importação
+(o item 14 saiu dos requisitos), e nada no app cobra o uso das notas.
+
+## Decisão
+
+### Onde ficam
+
+Coleção própria, `notes`. Na tela, uma janela na Biblioteca, ao lado dos projetos, sem sala nova. Ela também abre de qualquer sala: no
+computador pela Descarga ou pela tecla N, e no celular pelo Mais.
+
+### O texto é puro
+
+O texto é guardado como a pessoa escreveu, com quatro marcas simples: `# título`, `- item`, `- [ ] item de marcar` e `**negrito**`.
+A tela separa as linhas (`readNote`) e monta os elementos do Vue. Não existe HTML guardado nem `v-html`, então não há o que limpar:
+`<script>` numa nota aparece escrito. Só endereços `http` e `https` viram link.
+
+### Uma gravação só
+
+`PUT /notes/:id` leva a nota inteira e serve para criar, mudar, apagar (`deleted: true`) e restaurar.
+
+- **O id nasce no aparelho.** A nota feita sem internet já tem o id definitivo, e reenviar o mesmo pedido não muda nada.
+- **Tudo passa pela fila** de `outbox.ts`, com ou sem internet. A gravação nova da mesma nota toma o lugar da que ainda não saiu.
+- **Dois aparelhos.** Cada gravação diz a versão que conhecia (`base`) e a aba que escreveu (`editor`). Se a última gravação foi de
+  outra aba e esta não a tinha visto, o texto de lá vira uma nota ao lado, "(outra versão)". A tela avisa.
+- **Na dúvida, nada se perde.** Apagar uma versão antiga não apaga o que foi escrito depois. Escrever numa nota apagada em outro lugar a
+  traz de volta. "Particular" marcado em um aparelho continua valendo.
+
+### O que vai para a IA
+
+Nada. "Particular" já é guardado desde agora, para a nota continuar de fora quando a Fatia 5 levar as outras à busca por sentido.
+
+O pensamento da Descarga que vira nota sai da memória ([ADR-035](035-memory-of-what-was-done.md)). Sem isso, o texto de uma nota
+particular continuaria lá.
+
+### Lixeira, backup e exportação
+
+A nota apagada fica 30 dias com `deletedAt`, e um índice do Mongo a remove depois. Está no "Exportar tudo" (`notas`) e no backup, que
+copia o banco inteiro.
+
+### As notas antigas
+
+Ao subir, o Backend copia para `notes` as que nasceram na Descarga, com texto, data e projeto, e só então as tira das Crônicas. Parar no
+meio não perde nada, e repetir não duplica. O filtro "Notas" das Crônicas saiu, porque só restariam nele as conversas do Mestre, que
+continuam em "Tudo".
+
+## Onde no código
+
+- `Backend/src/notes/`: `notes.service.ts` (gravação e versões), `chronicle-notes.service.ts` (mudança das antigas).
+- `Frontend/composables/useNotes.ts` e `utils/notes.ts` (o texto, sem Vue).
+- `Frontend/features/notes/components/`: `NotesPanel.vue`, `NoteEditor.vue`, `NoteText.vue`.
+- `Frontend/composables/offline/outbox.ts`: `onDelivered`, para quem precisa da resposta do servidor.
+
+## Consequências
+
+- A lista traz o texto de todas as notas, e a busca é feita no aparelho. Para centenas de notas é rápido e funciona sem internet. Com
+  milhares, a lista precisaria trazer só o começo de cada uma.
+- As notas ficam guardadas no aparelho, como as tarefas. Quem abre o app nesse aparelho vê também as particulares.
+- Quem escreve ao mesmo tempo em dois aparelhos ganha cópias, em vez de um texto juntado sozinho.
+- Até a Fatia 5, a conversa do projeto deixa de lembrar do pensamento que virou nota.
+
+## Alternativas
+
+- **Continuar nas Crônicas.** Misturaria o diário do que aconteceu com o que a pessoa quer guardar e editar.
+- **Editor visual com HTML.** Precisa de duas bibliotecas (o editor e a limpeza) e guarda um formato que só ele entende.
+- **Juntar as duas versões automaticamente.** Bem mais código para um caso raro, e o resultado pode sair errado sem ninguém ver.
+
+## Validação
+
+- `Backend/tests/integration/notes.integration.spec.ts` e `Frontend/tests/unit/notes.spec.ts`.
+- Telas em 1920×810, 1440×900, 1280×1000 e 360×740, com a conexão cortada no meio da escrita.

@@ -90,7 +90,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - **24, "Aguardando" na revisão.** Em ordem de cobrar, com "Chegou" e "Cobrar em" (sete dias depois).
 - **21, modo simples.** Com "Gamificação ligada" desmarcada, a Taverna sai da navegação, do celular e do Saguão, e o nível, o XP, os
   vitais e a sequência somem. A ficha do herói vira "Como estou", com check-in, alertas e corpo.
-  - As Crônicas continuam, porque guardam o diário e as notas ([ADR-038](adr/038-rooms-by-purpose.md)); nelas só somem as entradas do
+  - As Crônicas continuam, porque guardam o diário ([ADR-038](adr/038-rooms-by-purpose.md)); nelas só somem as entradas do
     jogo.
   - Os números dos atalhos das outras salas não mudam.
 - **26, resumo do mês.** Aba "Mês" na Evolução: horas, missões e rotina, horas por projeto e o que ficou pronto, com o mês anterior ao
@@ -105,13 +105,22 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   para criar, renomear e apagar, até 12. Apagar uma área não apaga o que estava nela.
   - A área é opcional, no projeto e no hábito. O hábito sem área própria usa a do projeto, e a escolha vale para a série toda.
   - Filtro por área no mural e na Biblioteca. Na aba "Mês" da Evolução, horas e concluídas de cada área.
-  - **Falta:** a área nas notas, que ainda não existem. Entra na Fatia 3.
+  - A área também vale para as notas.
 - **9, vencimentos.** Um só cadastro para documento, conta, assinatura, casa, carro e outros, sem valores. Fica na Sala de Campanhas,
   no botão "Vencimentos", e aparece no calendário e no passo "Prazos" da Revisão da semana.
   - Sem repetição ou de tempos em tempos. O dia 31 vira o último dia nos meses curtos e volta a ser 31 depois.
   - Avisa uma vez com a antecedência escolhida e outra no dia, das 9h às 21h, com vários no mesmo aviso. No modo privado, sem os nomes.
   - Avisa também na ausência e no horário de silêncio, porque a conta vence do mesmo jeito.
   - "Paguei", "Renovei" ou "Resolvi" passa para a próxima data, com "Desfazer".
+- **6, 15, 18 e 19, notas** (decisões 1 e 2, [ADR-039](adr/039-notes.md)). Ficam na Biblioteca, no botão "Notas", com título opcional e
+  texto com título, lista, negrito e lista de marcar.
+  - Nota nova em dois toques de qualquer sala: Descarga → "Nova nota" no computador, ou a tecla N; Mais → "Nova nota" no celular.
+  - Guarda sozinha, também sem internet. Se a mesma nota mudou em dois aparelhos, as duas versões ficam e o app avisa.
+  - Busca, filtro por área, "Particular" e lixeira de 30 dias. Entram no "Exportar tudo" e no backup.
+  - Nenhuma nota vai para a IA. A Descarga que vira nota sai da memória da conversa do projeto até a Fatia 5.
+  - As que nasceram na Descarga saem das Crônicas e vão para as Notas sozinhas, ao abrir a versão nova.
+  - Nada conta notas nem pede que se escreva uma: servem para quando bater a necessidade.
+- **14, importar do outro app:** saiu dos requisitos em 25/12/2026. O app era o ColorNote, e as notas de lá já não são usadas.
 - **Corrigido junto:** o projeto com descrição ou objetivos em branco não salvava, e o livro fechava sem avisar. O calendário mostrava o
   hábito duas vezes no dia em que a série começou.
 
@@ -172,11 +181,17 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Os vencimentos aparecem no calendário e na Revisão da semana
 - [ ] Salvar um projeto com os objetivos em branco
 - [ ] Áreas e vencimentos no celular
+- [ ] Escrever uma nota pela tecla N e outra pela Descarga, fechar e achar as duas na Biblioteca
+- [ ] Colar uma lista, tocar em "Lista de marcar" e marcar itens
+- [ ] Escrever uma nota no celular em modo avião, voltar a conexão e ver a nota no computador
+- [ ] Apagar uma nota, desfazer, apagar de novo e restaurar pela lixeira
+- [ ] As notas antigas da Descarga estão nas Notas, com a data certa, e não aparecem mais nas Crônicas
+- [ ] Pôr uma área em uma nota e filtrar por ela
 
 ## O que falta
 
 Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum), a
-Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 4 (3, 7 e 24), a Fatia 6 (11, 20, 21, 24 e 26) e a Fatia 7 (8, 9, 10 e 26) já estão feitos, e
+Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 3 (6, 15 e parte do 18 e do 19), a Fatia 4 (3, 7 e 24), a Fatia 6 (11, 20, 21, 24 e 26) e a Fatia 7 (8, 9, 10 e 26) já estão feitos, e
 por isso não aparecem abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
@@ -186,32 +201,15 @@ por isso não aparecem abaixo.
 
 | #   | Pergunta                                                 | Recomendação                                                                                                      | Trava   |
 | --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
-| 1   | Qual é o app de notas atual, e em que formato exporta?   | Só a pessoa sabe. Um arquivo exportado, mesmo com poucas notas, já basta                                          | Fatia 3 |
-| 2   | Onde as notas ficam?                                     | Na Biblioteca, ao lado dos projetos, sem criar sala nova                                                          | Fatia 3 |
 | 6   | Uma chave que só cria itens na Descarga, e outra do MCP? | Sim, separadas da do Guardião, cada uma com a sua lista curta de rotas. É decisão de segurança, a confirmar antes | Fatia 8 |
 
 ### O que já existe e será reaproveitado
 
 | O que              | Onde está                                                            | Para que serve aqui                                           |
 | ------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Áreas da vida      | `Backend/src/life-areas`, `Frontend/composables/useLifeAreas.ts`     | A área nas notas (16)                                         |
-| Lixeira de 30 dias | `task_trash` e `/task-archive`                                       | Guardar também as notas apagadas (19)                         |
-| Fila sem internet  | `Frontend/composables/offline/outbox.ts`                             | Notas escritas sem conexão (15)                               |
+| Notas              | `Backend/src/notes` e `Frontend/composables/useNotes.ts`             | Ligações, etiquetas e trecho que vira tarefa (16, 17 e 18)    |
 | Memória            | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
 | Chave por aparelho | `device_credentials` e `guardian-device.decorator.ts`                | Modelo para as chaves novas (13, 25)                          |
-
-### Fatia 3: notas, para largar o outro app
-
-- [ ] ADR das notas: onde ficam, o formato do texto e o que vai para a IA.
-- [ ] Coleção própria. Criar, editar, apagar e buscar, com título e texto formatado limpo contra código malicioso (6).
-- [ ] "Particular", lixeira e backup desde o começo: depois, as notas já teriam passado pela IA (19).
-- [ ] Nota nova em até 2 toques de qualquer tela, salva sozinha, também sem internet e no celular (15).
-- [ ] Mudança em dois aparelhos guarda as duas versões (15).
-- [ ] Importar com prévia, mantendo títulos e datas. Repetir não duplica (14).
-- [ ] As notas que nasceram na Descarga passam para o lugar novo e saem das Crônicas sem se perder (18).
-- [ ] Área na nota, com as mesmas áreas dos projetos e hábitos (8, 16).
-
-**Parada:** usar por uma semana antes de apagar o outro app.
 
 ### Fatia 5: notas ligadas ao resto
 

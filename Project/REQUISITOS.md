@@ -30,7 +30,7 @@
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 24/27       | 24/27      | 24/27      | 0/27       | 🟡 89%      |
 | Fase 17 - Polimento, Segurança e Mobile           | 45    | 0/45        | 0/45       | 0/45       | 0/45       | ⬜ 0%       |
 | Fase 17A - A Cidade                               | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
-| Fase 17B - Organização Pessoal                    | 26    | 0/26        | 0/26       | 0/26       | 0/26       | ⬜ 0%       |
+| Fase 17B - Organização Pessoal                    | 25    | 0/25        | 0/25       | 0/25       | 0/25       | ⬜ 0%       |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
 | Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%       |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46       | 0/46       | ⬜ 0%       |
@@ -1671,11 +1671,12 @@
 
 ### Notas: centralizar no app
 
-> **Decisão (23/12/2026):** as notas saem do outro app e passam a viver aqui. Estes itens completam o item 6.
+> **Decisão (23/12/2026):** as notas passam a viver aqui. Estes itens completam o item 6.
+>
+> O item 14, importar do outro app, saiu em 25/12/2026: as notas de lá já não são usadas.
 
 | #   | Requisito                                                                                                                                                                                                     | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 14  | **Trazer as notas do app atual**: importar o arquivo exportado por ele, com prévia, mantendo títulos e datas e sem duplicar ao repetir                                                                        | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 15  | **Escrever sem atrito**: nota nova em até 2 toques de qualquer tela, salva sozinha, boa no celular e sem internet, na fila da Fase 17 (item 15). A mesma nota mudada em dois aparelhos guarda as duas versões | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 16  | **Ligar as notas ao resto**: a nota pode apontar para projeto, tarefa, área e outra nota, e cada um mostra as notas que apontam para ele                                                                      | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 17  | **Achar rápido**: notas fixadas, recentes e por etiqueta, e notas também na busca do app                                                                                                                      | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
@@ -1701,13 +1702,13 @@
 
 > **Em aberto:**
 >
-> 1. Qual é o app de notas atual e em que formato ele exporta (item 14).
-> 2. Onde as notas ficam. Sugestão: na Sala de Arquivos, ao lado dos projetos, sem criar sala nova.
+> 1. ~~Qual é o app de notas atual e em que formato ele exporta (item 14).~~ Respondido em 25/12/2026: ColorNote, sem nada a trazer.
+> 2. ~~Onde as notas ficam.~~ Decidido em 25/12/2026: na Biblioteca, ao lado dos projetos, sem criar sala nova.
 > 3. ~~Penalidades leves desligadas por padrão.~~ Decidido em 24/12/2026: sim, no lugar da decisão de 04/12/2026. Quem já tem a escolha
 >    salva continua como está.
 > 4. ~~A tarefa vencida há mais de 2 dias tira 5 de HP todo dia.~~ Decidido em 24/12/2026: cobra uma vez só por tarefa.
 >
-> **Ordem sugerida:** (1) itens 1, 2 e 4; (2) itens 22 e 23; (3) itens 6, 14 e 15, para já largar o outro app; (4) itens 3, 5, 7 e 24; (5)
+> **Ordem sugerida:** (1) itens 1, 2 e 4; (2) itens 22 e 23; (3) itens 6 e 15; (4) itens 3, 5, 7 e 24; (5)
 > itens 16 a 19; (6) itens 11, 20, 21 e 26; (7) itens 8 a 10; (8) itens 12, 13 e 25. O andamento e as
 > decisões estão em [FASE-17B-CHECKLIST.md](FASE-17B-CHECKLIST.md).
 >
@@ -1966,7 +1967,8 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 25/12/2026 | Fase 2, checklist, item 5: a conclusão com passo aberto volta a ser recusada por qualquer caminho (mural, calendário, foco, lembrete, saguão e sugestões de progresso). O servidor tinha deixado de conferir em 29/05/2026. Hábitos continuam sem essa exigência. |
+| 25/12/2026 | Fase 17B: notas na Biblioteca ([ADR-039](adr/039-notes.md)). O item 14, importar do outro app, saiu: as notas de lá já não são usadas. Os números dos outros itens não mudam.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 25/12/2026 | Fase 2, checklist, item 5: a conclusão com passo aberto volta a ser recusada por qualquer caminho (mural, calendário, foco, lembrete, saguão e sugestões de progresso). O servidor tinha deixado de conferir em 29/05/2026. Hábitos continuam sem essa exigência.                                                                                                                                                                                                                                                                                                                                                                      |
 | 24/12/2026 | Fase 16: tarefas e projetos ligados na conversa do projeto (item 25, [ADR-037](adr/037-linked-context.md)). O item trocou o Knowledge Graph por ligações lidas do que já está registrado, e a narrativa do jogo ficou de fora.                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 24/12/2026 | Fase 16: plano da noite (itens 1, 2, 5, 23, 26 e 27, [ADR-036](adr/036-night-plan.md)), que sugere até 3 focos e só muda o dia se a pessoa aceitar. O item 1 trocou o agente ReAct por uma regra fixa.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 24/12/2026 | Fase 16: memória na conversa do projeto (itens 8 a 13, [ADR-035](adr/035-memory-of-what-was-done.md)), com as tarefas concluídas e a Descarga, desligada até a pessoa ligar. A busca roda no Backend, sem o Atlas Vector Search.                                                                                                                                                                                                                                                                                                                                                                                                       |
