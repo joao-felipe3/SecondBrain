@@ -26,7 +26,7 @@
               :title="bookAt(bayIndex, rowIndex, cell - 1)!.name"
               :color="bookAt(bayIndex, rowIndex, cell - 1)!.color || '#8b4513'"
               :task-count="bookAt(bayIndex, rowIndex, cell - 1)!.taskCount ?? 0"
-              :progress="0"
+              :progress="projectProgress(bookAt(bayIndex, rowIndex, cell - 1)!)"
               :interactive="true"
               class="shelf-book"
               @mouseenter="$emit('project-hover', bookAt(bayIndex, rowIndex, cell - 1)!)"
@@ -75,6 +75,7 @@
 import { computed, ref, watch } from 'vue';
 import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
 import { bayArchClipPath } from '~/composables/scene/useLibraryScene';
+import { projectProgress } from '~/features/projects/composables/useProjectList';
 import type { Project } from '~/models/Project';
 
 // Os livros ficam atrás do arco entalhado de cada baia: o que passa da abertura é escondido

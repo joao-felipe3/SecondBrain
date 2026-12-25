@@ -16,7 +16,7 @@
             size="small"
             variant="text"
             aria-label="Aproximar"
-            :disabled="zoom >= 2"
+            :disabled="zoom >= MAX_ZOOM"
             @click="zoomIn"
           />
           <span class="map-zoom-value">{{ (zoom * 100).toFixed(0) }}%</span>
@@ -25,7 +25,7 @@
             size="small"
             variant="text"
             aria-label="Afastar"
-            :disabled="zoom <= 0.5"
+            :disabled="zoom <= MIN_ZOOM"
             @click="zoomOut"
           />
           <v-btn
@@ -97,6 +97,8 @@ const emit = defineEmits<{
 
 const chartContainer = ref<HTMLElement>();
 let chart: ECharts | null = null;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2;
 const zoom = ref(1);
 
 const totalTasks = computed(() =>
@@ -237,6 +239,8 @@ function buildChartOption() {
         symbolSize: [25, 25],
         initialTreeDepth: 2,
         roam: true, // Enable panning and zooming
+        zoom: zoom.value,
+        scaleLimit: { min: MIN_ZOOM, max: MAX_ZOOM },
         // galhos em tinta de pena
         lineStyle: { color: 'rgba(91, 62, 35, 0.55)', width: 1.4, curveness: 0.5 },
         label: {
@@ -285,6 +289,7 @@ function initChart() {
 
   // Add click event listener to chart
   chart.on('click', handleChartClick);
+  chart.on('treeroam', followRoam);
 
   window.addEventListener('resize', handleResize);
 }
@@ -299,28 +304,19 @@ function updateChart() {
   }
 }
 
-function zoomIn() {
-  zoom.value = Math.min(2, zoom.value + 0.2);
-  if (chart) {
-    const instance = chart.getOption() as { series?: { symbolSize?: number | number[] }[] };
-    const tree = instance.series?.[0];
-    if (tree) {
-      tree.symbolSize = Number(tree.symbolSize || 25) * 1.2;
-      chart.setOption(instance);
-    }
-  }
+/** O zoom do próprio gráfico: aumenta nós, nomes e galhos juntos. */
+function setZoom(value: number) {
+  zoom.value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 10) / 10));
+  chart?.setOption({ series: [{ zoom: zoom.value }] });
 }
 
-function zoomOut() {
-  zoom.value = Math.max(0.5, zoom.value - 0.2);
-  if (chart) {
-    const instance = chart.getOption() as { series?: { symbolSize?: number | number[] }[] };
-    const tree = instance.series?.[0];
-    if (tree) {
-      tree.symbolSize = Math.max(15, Number(tree.symbolSize || 25) * 0.8);
-      chart.setOption(instance);
-    }
-  }
+const zoomIn = () => setZoom(zoom.value + 0.2);
+const zoomOut = () => setZoom(zoom.value - 0.2);
+
+/** A roda do mouse também aproxima: o número na tela e os botões seguem de onde ela parou. */
+function followRoam() {
+  const option = chart?.getOption() as { series?: { zoom?: number }[] } | undefined;
+  zoom.value = option?.series?.[0]?.zoom ?? zoom.value;
 }
 
 function resetZoom() {

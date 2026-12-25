@@ -40,6 +40,10 @@ const plain = (text: string) =>
     .toLowerCase()
     .trim();
 
+/** O progresso que o servidor calcula, de 0 a 100. */
+export const projectProgress = (project: Project): number =>
+  Math.max(0, Math.min(100, Number(project.progressPercentage) || 0));
+
 export function toListItem(project: Project, now = new Date()): ProjectListItem {
   // o prazo é uma data de calendário: o dia vem do texto, sem deslocar pelo fuso
   const day = /^\d{4}-\d{2}-\d{2}/.exec(String(project.deadline ?? ''))?.[0] ?? '';
@@ -53,7 +57,7 @@ export function toListItem(project: Project, now = new Date()): ProjectListItem 
     closed,
     deadline: day ? day.split('-').reverse().join('/') : '',
     overdue: !closed && day !== '' && day < isoDay(now),
-    progress: Math.max(0, Math.min(100, Number(project.progressPercentage) || 0)),
+    progress: projectProgress(project),
     hours: planned > 0 ? `${formatNumber(planned)} h no total` : 'Sem horas planejadas',
     project,
   };

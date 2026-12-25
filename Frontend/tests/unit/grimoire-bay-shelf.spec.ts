@@ -45,6 +45,14 @@ describe('GrimoireBayShelf', () => {
     expect(wrapper.emitted('select-project')?.[0]?.[0]).toEqual(projects[1]);
   });
 
+  it('a plaquinha mostra o progresso que o servidor calcula, de 0 a 100', () => {
+    const progress = [42.4, undefined, 130];
+    const projects = makeProjects(3).map((p, i) => ({ ...p, progressPercentage: progress[i] }));
+    const wrapper = mount(GrimoireBayShelf, { props: { projects } });
+
+    expect(wrapper.findAll('.meta-progress').map((el) => el.text())).toEqual(['42%', '0%', '100%']);
+  });
+
   it('mostra a dica de estante vazia e emite create-project pela placa', async () => {
     const wrapper = mount(GrimoireBayShelf, { props: { projects: [] } });
 
