@@ -78,13 +78,29 @@ html.is-phone .wr-scroll {
   font-family: var(--font-guild-body);
 }
 
-/* seis nomes não cabem lado a lado: ficam os selos, e o nome do passo é o título logo abaixo */
-html.is-phone .wr-step-label {
+/* sete nomes não cabem lado a lado: ficam os selos, e o nome do passo é o título logo abaixo */
+html.is-phone :is(.wr-step-label, .wr-step-count) {
   display: none;
 }
 
-html.is-phone .wr-step {
+html.is-phone .wr-steps {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+html.is-phone .wr-step,
+html.is-phone .wr-step.is-current {
+  flex: 1 1 0;
   justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+}
+
+html.is-phone .wr-note {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  border: 0;
 }
 
 html.is-phone .wr-step-seal {
@@ -95,14 +111,6 @@ html.is-phone .wr-step-seal {
 html.is-phone :is(.wr-note, .wr-hint) {
   font-size: 0.88rem;
   font-style: normal;
-}
-
-html.is-phone .wr-section h3 {
-  font: 400 1.25rem/1.25 var(--font-guild-title);
-}
-
-html.is-phone .wr-section h3::after {
-  display: none;
 }
 
 html.is-phone .wr-sub {
@@ -121,6 +129,32 @@ html.is-phone .wr-name {
   line-height: 1.3;
 }
 
+html.is-phone .wr-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 0.7rem;
+}
+
+html.is-phone .wr-stats li:nth-child(3) {
+  border-left: 0;
+}
+
+html.is-phone .wr-figure {
+  font-size: 0.94rem;
+}
+
+html.is-phone :is(.wr-figure, .wr-entry) small {
+  font-size: 0.82rem;
+}
+
+html.is-phone .wr-section .observer {
+  font-size: 0.88rem;
+}
+
+html.is-phone .wr-section .list .btn {
+  min-height: 44px;
+  font-size: 0.94rem;
+}
+
 html.is-phone .wr-project-head {
   flex-wrap: wrap;
 }
@@ -132,10 +166,6 @@ html.is-phone :is(.wr-chip, .wr-stats span, .wr-bar-value, .wr-bar-day) {
 
 html.is-phone .wr-bar-value {
   font-size: 0.75rem;
-}
-
-html.is-phone .wr-review-plan {
-  font-size: 0.94rem;
 }
 
 html.is-phone .wr-btn {

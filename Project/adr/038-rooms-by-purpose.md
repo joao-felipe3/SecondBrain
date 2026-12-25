@@ -85,7 +85,9 @@ lugar da loja, e as recompensas passam em páginas, sem rolagem.
 ### Regras
 
 - **O Gabinete avisa, não hospeda.** Se algo importa hoje, aparece uma linha com o caminho ("Semana 2 de 4"), uma de cada vez.
-- **Nada some.** Cada função muda de lugar inteira. Na bancada, a placa da gaveta passa a levar à Evolução.
+- **Nada some.** Cada função muda de lugar inteira.
+- **A bancada só tem ações do dia.** A placa "Evolução", que ficou no lugar da gaveta, saiu em 25/12/2026: a sala já está na barra
+  e no Mais do celular.
 - **Ninguém anda mais.** O que se usa todo dia continua a no máximo 2 toques, no computador e no celular.
 - **A Taverna é pausa.** Não recebe tarefa, número nem cobrança. O sucesso dela é ajudar no descanso, não ser muito aberta.
 - **O jogo continua secundário.** Mudar de sala não dá XP nem cria obrigação.

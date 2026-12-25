@@ -7,7 +7,7 @@ export const DAY_IMAGE = { w: 3840, h: 2161 } as const;
 export const DAY_BG_URL = '/imagens/Day-expandido.webp';
 
 /** Faixa de legenda e botões: o cilindro do rolo de cima (ampliada, a linha do tempo toma a janela). */
-export const DAY_TIMELINE_CAP: SceneRect = { x: 0.36, y: 0.292, w: 0.28, h: 0.036 };
+export const DAY_TIMELINE_CAP: SceneRect = { x: 0.34, y: 0.292, w: 0.32, h: 0.036 };
 
 export const DAY_RECTS = {
   /** rolo central: a linha do tempo horizontal do dia (a parte lisa do pergaminho) */
