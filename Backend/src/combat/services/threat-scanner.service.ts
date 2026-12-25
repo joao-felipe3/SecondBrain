@@ -31,6 +31,13 @@ const NOTHING: ThreatScanSummary = {
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
+/** Quanto do dreno de Sanidade chega em cada classe. */
+function classDrainFactorOf(classId: unknown): number {
+  const { id } = resolveCharacterClass(classId);
+  if (id === 'guardian') return 0.6;
+  return id === 'rogue' ? 0.75 : 1;
+}
+
 @Injectable()
 export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ThreatScannerService.name);
@@ -86,8 +93,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
     );
 
     const canDrain = !settings?.gentleMode && settings?.penaltiesEnabled !== false;
-    const charClass = resolveCharacterClass(state.extra?.classId);
-    const classDrainFactor = charClass.id === 'guardian' ? 0.6 : charClass.id === 'rogue' ? 0.75 : 1;
+    const classDrainFactor = classDrainFactorOf(state.extra?.classId);
 
     const furiousTasks: ThreatScanSummary['furiousTasks'] = [];
     let drainedSanity = 0;
