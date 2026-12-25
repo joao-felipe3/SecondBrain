@@ -175,7 +175,7 @@ describe('Monitoring Fatia 3 Frontend (GentleInterventionCard, IfThenRulesTab, S
     expect(pomodoro.state.value.plannedSeconds).toBe(300);
   });
 
-  it('abre a gaveta de EMA em quick-checkin e recarrega intervenções no live update', async () => {
+  it('abre o check-in da Vigília em quick-checkin e recarrega intervenções no live update', async () => {
     const settings = useSettings();
     settings.settings.value = {
       ...settings.settings.value,
@@ -207,8 +207,9 @@ describe('Monitoring Fatia 3 Frontend (GentleInterventionCard, IfThenRulesTab, S
     await wrapper.find('.gentle-btn.is-primary').trigger('click');
     await flushPromises();
 
-    expect(monitoring.drawerOpen.value).toBe(true);
-    expect(monitoring.drawerTab.value).toBe('ema');
+    // as médias não têm onde responder: quem abre é a pergunta, com as notas de 1 a 5
+    expect(monitoring.promptDue.value).toBe(true);
+    expect(monitoring.drawerOpen.value).toBe(false);
 
     apiMocks.get.mockReset();
     apiMocks.get.mockResolvedValue([]);

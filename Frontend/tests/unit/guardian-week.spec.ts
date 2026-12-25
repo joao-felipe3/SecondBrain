@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '~/composables/api/http';
 import { resetMonitoringState, useMonitoring } from '~/composables/useMonitoring';
-import GuardianWeekTab from '~/features/monitoring/components/GuardianWeekTab.vue';
+import GuardianWeekPanels from '~/features/monitoring/components/GuardianWeekPanels.vue';
 import type {
   GuardianHistoryView,
   GuardianReportView,
@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 
 const mountTab = async () => {
-  const wrapper = mount(GuardianWeekTab);
+  const wrapper = mount(GuardianWeekPanels);
   await flushPromises();
   return wrapper;
 };
@@ -97,18 +97,19 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
     };
     const card = (await mountTab()).get('[aria-label="Fontes trancadas"]').text();
     expect(card).toContain('1 h 35 min');
-    expect(card).toMatch(/Passes grátis usados\s*2/);
+    expect(card).toMatch(/Passes grátis\s*2/);
     expect(card).toMatch(/Emergências\s*0/);
   });
 
   it('semana vazia explica o que falta, e uma falha deixa tentar de novo', async () => {
     report = { ...base(), totalSeconds: 0, categories: [] };
-    expect((await mountTab()).text()).toContain('Nenhuma fonte vista');
+    expect((await mountTab()).text()).toContain('Nenhuma distração vista');
     http.get.mockRejectedValue(new Error('fora do ar'));
     const w = await mountTab();
-    expect(w.find('[role="alert"]').exists()).toBe(true);
+    expect(w.text()).toContain('Não foi possível ler agora');
+    expect(w.text()).not.toContain('O que o Guardião fez');
     http.get.mockImplementation(async (url: string) => (url.includes('history') ? [] : base()));
-    await w.find('.week-btn').trigger('click');
+    await w.find('.evo-retry').trigger('click');
     await flushPromises();
     expect(w.text()).toContain('1 h 30 min');
   });
@@ -119,7 +120,7 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
       report = { ...base(), suggestion: null };
       return { _id: 'r1', enabled: true, ...body };
     });
-    const input = w.find('.week-question input');
+    const input = w.find('.question input');
     expect((input.element as HTMLInputElement).value).toBe('O que eu vim fazer aqui?');
     await input.setValue(' Vale a pena agora? ');
     await w.find('[aria-label="Sugestão de regra"] button').trigger('click');
@@ -143,7 +144,7 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
     expect(w.find('[aria-label="Sugestão de regra"]').exists()).toBe(true);
   });
 
-  it('o histórico diz o que houve e por quê, 8 de cada vez', async () => {
+  it('o histórico diz o que houve e por quê, 6 de cada vez', async () => {
     history = [
       item('1'),
       item('2', { status: 'snoozed' }),
@@ -159,7 +160,7 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
       ...['8', '9', '10'].map((id) => item(id)),
     ];
     const w = await mountTab();
-    const rows = () => w.findAll('.week-history li');
+    const rows = () => w.findAll('.history li');
     expect(
       rows()
         .slice(0, 6)
@@ -173,9 +174,9 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
       'Deixou um aviso no app',
     ]);
     expect(rows()[2]!.text()).toContain('Bloqueio suave no foco (Fonte: Jogos)');
-    expect(rows()[6]!.text()).toMatch(/Contrato de foco: emergência\s*Ligação$/);
-    expect(rows()).toHaveLength(8);
-    await w.findAll('.week-btn').at(-1)!.trigger('click');
+    expect(rows()).toHaveLength(6);
+    await w.find('.link').trigger('click');
     expect(rows()).toHaveLength(10);
+    expect(rows()[6]!.text()).toMatch(/Contrato de foco: emergência\s*Ligação$/);
   });
 });

@@ -1,118 +1,110 @@
+<!--
+  A semana do Guardião na visão "Foco" da Evolução (ADR-038): quanto tempo foi para as distrações e o que ele fez. Era a
+  aba "Semana" da Torre de Vigília.
+-->
 <template>
-  <div class="week-tab">
-    <p v-if="failed" class="week-note" role="alert">
-      Não consegui ler a semana agora.
-      <button type="button" class="week-btn" @click="load()">Tentar de novo</button>
-    </p>
-
-    <p v-else-if="report && !report.totalSeconds" class="week-note">
-      Nenhuma fonte vista nos últimos 7 dias. Os números aparecem aqui quando o Guardião do computador
-      estiver aberto.
-    </p>
-
-    <template v-else-if="report">
-      <section class="week-card" aria-label="Últimos 7 dias">
-        <p class="week-total">
-          <strong>{{ span(report.totalSeconds) }}</strong> nos últimos 7 dias
-        </p>
-        <p v-if="comparison" class="week-hint">{{ comparison }}</p>
-
-        <ol class="week-days">
+  <EvolutionPanel
+    title="Quanto as distrações levaram?"
+    :state="state"
+    :finding="report?.totalSeconds ? total : undefined"
+    :unknown="report?.totalSeconds ? undefined : NOTHING_SEEN"
+    @retry="load()"
+  >
+    <div v-if="report" class="load">
+      <div class="block">
+        <ol class="days">
           <li v-for="day in report.days" :key="day.dayKey" :title="span(day.seconds)">
-            <span class="week-bar"><i :style="{ height: barHeight(day.seconds) }"></i></span>
+            <span class="time">{{ short(day.seconds) }}</span>
+            <span class="track"><i :style="{ height: barHeight(day.seconds) }"></i></span>
             <span>{{ weekday(day.dayKey) }}</span>
-            <span class="week-day-time">{{ short(day.seconds) }}</span>
           </li>
         </ol>
-      </section>
-
-      <section class="week-card" aria-label="Por categoria">
-        <strong>Onde o tempo foi</strong>
-        <ul class="week-list">
-          <li v-for="row in report.categories" :key="row.id">
-            <span>{{ LABELS[row.id] }}</span>
-            <span>{{ row.visits === 1 ? '1 visita' : `${row.visits} visitas` }}</span>
-            <strong>{{ span(row.seconds) }}</strong>
+        <ul>
+          <li v-for="row in report.categories" :key="row.id" class="row">
+            <strong>{{ LABELS[row.id] }}</strong>
+            <span>
+              {{ row.visits === 1 ? '1 visita' : `${row.visits} visitas` }} · {{ span(row.seconds) }}
+            </span>
           </li>
         </ul>
-        <p v-if="report.peak" class="week-hint">
+        <p v-if="report.peak" class="hint">
           Horário mais comum: das {{ report.peak.startHour }}h às {{ report.peak.endHour }}h, mais em
           {{ LABELS[report.peak.category] }}.
         </p>
-        <p v-if="moment" class="week-hint">{{ moment }}</p>
-      </section>
+        <p v-if="moment" class="hint">{{ moment }}</p>
+      </div>
 
       <section
         v-if="report.suggestion && isOn('guardian-rule')"
-        class="week-card"
+        class="card"
         aria-label="Sugestão de regra"
       >
-        <strong>Uma ideia, se quiser</strong>
-        <p class="week-hint">{{ report.suggestion.reason }}</p>
-        <label class="week-question">
-          <span>A pergunta que vai aparecer</span>
+        <h4>Uma ideia, se quiser</h4>
+        <p>{{ report.suggestion.reason }}</p>
+        <label class="question">
+          <span class="hint">A pergunta que vai aparecer</span>
           <input v-model="question" type="text" maxlength="220" />
         </label>
-        <button
-          type="button"
-          class="week-btn"
-          :disabled="creating || !question.trim()"
-          @click="accept(report.suggestion)"
-        >
-          {{ creating ? 'Criando…' : 'Criar esta regra' }}
-        </button>
-        <WhyLink id="guardian-rule" />
+        <div class="actions">
+          <button
+            type="button"
+            class="btn"
+            :disabled="creating || !question.trim()"
+            @click="accept(report.suggestion)"
+          >
+            {{ creating ? 'Criando…' : 'Criar esta regra' }}
+          </button>
+          <WhyLink id="guardian-rule" />
+        </div>
       </section>
-      <p v-if="note" class="week-note" role="status">{{ note }}</p>
-    </template>
+      <p v-if="note" class="hint" role="status">{{ note }}</p>
+    </div>
+  </EvolutionPanel>
 
-    <section v-if="!failed && report?.lock" class="week-card" aria-label="Fontes trancadas">
-      <strong>Fontes trancadas</strong>
-      <ul class="week-list">
-        <li>
-          <span>Tempo aberto com passe</span>
-          <strong>{{ span(report.lock.passMinutes * 60) }}</strong>
-        </li>
-        <li>
-          <span>Passes grátis usados</span>
-          <strong>{{ report.lock.freePasses }}</strong>
-        </li>
-        <li>
-          <span>Emergências</span>
-          <strong>{{ report.lock.emergencies }}</strong>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="!failed && report" class="week-card" aria-label="O que o Guardião fez">
-      <strong>O que o Guardião fez</strong>
-      <p v-if="!history.length" class="week-hint">
-        Nada ainda. Cada pergunta, aviso e escolha aparece aqui.
-      </p>
-      <ul v-else class="week-history">
-        <li v-for="item in shown" :key="item.id">
-          <time :datetime="item.occurredAt">{{ when(item.occurredAt) }}</time>
+  <EvolutionPanel
+    v-if="state === 'ready'"
+    title="O que o Guardião fez?"
+    state="ready"
+    :finding="history.length ? undefined : 'Nada ainda. Cada pergunta, aviso e escolha aparece aqui.'"
+  >
+    <div class="load">
+      <section v-if="report?.lock" class="block" aria-label="Fontes trancadas">
+        <h4>Fontes trancadas, nos últimos 7 dias</h4>
+        <dl class="numbers">
           <div>
-            <strong>{{ outcome(item) }}</strong>
-            <span>{{ reason(item) }}</span>
+            <dt>Aberto com passe</dt>
+            <dd>{{ span(report.lock.passMinutes * 60) }}</dd>
           </div>
-        </li>
-      </ul>
-      <button
-        v-if="history.length > shown.length"
-        type="button"
-        class="week-btn"
-        @click="showAll = true"
-      >
-        Mostrar mais {{ history.length - shown.length }}
-      </button>
-    </section>
-  </div>
+          <div>
+            <dt>Passes grátis</dt>
+            <dd>{{ report.lock.freePasses }}</dd>
+          </div>
+          <div>
+            <dt>Emergências</dt>
+            <dd>{{ report.lock.emergencies }}</dd>
+          </div>
+        </dl>
+      </section>
+      <div v-if="history.length" class="block">
+        <ul class="history">
+          <li v-for="item in shown" :key="item.id">
+            <time class="hint" :datetime="item.occurredAt">{{ when(item.occurredAt) }}</time>
+            <strong>{{ outcome(item) }}</strong>
+            <span class="hint">{{ reason(item) }}</span>
+          </li>
+        </ul>
+        <button v-if="history.length > shown.length" type="button" class="link" @click="showAll = true">
+          Mostrar mais {{ history.length - shown.length }}
+        </button>
+      </div>
+    </div>
+  </EvolutionPanel>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
+import EvolutionPanel from '~/features/evolution/components/EvolutionPanel.vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { toApiError } from '~/composables/api/http';
 import { DOPAMINE_CATEGORY_LABELS as LABELS, useMonitoring } from '~/composables/useMonitoring';
@@ -125,10 +117,14 @@ import {
 
 const { isOn } = useSuggestions();
 
-const FIRST_ITEMS = 8;
+/** Cabem numa página da lousa. */
+const FIRST_ITEMS = 6;
+const NOTHING_SEEN =
+  'Nenhuma distração vista nos últimos 7 dias. Os números aparecem quando o Guardião do computador estiver aberto.';
 
 const { report, history, failed, load } = useGuardianReport();
 const { createIfThenRule } = useMonitoring();
+const state = computed(() => (failed.value ? 'failed' : report.value ? 'ready' : 'loading'));
 const showAll = ref(false);
 const creating = ref(false);
 const note = ref('');
@@ -166,6 +162,12 @@ const comparison = computed(() => {
   if (Math.abs(change) < 5 * 60) return 'Parecido com os 7 dias anteriores.';
   return `${span(Math.abs(change))} a ${change > 0 ? 'mais' : 'menos'} que nos 7 dias anteriores.`;
 });
+
+const total = computed(() =>
+  [`${span(report.value?.totalSeconds ?? 0)} nos últimos 7 dias.`, comparison.value]
+    .filter(Boolean)
+    .join(' '),
+);
 
 const MOMENTS: Partial<Record<VisitMoment, string>> = {
   focus: 'no meio de uma sessão de foco',
@@ -240,119 +242,71 @@ async function accept(suggestion: RuleSuggestionView) {
 }
 </script>
 
+<style scoped src="../../mirror/components/mirrorPanel.css"></style>
 <style scoped>
-.week-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  color: #35190a;
-  font-size: 12px;
+.load {
+  margin-top: 0.5rem;
 }
-.week-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  background: rgba(255, 246, 224, 0.45);
-  border: 1.5px solid rgba(106, 69, 32, 0.35);
-  border-radius: 10px;
+
+.link {
+  align-self: flex-start;
 }
-.week-total,
-.week-hint,
-.week-note {
-  margin: 0;
-  line-height: 1.45;
-}
-.week-total strong {
-  font-size: 18px;
-}
-.week-days {
+
+.days {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-  margin: 4px 0 0;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 0.4rem;
   padding: 0;
   list-style: none;
+  break-inside: avoid;
 }
-.week-days li {
+
+.days li {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  font-size: 0.875rem;
 }
-.week-bar {
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
   display: flex;
   align-items: flex-end;
   width: 100%;
-  height: 64px;
-  background: rgba(106, 69, 32, 0.12);
-  border-radius: 4px;
-  overflow: hidden;
+  height: 76px;
+  border-bottom: 1px solid #8a7a62;
 }
-.week-bar i {
-  width: 100%;
-  background: #9a6424;
+
+/* o âmbar das telas, como em "O que mais atrapalha meu foco?" */
+.track i {
+  width: min(100%, 34px);
+  margin: 0 auto;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #eebd62 0 30%, #c98a1e 30%);
 }
-.week-day-time {
-  font-variant-numeric: tabular-nums;
-}
-.week-list,
-.week-history {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.week-list li {
+
+.question {
   display: grid;
-  grid-template-columns: 1fr auto 84px;
-  gap: 10px;
+  gap: 0.25rem;
 }
-.week-list li strong {
-  grid-column: 3;
-  text-align: right;
+
+.history {
+  gap: 0;
 }
-.week-history li {
+
+.history li {
   display: grid;
-  grid-template-columns: 82px 1fr;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(106, 69, 32, 0.25);
+  grid-template-columns: 6.6rem minmax(0, 1fr);
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #3a3238;
 }
-.week-history div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+
+.history li > .hint:last-child {
+  grid-column: 2;
   overflow-wrap: anywhere;
-}
-.week-question {
-  display: grid;
-  gap: 4px;
-}
-.week-question input {
-  min-width: 0;
-  padding: 6px 8px;
-  background: rgba(255, 252, 242, 0.85);
-  border: 1px solid rgba(106, 69, 32, 0.45);
-  border-radius: 6px;
-  color: #35190a;
-  font-size: 12px;
-}
-.week-btn {
-  align-self: flex-start;
-  padding: 6px 11px;
-  background: linear-gradient(180deg, #f3d79b 0%, #dfba72 100%);
-  border: 1.5px solid #6a4520;
-  border-radius: 7px;
-  color: #35190a;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.week-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 </style>

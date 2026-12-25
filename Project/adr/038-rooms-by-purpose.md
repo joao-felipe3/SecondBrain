@@ -1,6 +1,6 @@
 # ADR-038: Cada sala responde a uma pergunta
 
-- **Status**: 📝 Proposto (24/12/2026). As três etapas programadas
+- **Status**: 📝 Proposto (24/12/2026). As três etapas e a Torre de Vigília programadas
 - **Domínio**: Frontend
 
 ## Contexto
@@ -82,6 +82,21 @@ colagem.
 No quadro da loja, os passes viraram uma linha: o aviso deles tomava o pergaminho e escondia as recompensas. A lista completa abre no
 lugar da loja, e as recompensas passam em páginas, sem rolagem.
 
+### A Torre de Vigília
+
+A Torre tinha 6 abas e misturava duas perguntas. Ficou com a dela, **como quero me proteger?**, em 3 abas: Guardião, Regras
+Se-Então e Contrato. A pessoa aprovou em 25/12/2026.
+
+| Aba da Torre      | Destino                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| Sinais & IA       | Dentro de Guardião, como "O que o Guardião viu", fechado até a pessoa abrir         |
+| Semana            | Visão "Foco" da Evolução: "Quanto as distrações levaram?" e "O que o Guardião fez?" |
+| EMA & Correlações | Visão "Sobre mim" da Evolução: "Como tenho me sentido?"                             |
+
+- Com a Vigília desligada, os três painéis não aparecem na Evolução.
+- No Gabinete ficou uma entrada só, a placa. A gaveta pintada na mesa só mostrava o que era ao passar o mouse.
+- "Fazer check-in", no aviso de uma regra, abria as médias, sem ter onde responder. Agora abre a pergunta da Vigília.
+
 ### Regras
 
 - **O Gabinete avisa, não hospeda.** Se algo importa hoje, aparece uma linha com o caminho ("Semana 2 de 4"), uma de cada vez.
@@ -126,11 +141,9 @@ Cada etapa funciona sozinha, e dá para parar em qualquer uma.
 - **Levar tudo para Crônicas.** Uma sala lotada no lugar de outra, e números longe dos gráficos que já existem.
 - **Dar mais funções à Taverna** para ela ser usada. Colocaria trabalho no lugar da pausa e o jogo para disputar com o app.
 
-## Em aberto
+## Decidido no caminho
 
-1. A Torre de Vigília precisa de duas entradas no Gabinete, a gaveta da mesa e a placa da bancada?
-
-Já decidido em 24/12/2026: "O que me ajuda a destravar?" e o placar da ajuda para começar viraram uma pergunta só, em "Sobre mim".
+Em 24/12/2026: "O que me ajuda a destravar?" e o placar da ajuda para começar viraram uma pergunta só, em "Sobre mim".
 
 ## Validação
 

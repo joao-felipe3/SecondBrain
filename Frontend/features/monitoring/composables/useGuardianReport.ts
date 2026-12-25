@@ -1,4 +1,4 @@
-// Relatório da semana e histórico do Guardião (Fase 13, itens 11 e 20). Só a aba "Semana" lê isto.
+// Relatório da semana e histórico do Guardião (Fase 13, itens 11 e 20). Só a visão "Foco" da Evolução lê isto.
 import { ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import type {
