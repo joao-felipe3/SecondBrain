@@ -73,9 +73,4 @@ const flames = TORCHES.map((t, k) => {
   );
 }
 /* como as tochas do saguão, sem trava de prefers-reduced-motion (o Windows reporta reduce com frequência) */
-@media not all and (min-width: 901px) and (min-aspect-ratio: 5/4) {
-  .chronicles-flames {
-    display: none;
-  }
-}
 </style>

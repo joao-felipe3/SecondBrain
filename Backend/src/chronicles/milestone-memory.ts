@@ -20,16 +20,18 @@ export interface MemoryFacts {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+function focusText(minutes: number): string {
+  const hours = Math.round(minutes / 60);
+  return hours >= 1 ? `${hours} h de foco` : `${plural(minutes, 'minuto', 'minutos')} de foco`;
+}
+
 export function memoryText(facts: MemoryFacts): string {
   const span = facts.previousLevel
     ? `Do nível ${facts.previousLevel} ao ${facts.level}`
     : `Do começo até o nível ${facts.level}`;
   const days = facts.days ? `, em ${plural(facts.days, 'dia', 'dias')}` : '';
-  const hours = Math.round(facts.focusMinutes / 60);
-  const focus =
-    hours >= 1 ? `${hours} h de foco` : plural(facts.focusMinutes, 'minuto', 'minutos') + ' de foco';
   return [
-    `${span}${days}: ${plural(facts.missions, 'missão concluída', 'missões concluídas')} e ${focus}.`,
+    `${span}${days}: ${plural(facts.missions, 'missão concluída', 'missões concluídas')} e ${focusText(facts.focusMinutes)}.`,
     facts.projects.length
       ? `Onde mais avançou: ${facts.projects.map((p) => `${p.name} (${p.count})`).join(', ')}.`
       : '',
@@ -37,4 +39,20 @@ export function memoryText(facts: MemoryFacts): string {
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/** A mesma memória para quem desligou o jogo: só o trabalho, sem nível nem missão. */
+export function workMemory(facts: MemoryFacts): { title: string; body: string } {
+  const lines = [
+    `${plural(facts.missions, 'tarefa concluída', 'tarefas concluídas')} e ${focusText(facts.focusMinutes)}.`,
+  ];
+  if (facts.projects.length) {
+    lines.push(`Onde mais avançou: ${facts.projects.map((p) => `${p.name} (${p.count})`).join(', ')}.`);
+  }
+  return {
+    title: facts.days
+      ? `O que você fez em ${plural(facts.days, 'dia', 'dias')}`
+      : 'O que você fez até aqui',
+    body: lines.join('\n'),
+  };
 }

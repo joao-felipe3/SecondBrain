@@ -1,5 +1,5 @@
-// O Salão de Crônicas: o Diário, as memórias e o canto do Bardo. Serve à sala pintada (`ChroniclesRoom`) e à tela do
-// celular (`PhoneChronicles`).
+// O Bardo do Salão de Crônicas: a crônica da semana e o canto dela. Serve à sala pintada (`ChroniclesRoom`) e à tela do
+// celular (`PhoneChronicles`). A linha do tempo é do `useTimeline`.
 import { computed, onMounted, ref } from 'vue';
 import { toApiError } from '~/composables/api/http';
 import { useApiFetch } from '~/composables/useApiFetch';
@@ -19,21 +19,8 @@ export interface ChronicleEntryItem {
   createdAt?: string;
   periodEnd?: string;
   /** crônica do Bardo: o canto (letra com os tempos) e quantas vezes o Backend pediu ao Lyria */
-  metadata?: { song?: { lines: BardSongLine[] }; songAttempts?: number; brainDumpId?: string };
+  metadata?: { song?: { lines: BardSongLine[] }; songAttempts?: number };
 }
-
-const KIND_LABEL: Record<string, string> = {
-  victory: 'Vitória',
-  epilogue: 'Epílogo',
-  relic: 'Relíquia',
-  'bard-weekly': 'Canto do Bardo',
-  'mentor-note': 'Conselho do Mestre',
-  milestone: 'Memória',
-};
-
-/** De que é o registro. A nota que nasce da Caixa de Descarga usa o tipo do Mestre no servidor, mas é da pessoa. */
-export const kindLabel = (entry: ChronicleEntryItem): string =>
-  entry.metadata?.brainDumpId ? 'Sua nota' : (KIND_LABEL[entry.kind] ?? 'Registro');
 
 export const BARD_VERSE =
   'O Bardo canta a sua semana: os reinos, as batalhas vencidas e a chama que você manteve.';
@@ -47,11 +34,10 @@ interface SheetNote {
   warn?: boolean;
 }
 
-export function useChronicles() {
+/** `onComposed`: uma crônica foi escrita agora (ou já existia), e a linha do tempo pode se atualizar. */
+export function useChronicles({ onComposed }: { onComposed?: () => unknown } = {}) {
   const { get, post } = useApiFetch();
   const entries = ref<ChronicleEntryItem[]>([]);
-  /** as memórias vêm à parte: o Diário só traz os registros mais recentes */
-  const memories = ref<ChronicleEntryItem[]>([]);
   const generatingBard = ref(false);
   const bardNote = ref<SheetNote | null>(null);
   const { mouth, playing: singing, line: songLine, play: playSong, stop: stopSong } = useBardSong();
@@ -78,10 +64,6 @@ export function useChronicles() {
   async function loadEntries() {
     const userId = encodeURIComponent(getUserId());
     const res = await get<{ entries: ChronicleEntryItem[] }>(`/chronicles/${userId}`);
-    const kept = await get<{ entries: ChronicleEntryItem[] }>(
-      `/chronicles/${userId}?kind=milestone&limit=100`,
-    ).catch(() => null);
-    memories.value = kept?.entries?.filter((e) => e.kind === 'milestone') ?? [];
     if (res?.entries) {
       entries.value = res.entries;
       const latest = res.entries[0];
@@ -107,14 +89,18 @@ export function useChronicles() {
       const days = Math.max(1, Math.ceil((WEEK_MS - since) / (24 * 60 * 60 * 1000)));
       const when = days === 1 ? 'amanhã' : `em ${days} dias`;
       return {
-        text: `O Bardo já escreveu a crônica desta semana: está no Diário. A próxima sai ${when}.`,
+        text: `O Bardo já escreveu a crônica desta semana: está na linha do tempo. A próxima sai ${when}.`,
       };
     }
     if (sung) return { text: 'O Bardo compôs o canto da semana: toque o lacre para ouvir.' };
     if (entry?.generationSource === 'local') {
-      return { text: 'A inspiração faltou e o Bardo improvisou versos simples: estão no Diário.' };
+      return {
+        text: 'A inspiração faltou e o Bardo improvisou versos simples: estão na linha do tempo.',
+      };
     }
-    return { text: 'O Bardo escreveu a crônica da semana, mas o canto não saiu: está no Diário.' };
+    return {
+      text: 'O Bardo escreveu a crônica da semana, mas o canto não saiu: está na linha do tempo.',
+    };
   }
 
   async function generateBard() {
@@ -125,6 +111,7 @@ export function useChronicles() {
       const userId = encodeURIComponent(getUserId());
       const entry = await post<ChronicleEntryItem>(`/chronicles/${userId}/bard/generate`);
       bardNote.value = bardNoteFor(entry, known);
+      void onComposed?.();
       await loadEntries().catch(() => undefined);
     } catch (err: unknown) {
       bardNote.value = {
@@ -174,7 +161,6 @@ export function useChronicles() {
 
   return {
     entries,
-    memories,
     generatingBard,
     bardNote,
     mouth,
@@ -182,7 +168,6 @@ export function useChronicles() {
     songLine,
     song,
     tuning,
-    loadEntries,
     generateBard,
     toggleSong,
   };

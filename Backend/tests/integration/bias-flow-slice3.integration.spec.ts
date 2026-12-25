@@ -123,7 +123,6 @@ describe('Fase 12 Fatia 3 (AppModule + MongoMemoryServer)', () => {
     expect(applied.body.tagMultipliers.escrita).toBe(biasRes.body.categories[0].suggestedMultiplier);
 
     const timelineRes = await http.get(`/chronicles/${userId}/timeline`).expect(200);
-    expect(timelineRes.body.progressSummary.completedLast7Days).toBeGreaterThanOrEqual(3);
     expect(timelineRes.body.timeline.length).toBeGreaterThanOrEqual(3);
 
     const reset = await http.delete(`/tasks/${userId}/learned-preferences`).expect(200);

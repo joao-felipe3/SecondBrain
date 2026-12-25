@@ -40,6 +40,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useColumnPages } from '~/composables/ui/useColumnPages';
 import SceneFlames from '~/components/scene/SceneFlames.vue';
 import EvolutionSwitch from '~/features/evolution/components/EvolutionSwitch.vue';
 import { EVOLUTION_TABS, type EvolutionTab } from '~/features/evolution/composables/useEvolution';
@@ -48,11 +49,10 @@ import {
   EVOLUTION_FLAMES,
   EVOLUTION_IMAGE,
 } from '~/features/evolution/composables/useEvolutionScene';
-import { useSlatePages } from '~/features/evolution/composables/useSlatePages';
 
 const tab = defineModel<EvolutionTab>({ required: true });
 const slate = ref<HTMLElement | null>(null);
-const { page, count, turn, follow, roll } = useSlatePages(slate);
+const { page, count, turn, follow, roll } = useColumnPages(slate);
 watch(tab, () => {
   page.value = 0;
 });

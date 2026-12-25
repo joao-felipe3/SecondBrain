@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -13,6 +14,8 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ChroniclesService, type ProjectEndingInput } from './chronicles.service';
 import { MentorService, type MentorSceneInput } from './mentor.service';
+import { TimelineService } from './timeline.service';
+import { asTimelineFilter } from './timeline.util';
 
 @ApiTags('chronicles')
 @Controller('chronicles')
@@ -20,11 +23,21 @@ export class ChroniclesController {
   constructor(
     private readonly chronicles: ChroniclesService,
     private readonly mentor: MentorService,
+    private readonly timelines: TimelineService,
   ) {}
 
+  /** a linha do tempo, em dias inteiros; `before` continua de onde a página anterior parou */
   @Get(':userId/timeline')
-  timeline(@Param('userId') userId: string, @Query('limit') limit?: string) {
-    return this.chronicles.getTimeline(userId, limit ? Number(limit) : 25);
+  timeline(
+    @Param('userId') userId: string,
+    @Query('kind') kind?: string,
+    @Query('before') before?: string,
+  ) {
+    const until = before ? new Date(String(before)) : null;
+    if (until && Number.isNaN(until.getTime())) {
+      throw new BadRequestException('Data inválida para continuar a linha do tempo.');
+    }
+    return this.timelines.page(userId, asTimelineFilter(kind), until);
   }
 
   @Get(':userId')
