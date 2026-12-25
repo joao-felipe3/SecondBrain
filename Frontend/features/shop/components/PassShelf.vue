@@ -4,7 +4,7 @@
   <section v-if="lock && isShown" class="passes" aria-label="Passes">
     <p v-if="running" class="pass-running" role="timer">
       <strong>{{ running.name }}</strong> aberto por mais
-      <b>{{ countdown((running.runningUntil ?? 0) - now) }}</b>
+      <b>{{ countdown(runningLeft) }}</b>
     </p>
 
     <ul v-if="stored.length" class="pass-list">
@@ -26,7 +26,7 @@
     </ul>
     <p v-if="stored.length && blocker && !running" class="pass-hint">{{ blocker }}</p>
 
-    <form v-if="lock.current && lock.freeAvailable && !running" class="pass-free" @submit.prevent="free">
+    <form v-if="hasFree" class="pass-free" @submit.prevent="free">
       <select
         v-if="unlocks.length > 1"
         :value="target"
@@ -51,32 +51,24 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useLockClock } from '~/composables/useLockClock';
-import { useRewards } from '~/composables/useRewards';
-import { useSourceLock } from '~/composables/useSourceLock';
-import { guardianGap } from '~/composables/utils/lockSources';
+import { usePasses } from '~/features/shop/composables/usePasses';
 import { countdown, left } from '~/composables/utils/timeLeft';
 
-const { lock, busy, error, start, startFree } = useSourceLock();
-const { now } = useLockClock();
-const { activeRewards } = useRewards();
-
-const running = computed(
-  () => lock.value?.passes.find((pass) => pass.runningUntil && pass.runningUntil > now.value) ?? null,
-);
-const stored = computed(() => lock.value?.passes.filter((pass) => pass.runningUntil === null) ?? []);
-const isShown = computed(() => Boolean(lock.value?.current || lock.value?.passes.length));
-const unlocks = computed(() => activeRewards.value.filter((reward) => reward.sources?.length));
-
-/** Por que nenhum passe pode começar agora. */
-const blocker = computed(() => {
-  if (running.value) return 'Já há um passe correndo.';
-  if (lock.value?.heldBy === 'focus') return 'Guardado até a sessão de foco acabar.';
-  if (lock.value?.heldBy === 'contract') return 'Guardado até o contrato de foco acabar.';
-  if (!lock.value?.current) return 'As fontes estão abertas agora: o passe fica guardado.';
-  return null;
-});
-const offline = computed(() => (lock.value?.current ? guardianGap(lock.value.guardian) : null));
+const {
+  lock,
+  busy,
+  error,
+  start,
+  startFree,
+  running,
+  runningLeft,
+  stored,
+  isShown,
+  unlocks,
+  hasFree,
+  blocker,
+  offline,
+} = usePasses();
 
 const chosen = ref('');
 const target = computed(

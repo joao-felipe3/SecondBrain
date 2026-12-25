@@ -132,8 +132,8 @@ describe('RewardShop (a loja do quadro da Taverna)', () => {
       'Limite da semana atingido',
     ]);
     expect(buttons[1]!.attributes('disabled')).toBeDefined();
-    expect(items[2]!.text()).toContain('1/1 nesta semana');
-    expect(items[1]!.find('.shop-work').text()).toBe('cerca de 3 tarefas médias e 9 focos');
+    expect(items[2]!.text()).toContain('1 de 1 nesta semana');
+    expect(items[1]!.find('small').text()).toContain('Cerca de 3 tarefas médias e 9 focos');
 
     http.post.mockResolvedValue({ reward: reward({ id: 'a', name: 'Doce', price: 10 }), coins: 35 });
     await buttons[0]!.trigger('click');

@@ -10,17 +10,10 @@
       <ShopProps />
       <ShopChests :library-open="lootOpen" @open-library="lootOpen = true" />
 
-      <section
-        class="board"
-        :style="rectStyle(SHOP_RECTS.list)"
-        aria-label="Quadro de preços da Taverna"
-      >
-        <RewardShop />
-        <button type="button" class="board-manage" @click="manageOpen = true">
-          Cadastrar recompensas
-        </button>
-      </section>
+      <RewardShop @manage="manageOpen = true" />
     </div>
+
+    <RestEasel v-if="!isPhone" />
 
     <RewardsManager v-model="manageOpen" />
     <LootLibrary v-model="lootOpen" />
@@ -32,6 +25,7 @@ import { onMounted, ref } from 'vue';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import PhoneShop from '~/features/shop/components/PhoneShop.vue';
+import RestEasel from '~/features/shop/components/RestEasel.vue';
 import RewardShop from '~/features/shop/components/RewardShop.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
@@ -39,8 +33,7 @@ import ShopAmbient from '~/features/shop/components/ShopAmbient.vue';
 import ShopParticles from '~/features/shop/components/ShopParticles.vue';
 import ShopProps from '~/features/shop/components/ShopProps.vue';
 import ShopChests from '~/features/shop/components/ShopChests.vue';
-import { rectStyle } from '~/features/calendar/composables/useCalendarScene';
-import { SHOP_BG_URL, SHOP_RECTS } from '~/features/shop/composables/useShopScene';
+import { SHOP_BG_URL } from '~/features/shop/composables/useShopScene';
 
 const uiGuild = useUiGuildStore();
 const { isPhone } = usePhoneLayout();
@@ -55,6 +48,8 @@ defineExpose({ manageOpen, lootOpen });
 
 <style scoped>
 .shop-viewport {
+  --stage-w: max(100vw, calc(100dvh * 3840 / 2143));
+  --stage-h: calc(var(--stage-w) * 2143 / 3840);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -67,8 +62,6 @@ defineExpose({ manageOpen, lootOpen });
  * que a arte sobra altura; o corte cai mais embaixo (no tapete) do que em cima, onde ficam os estandartes.
  */
 .stage {
-  --stage-w: max(100vw, calc(100dvh * 3840 / 2143));
-  --stage-h: calc(var(--stage-w) * 2143 / 3840);
   position: absolute;
   left: calc((100vw - var(--stage-w)) / 2);
   top: calc((100dvh - var(--stage-h)) * 0.25);
@@ -85,56 +78,5 @@ defineExpose({ manageOpen, lootOpen });
   object-fit: fill;
   pointer-events: none;
   user-select: none;
-}
-
-/* a loja escrita a tinta no pergaminho pintado: letra proporcional ao palco, rolagem se a lista crescer */
-.board {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4cqw;
-  overflow-y: auto;
-  padding: 0.2cqw 0.3cqw;
-  color: #2b1608;
-  font-family: 'IM Fell English', Georgia, serif;
-  font-size: clamp(12px, 0.8cqw, 24px);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(92, 50, 20, 0.5) transparent;
-  /* a lista some suave na borda de baixo do pergaminho quando há mais itens para rolar */
-  mask-image: linear-gradient(180deg, #000 86%, transparent 100%);
-  padding-bottom: 1.2em;
-}
-
-.board :deep(.shop-head h3) {
-  font-size: 1.35em;
-}
-
-.board :deep(.shop-item) {
-  padding: 0.35em 0.5em;
-  border-left-color: rgba(92, 50, 20, 0.6);
-  background: rgba(120, 70, 20, 0.08);
-}
-
-.board :deep(.shop-buy) {
-  min-height: 2em;
-  min-width: 7em;
-  font-size: 0.9em;
-}
-
-.board-manage {
-  align-self: flex-end;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.9em;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* o quadro de preços fica por cima de tudo o que se mexe na sala */
-.board {
-  z-index: 2;
 }
 </style>
