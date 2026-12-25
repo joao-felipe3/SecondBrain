@@ -180,7 +180,6 @@
       >
         Atrasei, reorganizar
       </button>
-      <button type="button" class="ph-btn is-wood" @click="$emit('open-evolution')">Evolução</button>
       <button type="button" class="ph-btn is-wood" @click="$emit('edit-routine')">Rotina</button>
     </div>
 
@@ -223,7 +222,6 @@ defineEmits<{
   (e: 'distribute'): void;
   (e: 'close-day'): void;
   (e: 'open-anchor', blockId: string): void;
-  (e: 'open-evolution'): void;
   (e: 'open-plan'): void;
   (e: 'edit-routine'): void;
 }>();

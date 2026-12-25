@@ -3,9 +3,10 @@
   <p v-if="!tasks.length" class="wr-empty">Você não está esperando nada de ninguém.</p>
   <ul v-else class="wr-list">
     <li v-for="task in tasks" :key="task._id" class="wr-item">
-      <span class="wr-name">{{ task.name }}</span>
-      <span class="wr-chip">{{ waitingText(task) }}</span>
-      <span v-if="followUpText(task, today)" class="wr-chip">{{ followUpText(task, today) }}</span>
+      <span class="wr-entry">
+        <span class="wr-name">{{ task.name }}</span>
+        <small>{{ [waitingText(task), followUpText(task, today)].filter(Boolean).join(' · ') }}</small>
+      </span>
       <span class="wr-pair">
         <button type="button" class="wr-btn" :disabled="busy" @click="arrived(task)">Chegou</button>
         <button type="button" class="wr-link" :disabled="busy" @click="askLater(task)">

@@ -49,7 +49,7 @@ describe('observador', () => {
       ],
     } as never);
     expect(out.map((f) => f.level)).toEqual(['warn', 'info', 'info']);
-    expect(out[2].message).toContain('1 risco(s)');
+    expect(out[2].message).toContain('1 risco esperando');
   });
 
   it('aponta dependências em círculo', () => {

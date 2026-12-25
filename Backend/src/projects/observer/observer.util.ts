@@ -61,7 +61,7 @@ export function riskFindings(board: RiskBoard): ObserverFinding[] {
     findings.push({
       kind: 'risk',
       level: 'info',
-      message: `${undecided} risco(s) esperando a sua decisão.`,
+      message: `${undecided} ${undecided === 1 ? 'risco' : 'riscos'} esperando a sua decisão.`,
       suggestion: 'Escolha o que fazer com cada um na página "Riscos".',
     });
   }
@@ -76,7 +76,7 @@ export function dependencyFindings(
     .map((w) => ({
       kind: 'dependency' as const,
       level: 'warn' as const,
-      message: `${w.label}: ${w.map.cycleEdges} dependência(s) em círculo, que o mapa ignora.`,
+      message: `${w.label}: ${w.map.cycleEdges} ${w.map.cycleEdges === 1 ? 'dependência' : 'dependências'} em círculo, que o mapa ignora.`,
       suggestion: 'Remova uma das ligações em "Mapa de Dependências".',
     }));
 }

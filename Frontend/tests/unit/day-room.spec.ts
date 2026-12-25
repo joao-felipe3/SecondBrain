@@ -137,13 +137,11 @@ describe('Gabinete do Dia (/day)', () => {
     });
   });
 
-  it('olhar para trás é na Evolução; o recomeço só tem placa num marco', async () => {
-    push.mockReset();
+  it('a bancada só tem ações do dia; o recomeço só tem placa num marco', async () => {
     const plaque = (w: VueWrapper, text: string) =>
       w.findAll('.bench .plaque').find((b) => b.text().includes(text));
     const w = await mountRoom();
-    await plaque(w, 'Evolução')!.trigger('click');
-    expect(push).toHaveBeenCalledWith('/evolution');
+    expect(plaque(w, 'Evolução')).toBeUndefined();
     expect(plaque(w, 'Recomeço')).toBeUndefined();
     w.unmount();
 
@@ -277,7 +275,8 @@ describe('Gabinete do Dia (/day)', () => {
       }),
     );
     const w = await mountRoom();
-    expect(w.find('.hint').text()).toContain('Sem rotina: o dia vai das 7h às 23h');
+    expect(w.find('.hint').text()).toBe('Criar rotina');
+    expect(w.find('.hint-link').attributes('title')).toContain('das 7h às 23h');
   });
 
   it('"Atrasei, reorganizar" faz a fila começar na hora de agora', async () => {
