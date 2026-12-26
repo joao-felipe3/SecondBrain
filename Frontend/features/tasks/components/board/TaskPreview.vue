@@ -32,10 +32,7 @@
     </div>
 
     <div class="center-zone">
-      <p v-if="task.description" class="description" :title="task.description">
-        {{ task.description }}
-      </p>
-      <div v-else class="crest-wrapper" :class="emblemMeta.cls" :title="emblemMeta.label">
+      <div class="crest-wrapper" :class="emblemMeta.cls" :title="task.description || emblemMeta.label">
         <span class="crest-wing" aria-hidden="true" />
         <div class="crest-frame">
           <CrestIcon :kind="emblemMeta.key" :faded="isDone" />
@@ -315,6 +312,7 @@ function handleEffort() {
 }
 
 .center-zone {
+  container-type: size;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -325,22 +323,6 @@ function handleEffort() {
   overflow: hidden;
 }
 
-.description {
-  margin: 0;
-  text-align: center;
-  font-size: 9.8px;
-  line-height: 1.25;
-  font-style: italic;
-  color: #5a3820;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-word;
-}
-
 .crest-wrapper {
   flex: 1;
   min-height: 0;
@@ -349,6 +331,13 @@ function handleEffort() {
   justify-content: center;
   width: 100%;
   gap: 4px;
+}
+
+/* folha cheia de avisos e botões: sem altura para o brasão, fica só o nível */
+@container (max-height: 30px) {
+  .crest-wrapper {
+    display: none;
+  }
 }
 
 .crest-wing {

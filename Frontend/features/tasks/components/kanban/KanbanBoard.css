@@ -291,13 +291,6 @@
   margin-top: 0;
 }
 
-.layout-scene .kanban-card-scale :deep(.description) {
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-  margin-bottom: 0;
-  font-size: 13px;
-}
-
 .layout-scene .kanban-card-scale :deep(.pert-summary),
 .layout-scene .kanban-card-scale :deep(.checklist) {
   font-size: 12px;
@@ -334,18 +327,23 @@
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
 }
 
+/* na beirada de cima do papel, sem cobrir nada: o título começa 12 px abaixo dela, o lacre fica 54 px à direita e a
+   etiqueta do papel vizinho entra 19 px por cima da borda (medidas da folha, antes da escala do cartão) */
 .kanban-drag-handle {
   position: absolute;
   z-index: 430;
-  width: 30px;
-  height: 30px;
+  top: calc(12px * var(--paper-scale, 0.85) - 26px);
+  left: calc(22px * var(--paper-scale, 0.85));
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   border: none;
   background: rgba(255, 245, 225, 0.75);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   cursor: grab;
+  color: #5c3415;
   font-family: 'Irish Grover', cursive;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1;
   display: grid;
   place-items: center;
