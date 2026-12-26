@@ -67,6 +67,14 @@
             @click="handleStairDoorClick"
             @update-tooltip="(msg) => (hoverTooltip = msg)"
           />
+          <!-- ESCADA EM CARACOL → SALA DE EVOLUÇÃO (/evolution) -->
+          <GuildSpiralStairPortal
+            :is-transitioning="isTransitioning"
+            :force-open="isSpiralStairLit"
+            @hover="onSpiralStairHover"
+            @click="handleSpiralStairClick"
+            @update-tooltip="(msg) => (hoverTooltip = msg)"
+          />
           <!-- PORTA DUPLA DO MEZANINO → CALENDÁRIO: abre com o hover do mezanino e da flâmula -->
           <GuildCalendarDoor :open="isStairsHovered" />
           <GuildNpcLayer @update-tooltip="(msg) => (hoverTooltip = msg)" />
@@ -156,6 +164,7 @@ import { useGameOn } from '~/composables/useGameSwitch';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
 import GuildDayDoorPortal from '~/features/hall/components/GuildDayDoorPortal.vue';
 import GuildCalendarDoor from '~/features/hall/components/GuildCalendarDoor.vue';
+import GuildSpiralStairPortal from '~/features/hall/components/GuildSpiralStairPortal.vue';
 import GuildStairDoorPortal from '~/features/hall/components/GuildStairDoorPortal.vue';
 
 const router = useRouter();
@@ -194,6 +203,8 @@ const isBackDoorHovered = ref(false);
 const isDayDoorHovered = ref(false);
 // Porta no alto da escada (Salão de Crônicas): idem
 const isStairDoorHovered = ref(false);
+// Escada em caracol (Sala de Evolução): idem
+const isSpiralStairLit = ref(false);
 const hoverTooltip = ref<string | null>(null);
 const { isReady: bootstrapReady } = useAppBootstrap();
 const hallAssetLoading = ref(!bootstrapReady.value);
@@ -254,6 +265,7 @@ async function navigateThroughPortal(
       isRightDoorHovered.value = false;
       isDayDoorHovered.value = false;
       isStairDoorHovered.value = false;
+      isSpiralStairLit.value = false;
     }
   }
 }
@@ -361,6 +373,21 @@ async function handleStairDoorClick() {
   });
 }
 
+function onSpiralStairHover() {
+  prefetchSceneRoute('/evolution');
+  if (!isNavigating.value) zoomTransformOrigin.value = '96% 35%';
+}
+
+/** Escada em caracol → Sala de Evolução. */
+async function handleSpiralStairClick() {
+  if (isNavigating.value) return;
+
+  isSpiralStairLit.value = true;
+  await navigateThroughPortal('96% 35%', '/evolution', () => {
+    playSFX('footsteps-stone');
+  });
+}
+
 function onBackDoorHover() {
   prefetchSceneRoute('/shop');
   if (!isNavigating.value) zoomTransformOrigin.value = '46.2% 44%';
@@ -412,6 +439,7 @@ onActivated(() => {
   isStairsHovered.value = false;
   isRightDoorHovered.value = false;
   isStairDoorHovered.value = false;
+  isSpiralStairLit.value = false;
   uiGuildStore.setActiveRoom('hall');
 });
 
