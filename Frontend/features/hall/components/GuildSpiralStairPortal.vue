@@ -1,7 +1,8 @@
 <template>
   <!--
     ESCADA EM CARACOL → Sala de Evolução (/evolution). Vive dentro do GuildSceneSpace. A sala fica lá em cima, fora do
-    quadro: no hover, a luz dela desce pelos degraus, pelo corrimão e pela coluna (a mesma pintura, mais clara).
+    quadro: no hover, a luz sobe pelos degraus (a mesma pintura, mais clara) e os cristais da prateleira da Evolução
+    sobem em volta da coluna, crescendo do pequeno azul ao grande verde.
   -->
   <div class="spiral-stair" :class="{ 'is-open': open }">
     <img
@@ -24,6 +25,16 @@
       decoding="async"
     />
 
+    <canvas
+      v-show="progress > 0"
+      ref="canvasEl"
+      class="crystals"
+      :style="[CRYSTALS_STYLE, { opacity: open ? 1 : progress }]"
+      :width="CRYSTALS.w * CRYSTALS_SCALE"
+      :height="CRYSTALS.h * CRYSTALS_SCALE"
+      aria-hidden="true"
+    />
+
     <button
       class="stair-hit"
       type="button"
@@ -43,6 +54,7 @@
 import { computed, ref } from 'vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { imageRectToPercentStyle, type Rect } from '~/composables/scene/useSceneSpace';
+import { useCrystalAscent } from '~/features/hall/composables/useCrystalAscent';
 import { easeInOut, useDoorSwing } from '~/features/hall/composables/useDoorSwing';
 
 const props = defineProps<{ isTransitioning?: boolean; forceOpen?: boolean }>();
@@ -61,6 +73,9 @@ const FADE_MS = 500;
 
 /** Caixas em px da arte de 5056×3392 (medidas com recorte e grade). */
 const LIGHT: Rect = { x: 3980, y: 600, w: 680, h: 2100 };
+/** Até onde os cristais e o brilho deles alcançam; o canvas tem menos pontos que a arte, que aparece reduzida. */
+const CRYSTALS: Rect = { x: 3990, y: 700, w: 560, h: 1920 };
+const CRYSTALS_SCALE = 0.75;
 const HIT: Rect = { x: 4000, y: 600, w: 650, h: 2060 };
 /** Contorno da área de clique: segue a escada e deixa de fora a porta da Biblioteca, o escudo e a tocha. */
 const HIT_SHAPE = [
@@ -87,6 +102,7 @@ const HIT_SHAPE = [
 ] as const;
 
 const LIGHT_STYLE = imageRectToPercentStyle(LIGHT);
+const CRYSTALS_STYLE = imageRectToPercentStyle(CRYSTALS);
 const pct = (v: number) => `${+(v * 100).toFixed(2)}%`;
 const HIT_STYLE = {
   ...imageRectToPercentStyle(HIT),
@@ -96,6 +112,8 @@ const HIT_STYLE = {
 const hovered = ref(false);
 const open = computed(() => hovered.value || props.forceOpen === true);
 const progress = useDoorSwing(open, LIGHT_MS, FADE_MS, easeInOut);
+const canvasEl = ref<HTMLCanvasElement | null>(null);
+useCrystalAscent(canvasEl, progress, CRYSTALS);
 const { playTorchLightSound } = useGuildAudio();
 
 function onEnter() {
@@ -119,15 +137,16 @@ function onLeave() {
 }
 
 .light,
+.crystals,
 .stair-hit {
   position: absolute;
 }
 
-/* a borda da luz desce de cima da imagem até passar do último degrau */
+/* a borda da luz sobe da base da imagem até passar do último degrau */
 .light {
   max-width: none;
   mask-image: linear-gradient(
-    to bottom,
+    to top,
     #000 calc(var(--reach) * 130% - 30%),
     transparent calc(var(--reach) * 130%)
   );
@@ -135,7 +154,7 @@ function onLeave() {
 
 .front {
   mask-image: linear-gradient(
-    to bottom,
+    to top,
     transparent calc(var(--reach) * 130% - 30%),
     #000 calc(var(--reach) * 130% - 14%),
     transparent calc(var(--reach) * 130%)
@@ -181,7 +200,7 @@ function onLeave() {
   cursor: default;
 }
 
-/* Com os efeitos de animação desligados a luz continua descendo (como as portas): ela só para de tremular */
+/* Com os efeitos de animação desligados a luz continua subindo (como as portas abrindo): ela só para de tremular */
 @media (prefers-reduced-motion: reduce) {
   .is-open .light {
     animation: none;
