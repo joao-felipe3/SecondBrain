@@ -39,6 +39,9 @@ describe('Cópia de segurança', () => {
     const wrapper = await open(status);
     expect(wrapper.get('[role="status"]').text()).toBe('Última: 26/12/2026 às 03:00 (1,5 MB).');
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+
+    const small = await open({ ...status, sizeBytes: 6729 });
+    expect(small.get('[role="status"]').text()).toContain('(7 KB)');
   });
 
   it('faz uma agora, e avisa se falhar', async () => {

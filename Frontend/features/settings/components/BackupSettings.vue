@@ -40,15 +40,17 @@ const view = ref<BackupStatus | null>(null);
 const busy = ref(false);
 const error = ref('');
 
+function sizeText(bytes: number): string {
+  const kilobytes = bytes / 1024;
+  if (kilobytes < 1024) return `${Math.ceil(kilobytes)} KB`;
+  return `${(kilobytes / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
+}
+
 const lastText = computed(() => {
   const { lastAt, sizeBytes } = view.value ?? {};
   if (!lastAt) return 'Ainda não há nenhuma.';
   const when = new Date(lastAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  const megabytes = ((sizeBytes ?? 0) / 1024 / 1024).toLocaleString('pt-BR', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  return `Última: ${when.replace(',', ' às')} (${megabytes} MB).`;
+  return `Última: ${when.replace(',', ' às')} (${sizeText(sizeBytes ?? 0)}).`;
 });
 
 async function call(options?: Parameters<typeof apiRequest>[1]) {
