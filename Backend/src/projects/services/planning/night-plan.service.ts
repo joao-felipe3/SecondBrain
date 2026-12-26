@@ -9,7 +9,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { PROMPT_CATALOG } from '../../../ai/registry/prompt-catalog';
 import { DayPlanExplainAiService } from '../../../ai/services/tasks/day-plan-explain-ai.service';
-import { envString } from '../../../config/env';
+import { runsBackgroundWork } from '../../../config/env';
 import { addDays, localDayKey, normalizeTzOffset } from '../../../gamification/rules/game-days.util';
 import type { GameSettings } from '../../../gamification/game-settings.types';
 import { DayEnergyService } from '../../../gamification/services/day-energy.service';
@@ -140,7 +140,7 @@ export class NightPlanService implements OnModuleInit, OnApplicationBootstrap {
   }
 
   async onApplicationBootstrap(): Promise<void> {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     await this.schedule().catch((error: unknown) =>
       this.logger.warn(`Plano da noite: ${String(error)}`),
     );

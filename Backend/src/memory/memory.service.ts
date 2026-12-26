@@ -5,7 +5,7 @@ import { estimateTokens } from '../ai/context/context-window';
 import { costOf } from '../ai/services/core/ai-pricing';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
 import { BrainDumpItem } from '../cognitive/schemas/brain-dump-item.schema';
-import { envString } from '../config/env';
+import { runsBackgroundWork } from '../config/env';
 import { ProjectRepository } from '../projects/repositories/project.repository';
 import { userIdOr } from '../shared/user/default-user';
 import { JobQueue } from '../shared/jobs/job-queue.service';
@@ -86,7 +86,7 @@ export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
 
   /** Ao subir, confere o que mudou com o app desligado ou com um modelo novo. */
   async onApplicationBootstrap(): Promise<void> {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     for (const { userId } of await this.states.find({ enabled: true }).lean()) {
       await this.queueSync(userId);
     }

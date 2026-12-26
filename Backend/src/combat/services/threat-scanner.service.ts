@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { envString } from '../../config/env';
+import { runsBackgroundWork } from '../../config/env';
 import { deadlineDay, localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { resolveCharacterClass } from '../../gamification/rules/character-classes';
 import { clampSanity } from '../../gamification/rules/sanity-rules.util';
@@ -55,7 +55,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.intervalHandle = setInterval(() => {
       void this.scanNow(DEFAULT_USER_ID).catch((err) => {
         this.logger.warn(`Threat scan error: ${err instanceof Error ? err.message : String(err)}`);

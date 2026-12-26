@@ -7,7 +7,7 @@ import * as mongoose from 'mongoose';
 import { MongooseLoggerInterceptor } from './common/interceptors/mongoose-logger.interceptor';
 import { configureHttp } from './common/http/configure-http';
 import { assertAuthInCloud, authRequired } from './shared/auth/auth-required';
-import { envFlag, envNumber, envString } from './config/env';
+import { envFlag, envNumber, envString, runsBackgroundWork } from './config/env';
 
 const logger = new Logger('Bootstrap');
 
@@ -64,6 +64,11 @@ async function bootstrap() {
   const port = envNumber('PORT') ?? 3000;
   await app.listen(port, '0.0.0.0');
   logger.log(`🚀 Backend running on http://localhost:${port}`);
+  if (!runsBackgroundWork()) {
+    logger.log(
+      'Lembretes, fila e regras ficam com o servidor de uso. Para ligar aqui: BACKGROUND_WORK=true',
+    );
+  }
 }
 bootstrap().catch((error: unknown) => {
   logger.error(error instanceof Error ? error.message : String(error));

@@ -85,9 +85,15 @@ describe('Gerador de Masmorras, Fila RPG e Boss Gates (Fase 10, Fatia 2)', () =>
     expect(String(job1!._id)).toBe(String(job2!._id));
 
     await jobModel.updateOne({ _id: job1!._id }, { $set: { status: 'running' } });
-    await queue.onApplicationBootstrap();
-    const recovered = await jobModel.findById(job1!._id).lean();
-    expect(recovered?.status).toBe('queued');
+    const statusAfterStart = async () => {
+      await queue.onApplicationBootstrap();
+      return (await jobModel.findById(job1!._id).lean())?.status;
+    };
+    // o trabalho pode estar andando no servidor de uso
+    expect(await statusAfterStart()).toBe('running');
+    process.env.BACKGROUND_WORK = 'true';
+    expect(await statusAfterStart()).toBe('queued');
+    delete process.env.BACKGROUND_WORK;
   });
 
   it('validates AI JSON via PromptRegistry, retries invalid output with backoff, and supports replay', async () => {

@@ -51,6 +51,28 @@ describe('JobQueue', () => {
     expect(job.expireAt!.getTime() - now.getTime()).toBe(JOB_TUNING.keepDoneDays * 86_400_000);
   });
 
+  it('o servidor de desenvolvimento, no mesmo banco, não pega o trabalho do servidor de uso', async () => {
+    const { NODE_ENV } = process.env;
+    const doneBy = async (name: string) => {
+      process.env.NODE_ENV = name;
+      const run = jest.fn().mockResolvedValue(undefined);
+      const other = new JobQueue(jobs);
+      other.register('lembrete', run);
+      other.onApplicationBootstrap();
+      other.wake();
+      await other.onModuleDestroy();
+      return run.mock.calls.length;
+    };
+    await queue.add('lembrete', 'a');
+    try {
+      expect(await doneBy('development')).toBe(0);
+      expect((await only()).status).toBe('queued');
+      expect(await doneBy('production')).toBe(1);
+    } finally {
+      process.env.NODE_ENV = NODE_ENV;
+    }
+  });
+
   it('espera a hora marcada, e um tipo sem dono fica guardado', async () => {
     queue.register('somar', async () => undefined);
     await queue.add('somar', 'depois', {}, new Date(now.getTime() + MINUTE));

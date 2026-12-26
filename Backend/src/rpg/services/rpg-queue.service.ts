@@ -9,6 +9,7 @@ import {
 } from '../../ai/guardrails/validated-generation';
 import { getPrompt } from '../../ai/registry/prompt-registry';
 import { GeminiExecutorService } from '../../ai/services/core/gemini-executor.service';
+import { runsBackgroundWork } from '../../config/env';
 import { SettingsService } from '../../settings/settings.service';
 import { SETTINGS_DEFAULTS } from '../../settings/settings.defaults';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
@@ -46,6 +47,7 @@ export class RpgQueueService implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    if (!runsBackgroundWork()) return;
     const res = await this.jobs.updateMany(
       { status: 'running' },
       { $set: { status: 'queued', nextRunAt: new Date() } },

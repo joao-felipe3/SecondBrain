@@ -1,4 +1,12 @@
-import { checkEnv, envFlag, envNumber, envString, validateEnv, ENV_CATALOG } from '@src/config/env';
+import {
+  checkEnv,
+  envFlag,
+  envNumber,
+  envString,
+  runsBackgroundWork,
+  validateEnv,
+  ENV_CATALOG,
+} from '@src/config/env';
 
 describe('config/env', () => {
   const saved = { ...process.env };
@@ -72,6 +80,27 @@ describe('config/env', () => {
         validateEnv({ MONGODB_URI: 'mongodb://x', PORT: 'três mil', WBS_LEAF_CONCURRENCY: '2' }),
       ).not.toThrow();
     });
+  });
+
+  it('só o servidor de uso cuida do que roda sozinho, a não ser que alguém peça', () => {
+    const { NODE_ENV } = process.env;
+    const runs = (name: string, asked = '') => {
+      Object.assign(process.env, { NODE_ENV: name, BACKGROUND_WORK: asked });
+      return runsBackgroundWork();
+    };
+    try {
+      expect(['production', 'development', 'test', ''].map((name) => runs(name))).toEqual([
+        true,
+        false,
+        false,
+        false,
+      ]);
+      expect(runs('development', 'true')).toBe(true);
+      expect(runs('production', 'off')).toBe(false);
+    } finally {
+      process.env.NODE_ENV = NODE_ENV;
+      delete process.env.BACKGROUND_WORK;
+    }
   });
 
   it('o catálogo cobre toda variável lida em src/', () => {

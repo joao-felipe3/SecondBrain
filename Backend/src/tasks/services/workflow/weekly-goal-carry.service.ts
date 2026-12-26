@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
-import { envString } from '../../../config/env';
+import { runsBackgroundWork } from '../../../config/env';
 import { TasksRecurringService } from './recurring.service';
 
 const CHECK_EVERY_MS = 10 * 60_000;
@@ -16,7 +16,7 @@ export class WeeklyGoalCarryService implements OnApplicationBootstrap, OnModuleD
   constructor(private readonly recurring: TasksRecurringService) {}
 
   onApplicationBootstrap(): void {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.timer = setInterval(() => void this.run(), CHECK_EVERY_MS);
     void this.run();
   }

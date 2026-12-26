@@ -267,8 +267,10 @@ Evento sem ouvinte precisa estar em `AUDIT_ONLY_EVENTS`; fora dela, um teste fal
 
 ## Trabalho em segundo plano
 
-Tudo roda no processo do Backend, e nada disso roda nos testes. **Dois Backends no mesmo banco dobram as verificações**, então o do
-computador não deve ficar ligado junto com o da nuvem.
+Tudo roda no processo do Backend, e **só o servidor de uso cuida disso** (`NODE_ENV=production`; quem decide é `runsBackgroundWork`, em
+`config/env.ts`). O de desenvolvimento costuma abrir o mesmo banco: sem as chaves do push, ele daria por avisado um lembrete que nunca
+chegou, e a cada reinício interromperia o que o outro está fazendo. Para testar no computador, `BACKGROUND_WORK=true`, de preferência com
+outro banco. Serviço novo que rode sozinho começa por essa pergunta.
 
 - **Fila** (`JobQueue`, [ADR-033](adr/033-background-jobs-and-app-changes.md)): conferida a cada 30 segundos, um trabalho por vez, até 4
   tentativas. Um trabalho pode rodar mais de uma vez, e o resultado precisa ser o mesmo. Usam: plano da noite, memória, entrega de

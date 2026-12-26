@@ -8,6 +8,7 @@ import {
   OnApplicationBootstrap,
 } from '@nestjs/common';
 import { BudgetExceededError, CallBudget, runWithCallBudget } from '../../ai/services/core/call-budget';
+import { runsBackgroundWork } from '../../config/env';
 import { AgentRunStore } from './agent-run.store';
 import {
   AGENT_STEPS,
@@ -39,6 +40,8 @@ export class AgentRunService implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    // a execução pode estar viva em outro servidor
+    if (!runsBackgroundWork()) return;
     const count = await this.store.interruptRunning();
     if (count > 0)
       this.logger.warn(`${count} execução(ões) do agente interrompida(s) pelo reinício do servidor`);

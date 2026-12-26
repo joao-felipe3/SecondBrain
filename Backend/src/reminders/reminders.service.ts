@@ -10,7 +10,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { Model } from 'mongoose';
-import { envString } from '../config/env';
+import { runsBackgroundWork } from '../config/env';
 import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { PushService, type PushPayload } from '../notifications-push/push.service';
@@ -57,7 +57,7 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     this.queue.register(REMINDER_JOB, ({ taskId, at }) =>
       this.deliver(String(taskId), new Date(String(at))),
     );
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.timer = setInterval(() => {
       void this.sweep().catch((error: unknown) => {
         this.logger.warn(`Lembretes: ${error instanceof Error ? error.message : String(error)}`);

@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { envString } from '../config/env';
+import { runsBackgroundWork } from '../config/env';
 import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { PushService, type PushPayload } from '../notifications-push/push.service';
@@ -32,7 +32,7 @@ export class DueNoticesService implements OnApplicationBootstrap, OnModuleDestro
   ) {}
 
   onApplicationBootstrap(): void {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.timer = setInterval(() => void this.tick(), CHECK_EVERY_MS);
     void this.tick();
   }

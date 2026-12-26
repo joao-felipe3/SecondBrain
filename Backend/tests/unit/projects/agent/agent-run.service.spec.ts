@@ -298,7 +298,12 @@ describe('AgentRunService', () => {
       spent: { calls: 0, searches: 0 },
       limits: { maxCalls: 5, maxSearches: 1 },
     });
+    // a execução pode estar viva no servidor de uso
     await service.onApplicationBootstrap();
+    expect((await service.get(pid, run.id)).status).toBe('running');
+    process.env.BACKGROUND_WORK = 'true';
+    await service.onApplicationBootstrap();
+    delete process.env.BACKGROUND_WORK;
     expect((await service.get(pid, run.id)).status).toBe('interrupted');
     await service.resume(pid, run.id);
     await service.settled(run.id);

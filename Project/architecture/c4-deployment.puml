@@ -57,7 +57,7 @@ devbe ..> gemini
 
 legend bottom
   O site é gerado na montagem da imagem (SITE_DIR), e AUTH_REQUIRED vem ligado: sem exigir sessão, o Backend não sobe na nuvem.
-  Não deixe o Backend do computador ligado junto com o da nuvem no mesmo banco: os dois disparariam os mesmos lembretes.
+  Lembretes, fila e regras rodam só no servidor de uso; o Backend de desenvolvimento, no mesmo banco, não mexe neles.
 endlegend
 
 @enduml

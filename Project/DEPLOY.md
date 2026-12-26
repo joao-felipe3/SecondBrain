@@ -24,7 +24,8 @@ servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, co
 - [ ] Avisos no celular: criar as chaves com `npm run push:keys` no `Backend` e copiar as três linhas `VAPID_` para o `.env` do servidor.
 - [ ] No Atlas, com servidor próprio, liberar só o IP fixo dele e tirar o acesso de qualquer endereço (`0.0.0.0/0`). No Heroku não há IP
       fixo; ver o passo 4 dele.
-- [ ] Não deixar o Backend do computador ligado junto com o do servidor: os dois disparariam os mesmos lembretes.
+- [ ] Atualizar o Backend do computador, se ele abre o mesmo banco: as versões de até 26/12/2026 tomam os lembretes do servidor e não os
+      entregam. As novas deixam lembretes, fila e regras só para o servidor de uso.
 
 ## Em casa, no notebook com Windows (escolhido em 26/12/2026)
 
