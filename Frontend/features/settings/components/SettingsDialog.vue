@@ -151,7 +151,7 @@
             <v-checkbox
               v-model="localSettings.notifyShutdown"
               label="Lembrar de encerrar o dia"
-              hint="Avisa com o app aberto, uma vez por dia. Ignorar não tem punição"
+              hint="Avisa uma vez por dia. Com o app fechado, só nos aparelhos ativados na seção Jogo. Ignorar não tem punição"
               persistent-hint
               :color="ACCENT"
               :disabled="localSettings.silenceNotifications"

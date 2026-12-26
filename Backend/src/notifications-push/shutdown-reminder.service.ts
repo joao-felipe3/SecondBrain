@@ -6,6 +6,7 @@ import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { DayClosing } from '../routine/closing/day-closing.schema';
 import { SettingsService } from '../settings/settings.service';
+import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { PushService } from './push.service';
 
@@ -13,7 +14,8 @@ const CHECK_EVERY_MS = 10 * 60 * 1000;
 
 /**
  * Lembrete de "Encerrar o dia" com o app fechado (pendência Q10 da Fase 9): a partir da hora de encerramento, avisa
- * uma vez por dia por Web Push, se o dia ainda não foi encerrado. Com o app aberto, quem lembra é a tela.
+ * uma vez por dia por Web Push, se o dia ainda não foi encerrado. Com o app aberto, quem lembra é a tela. Como lá, toca
+ * mesmo no horário de silêncio e fica quieto na ausência.
  */
 @Injectable()
 export class ShutdownReminderService implements OnModuleInit, OnModuleDestroy {
@@ -25,6 +27,7 @@ export class ShutdownReminderService implements OnModuleInit, OnModuleDestroy {
     private readonly ledger: GameLedgerService,
     private readonly settings: SettingsService,
     private readonly push: PushService,
+    private readonly absences: AbsenceCalendar,
   ) {}
 
   onModuleInit(): void {
@@ -52,6 +55,7 @@ export class ShutdownReminderService implements OnModuleInit, OnModuleDestroy {
 
     const day = localDayKey(now, tz);
     if (state.extra?.shutdownPushDay === day) return false;
+    if ((await this.absences.away(userId)).has(day)) return false;
     if (await this.closings.exists({ userId, day })) return false;
 
     const result = await this.push.sendPush(
@@ -63,6 +67,8 @@ export class ShutdownReminderService implements OnModuleInit, OnModuleDestroy {
         data: { url: '/day' },
       },
       now,
+      // a pessoa escolheu a hora, e a de fábrica é a mesma em que o silêncio começa: sem isto, ele nunca sairia
+      { chosenTime: true },
     );
     if (result.sent === 0) return false;
     await this.ledger.setExtra(userId, { shutdownPushDay: day });
