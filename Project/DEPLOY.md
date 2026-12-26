@@ -43,8 +43,10 @@ abre depois que alguém entra no Windows. Se a luz ou a internet de casa cair, o
 4. **Ligar com o Windows.** Num PowerShell **de administrador**, na raiz do repositório: `.\deploy\notebook\start-with-windows.ps1`. O Windows
    desliga o Ubuntu em menos de um minuto sem uso; esta tarefa o liga na partida, sem ninguém entrar na conta, e o mantém ligado.
 5. **Energia.** Na tomada, nunca suspender, e "Nada a fazer" ao fechar a tampa. Limitar a carga da bateria a uns 80%.
-6. **Tailscale.** Instalar no notebook e nos outros aparelhos, com a mesma conta. No notebook, `tailscale serve --bg 3100` mostra o endereço
-   `https://…ts.net`. Pôr esse endereço em `/opt/secondbrain/.env`, como `SITE_ORIGINS=https://…ts.net,http://localhost:3100`, e repetir
+6. **Tailscale.** Instalar no notebook e nos outros aparelhos, com a mesma conta. No notebook, `tailscale set --unattended=true`: sem isso ele
+   só conecta depois que alguém entra no Windows. No painel do Tailscale, dar ao notebook um nome neutro (o nome vai para o registro público
+   de certificados), usar "Disable Key Expiry" nele, porque a chave vence em 180 dias, e ligar o HTTPS na página DNS. Depois,
+   `tailscale serve --bg 3100` mostra o endereço `https://…ts.net`. Pôr esse endereço em `/opt/secondbrain/.env`, como `SITE_ORIGINS=https://…ts.net,http://localhost:3100`, e repetir
    `docker compose up -d`.
 7. **Conferir** `https://…ts.net/api/health` de outro aparelho, e de novo depois de reiniciar o notebook sem entrar na conta.
 
