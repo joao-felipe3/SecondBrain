@@ -80,7 +80,8 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
 ## Depois de escolher a hospedagem
 
 - [ ] Hospedagem e custo (37), com a pessoa. Comparadas em 23/12/2026: Azure for Students, Heroku com crédito de estudante e Lightsail.
-      Em 26/12/2026 o Azure recusou a conta, e a escolha foi o **Heroku**. Falta criar a conta e o app (passos em [DEPLOY.md](DEPLOY.md)).
+      Em 26/12/2026 o Azure recusou a conta, e a escolha foi o **Heroku**. Enquanto o crédito não sai, o app vai para o
+      **Lightsail**, em São Paulo. Falta criar o servidor (passos em [DEPLOY.md](DEPLOY.md)).
 - [x] App pronto para o Heroku, branch `feat/heroku`: pedido lento à IA não é cortado aos 30 s, site e API comprimidos, só HTTPS, fuso do
       Brasil e envio pela `main`, desligado até existir a variável `HEROKU_APP`.
 - [ ] Backup diário (Fatia 4).

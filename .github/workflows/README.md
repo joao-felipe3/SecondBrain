@@ -8,7 +8,7 @@ This directory contains all GitHub Actions workflows for the SecondBrain monorep
 | -------------------- | ------------------------------ | ------------------------------------------- | --------------------------------------------------------------- |
 | **Lint & Format**    | [`lint.yml`](lint.yml)         | PR + push to main                           | ESLint + Prettier checks                                        |
 | **Tests & Coverage** | [`test.yml`](test.yml)         | PR + push to main/develop                   | Jest unit tests + 85% coverage gate                             |
-| **Build**            | [`build.yml`](build.yml)       | PR + push to main/develop                   | TypeScript build, Docker image, Heroku publish                  |
+| **Build**            | [`build.yml`](build.yml)       | PR + push to main/develop                   | TypeScript build, Docker image (GitHub registry, Heroku)        |
 | **Security Scan**    | [`security.yml`](security.yml) | PR + push + weekly Monday 07:00 UTC         | npm audit, TruffleHog, CodeQL, license check                    |
 | **Code Analysis**    | [`analyze.yml`](analyze.yml)   | PR + push to main/develop                   | Coverage report comment, complexity, dead code                  |
 | **Guardian**         | [`guardian.yml`](guardian.yml) | PR + push that touch Desktop/ or Extension/ | Rust client on Windows (fmt, clippy, tests) and extension tests |
