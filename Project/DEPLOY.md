@@ -11,17 +11,20 @@ necessário.
 | `deploy/notebook/`           | Em casa: só o app, com o backup do dia e a atualização de madrugada. Quem cuida do HTTPS é o Tailscale  |
 | `deploy/lightsail-launch.sh` | Prepara o servidor do Lightsail sozinho: Docker, folga de memória e os arquivos desta pasta             |
 | `deploy/heroku.sh`           | Envia ao Heroku a imagem já testada. Roda no `build.yml`, desligado até existir a variável `HEROKU_APP` |
+| `deploy/wait-for-checks.mjs` | Segura a publicação até todas as verificações do commit passarem. Roda no `build.yml`                   |
 | `deploy/env.example`         | As variáveis a preencher no servidor                                                                    |
 
 A imagem é montada e testada no GitHub a cada PR (`build.yml`, trabalho `image`), com limite de 512 MB e também atrás do Caddy, como no
-servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, com as etiquetas `latest` e o número do commit.
+servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, com o número do commit como etiqueta. A etiqueta `latest`,
+que os servidores baixam, só passa para ela quando **todas as verificações daquele commit** passam no GitHub (trabalho `publish`), uns 10
+minutos depois do merge.
 
 ## Antes de publicar
 
-- [ ] Trocar a senha do banco no Atlas.
-- [ ] Rodar `npm run backup` no `Backend`.
-- [ ] Criar a senha do app com `npm run auth:password` no `Backend`. Como o banco é o mesmo, ela já vale na nuvem.
-- [ ] Avisos no celular: criar as chaves com `npm run push:keys` no `Backend` e copiar as três linhas `VAPID_` para o `.env` do servidor.
+- [x] Trocar a senha do banco no Atlas.
+- [x] Rodar `npm run backup` no `Backend`.
+- [x] Criar a senha do app com `npm run auth:password` no `Backend`. Como o banco é o mesmo, ela já vale na nuvem.
+- [x] Avisos no celular: criar as chaves com `npm run push:keys` no `Backend` e copiar as três linhas `VAPID_` para o `.env` do servidor.
       Em casa, o passo 3 as leva sozinho.
 - [ ] No Atlas, com servidor próprio, liberar só o IP fixo dele e tirar o acesso de qualquer endereço (`0.0.0.0/0`). No Heroku não há IP
       fixo; ver o passo 4 dele.
@@ -79,6 +82,8 @@ Os comandos são do PowerShell, na raiz do repositório.
 - **Atualizar:** sozinho, todo dia às 4h30, depois do backup das 3 h. Para não esperar, o comando do passo 4. O histórico fica em
   `/opt/secondbrain/update.log`.
 - **Versão com defeito:** se a nova não responder em 3 minutos, volta sozinho para a anterior e tenta de novo na noite seguinte.
+- **Verificação vermelha no GitHub:** aquela versão não chega ao notebook, que fica com a última aprovada. Se a falha foi passageira, em
+  _Actions_, usar _Re-run failed jobs_ na que falhou e, quando ela passar, no _Build & Bundle Check_.
 - **Voltar a uma versão escolhida:** em `/opt/secondbrain/.env`, `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>`, e repetir
   o passo 4. Ele para de atualizar até essa linha sair.
 - **Ver o que houve:** `wsl -d Ubuntu-22.04 -u root --exec docker logs --tail 100 secondbrain-app-1`.
@@ -193,7 +198,7 @@ passar do crédito. No fim dos 24 meses, a cobrança passa para o cartão se o a
 6. Em _Actions → Build & Bundle Check_, usar _Run workflow_ na `main`.
 7. Conferir `https://endereço-do-app/api/health`: responde `{"status":"ok"}`.
 
-Daí em diante, cada merge na `main` publica a imagem que acabou de ser montada e testada (`deploy/heroku.sh`). Apagar a variável
+Daí em diante, cada merge na `main` publica a imagem nova (`deploy/heroku.sh`), se todas as verificações passarem. Apagar a variável
 `HEROKU_APP` desliga o envio; o app continua no ar. Para tirar do ar, _Resources_ e desligar o dyno.
 
 ### O que o Heroku muda

@@ -69,9 +69,6 @@ jobs:
     permissions:
       contents: read
       packages: write # guarda a imagem testada no registro do GitHub
-    # na main, um envio por vez, na ordem
-    concurrency:
-      group: image-${{ github.ref }}
     services:
       mongo:
         image: mongo:8
@@ -79,6 +76,9 @@ jobs:
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7
+
+      - name: 🚦 Check the publishing rule
+        run: node --test deploy/wait-for-checks.test.mjs
 
       - name: 🐳 Build image
         run: docker build --provenance=false -t secondbrain .
@@ -153,23 +153,52 @@ jobs:
           sudo docker compose --project-directory /opt/secondbrain logs || true
           sudo journalctl -u secondbrain-update.service --no-pager || true
 
-      # o servidor próprio baixa daqui; a etiqueta com o commit serve para voltar atrás
+      # leva só o número do commit, que também serve para voltar atrás; quem põe em uso é o trabalho `publish`
       - name: 📤 Keep the image in the GitHub registry
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
+          docker tag secondbrain "$image"
+          docker push "$image"
+
+  # os servidores baixam `latest`, e o de casa faz isso sozinho de madrugada: ela só muda quando tudo passou
+  publish:
+    needs: [build, image]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read # o resultado das outras verificações
+      contents: read
+      packages: write
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7
+
+      - name: ⏳ Wait for every other check of this commit
+        id: checks
+        run: node deploy/wait-for-checks.mjs >>"$GITHUB_OUTPUT"
+
+      - name: 📤 Make it the version in use
+        if: steps.checks.outputs.publish == 'true'
+        run: |
           image=ghcr.io/${GITHUB_REPOSITORY,,}
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
-          for tag in "$GITHUB_SHA" latest; do
-            docker tag secondbrain "$image:$tag"
-            docker push "$image:$tag"
-          done
+          docker pull -q "$image:$GITHUB_SHA"
+          docker tag "$image:$GITHUB_SHA" "$image:latest"
+          docker push "$image:latest"
 
       # desligado enquanto a variável HEROKU_APP não existir no repositório (guia em Project/DEPLOY.md)
       - name: 🚀 Publish to Heroku
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.HEROKU_APP != ''
+        if: steps.checks.outputs.publish == 'true' && vars.HEROKU_APP != ''
         env:
           HEROKU_APP: ${{ vars.HEROKU_APP }}
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
-        run: bash deploy/heroku.sh
+        run: |
+          docker tag "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" secondbrain
+          bash deploy/heroku.sh
