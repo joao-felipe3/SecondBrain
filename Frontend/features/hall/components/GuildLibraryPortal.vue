@@ -434,8 +434,9 @@ onUnmounted(() => {
 .door-hitbox {
   position: absolute;
   top: 0;
-  right: 0;
-  width: 100%;
+  left: 0;
+  /* até o arco de pedra: dali para a direita é a escada em caracol (GuildSpiralStairPortal) */
+  width: 46%;
   height: 100%;
   background: transparent;
   border: none;
