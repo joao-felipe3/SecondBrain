@@ -7,22 +7,22 @@ This directory contains all GitHub Actions workflows for the SecondBrain monorep
 | Workflow             | File                           | Trigger                                     | Purpose                                                         |
 | -------------------- | ------------------------------ | ------------------------------------------- | --------------------------------------------------------------- |
 | **Lint & Format**    | [`lint.yml`](lint.yml)         | PR + push to main                           | ESLint + Prettier checks                                        |
-| **Tests & Coverage** | [`test.yml`](test.yml)         | PR + push to main/develop                   | Jest unit tests + 85% coverage gate                             |
+| **Tests & Coverage** | [`test.yml`](test.yml)         | PR + push to main/develop                   | Backend and Frontend unit tests, end-to-end, coverage gates     |
 | **Build**            | [`build.yml`](build.yml)       | PR + push to main/develop                   | TypeScript build + artifact validation                          |
-| **Security Scan**    | [`security.yml`](security.yml) | PR + push + weekly Monday 07:00 UTC         | npm audit, TruffleHog, CodeQL, license check                    |
+| **Security Scan**    | [`security.yml`](security.yml) | PR + push + weekly Monday 07:00 UTC         | npm audit (Backend, Frontend), secrets, CodeQL, licenses        |
 | **Code Analysis**    | [`analyze.yml`](analyze.yml)   | PR + push to main/develop                   | Coverage report comment, complexity, dead code                  |
 | **Guardian**         | [`guardian.yml`](guardian.yml) | PR + push that touch Desktop/ or Extension/ | Rust client on Windows (fmt, clippy, tests) and extension tests |
 
 ## Coverage Thresholds
 
-| Metric     | Threshold |
-| ---------- | --------- |
-| Statements | ≥ 80%     |
-| Branches   | ≥ 50%     |
-| Functions  | ≥ 75%     |
-| Lines      | ≥ 80%     |
+| Metric     | Backend | Frontend |
+| ---------- | ------- | -------- |
+| Statements | ≥ 85%   | ≥ 77%    |
+| Branches   | ≥ 75%   | ≥ 70%    |
+| Functions  | ≥ 85%   | ≥ 75%    |
+| Lines      | ≥ 85%   | ≥ 78%    |
 
-> Current achievement: **85.19% statements** (July 2026)
+The values live in `coverageThreshold` (`Backend/package.json`) and `coverage.thresholds` (`Frontend/vitest.config.ts`).
 
 ## Pre-commit Hooks (Husky)
 
