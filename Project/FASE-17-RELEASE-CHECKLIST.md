@@ -51,7 +51,7 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 - [x] Backup criptografado com prazo de guarda: `npm run backup` (guia em [BACKUP.md](BACKUP.md)).
 - [x] Backup todo dia sozinho, às 3 h, pelo próprio Backend, com aviso se falhar e "Fazer uma agora" em Configurações, Vigília e
       privacidade.
-- [ ] Escolher a pasta das cópias no notebook, de preferência uma sincronizada, e conferir a primeira.
+- [ ] Cópias no segundo HD do notebook (escolha da pessoa em 26/12/2026): preencher `BACKUP_FOLDER` e conferir a primeira.
 - [x] Restauração testada num banco vazio, conferindo a contagem e o conteúdo de cada coleção. Feita em 22/12/2026 com os
       dados reais: 60 coleções e 240 registros (`npm run backup:test`).
 

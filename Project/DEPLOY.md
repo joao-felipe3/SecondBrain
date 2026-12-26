@@ -51,9 +51,9 @@ domínio, porta aberta no roteador nem tela de login na internet. Quem não est�
 
 4. **Endereço.** `tailscale serve --bg 3000`. Na primeira vez, ele pede para ligar o HTTPS num link. O endereço que aparece, terminado em
    `.ts.net`, é o do app. Vale também depois de reiniciar.
-5. **Senhas.** `notepad .env`: preencher `SITE_ADDRESS` (sem `https://`), `MONGODB_URI`, `GEMINI_API_KEY`, `BACKUP_PASSPHRASE` e, para a
-   cópia sair do notebook, `BACKUP_FOLDER` com uma pasta sincronizada (ex.: `C:/Users/nome/OneDrive/SecondBrain`). Usar a mesma
-   `BACKUP_PASSPHRASE` do `Backend/.env` do computador, ou guardar a nova num gerenciador de senhas.
+5. **Senhas.** `notepad .env`: preencher `SITE_ADDRESS` (sem `https://`), `MONGODB_URI`, `GEMINI_API_KEY` e `BACKUP_PASSPHRASE`. Usar a
+   mesma senha de backup do `Backend/.env` do computador, ou guardar a nova num gerenciador de senhas. Em `BACKUP_FOLDER`, a pasta das
+   cópias no **segundo HD** do notebook, escolhido pela pessoa: `D:/SecondBrain/backups`, com a letra que aparece em _Este Computador_.
 6. **Ligar.** `powershell -ExecutionPolicy Bypass -File update.ps1`. Conferir `https://endereço/api/health`: responde `{"status":"ok"}`.
 7. **Atualizar sozinho,** todo dia às 4h30, depois do backup das 3 h:
 
@@ -92,6 +92,8 @@ domínio, porta aberta no roteador nem tela de login na internet. Quem não est�
   Entrar sozinho (_login automático_) resolve, mas quem pegar o notebook entra também. É escolha da pessoa.
 - **O IP de casa muda.** Se o Atlas só aceita o IP atual, o app para quando ele mudar, e é preciso atualizar em _Network Access_.
 - **O webhook do GitHub não chega,** porque o app não está na internet. O mesmo vale para o Claude no navegador ou no celular.
+- **O segundo HD guarda os backups.** Os dados ficam em dois lugares: no Atlas e nele. Se o HD parar, o app pode não ligar: apague
+  `BACKUP_FOLDER` do `.env`, repita o passo 6, e as cópias passam para `C:\SecondBrain\backups`.
 - **Bateria:** sempre na tomada, limitar a carga (60 a 80%) se o notebook permitir.
 
 Ainda não testado no notebook. O GitHub testa a cada PR a atualização, a volta de uma versão quebrada e o backup do dia.
