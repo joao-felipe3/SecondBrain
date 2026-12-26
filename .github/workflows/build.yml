@@ -76,9 +76,6 @@ jobs:
       mongo:
         image: mongo:8
         ports: ["27017:27017"]
-      registry:
-        image: registry:2
-        ports: ["5000:5000"]
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7
@@ -120,6 +117,8 @@ jobs:
       - name: 🏠 Update at home
         working-directory: deploy
         run: |
+          docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
+          curl -fs --retry 20 --retry-delay 1 --retry-all-errors http://localhost:5000/v2/
           image=localhost:5000/secondbrain:latest
           docker tag secondbrain "$image"
           docker push -q "$image"
@@ -149,6 +148,8 @@ jobs:
       - name: 📜 Logs
         if: failure()
         run: |
+          sudo ss -ltnp
+          docker ps -a
           docker logs app || true
           (cd deploy && docker compose logs) || true
           (cd deploy/home && docker compose logs) || true
