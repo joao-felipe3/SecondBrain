@@ -27,8 +27,8 @@ guardada em `ghcr.io/joao-felipe3/secondbrain`, com as etiquetas `latest` e o n�
 
 ## Lightsail (escolhido em 26/12/2026, enquanto o crédito do Heroku não sai)
 
-O Lightsail é um computador alugado, sempre ligado, com preço fixo por mês. Plano indicado: **US$ 7** (1 GB de memória, 40 GB de disco,
-IPv4), em **São Paulo**. O valor é por hora de existência: **parado também cobra**; só apagar a instância encerra a conta.
+O Lightsail é um computador alugado, sempre ligado, com preço fixo por mês. Começar pelo plano de **US$ 5** (512 MB de memória, 20 GB
+de disco, IPv4), em **São Paulo**, e medir. O valor é por hora de existência: **parado também cobra**; só apagar a instância encerra a conta.
 
 ### Preparar (uma vez, com a pessoa)
 
@@ -36,7 +36,7 @@ IPv4), em **São Paulo**. O valor é por hora de existência: **parado também c
 2. **Imagem.** Depois do primeiro build na `main`, abrir o pacote `secondbrain` no perfil do GitHub e, em _Package settings_, deixá-lo
    público: ele só tem o que já está neste repositório, sem senhas. Assim o servidor baixa sem precisar de chave.
 3. **Servidor.** Em <https://lightsail.aws.amazon.com>, _Create instance_: região _São Paulo_, _Linux/Unix_, _OS Only_, **Ubuntu 24.04**.
-   Em _Add launch script_, colar o conteúdo de `deploy/lightsail-launch.sh`. Rede _Dual-stack_ e o plano de US$ 7.
+   Em _Add launch script_, colar o conteúdo de `deploy/lightsail-launch.sh`. Rede _Dual-stack_ e o plano de US$ 5.
 4. **IP fixo.** Em _Networking → Create static IP_, prender um à instância. É grátis enquanto estiver preso.
 5. **Portas.** Na aba _Networking_ da instância, em _IPv4 Firewall_: acrescentar _HTTPS_ (443), manter _HTTP_ (80, usada para o
    certificado) e, em _SSH_ (22), restringir a _Allow Lightsail browser SSH_. Fazer o mesmo em _IPv6 Firewall_.
@@ -66,6 +66,10 @@ IPv4), em **São Paulo**. O valor é por hora de existência: **parado também c
 
 - **Atualizar** depois de um merge na `main`: `cd /opt/secondbrain && docker compose pull && docker compose up -d && docker image prune -af`.
 - **Voltar atrás:** em `.env`, trocar `latest` em `APP_IMAGE` pelo número do commit e repetir `docker compose up -d`.
+- **Medir a memória:** `free -m` e `docker stats --no-stream`. Aperto: `available` abaixo de uns 60 MB com o app em uso, ou o app
+  reiniciando sozinho (`docker ps` mostra há quanto tempo está de pé).
+- **Ampliar para 1 GB (US$ 7):** desligar o app, criar um _snapshot_ da instância, criar outra a partir dele no plano maior, passar o IP
+  fixo para ela, refazer as portas do passo 5 e apagar a antiga. O contrário não dá: uma cópia não vira um servidor menor.
 - **Parar a cobrança:** apagar a instância, o IP fixo e as cópias (_snapshots_). O IP fixo solto é cobrado. Os dados não se perdem,
   porque ficam no Atlas.
 

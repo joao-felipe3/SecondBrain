@@ -3,12 +3,15 @@
 # O que ele fez fica em /var/log/cloud-init-output.log. O Lightsail pode ignorar a primeira linha, por isso só sh simples.
 set -eu
 
-# com 1 GB de memória, a folga evita que uma atualização do sistema derrube o app
-fallocate -l 1G /swapfile
+# com 512 MB de memória, a folga no disco evita que um pico ou uma atualização derrube o app
+fallocate -l 2G /swapfile
 chmod 600 /swapfile
 mkswap /swapfile
 swapon /swapfile
 echo '/swapfile none swap sw 0 0' >>/etc/fstab
+# só usa a folga quando a memória aperta
+echo 'vm.swappiness=10' >/etc/sysctl.d/99-swap.conf
+sysctl -p /etc/sysctl.d/99-swap.conf
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
