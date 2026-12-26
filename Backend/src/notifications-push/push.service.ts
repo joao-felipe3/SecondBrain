@@ -18,7 +18,7 @@ export interface PushPayload {
   tag?: string;
   data?: Record<string, unknown>;
   /** O que sai no lugar disto no modo privado. Obrigatório quando o texto cita algo que a pessoa escreveu. */
-  discreet?: Pick<PushPayload, 'body' | 'tag'>;
+  discreet?: Pick<PushPayload, 'body' | 'tag'> & Partial<Pick<PushPayload, 'title'>>;
 }
 
 /** Por que um aparelho não recebeu. */

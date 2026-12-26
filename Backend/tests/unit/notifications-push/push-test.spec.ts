@@ -124,4 +124,11 @@ describe('PushService.sendTest', () => {
       reason: 'silenced',
     });
   });
+
+  it('no modo privado, o texto discreto troca também o título', async () => {
+    const { service } = setup({ settings: { pushNotificationsEnabled: true, privateMode: true } });
+    const discreet = { title: 'Vencimento', body: 'Um registro seu está para vencer.' };
+    await service.sendPush('u', { title: 'Aluguel vence hoje', body: 'x', discreet }, NOON);
+    expect(JSON.parse(String(send.mock.calls[0][1]))).toEqual(discreet);
+  });
 });
