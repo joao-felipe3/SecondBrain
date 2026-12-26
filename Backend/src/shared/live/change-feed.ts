@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { Schema } from 'mongoose';
 import { currentRequestContext } from './request-context';
 
@@ -40,6 +41,7 @@ type Listener = (change: DataChange) => void;
  * serviços. Um plugin no schema avisa de toda gravação feita pelo Mongoose, venha de onde vier.
  */
 class ChangeFeed {
+  private readonly logger = new Logger('ChangeFeed');
   private readonly listeners = new Set<Listener>();
 
   subscribe(listener: Listener): () => void {
@@ -53,7 +55,7 @@ class ChangeFeed {
         listener(change);
       } catch (error) {
         // quem ouve não derruba a gravação que já aconteceu
-        console.warn('[ChangeFeed] ouvinte falhou', error);
+        this.logger.error('ouvinte falhou', error instanceof Error ? error.stack : String(error));
       }
     }
   }

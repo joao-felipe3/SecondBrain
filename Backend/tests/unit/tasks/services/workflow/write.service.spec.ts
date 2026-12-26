@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { DomainEventBus } from '@src/shared/events';
 import { TaskRepository } from '@src/tasks/repositories/task.repository';
@@ -120,7 +120,7 @@ describe('TasksWriteService', () => {
       jest
         .spyOn(tasks, 'createMany')
         .mockResolvedValueOnce({ inserted: [ok], error: { message: 'duplicada', failed: 1 } });
-      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 
       const result = await service.createMany([{ name: 'A' }, { name: 'B' }] as never);
 

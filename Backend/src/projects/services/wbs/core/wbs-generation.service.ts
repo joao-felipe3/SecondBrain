@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { WbsAiService } from './wbs-ai.service';
 import { WBSNodeDto } from '../../../dto/wbs.dto';
 import { GenerateWbsInput, WbsThemeMapAiOutput } from '../../../interfaces';
@@ -16,6 +16,8 @@ interface RawWBSNode {
 // Handles WBS generation from SMART objectives using Gemini AI
 @Injectable()
 export class WbsGenerationService {
+  private readonly logger = new Logger(WbsGenerationService.name);
+
   constructor(private readonly wbsAiService: WbsAiService) {}
 
   async generateThemeMap(input: WbsThemeMapPromptInput): Promise<WbsThemeMapAiOutput> {
@@ -28,7 +30,7 @@ export class WbsGenerationService {
       const parsed = (await this.wbsAiService.generateWbs(smartObjective)) as RawWBSNode[];
       return this.normalizeNodes(parsed, 1);
     } catch (error) {
-      console.error('Erro ao gerar WBS:', error);
+      this.logger.error('Erro ao gerar WBS', error instanceof Error ? error.stack : String(error));
       throw new Error('Não foi possível gerar a WBS com IA');
     }
   }

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import mongoose, { type Model } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { AiBudgetService, dailyBudgetUsd } from '@src/ai/services/core/ai-budget.service';
@@ -143,7 +144,7 @@ describe('teto diário de gasto com IA', () => {
 
     it('com o teto atingido, a falha do modelo grátis não chama a reserva paga', async () => {
       process.env.AI_DAILY_BUDGET_USD = '0';
-      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       const target = executor(() => {
         throw new Error('fora do ar');
       });

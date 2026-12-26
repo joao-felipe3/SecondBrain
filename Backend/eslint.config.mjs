@@ -50,6 +50,8 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-argument': 'warn',
     },
   },
+  // Registro sai pelo Logger do Nest: tem nível, hora e o nome de quem escreveu
+  { files: ['src/**/*.ts'], rules: { 'no-console': 'error' } },
   // ─── Fase 7 (onda B): Task e Project só pelos repositórios ────────────────
   // Os serviços usam TaskRepository / ProjectRepository (tipos do domínio); só a implementação
   // Mongoose, em `repositories/`, recebe o Model. Controller não recebe Model nenhum.

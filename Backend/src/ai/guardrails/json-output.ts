@@ -1,6 +1,9 @@
 /**
  * Utilities for parsing and cleaning JSON responses from AI (Gemma-compatible)
  */
+import { Logger } from '@nestjs/common';
+
+const logger = new Logger('JsonOutput');
 
 /** Strip markdown fences and isolate JSON content. */
 function cleanMarkdown(response: string): string {
@@ -132,8 +135,8 @@ export function extractJsonArray<T = unknown>(response: string): T[] {
   // --- Attempt 3: partial salvage (array was truncated mid-object) ---
   const salvaged = extractPartialArray(repaired || cleaned);
   if (salvaged.length > 0) {
-    console.warn(
-      `[json-parser] extractJsonArray: parsing failed; salvaged ${salvaged.length} object(s) from partial response.`,
+    logger.warn(
+      `extractJsonArray: parsing failed; salvaged ${salvaged.length} object(s) from partial response.`,
     );
     return salvaged as unknown as T[];
   }
@@ -241,7 +244,7 @@ export function extractJsonObject<T = unknown>(response: string): T {
   // --- Attempt 3: salvage truncated object (AI cut off mid-string) ---
   const salvaged = salvageIncompleteObject(repaired || cleaned);
   if (salvaged) {
-    console.warn('[json-parser] extractJsonObject: salvaged truncated object from partial AI response.');
+    logger.warn('extractJsonObject: salvaged truncated object from partial AI response.');
     return salvaged as unknown as T;
   }
 

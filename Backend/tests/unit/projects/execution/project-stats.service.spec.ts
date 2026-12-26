@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
 import { ProjectStatsService } from '@src/projects/services/execution/project-stats.service';
@@ -38,7 +39,7 @@ describe('ProjectStatsService', () => {
 
   describe('recalculateProjectStats', () => {
     it('deve retornar null para ID de projeto inválido', async () => {
-      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       expect(await service.recalculateProjectStats('invalid-id')).toBeNull();
       warn.mockRestore();
     });

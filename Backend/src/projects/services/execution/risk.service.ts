@@ -85,7 +85,6 @@ export class RiskService {
       this.logger.debug(`${savedRisks.length} riscos identificados para projeto ${projectId}`);
       return savedRisks;
     } catch (error) {
-      console.error('[RiskService.assessRisks] Error:', error);
       const errorMessage = error instanceof Error ? error.message : JSON.stringify(error);
       this.logger.error(
         `Erro ao avaliar riscos: ${errorMessage}`,

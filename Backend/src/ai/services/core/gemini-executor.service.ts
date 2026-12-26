@@ -192,8 +192,8 @@ export class GeminiExecutorService {
       if (this.canUseStrongModel()) return requestedModel;
       if (!this.warnedStrongBudget) {
         this.warnedStrongBudget = true;
-        console.warn(
-          `[GeminiService] Strong model budget exhausted for today (${this.strongModelMaxCallsPerDay}/day). Falling back to model="${this.model}".`,
+        this.logger.warn(
+          `Strong model budget exhausted for today (${this.strongModelMaxCallsPerDay}/day). Falling back to model="${this.model}".`,
         );
       }
       return this.model;
@@ -278,8 +278,8 @@ export class GeminiExecutorService {
     if (!this.warnedJsonMode) {
       this.warnedJsonMode = true;
       const safeModel = this.sanitizeModelNameForLog(modelName);
-      console.warn(
-        `[GeminiService] JSON mode desabilitado para model="${safeModel}". A resposta será texto e o sistema fará parse/reparo de JSON quando necessário.`,
+      this.logger.warn(
+        `JSON mode desabilitado para model="${safeModel}". A resposta será texto e o sistema fará parse/reparo de JSON quando necessário.`,
       );
     }
     return undefined;
@@ -305,15 +305,15 @@ export class GeminiExecutorService {
         if (!this.warnedEmbedding) {
           this.warnedEmbedding = true;
           const safeEmbeddingModel = this.sanitizeModelNameForLog(this.embeddingModel || '');
-          console.warn(
-            `[GeminiService] Embeddings desabilitados: model="${safeEmbeddingModel}" não suportado/indisponível. Continuando sem embeddings.`,
+          this.logger.warn(
+            `Embeddings desabilitados: model="${safeEmbeddingModel}" não suportado/indisponível. Continuando sem embeddings.`,
           );
         }
         return [];
       }
 
       const safeMsg = this.sanitizeForLog(errObj.message || message, 120);
-      console.warn('Erro ao gerar embedding com Gemini:', safeMsg);
+      this.logger.warn(`Erro ao gerar embedding com Gemini: ${safeMsg}`);
       return [];
     }
   }
@@ -591,8 +591,8 @@ export class GeminiExecutorService {
 
         // Falha no modelo padrão: troca imediatamente para o fallback, sem novos retries.
         if (canFallBack()) {
-          console.warn(
-            `[GeminiService] Modelo "${this.sanitizeModelNameForLog(baseModelName)}" falhou (status=${this.sanitizeForLog(String(status ?? ''), 10)}). Usando fallback "${this.sanitizeModelNameForLog(this.fallbackModel ?? '')}".`,
+          this.logger.warn(
+            `Modelo "${this.sanitizeModelNameForLog(baseModelName)}" falhou (status=${this.sanitizeForLog(String(status ?? ''), 10)}). Usando fallback "${this.sanitizeModelNameForLog(this.fallbackModel ?? '')}".`,
           );
           switchToFallback();
           continue;

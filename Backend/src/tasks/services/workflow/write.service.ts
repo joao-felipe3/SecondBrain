@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { CreateTaskDto } from '../../dto/task/create-task.dto';
 import { CreateMicroTaskDto } from '../../dto/task/create-micro-task.dto';
 import { assertCanConclude } from '../../domain/completion-rule';
@@ -39,6 +39,8 @@ function localCalendarDay(date: Date): string {
 
 @Injectable()
 export class TasksWriteService {
+  private readonly logger = new Logger(TasksWriteService.name);
+
   constructor(
     private readonly tasks: TaskRepository,
     private readonly projects: ProjectRepository,
@@ -476,7 +478,7 @@ export class TasksWriteService {
   private async performInsertMany(tasks: CreateTaskDto[], ordered: boolean): Promise<TaskRecord[]> {
     const { inserted, error } = await this.tasks.createMany(tasks.map(asDraft), { ordered });
     if (error) {
-      console.warn('[TasksWriteService][createMany] insertMany error (partial inserts possible)', {
+      this.logger.warn('[createMany] insertMany error (partial inserts possible)', {
         message: error.message,
         inserted: inserted.length,
         writeErrors: error.failed,

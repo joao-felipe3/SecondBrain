@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService as NestConfigService } from '@nestjs/config';
 
 @Injectable()
 export class ConfigService {
+  private readonly logger = new Logger(ConfigService.name);
+
   constructor(private readonly nestConfig: NestConfigService) {}
 
   getNumericEnv(key: string, defaultValue: number = 0): number {
@@ -137,7 +139,7 @@ export class ConfigService {
       const ts = this.getNowIso();
       const output = data ? { ts, message, ...data } : { ts, message };
 
-      console.log('[WBS][timing]', output);
+      this.logger.log('[WBS][timing]', output);
     }
   }
 
@@ -146,7 +148,7 @@ export class ConfigService {
       const ts = this.getNowIso();
       const output = data ? { ts, message, ...data } : { ts, message };
 
-      console.log('[WBS][cache]', output);
+      this.logger.log('[WBS][cache]', output);
     }
   }
 
@@ -155,7 +157,7 @@ export class ConfigService {
       const ts = this.getNowIso();
       const output = data ? { ts, message, ...data } : { ts, message };
 
-      console.log('[WBS][verbose]', output);
+      this.logger.log('[WBS][verbose]', output);
     }
   }
 

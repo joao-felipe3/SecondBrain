@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { BufferEntry } from '../../interfaces';
 import { envFlag, envNumber } from '../../../config/env';
 
 @Injectable()
 export class LeafTasksBufferService {
+  private readonly logger = new Logger(LeafTasksBufferService.name);
+
   private readonly entries = new Map<string, BufferEntry<unknown>>();
   private readonly inFlight = new Map<string, Promise<void>>();
 
@@ -30,7 +32,7 @@ export class LeafTasksBufferService {
   private log(message: string, extra?: unknown) {
     if (!this.isDebugEnabled()) return;
 
-    console.log(`[LeafBuffer] ${message}`, extra || '');
+    this.logger.log(message, ...(extra ? [extra] : []));
   }
 
   private isExpired(entry: BufferEntry<unknown>): boolean {

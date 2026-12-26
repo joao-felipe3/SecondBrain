@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { envFlag, envString } from '../../config/env';
 
@@ -8,6 +8,8 @@ import { envFlag, envString } from '../../config/env';
  */
 @Injectable()
 export class CacheService {
+  private readonly logger = new Logger(CacheService.name);
+
   private draftsCache = new Map<string, { value: unknown; exp: number }>();
   private redisClient: Redis | null = null;
   private cacheTTLSeconds = 60 * 60 * 24; // 24h
@@ -48,7 +50,7 @@ export class CacheService {
           .connect()
           .then(() => {
             if (this.redisClient === redisClient) {
-              console.log('[CacheService] Redis cache enabled');
+              this.logger.log('Redis cache enabled');
             }
           })
           .catch(() => disableRedis());
@@ -84,7 +86,7 @@ export class CacheService {
       ...(extra || {}),
     };
 
-    console.log(`[CacheService][cache:${event}]`, payload);
+    this.logger.log(`[cache:${event}]`, payload);
   }
 
   async get<T = unknown>(key: string): Promise<T | null> {
@@ -179,7 +181,7 @@ export class CacheService {
         return;
       }
     } catch (err) {
-      console.warn('[CacheService] redis cache clear error', err);
+      this.logger.warn(`redis cache clear error: ${err instanceof Error ? err.message : String(err)}`);
     }
 
     // In-memory fallback

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { normalizeTitle, templateTitle } from '../utils/normalizers.util';
 import { MAX_MONOTONY_FIX_ROUNDS, MONOTONY_FIX_BATCH_SIZE } from '../constants/wbs.constants';
 import { WbsAiService } from './wbs-ai.service';
@@ -21,6 +21,8 @@ interface FixedMonotonyItem {
  */
 @Injectable()
 export class MonotonyService {
+  private readonly logger = new Logger(MonotonyService.name);
+
   constructor(private readonly wbsAiService: WbsAiService) {}
 
   /**
@@ -127,7 +129,7 @@ export class MonotonyService {
           });
         } catch (err: unknown) {
           const errMsg = err instanceof Error ? err.message : String(err);
-          console.warn(`[WBS-Monotony] AI regeneration failed for round ${round}: ${errMsg}`);
+          this.logger.warn(`AI regeneration failed for round ${round}: ${errMsg}`);
           continue;
         }
 
