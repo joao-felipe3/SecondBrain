@@ -11,6 +11,7 @@ necessário.
 | `deploy/lightsail-launch.sh` | Prepara o servidor do Lightsail sozinho: Docker, folga de memória e os arquivos desta pasta             |
 | `deploy/heroku.sh`           | Envia ao Heroku a imagem já testada. Roda no `build.yml`, desligado até existir a variável `HEROKU_APP` |
 | `deploy/env.example`         | As variáveis a preencher no servidor                                                                    |
+| `deploy/notebook/`           | Em casa, num notebook com Windows: Docker no Ubuntu (WSL) e Tailscale                                   |
 
 A imagem é montada e testada no GitHub a cada PR (`build.yml`, trabalho `image`), com limite de 512 MB e também atrás do Caddy, como no
 servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, com as etiquetas `latest` e o número do commit.
@@ -25,7 +26,43 @@ servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, co
       fixo; ver o passo 4 dele.
 - [ ] Não deixar o Backend do computador ligado junto com o da nuvem: os dois disparariam os mesmos lembretes.
 
-## Lightsail (escolhido em 26/12/2026, enquanto o crédito do Heroku não sai)
+## Notebook em casa (escolhido em 26/12/2026)
+
+Um notebook sem uso, com Windows, fica na tomada e roda o app no Docker do Ubuntu (WSL). O Tailscale dá um endereço com HTTPS que só os
+aparelhos da mesma conta alcançam: não precisa de domínio nem de abrir portas no roteador. Sem Docker Desktop, que gasta mais memória e só
+abre depois que alguém entra no Windows. Se a luz ou a internet de casa cair, o app sai do ar; os dados continuam no Atlas.
+
+### Preparar (uma vez)
+
+1. **Docker** no Ubuntu do WSL, pelo [repositório oficial](https://docs.docker.com/engine/install/ubuntu/), com o `systemd` ligado em
+   `/etc/wsl.conf`.
+2. **Variáveis.** Na raiz do repositório, `node deploy/notebook/copy-env.mjs` leva do `Backend/.env` ao Ubuntu só o que o app precisa.
+   Repita quando mudar uma senha ou chave.
+3. **App.** Copiar `deploy/notebook/compose.yml` para `/opt/secondbrain/` no Ubuntu e, nessa pasta, `docker compose up -d`. Ele responde em
+   <http://localhost:3100>, só neste computador.
+4. **Ligar com o Windows.** Num PowerShell **de administrador**, na raiz do repositório: `.\deploy\notebook\start-with-windows.ps1`. O Windows
+   desliga o Ubuntu em menos de um minuto sem uso; esta tarefa o liga na partida, sem ninguém entrar na conta, e o mantém ligado.
+5. **Energia.** Na tomada, nunca suspender, e "Nada a fazer" ao fechar a tampa. Limitar a carga da bateria a uns 80%.
+6. **Tailscale.** Instalar no notebook e nos outros aparelhos, com a mesma conta. No notebook, `tailscale serve --bg 3100` mostra o endereço
+   `https://…ts.net`. Pôr esse endereço em `/opt/secondbrain/.env`, como `SITE_ORIGINS=https://…ts.net,http://localhost:3100`, e repetir
+   `docker compose up -d`.
+7. **Conferir** `https://…ts.net/api/health` de outro aparelho, e de novo depois de reiniciar o notebook sem entrar na conta.
+
+### Dia a dia
+
+Os comandos rodam no PowerShell do notebook:
+
+- **Atualizar** depois de um merge na `main`:
+  `wsl -d Ubuntu-22.04 -u root --cd /opt/secondbrain --exec sh -c "docker compose pull && docker compose up -d && docker image prune -af"`.
+- **Ver os registros:** `wsl -d Ubuntu-22.04 -u root --exec docker logs --tail 100 secondbrain-app-1`.
+- **Desligar:** `wsl -d Ubuntu-22.04 -u root --cd /opt/secondbrain --exec docker compose down`. O mesmo com `up -d` liga de novo.
+- **Voltar atrás:** pôr `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>` em `/opt/secondbrain/.env` e repetir o `up -d`.
+
+O Windows 10 não recebe mais atualizações de segurança gratuitas: use o notebook só como servidor e não abra o app para a internet toda.
+
+Testado: o app liga, exige a senha e volta sozinho quando o Ubuntu reinicia. Falta testar o reinício do Windows e o Tailscale.
+
+## Lightsail (plano reserva)
 
 O Lightsail é um computador alugado, sempre ligado, com preço fixo por mês. Começar pelo plano de **US$ 5** (512 MB de memória, 20 GB de
 disco, IPv4), em **São Paulo**, e medir. O valor é por hora de existência: **parado também cobra**; só apagar a instância encerra a conta.

@@ -1,0 +1,22 @@
+# O app em casa, num notebook com Windows: roda no Docker do Ubuntu (WSL). Guia em Project/DEPLOY.md.
+# Não tem Caddy: quem dá o endereço com HTTPS é o Tailscale, instalado no Windows.
+name: secondbrain
+
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/joao-felipe3/secondbrain:latest}
+    init: true
+    restart: unless-stopped
+    mem_limit: 512m
+    # só este computador alcança a porta; a 3000 fica livre para o desenvolvimento
+    ports: ['127.0.0.1:3100:3000']
+    env_file:
+      # `raw`: sem isso, o Compose trocaria um `$` dentro das senhas
+      - path: app.env
+        format: raw
+    environment:
+      TRUST_PROXY_HOPS: 1
+      CORS_ORIGINS: ${SITE_ORIGINS:-http://localhost:3100}
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
