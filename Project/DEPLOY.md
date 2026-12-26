@@ -8,6 +8,8 @@ necessário.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `Dockerfile`                 | Monta o site e o Backend. Já liga `AUTH_REQUIRED` e o modo produção                                     |
 | `deploy/compose.yml`         | Servidor próprio (Azure, Lightsail): o app e o Caddy, que cuida do HTTPS                                |
+| `deploy/compose.home.yml`    | Em casa: só o app; quem cuida do HTTPS é o Tailscale. Guarda também o backup do dia                     |
+| `deploy/update.ps1`          | Em casa: baixa a versão nova e volta para a anterior se ela não subir                                   |
 | `deploy/lightsail-launch.sh` | Prepara o servidor do Lightsail sozinho: Docker, folga de memória e os arquivos desta pasta             |
 | `deploy/heroku.sh`           | Envia ao Heroku a imagem já testada. Roda no `build.yml`, desligado até existir a variável `HEROKU_APP` |
 | `deploy/env.example`         | As variáveis a preencher no servidor                                                                    |
@@ -23,9 +25,78 @@ servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, co
 - [ ] Avisos no celular: criar as chaves com `npm run push:keys` no `Backend` e copiar as três linhas `VAPID_` para o `.env` do servidor.
 - [ ] No Atlas, com servidor próprio, liberar só o IP fixo dele e tirar o acesso de qualquer endereço (`0.0.0.0/0`). No Heroku não há IP
       fixo; ver o passo 4 dele.
-- [ ] Não deixar o Backend do computador ligado junto com o da nuvem: os dois disparariam os mesmos lembretes.
+- [ ] Não deixar o Backend do computador ligado junto com o do servidor: os dois disparariam os mesmos lembretes.
 
-## Lightsail (escolhido em 26/12/2026, enquanto o crédito do Heroku não sai)
+## Em casa, no notebook com Windows (escolhido em 26/12/2026)
+
+O app roda no Docker de um notebook sempre ligado. O **Tailscale** liga os aparelhos da pessoa numa rede só deles e dá o HTTPS: não há
+domínio, porta aberta no roteador nem tela de login na internet. Quem não está nessa rede não chega ao app.
+
+### Preparar (uma vez, com a pessoa)
+
+1. **Programas no notebook.** [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/), grátis para uso pessoal
+   (pede 8 GB de memória e a virtualização ligada na BIOS), e [Tailscale](https://tailscale.com/download). No Docker, em _Settings →
+   General_, ligar _Start Docker Desktop when you sign in to your computer_.
+2. **Tailscale nos outros aparelhos.** No computador e no celular, com a mesma conta. O nome do notebook vira parte do endereço e fica num
+   registro público de certificados: use um nome neutro.
+3. **Pasta do app.** No PowerShell do notebook:
+
+   ```powershell
+   mkdir C:\SecondBrain; cd C:\SecondBrain
+   $base = 'https://raw.githubusercontent.com/joao-felipe3/SecondBrain/main/deploy'
+   curl.exe -fsS "$base/compose.home.yml" -o compose.yml
+   curl.exe -fsS "$base/update.ps1" -o update.ps1
+   curl.exe -fsS "$base/env.example" -o .env
+   ```
+
+4. **Endereço.** `tailscale serve --bg 3000`. Na primeira vez, ele pede para ligar o HTTPS num link. O endereço que aparece, terminado em
+   `.ts.net`, é o do app. Vale também depois de reiniciar.
+5. **Senhas.** `notepad .env`: preencher `SITE_ADDRESS` (sem `https://`), `MONGODB_URI`, `GEMINI_API_KEY`, `BACKUP_PASSPHRASE` e, para a
+   cópia sair do notebook, `BACKUP_FOLDER` com uma pasta sincronizada (ex.: `C:/Users/nome/OneDrive/SecondBrain`). Usar a mesma
+   `BACKUP_PASSPHRASE` do `Backend/.env` do computador, ou guardar a nova num gerenciador de senhas.
+6. **Ligar.** `powershell -ExecutionPolicy Bypass -File update.ps1`. Conferir `https://endereço/api/health`: responde `{"status":"ok"}`.
+7. **Atualizar sozinho,** todo dia às 4h30, depois do backup das 3 h:
+
+   ```powershell
+   $acao = New-ScheduledTaskAction -Execute powershell.exe `
+     -Argument '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\SecondBrain\update.ps1'
+   Register-ScheduledTask -TaskName 'SecondBrain - atualizar' -Action $acao `
+     -Trigger (New-ScheduledTaskTrigger -Daily -At 4:30) `
+     -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
+   ```
+
+8. **Não dormir,** nem com a tampa fechada:
+
+   ```powershell
+   powercfg /change standby-timeout-ac 0
+   powercfg /change hibernate-timeout-ac 0
+   powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0
+   powercfg /setactive SCHEME_CURRENT
+   ```
+
+9. **Tailscale sempre ligado.** No ícone dele, _Preferences → Run unattended_. No painel do Tailscale, em _Machines_, _Disable key expiry_
+   do notebook: sem isso, ele sai da rede depois de 180 dias.
+10. **Teste final.** Reiniciar o notebook, entrar no Windows, esperar uns minutos e abrir o app pelo celular fora do Wi-Fi de casa.
+
+### Dia a dia
+
+- **Atualizar agora,** sem esperar a madrugada: o comando do passo 6. O histórico fica em `update.log`.
+- **Versão com defeito:** se a nova não responder em 3 minutos, o script volta sozinho para a anterior e tenta de novo na noite seguinte.
+- **Voltar a uma versão escolhida:** em `.env`, trocar `latest` em `APP_IMAGE` pelo número do commit e repetir o passo 6. Com o número, ele
+  para de atualizar até voltar para `latest`.
+- **Ver o que houve:** `docker compose logs --tail 100`, na pasta do app.
+
+### O que saber
+
+- **O Docker Desktop só abre depois que alguém entra no Windows.** Se uma atualização reiniciar o notebook, o app fica fora do ar até lá.
+  Entrar sozinho (_login automático_) resolve, mas quem pegar o notebook entra também. É escolha da pessoa.
+- **O IP de casa muda.** Se o Atlas só aceita o IP atual, o app para quando ele mudar, e é preciso atualizar em _Network Access_.
+- **O webhook do GitHub não chega,** porque o app não está na internet. O mesmo vale para o Claude no navegador ou no celular.
+- **Bateria:** sempre na tomada, limitar a carga (60 a 80%) se o notebook permitir.
+
+Ainda não testado no notebook. O GitHub testa a cada PR a atualização, a volta de uma versão quebrada e o backup do dia.
+
+## Lightsail (reserva)
 
 O Lightsail é um computador alugado, sempre ligado, com preço fixo por mês. Começar pelo plano de **US$ 5** (512 MB de memória, 20 GB de
 disco, IPv4), em **São Paulo**, e medir. O valor é por hora de existência: **parado também cobra**; só apagar a instância encerra a conta.
@@ -33,8 +104,7 @@ disco, IPv4), em **São Paulo**, e medir. O valor é por hora de existência: **
 ### Preparar (uma vez, com a pessoa)
 
 1. **Aviso de gasto.** Em _Billing and Cost Management → Budgets_, criar um orçamento mensal de US$ 10 com aviso por e-mail.
-2. **Imagem.** Depois do primeiro build na `main`, abrir o pacote `secondbrain` no perfil do GitHub e, em _Package settings_, deixá-lo
-   público: ele só tem o que já está neste repositório, sem senhas. Assim o servidor baixa sem precisar de chave.
+2. **Imagem.** Nada a fazer: o pacote `secondbrain` no GitHub é público e só tem o que já está neste repositório, sem senhas.
 3. **Servidor.** Em <https://lightsail.aws.amazon.com>, _Create instance_: região _São Paulo_, _Linux/Unix_, _OS Only_, **Ubuntu 24.04**. Em
    _Add launch script_, colar o conteúdo de `deploy/lightsail-launch.sh`. Rede _Dual-stack_ e o plano de US$ 5.
 4. **IP fixo.** Em _Networking → Create static IP_, prender um à instância. É grátis enquanto estiver preso.

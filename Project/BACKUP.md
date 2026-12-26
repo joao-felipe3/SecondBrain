@@ -20,7 +20,7 @@ trocá-la, os arquivos antigos continuam pedindo a senha antiga.
 
 Com `BACKUP_DIR` preenchida, o próprio Backend faz um backup por dia, às 3 h. Se estava desligado nessa hora, faz assim que ligar.
 
-- **Conferir:** Configurações, aba Vigília, "Cópia de segurança": mostra a última e tem o botão "Fazer uma agora".
+- **Conferir:** Configurações, aba "Vigília e privacidade", em "Cópia de segurança": mostra a última e tem o botão "Fazer uma agora".
 - **Se falhar:** tenta de novo a cada 15 minutos. Na terceira falha seguida, sai um aviso no painel de alertas, no máximo um por dia.
   O motivo fica no log do servidor.
 - **Onde guardar:** numa pasta que o OneDrive ou outro serviço sincronize, a cópia também sai da máquina. O arquivo já vai cifrado.
