@@ -16,6 +16,7 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import hallLifeData from '~/features/hall/data/hall-life.json';
 import { imageRectToPercentStyle, type Rect } from '~/composables/scene/useSceneSpace';
+import { STAIR_ART } from '~/features/hall/composables/stairLanterns';
 
 export interface HallLifeFrame {
   name: string;
@@ -309,12 +310,11 @@ export function getBrowserHallFallbackProfile(): HallFallbackProfile {
 }
 
 export function preloadHallAssetPlan(data: HallLifeData = allData): HallAssetPlan {
-  const essential = new Set<string>(['/imagens/Entrada-expandida.webp']);
+  const essential = new Set<string>(['/imagens/Entrada-expandida.webp', ...STAIR_ART]);
   const background = new Set<string>();
 
   for (const vignette of Object.values(data)) {
-    vignette.frames[0]?.src && essential.add(vignette.frames[0].src);
-    vignette.foreground?.frames[0]?.src && essential.add(vignette.foreground.frames[0].src);
+    [vignette, vignette.foreground].forEach((v) => v?.frames[0] && essential.add(v.frames[0].src));
 
     for (const frame of vignette.frames) {
       for (const tween of frame.tweens ?? []) background.add(tween.src);

@@ -28,8 +28,11 @@ describe('lampiões da escada em caracol', () => {
       swing = swingStep(swing, 1 / 60);
       widest = Math.max(widest, Math.abs(swing.angle));
     }
-    expect(widest).toBeGreaterThan(5);
-    expect(widest).toBeLessThan(12);
     expect(isResting(swing)).toBe(true);
+    for (const { sway } of LANTERNS) {
+      expect(widest * sway).toBeGreaterThan(2);
+      // mais que isto e o vizinho, ou a voluta do suporte, estaria no caminho
+      expect(widest * sway).toBeLessThan(6.5);
+    }
   });
 });
