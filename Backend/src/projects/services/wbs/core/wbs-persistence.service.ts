@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { WBSNodeDocument } from '../../../schemas/wbs-node.schema';
@@ -7,6 +7,8 @@ import { CacheService } from '../../../../shared/cache/cache.service';
 
 @Injectable()
 export class WbsPersistenceService {
+  private readonly logger = new Logger(WbsPersistenceService.name);
+
   constructor(
     @InjectModel('WBSNode')
     private readonly wbsNodeModel: Model<WBSNodeDocument>,
@@ -74,7 +76,9 @@ export class WbsPersistenceService {
     try {
       await this.cacheService.clearForProject(projectId);
     } catch (err) {
-      console.warn('[WbsPersistenceService] erro ao limpar cache de rascunhos', err);
+      this.logger.warn(
+        `erro ao limpar cache de rascunhos: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
     await this.recalculateEstimatedHours(projectId);
 
@@ -113,7 +117,7 @@ export class WbsPersistenceService {
         if (parent) {
           parent.children!.push(node);
         } else {
-          console.warn(
+          this.logger.warn(
             `Nó órfão encontrado: ${node._id} (level ${node.level}) - parentId não existe: ${node.parentId}`,
           );
         }
@@ -121,7 +125,7 @@ export class WbsPersistenceService {
         if (node.level === 1) {
           roots.push(node);
         } else {
-          console.warn(
+          this.logger.warn(
             `Nó inválido: ${node._id} (level ${node.level}) sem parentId - deveria ser level 1`,
           );
         }
@@ -168,7 +172,10 @@ export class WbsPersistenceService {
         await parent.save();
       }
     } catch (error) {
-      console.error('Erro ao recalcular estimatedHours:', error);
+      this.logger.error(
+        'Erro ao recalcular estimatedHours',
+        error instanceof Error ? error.stack : String(error),
+      );
     }
   }
 }

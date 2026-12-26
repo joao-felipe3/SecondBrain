@@ -1,8 +1,8 @@
 # Colocar o app na nuvem
 
-O app inteiro vira uma imagem Docker com **um processo só**: o Backend entrega o site pronto e a API em `/api`. Com isso o cookie da
-sessão vale para os dois, não há CORS e o app cabe em 512 MB (medido: 120 a 190 MB com uma pessoa). O banco continua no MongoDB Atlas.
-Redis não é necessário.
+O app inteiro vira uma imagem Docker com **um processo só**: o Backend entrega o site pronto e a API em `/api`. Com isso o cookie da sessão
+vale para os dois, não há CORS e o app cabe em 512 MB (medido: 120 a 190 MB com uma pessoa). O banco continua no MongoDB Atlas. Redis não é
+necessário.
 
 | Arquivo                      | Para quê                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -12,8 +12,8 @@ Redis não é necessário.
 | `deploy/heroku.sh`           | Envia ao Heroku a imagem já testada. Roda no `build.yml`, desligado até existir a variável `HEROKU_APP` |
 | `deploy/env.example`         | As variáveis a preencher no servidor                                                                    |
 
-A imagem é montada e testada no GitHub a cada PR (`build.yml`, trabalho `image`), com limite de 512 MB e também atrás do Caddy, como no servidor. Na `main`, ela fica
-guardada em `ghcr.io/joao-felipe3/secondbrain`, com as etiquetas `latest` e o número do commit.
+A imagem é montada e testada no GitHub a cada PR (`build.yml`, trabalho `image`), com limite de 512 MB e também atrás do Caddy, como no
+servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, com as etiquetas `latest` e o número do commit.
 
 ## Antes de publicar
 
@@ -27,22 +27,22 @@ guardada em `ghcr.io/joao-felipe3/secondbrain`, com as etiquetas `latest` e o n�
 
 ## Lightsail (escolhido em 26/12/2026, enquanto o crédito do Heroku não sai)
 
-O Lightsail é um computador alugado, sempre ligado, com preço fixo por mês. Começar pelo plano de **US$ 5** (512 MB de memória, 20 GB
-de disco, IPv4), em **São Paulo**, e medir. O valor é por hora de existência: **parado também cobra**; só apagar a instância encerra a conta.
+O Lightsail é um computador alugado, sempre ligado, com preço fixo por mês. Começar pelo plano de **US$ 5** (512 MB de memória, 20 GB de
+disco, IPv4), em **São Paulo**, e medir. O valor é por hora de existência: **parado também cobra**; só apagar a instância encerra a conta.
 
 ### Preparar (uma vez, com a pessoa)
 
 1. **Aviso de gasto.** Em _Billing and Cost Management → Budgets_, criar um orçamento mensal de US$ 10 com aviso por e-mail.
 2. **Imagem.** Depois do primeiro build na `main`, abrir o pacote `secondbrain` no perfil do GitHub e, em _Package settings_, deixá-lo
    público: ele só tem o que já está neste repositório, sem senhas. Assim o servidor baixa sem precisar de chave.
-3. **Servidor.** Em <https://lightsail.aws.amazon.com>, _Create instance_: região _São Paulo_, _Linux/Unix_, _OS Only_, **Ubuntu 24.04**.
-   Em _Add launch script_, colar o conteúdo de `deploy/lightsail-launch.sh`. Rede _Dual-stack_ e o plano de US$ 5.
+3. **Servidor.** Em <https://lightsail.aws.amazon.com>, _Create instance_: região _São Paulo_, _Linux/Unix_, _OS Only_, **Ubuntu 24.04**. Em
+   _Add launch script_, colar o conteúdo de `deploy/lightsail-launch.sh`. Rede _Dual-stack_ e o plano de US$ 5.
 4. **IP fixo.** Em _Networking → Create static IP_, prender um à instância. É grátis enquanto estiver preso.
-5. **Portas.** Na aba _Networking_ da instância, em _IPv4 Firewall_: acrescentar _HTTPS_ (443), manter _HTTP_ (80, usada para o
-   certificado) e, em _SSH_ (22), restringir a _Allow Lightsail browser SSH_. Fazer o mesmo em _IPv6 Firewall_.
+5. **Portas.** Na aba _Networking_ da instância, em _IPv4 Firewall_: acrescentar _HTTPS_ (443), manter _HTTP_ (80, usada para o certificado)
+   e, em _SSH_ (22), restringir a _Allow Lightsail browser SSH_. Fazer o mesmo em _IPv6 Firewall_.
 6. **Domínio.** Criar um registro `A` apontando para o IP fixo.
-7. **Banco.** No Atlas, em _Network Access_, acrescentar o IP fixo e o do computador de casa. Conferir que os dois conectam e só então
-   tirar `0.0.0.0/0`.
+7. **Banco.** No Atlas, em _Network Access_, acrescentar o IP fixo e o do computador de casa. Conferir que os dois conectam e só então tirar
+   `0.0.0.0/0`.
 8. **Senhas.** Em _Connect using SSH_, no navegador:
 
    ```sh
@@ -64,14 +64,15 @@ de disco, IPv4), em **São Paulo**, e medir. O valor é por hora de existência:
 
 ### Dia a dia
 
-- **Atualizar** depois de um merge na `main`: `cd /opt/secondbrain && docker compose pull && docker compose up -d && docker image prune -af`.
+- **Atualizar** depois de um merge na `main`:
+  `cd /opt/secondbrain && docker compose pull && docker compose up -d && docker image prune -af`.
 - **Voltar atrás:** em `.env`, trocar `latest` em `APP_IMAGE` pelo número do commit e repetir `docker compose up -d`.
 - **Medir a memória:** `free -m` e `docker stats --no-stream`. Aperto: `available` abaixo de uns 60 MB com o app em uso, ou o app
   reiniciando sozinho (`docker ps` mostra há quanto tempo está de pé).
 - **Ampliar para 1 GB (US$ 7):** desligar o app, criar um _snapshot_ da instância, criar outra a partir dele no plano maior, passar o IP
   fixo para ela, refazer as portas do passo 5 e apagar a antiga. O contrário não dá: uma cópia não vira um servidor menor.
-- **Parar a cobrança:** apagar a instância, o IP fixo e as cópias (_snapshots_). O IP fixo solto é cobrado. Os dados não se perdem,
-  porque ficam no Atlas.
+- **Parar a cobrança:** apagar a instância, o IP fixo e as cópias (_snapshots_). O IP fixo solto é cobrado. Os dados não se perdem, porque
+  ficam no Atlas.
 
 Ainda não testado no Lightsail de verdade.
 
@@ -86,8 +87,9 @@ Ainda não testado no Lightsail de verdade.
 
 ## Heroku (à espera do crédito)
 
-Pedido do crédito feito em 26/12/2026, ainda sem resposta. Crédito de estudante do GitHub: US$ 13 por mês, por 24 meses. O app usa um dyno **Basic**, de US$ 7 por mês, sempre ligado. O Heroku pede
-um cartão e cobra nele o que passar do crédito. No fim dos 24 meses, a cobrança passa para o cartão se o app continuar ligado.
+Pedido do crédito feito em 26/12/2026, ainda sem resposta. Crédito de estudante do GitHub:
+US$ 13 por mês, por 24 meses. O app usa um dyno **Basic**, de US$ 7 por mês, sempre ligado. O Heroku pede um cartão e cobra nele o que
+passar do crédito. No fim dos 24 meses, a cobrança passa para o cartão se o app continuar ligado.
 
 ### Preparar (uma vez, com a pessoa)
 
@@ -131,10 +133,9 @@ Ainda não testado no Heroku de verdade.
 
 ## Guardião
 
-Na janela dele, em Conexão, o endereço do servidor é `https://seu-dominio/api`, com `/api` no fim, e o do site, `https://seu-dominio`.
-A credencial se cria em Configurações, Vigília.
+Na janela dele, em Conexão, o endereço do servidor é `https://seu-dominio/api`, com `/api` no fim, e o do site, `https://seu-dominio`. A
+credencial se cria em Configurações, Vigília.
 
 ## Voltar atrás
 
-Use a etiqueta do commit anterior em `APP_IMAGE`. O banco não muda de lugar, então o app do computador também continua
-funcionando.
+Use a etiqueta do commit anterior em `APP_IMAGE`. O banco não muda de lugar, então o app do computador também continua funcionando.

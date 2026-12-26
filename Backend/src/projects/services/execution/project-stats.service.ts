@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectRecord } from '../../domain/project.types';
@@ -14,6 +14,8 @@ const pct = (part: number, total: number) =>
 
 @Injectable()
 export class ProjectStatsService {
+  private readonly logger = new Logger(ProjectStatsService.name);
+
   constructor(
     private readonly projects: ProjectRepository,
     private readonly tasks: TaskRepository,
@@ -90,7 +92,7 @@ export class ProjectStatsService {
       !Types.ObjectId.isValid(projectId)
     ) {
       const sanitizedProjectId = String(projectId).replace(/[\r\n]/g, '');
-      console.warn(`recalculateProjectStats: ID inválido ignorado: ${sanitizedProjectId}`);
+      this.logger.warn(`recalculateProjectStats: ID inválido ignorado: ${sanitizedProjectId}`);
       return null;
     }
 

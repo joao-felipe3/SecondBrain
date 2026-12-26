@@ -163,4 +163,50 @@ jobs:
         run: npm ci
 
       - name: 🧪 Run unit tests
-        run: npm run test:unit -- --run --shard=${{ matrix.shard }}/2
+        run: npm run test:unit -- --run --shard=${{ matrix.shard }}/2 --coverage --reporter=default --reporter=blob
+        env:
+          # cada parte só vê metade dos testes: o mínimo é cobrado depois de juntar as duas
+          COVERAGE_PART: "1"
+
+      - name: 📤 Upload partial report
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-report-${{ matrix.shard }}
+          path: Frontend/.vitest-reports
+          include-hidden-files: true
+          retention-days: 1
+
+  coverage-frontend:
+    needs: test-frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Frontend
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20.x
+          cache: "npm"
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: 📚 Install dependencies
+        run: npm ci
+
+      - name: 📥 Download partial reports
+        uses: actions/download-artifact@v7
+        with:
+          pattern: vitest-report-*
+          path: Frontend/.vitest-reports
+          merge-multiple: true
+
+      # Os mínimos ficam em Frontend/vitest.config.ts
+      - name: 📈 Check coverage thresholds
+        run: npm run test:unit -- --run --merge-reports --coverage

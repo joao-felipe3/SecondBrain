@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { GeminiExecutorService } from '../../../../ai/services/core/gemini-executor.service';
 import {
   buildWbsGenerationPrompt,
@@ -26,6 +26,8 @@ import { promptTag } from '../../../../ai/registry/prompt-registry';
 
 @Injectable()
 export class WbsAiService {
+  private readonly logger = new Logger(WbsAiService.name);
+
   constructor(private readonly geminiExecutor: GeminiExecutorService) {}
 
   /** Etapa 1: sintetiza temas e marcos com saída validada pelo catálogo de prompts. */
@@ -59,7 +61,7 @@ export class WbsAiService {
 
     for (let attempt = 1; attempt <= maxParseAttempts; attempt++) {
       const response = await call().catch((error: unknown) => {
-        console.error('[WbsAiService] Erro ao gerar WBS:', error);
+        this.logger.error('Erro ao gerar WBS', error instanceof Error ? error.stack : String(error));
         throw new Error('Não foi possível gerar a WBS com IA');
       });
 
@@ -67,13 +69,14 @@ export class WbsAiService {
         return requireAiValue('projects.wbs-generation', extractJsonArray(response));
       } catch (error) {
         lastParseError = error;
-        console.warn(
-          `[WbsAiService] Resposta sem JSON utilizável (tentativa ${attempt}/${maxParseAttempts}).`,
-        );
+        this.logger.warn(`Resposta sem JSON utilizável (tentativa ${attempt}/${maxParseAttempts}).`);
       }
     }
 
-    console.error('[WbsAiService] Erro ao gerar WBS:', lastParseError);
+    this.logger.error(
+      'Erro ao gerar WBS',
+      lastParseError instanceof Error ? lastParseError.stack : String(lastParseError),
+    );
     throw new Error('Não foi possível gerar a WBS com IA');
   }
 
@@ -90,7 +93,10 @@ export class WbsAiService {
       });
       return sanitizeAiText(answer, 20_000);
     } catch (error) {
-      console.error('[WbsAiService] Erro ao gerar sugestão de decomposição:', error);
+      this.logger.error(
+        'Erro ao gerar sugestão de decomposição',
+        error instanceof Error ? error.stack : String(error),
+      );
       throw new Error('Não foi possível gerar sugestão de decomposição');
     }
   }

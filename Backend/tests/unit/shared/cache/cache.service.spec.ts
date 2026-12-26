@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { CacheService } from '@src/shared/cache/cache.service';
 
 describe('CacheService', () => {
@@ -18,26 +19,20 @@ describe('CacheService', () => {
   });
 
   it('should set and get values from in-memory cache', async () => {
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const consoleSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
 
     await cacheService.set('drafts:proj1:key1', { test: 123 });
     const val = await cacheService.get<{ test: number }>('drafts:proj1:key1');
 
     expect(val).toEqual({ test: 123 });
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[CacheService][cache:set]'),
-      expect.anything(),
-    );
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[CacheService][cache:hit]'),
-      expect.anything(),
-    );
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('[cache:set]'), expect.anything());
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('[cache:hit]'), expect.anything());
 
     consoleSpy.mockRestore();
   });
 
   it('should return null for missing or expired keys', async () => {
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const consoleSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
 
     const missing = await cacheService.get('nonexistent');
     expect(missing).toBeNull();

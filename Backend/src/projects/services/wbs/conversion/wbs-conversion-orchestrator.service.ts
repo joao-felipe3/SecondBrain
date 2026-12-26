@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '../shared/config.service';
 import { DraftGenerationService } from '../../drafts/draft-generation.service';
 import { DraftProcessingService } from '../../drafts/draft-processing.service';
@@ -25,6 +25,8 @@ import {
 // including error handling, logging, and optional auditing
 @Injectable()
 export class WbsConversionOrchestrationService {
+  private readonly logger = new Logger(WbsConversionOrchestrationService.name);
+
   constructor(
     private readonly config: ConfigService,
     private readonly draftGeneration: DraftGenerationService,
@@ -356,7 +358,7 @@ export class WbsConversionOrchestrationService {
   }
 
   private handleSingleLeafConversionError(result: ConversionResult): void {
-    console.error(`Erro na conversão: ${result.error?.stage} - ${result.error?.message}`);
+    this.logger.error(`Erro na conversão: ${result.error?.stage} - ${result.error?.message}`);
     if (result.error?.originalError) throw result.error.originalError as Error;
     throw new Error(`WBS conversion failed: ${result.error?.message}`);
   }
@@ -382,14 +384,14 @@ export class WbsConversionOrchestrationService {
             created.push(createdTask);
           } catch (error: unknown) {
             const errMsg = error instanceof Error ? error.message : String(error);
-            console.error(`Erro ao criar task:`, errMsg);
+            this.logger.error(`Erro ao criar task: ${errMsg}`);
           }
         }
         return created;
       }
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      console.error(`Erro ao criar tasks em lote:`, errMsg);
+      this.logger.error(`Erro ao criar tasks em lote: ${errMsg}`);
       return tasks;
     }
   }
@@ -412,11 +414,11 @@ export class WbsConversionOrchestrationService {
   private logIfVerbose(message: string, data?: unknown): void {
     if (this.config.isVerboseTaskLogsEnabled()) {
       const ts = this.config.getNowIso();
-      console.log(`[WbsOrchestrator][${ts}] ${message}`, data || '');
+      this.logger.log(`[${ts}] ${message}`, ...(data ? [data] : []));
     }
   }
 
   private logError(message: string, data?: unknown): void {
-    console.error(`[WbsOrchestrator][ERROR] ${message}`, data || '');
+    this.logger.error(message, ...(data ? [data] : []));
   }
 }

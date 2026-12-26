@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { type LogLevel, ValidationPipe } from '@nestjs/common';
+import { Logger, type LogLevel, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -8,6 +8,8 @@ import { MongooseLoggerInterceptor } from './common/interceptors/mongoose-logger
 import { configureHttp } from './common/http/configure-http';
 import { assertAuthInCloud, authRequired } from './shared/auth/auth-required';
 import { envFlag, envNumber, envString } from './config/env';
+
+const logger = new Logger('Bootstrap');
 
 async function bootstrap() {
   // antes de conectar no banco: aberta para a internet sem sessão, a API nem sobe
@@ -37,7 +39,7 @@ async function bootstrap() {
   // Enable Mongoose Debug mode dynamically when requested
   if (envFlag('MONGOOSE_DEBUG')) {
     mongoose.set('debug', true);
-    console.log('🔍 Mongoose Debug mode enabled');
+    logger.log('🔍 Mongoose Debug mode enabled');
   }
 
   // Register performance logger interceptor globally
@@ -61,9 +63,9 @@ async function bootstrap() {
 
   const port = envNumber('PORT') ?? 3000;
   await app.listen(port, '0.0.0.0');
-  console.log(`🚀 Backend running on http://localhost:${port}`);
+  logger.log(`🚀 Backend running on http://localhost:${port}`);
 }
 bootstrap().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  logger.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });

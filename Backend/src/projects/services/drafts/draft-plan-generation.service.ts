@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '../../../shared/cache/cache.service';
 import { ThemeExtractionService } from '../wbs/shared/theme-extraction.service';
 import {
@@ -12,6 +12,8 @@ import { DraftsAiService } from './drafts-ai.service';
 
 @Injectable()
 export class DraftPlanGenerationService {
+  private readonly logger = new Logger(DraftPlanGenerationService.name);
+
   constructor(
     private readonly draftsAi: DraftsAiService,
     private readonly themeExtraction: ThemeExtractionService,
@@ -83,7 +85,7 @@ export class DraftPlanGenerationService {
     const cachedPlan = await this.cacheService.get<WBSLeafPlanResultDto>(planCacheKey);
     if (cachedPlan) {
       if (isCacheDebugEnabled()) {
-        console.log('[draft-generation][cache] hit', {
+        this.logger.log('cache hit', {
           prefix: 'plan',
           projectId,
           keyPrefix: planCacheKey.split(':').slice(0, 3).join(':'),

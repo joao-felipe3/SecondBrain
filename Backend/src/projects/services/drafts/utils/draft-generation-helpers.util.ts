@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { createHash } from 'crypto';
 import {
   MicroTaskOutline,
@@ -88,9 +89,11 @@ export function isTimingDebugEnabled(): boolean {
   return envFlag('WBS_TIMING_DEBUG');
 }
 
+const logger = new Logger('DraftGeneration');
+
 export function logWithTimestamp(message: string) {
   if (!isTimingDebugEnabled()) return;
-  console.log(`[draft-generation][${new Date().toISOString()}] ${message}`);
+  logger.log(`[${new Date().toISOString()}] ${message}`);
 }
 
 export function getNumericEnv(name: string, fallback: number): number {

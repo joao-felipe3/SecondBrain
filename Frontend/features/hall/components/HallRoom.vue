@@ -59,6 +59,14 @@
             @click="handleDayDoorClick"
             @update-tooltip="(msg) => (hoverTooltip = msg)"
           />
+          <!-- PORTA NO ALTO DA ESCADA → SALÃO DE CRÔNICAS (/chronicles) -->
+          <GuildStairDoorPortal
+            :is-transitioning="isTransitioning"
+            :force-open="isStairDoorHovered"
+            @hover="onStairDoorHover"
+            @click="handleStairDoorClick"
+            @update-tooltip="(msg) => (hoverTooltip = msg)"
+          />
           <GuildNpcLayer @update-tooltip="(msg) => (hoverTooltip = msg)" />
           <!-- MISSÕES DO DIA escritas na folha de pergaminho pintada no balcão -->
           <GuildCounterLedger @update-tooltip="(msg) => (hoverTooltip = msg)" @open="openReception" />
@@ -145,6 +153,7 @@ import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vu
 import { useGameOn } from '~/composables/useGameSwitch';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
 import GuildDayDoorPortal from '~/features/hall/components/GuildDayDoorPortal.vue';
+import GuildStairDoorPortal from '~/features/hall/components/GuildStairDoorPortal.vue';
 
 const router = useRouter();
 const { isPresent } = useHallRoster();
@@ -180,6 +189,8 @@ const gameOn = useGameOn();
 const isBackDoorHovered = ref(false);
 // Porta do mezanino (Gabinete do Dia): idem
 const isDayDoorHovered = ref(false);
+// Porta no alto da escada (Salão de Crônicas): idem
+const isStairDoorHovered = ref(false);
 const hoverTooltip = ref<string | null>(null);
 const { isReady: bootstrapReady } = useAppBootstrap();
 const hallAssetLoading = ref(!bootstrapReady.value);
@@ -239,6 +250,7 @@ async function navigateThroughPortal(
       isStairsHovered.value = false;
       isRightDoorHovered.value = false;
       isDayDoorHovered.value = false;
+      isStairDoorHovered.value = false;
     }
   }
 }
@@ -331,6 +343,21 @@ async function handleDayDoorClick() {
   });
 }
 
+function onStairDoorHover() {
+  prefetchSceneRoute('/chronicles');
+  if (!isNavigating.value) zoomTransformOrigin.value = '36.5% 24%';
+}
+
+/** Porta no alto da escada → Salão de Crônicas. */
+async function handleStairDoorClick() {
+  if (isNavigating.value) return;
+
+  isStairDoorHovered.value = true;
+  await navigateThroughPortal('36.5% 24%', '/chronicles', () => {
+    playSFX('footsteps-stone');
+  });
+}
+
 function onBackDoorHover() {
   prefetchSceneRoute('/shop');
   if (!isNavigating.value) zoomTransformOrigin.value = '46.2% 44%';
@@ -381,6 +408,7 @@ onActivated(() => {
   isLeftArchHovered.value = false;
   isStairsHovered.value = false;
   isRightDoorHovered.value = false;
+  isStairDoorHovered.value = false;
   uiGuildStore.setActiveRoom('hall');
 });
 

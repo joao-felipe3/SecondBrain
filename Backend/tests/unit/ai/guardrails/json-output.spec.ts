@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import {
   repairJsonString,
   extractJsonArray,
@@ -65,7 +66,7 @@ describe('json-parser.util', () => {
     });
 
     it('should salvage incomplete/truncated array chunks', () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
       const input = '[{"id": 1, "name": "a"}, {"id": 2, "name": "b"}, {"id": 3, "n';
       const result = extractJsonArray<{ id: number; name: string }>(input);
       expect(result.length).toBe(2);
@@ -100,7 +101,7 @@ describe('json-parser.util', () => {
     });
 
     it('should salvage truncated object when cut off mid-key/value', () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
       const input = '{"firstKey": "valid", "secondKey": "alsoValid", "truncatedKey": "unfin';
       const result = extractJsonObject<Record<string, unknown>>(input);
       expect(result).toBeDefined();
@@ -111,7 +112,7 @@ describe('json-parser.util', () => {
     });
 
     it('should salvage single truncated key object using last resort', () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
       const input = '{"singleKey": "truncatedVal';
       const result = extractJsonObject<Record<string, unknown>>(input);
       expect(result).toBeDefined();

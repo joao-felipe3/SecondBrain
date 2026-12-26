@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '../../../shared/cache/cache.service';
 import {
   WBSLeafWithPlanGenerationContext,
@@ -29,6 +29,8 @@ const MAX_UNIQUENESS_RETRIES = 2;
 
 @Injectable()
 export class DraftWithPlanGenerationService {
+  private readonly logger = new Logger(DraftWithPlanGenerationService.name);
+
   constructor(
     private readonly draftsAi: DraftsAiService,
     private readonly cacheService: CacheService,
@@ -193,7 +195,7 @@ export class DraftWithPlanGenerationService {
     const cached = await this.cacheService.get<MicroTaskDraft[]>(cacheKey);
     if (cached && Array.isArray(cached) && cached.length >= expectedCount) {
       if (isCacheDebugEnabled()) {
-        console.log('[draft-generation][cache] hit', {
+        this.logger.log('cache hit', {
           prefix: 'drafts_with_plan',
           projectId,
           items: cached.length,
