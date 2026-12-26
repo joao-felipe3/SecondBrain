@@ -9,6 +9,14 @@
         <button type="button" class="ph-icon-btn" aria-label="Dia anterior" @click="day.go(-1)">
           ‹
         </button>
+        <button
+          v-if="!day.isToday.value"
+          type="button"
+          class="ph-icon-btn day-today"
+          @click="day.goToday()"
+        >
+          Hoje
+        </button>
         <button type="button" class="ph-icon-btn" aria-label="Dia seguinte" @click="day.go(1)">›</button>
       </span>
     </template>
@@ -97,6 +105,13 @@
               </template>
             </span>
           </button>
+          <div v-if="takes(window)" class="window-meter" aria-hidden="true">
+            <span
+              class="window-meter-fill"
+              :class="meterClass(window, index)"
+              :style="{ width: `${fillPercent(window, index)}%` }"
+            />
+          </div>
           <ol v-day-sortable="sortable" class="queue" :data-zone="index">
             <li
               v-for="(chip, k) in day.chipsIn(index)"
@@ -260,6 +275,14 @@ const usedOf = (window: DayWindow, index: number) => {
   const used = props.day.used(index);
   return used <= roomOf(window.minutes) ? Math.min(used, window.minutes) : used;
 };
+const fillPercent = (window: DayWindow, index: number) =>
+  window.minutes > 0 ? Math.min(100, Math.round((usedOf(window, index) / window.minutes) * 100)) : 0;
+const meterClass = (window: DayWindow, index: number) => {
+  const ratio = window.minutes > 0 ? usedOf(window, index) / window.minutes : 0;
+  if (ratio > 1) return 'is-over';
+  if (ratio >= 0.8) return 'is-tight';
+  return '';
+};
 
 const commitments = computed(
   () => props.day.budget.value?.fixed.filter((block) => block.isCommitment) ?? [],
@@ -275,263 +298,4 @@ const budgetText = computed(() => {
 });
 </script>
 
-<style scoped>
-.day-steps {
-  display: flex;
-}
-
-.day-steps .ph-icon-btn {
-  font-size: 1.9rem;
-}
-
-.away {
-  margin: 0 0 12px;
-  padding: 12px 14px;
-}
-
-.week {
-  --wp-target: 44px;
-  margin: 0 0 12px;
-  padding: 10px 14px 4px;
-  font-size: 0.94rem;
-}
-
-.plan-line {
-  width: 100%;
-  min-height: 48px;
-  margin-top: 8px;
-  padding: 8px 14px;
-  font: inherit;
-  font-size: 0.94rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-.budget {
-  padding: 0 14px;
-}
-
-.budget-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 48px;
-  font-size: 0.94rem;
-  font-weight: 600;
-  list-style: none;
-}
-
-.budget-head::-webkit-details-marker {
-  display: none;
-}
-
-.budget-more {
-  font-size: 1.4rem;
-}
-
-.budget[open] .budget-more {
-  transform: rotate(90deg);
-}
-
-.budget-rows {
-  height: auto;
-  padding-bottom: 14px;
-  font-size: 0.94rem;
-  line-height: 1.6;
-}
-
-.budget-rows :deep(.title) {
-  display: none;
-}
-
-.budget-rows :deep(.note) {
-  font-size: 0.85rem;
-}
-
-.budget-rows :deep(.state) {
-  margin-top: 8px;
-}
-
-/* a fita para logo abaixo do título encolhido */
-.tray {
-  position: sticky;
-  top: var(--head-min);
-  z-index: 4;
-  margin: 0 -14px;
-  padding: 0 14px 10px;
-  background: #24160e;
-}
-
-.heading {
-  margin: 0;
-  padding: 14px 0 8px;
-  color: #ffd98a;
-  font-size: 0.94rem;
-  font-weight: 600;
-}
-
-.note {
-  color: #dcc6a0;
-  font-size: 0.88rem;
-}
-
-.quest {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  max-width: 210px;
-  padding: 6px 14px;
-  border-color: #6d4a30;
-  border-radius: 8px;
-  background: linear-gradient(#f7e9c9, #ead3a3);
-  color: #2d1a0c;
-  text-align: left;
-}
-
-.quest-name {
-  overflow: hidden;
-  max-width: 100%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quest-min {
-  font-size: 0.8rem;
-  opacity: 0.85;
-}
-
-.list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.window {
-  padding: 4px 12px 8px;
-}
-
-.window.is-target {
-  outline: 3px solid #ffd98a;
-}
-
-.window-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 10px;
-  width: 100%;
-  min-height: 44px;
-  color: inherit;
-  font-size: 0.94rem;
-  text-align: left;
-}
-
-.window-head > span {
-  color: #5b3d22;
-  font-size: 0.85rem;
-}
-
-.queue {
-  display: grid;
-  gap: 6px;
-  min-height: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.placed {
-  display: flex;
-  align-items: center;
-  padding-left: 10px;
-  border-radius: 6px;
-  background: #d9b67a;
-}
-
-.placed.is-selected {
-  outline: 2px solid #6b1a10;
-}
-
-.placed-name {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 6px 0;
-  color: inherit;
-  font-size: 0.9rem;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.tool {
-  flex: none;
-  width: 40px;
-  min-height: 44px;
-  color: #3b220f;
-  font-size: 1rem;
-}
-
-.tool:disabled {
-  opacity: 0.3;
-}
-
-.commitment {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  padding: 10px 12px;
-  font-size: 0.94rem;
-  overflow-wrap: anywhere;
-}
-
-.anchor {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 10px 12px;
-}
-
-.anchor.has-skip {
-  grid-template-columns: 1.2fr 0.8fr 1.1fr;
-}
-.anchor.has-skip .ph-btn {
-  padding-inline: 6px;
-}
-
-.anchor-name {
-  grid-column: 1 / -1;
-  font-size: 0.94rem;
-  font-weight: 600;
-}
-
-.anchor.is-done,
-.anchor.is-skipped {
-  opacity: 0.75;
-}
-
-.more {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.late-btn {
-  grid-column: 1 / -1;
-}
-
-.dock {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.drag-ghost {
-  opacity: 0.5;
-}
-</style>
+<style scoped src="./PhoneDay.css"></style>

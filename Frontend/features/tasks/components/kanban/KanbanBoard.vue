@@ -20,6 +20,19 @@
           }}
         </button>
       </div>
+      <CognitiveNextStepBar
+        v-show="!isLocked"
+        :scene-dock="false"
+        :start-collapsed="true"
+        :next-step="nextStep"
+        :zeigarnik-items="zeigarnikItems"
+        :project-chunks="projectChunks"
+        :active-chunk-key="activeChunkKey"
+        :dismissed="dismissedLocal.has('next-step-bar')"
+        @open-task="openSheet($event)"
+        @select-chunk="activeChunkKey = $event"
+        @dismiss="dismissSuggestion($event)"
+      />
       <p v-if="!tasksByStatus[activeColumn].length" class="ph-empty">
         {{ columns.find((c) => c.status === activeColumn)?.empty }}
       </p>
@@ -57,9 +70,10 @@
     </template>
 
     <CognitiveNextStepBar
+      v-if="layout !== 'phone'"
       v-show="!isLocked"
       :scene-dock="layout === 'scene'"
-      :start-collapsed="layout === 'phone'"
+      :start-collapsed="false"
       :next-step="nextStep"
       :zeigarnik-items="zeigarnikItems"
       :project-chunks="projectChunks"

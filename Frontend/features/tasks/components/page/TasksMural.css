@@ -281,6 +281,29 @@
   margin-bottom: 8px;
 }
 
+.phone-search-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.phone-search-input {
+  padding-right: 48px;
+}
+
+.phone-search-clear {
+  position: absolute;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #5b3d22;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 /* ============ GAVETA DE FILTROS ============ */
 .filter-drawer-scrim {
   position: fixed;

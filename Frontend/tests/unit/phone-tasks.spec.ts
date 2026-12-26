@@ -8,6 +8,7 @@ import { boardCounts } from '~/features/tasks/composables/kanbanRules';
 import { dueText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import { resetPomodoroState } from '~/composables/usePomodoro';
+import { usePlayerStore } from '~/stores/player';
 import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
@@ -86,6 +87,22 @@ describe('uma missão em uma linha', () => {
     });
     expect(wrapper.findAll('.row-btn').map((b) => b.text())).toEqual(['✓ Feito', 'Pular']);
   });
+
+  it('o botão rápido de foco inicia o foco na missão aberta sem disparar open e some em missão concluída', async () => {
+    wrapper = mount(PhoneTaskRow, {
+      props: { task: { _id: 't1', name: 'Revisar notas', status: 'doing' }, projects: [] },
+    });
+    const play = wrapper.find('.row-play');
+    expect(play.exists()).toBe(true);
+    await play.trigger('click');
+    expect(useFocusMode().isFocusMode.value).toBe(true);
+    expect(wrapper.emitted('open')).toBeUndefined();
+
+    await wrapper.setProps({
+      task: { _id: 't1', name: 'Revisar notas', status: 'done', isConcluded: true },
+    });
+    expect(wrapper.find('.row-play').exists()).toBe(false);
+  });
 });
 
 describe('boardCounts', () => {
@@ -148,5 +165,18 @@ describe('PhoneHall', () => {
     const hall = await mountHall([]);
     expect(hall.find('.ph-card').exists()).toBe(false);
     expect(hall.text()).toContain('Nenhuma missão aberta');
+  });
+
+  it('exibe a faixa do Herói com nível e atalhos e abre a ficha do personagem ao tocar', async () => {
+    const player = usePlayerStore();
+    player.level = 4;
+    player.closeSheet();
+    const hall = await mountHall([]);
+    const banner = hall.find('.hall-hero');
+    expect(banner.exists()).toBe(true);
+    expect(banner.text()).toContain('4');
+    await banner.find('.hero-strip').trigger('click');
+    expect(player.isSheetOpen).toBe(true);
+    player.closeSheet();
   });
 });

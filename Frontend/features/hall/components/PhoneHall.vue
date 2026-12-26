@@ -4,6 +4,10 @@
 -->
 <template>
   <PhoneRoom art="hall" :title="today" tall>
+    <PhoneHeroBanner />
+
+    <h2 v-if="nextStep" class="hall-section-label">Missão em destaque</h2>
+
     <NuxtLink v-if="nextStep" :to="`/tasks?taskId=${nextStep.taskId}`" class="ph-card">
       <span class="ph-seal" :class="{ 'is-red': urgent }" aria-hidden="true">
         P{{ nextStep.priority }}
@@ -20,21 +24,31 @@
     <WhyLink v-if="nextStep" id="next-step" :detail="`${nextStep.name}: ${nextStep.reason}.`" />
 
     <button type="button" class="ph-btn hall-focus" @click="onFocus">
-      {{ isIdle ? `Começar foco de ${focusMinutes} min` : `Voltar ao foco · ${display}` }}
+      <PhoneIcon name="focus" :size="18" />
+      <span>{{ isIdle ? `Começar foco de ${focusMinutes} min` : `Voltar ao foco · ${display}` }}</span>
     </button>
 
     <nav class="hall-tiles" aria-label="Outras salas">
-      <NuxtLink v-for="tile in TILES" :key="tile.to" :to="tile.to" class="ph-tile">
-        <span aria-hidden="true">{{ tile.icon }}</span>
+      <NuxtLink
+        v-for="tile in TILES"
+        :key="tile.to"
+        :to="tile.to"
+        class="ph-tile"
+        :class="{ 'has-news': tile.to === '/chronicles' && hasNewChronicle }"
+      >
+        <PhoneIcon :name="tile.icon" :size="22" />
         {{ tile.to === '/chronicles' && hasNewChronicle ? 'Nova crônica!' : tile.label }}
       </NuxtLink>
     </nav>
 
     <!-- a folha do balcão: sequência, contas e XP -->
     <button type="button" class="hall-ledger" @click="uiGuild.openReceptionModal()">
-      {{ counts.todo }} a cumprir · {{ counts.doing }} em combate · {{ counts.done }}
-      {{ counts.done === 1 ? 'vitória' : 'vitórias' }}
-      <span aria-hidden="true">›</span>
+      <span class="hall-ledger-text">
+        <PhoneIcon name="mural" :size="17" class="hall-ledger-icon" />
+        {{ counts.todo }} a cumprir · {{ counts.doing }} em combate · {{ counts.done }}
+        {{ counts.done === 1 ? 'vitória' : 'vitórias' }}
+      </span>
+      <span class="hall-ledger-arrow" aria-hidden="true">›</span>
     </button>
     <GuildReceptionDesk />
   </PhoneRoom>
@@ -45,7 +59,9 @@ import { computed, onMounted, ref, toRef } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
+import PhoneHeroBanner from '~/features/hall/components/PhoneHeroBanner.vue';
 import { useNewChronicle } from '~/features/chronicles/composables/useNewChronicle';
 import {
   archivedProjectIds,
@@ -66,9 +82,9 @@ import { useUiGuildStore } from '~/stores/uiGuild';
 const { isOn } = useSuggestions();
 
 const TILES = [
-  { to: '/day', icon: '⏳', label: 'Meu dia' },
-  { to: '/projects', icon: '📚', label: 'Projetos' },
-  { to: '/chronicles', icon: '📖', label: 'Crônicas' },
+  { to: '/day', icon: 'day', label: 'Meu dia' },
+  { to: '/projects', icon: 'projects', label: 'Projetos' },
+  { to: '/chronicles', icon: 'chronicles', label: 'Crônicas' },
 ] as const;
 
 const uiGuild = useUiGuildStore();
@@ -115,6 +131,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.hall-section-label {
+  margin: 4px 2px 6px;
+  color: #e4c485;
+  font: 600 0.76rem/1.2 var(--font-guild-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .hall-empty {
   margin: 8px 0 16px;
 }
@@ -129,19 +153,45 @@ onMounted(() => {
   gap: 8px;
 }
 
+.ph-tile.has-news {
+  border-color: #f2c97d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 178, 0.28),
+    0 0 12px rgba(242, 201, 125, 0.32);
+  color: #ffe7b0;
+}
+
 .hall-ledger {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   width: 100%;
   min-height: 48px;
-  margin-top: 6px;
-  color: #dcc6a0;
-  font: 400 0.88rem var(--font-guild-body);
+  margin-top: 12px;
+  padding: 0 14px;
+  border: 1px solid rgba(196, 148, 80, 0.36);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(54, 33, 20, 0.9), rgba(31, 18, 10, 0.92));
+  color: #e8d3ab;
+  font: 500 0.85rem var(--font-guild-body);
   text-align: left;
 }
 
-.hall-ledger > span {
-  font-size: 1.3rem;
+.hall-ledger-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hall-ledger-icon {
+  color: #f2c97d;
+}
+
+.hall-ledger-arrow {
+  color: #f2c97d;
+  font-size: 1.35rem;
+  line-height: 1;
 }
 </style>

@@ -24,13 +24,27 @@ html.is-phone {
   box-sizing: border-box;
   width: 100%;
   min-height: 66px;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: linear-gradient(#f7e9c9, #ead3a3);
-  box-shadow: 0 2px 5px #0007;
+  margin-bottom: 10px;
+  padding: 11px 13px;
+  border: 1px solid rgba(116, 76, 36, 0.44);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fbf0d4 0%, #efdba9 60%, #e4ca90 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 251, 240, 0.82),
+    0 4px 12px rgba(14, 6, 1, 0.38);
   color: #2d1a0c;
   text-align: left;
+  text-decoration: none;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+}
+
+.ph-card:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 251, 240, 0.65),
+    0 2px 6px rgba(14, 6, 1, 0.36);
 }
 
 .ph-card-text {
@@ -67,21 +81,25 @@ html.is-phone {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #5b93cd, #1d4f8c);
-  color: #fff3dd;
-  font-size: 0.85rem;
-  font-weight: 700;
+  background: radial-gradient(circle at 35% 30%, #639dd6, #194780);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 238, 204, 0.3),
+    inset 0 2px 3px rgba(255, 255, 255, 0.25),
+    0 2px 5px rgba(20, 8, 2, 0.48);
+  color: #fff5e2;
+  font: 700 0.82rem/1 var(--font-guild-title);
+  letter-spacing: 0.02em;
 }
 
 .ph-seal.is-red {
-  background: radial-gradient(circle at 35% 30%, #d0524a, #8e1408);
+  background: radial-gradient(circle at 35% 30%, #da5a50, #8a1308);
 }
 
 .ph-seal.is-green {
-  background: radial-gradient(circle at 35% 30%, #4fae7a, #1f6b40);
+  background: radial-gradient(circle at 35% 30%, #55b880, #1c633b);
 }
 
 .ph-btn {
@@ -92,13 +110,30 @@ html.is-phone {
   box-sizing: border-box;
   width: 100%;
   min-height: 48px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  background: linear-gradient(#9c2c1c, #6b1a10);
-  color: #ffeccd;
+  padding: 9px 16px;
+  border: 1.5px solid #c9964c;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #a83220 0%, #6e1a10 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 185, 0.32),
+    0 3px 0 #3d0d07,
+    0 6px 14px rgba(0, 0, 0, 0.4);
+  color: #fff0d4;
   font: 600 0.94rem/1.2 var(--font-guild-body);
   text-align: center;
   text-decoration: none;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease,
+    filter 0.12s ease;
+}
+
+.ph-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 1px 0 #3d0d07,
+    0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
 .ph-btn:disabled {
@@ -106,13 +141,31 @@ html.is-phone {
 }
 
 .ph-btn.is-wood {
-  background: linear-gradient(#7a4d2c, #573319);
+  border: 1.5px solid #9e7340;
+  background: linear-gradient(180deg, #744828 0%, #4d2c15 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 172, 0.22),
+    0 3px 0 #261308,
+    0 5px 12px rgba(0, 0, 0, 0.36);
+}
+
+.ph-btn.is-wood:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 1px 0 #261308,
+    0 2px 6px rgba(0, 0, 0, 0.32);
 }
 
 .ph-btn.is-outline {
-  border: 1.5px solid #7b5433;
-  background: none;
+  border: 1.5px solid #865c37;
+  background: rgba(255, 248, 230, 0.35);
+  box-shadow: none;
   color: #3b220f;
+}
+
+.ph-btn.is-outline:active:not(:disabled) {
+  background: rgba(134, 92, 55, 0.14);
+  box-shadow: none;
 }
 
 .ph-btn:focus-visible,
@@ -141,22 +194,26 @@ html.is-phone {
   display: grid;
   grid-auto-columns: auto;
   grid-auto-flow: column;
-  margin-bottom: 10px;
-  border-bottom: 1px solid #6d4a30;
+  margin-bottom: 12px;
+  border-bottom: 1.5px solid rgba(185, 138, 85, 0.35);
+  border-radius: 10px 10px 0 0;
+  background: rgba(20, 11, 6, 0.38);
+  overflow: hidden;
 }
 
 .ph-tab {
   min-height: 46px;
-  padding: 0 4px;
+  padding: 0 6px;
   color: #dcc6a0;
   font: 500 0.88rem var(--font-guild-body);
   white-space: nowrap;
 }
 
 .ph-tab[aria-selected='true'] {
-  color: #ffd98a;
+  background: rgba(255, 217, 138, 0.08);
+  color: #ffe3a3;
   font-weight: 600;
-  box-shadow: inset 0 -3px #ffd98a;
+  box-shadow: inset 0 -3px #e6b865;
 }
 
 /* fita de opções que desliza de lado */
@@ -191,8 +248,12 @@ html.is-phone {
 
 .ph-paper {
   padding: 14px 16px;
-  border-radius: 8px;
-  background: linear-gradient(#f7e9c9, #ecd6a8);
+  border: 1px solid rgba(126, 84, 40, 0.38);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fbf0d4 0%, #ecd5a2 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 242, 0.78),
+    0 4px 12px rgba(14, 6, 1, 0.34);
   color: #2d1a0c;
 }
 
@@ -208,18 +269,33 @@ html.is-phone {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 74px;
-  border: 1px solid #6d4a30;
-  border-radius: 8px;
-  background: #ffffff0d;
-  color: #f3e6cc;
-  font-size: 0.85rem;
+  gap: 5px;
+  min-height: 78px;
+  padding: 8px 6px;
+  border: 1px solid rgba(198, 150, 82, 0.4);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(66, 41, 24, 0.9), rgba(37, 22, 13, 0.95));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 178, 0.14),
+    0 4px 10px rgba(0, 0, 0, 0.32);
+  color: #f4e5c8;
+  font-size: 0.84rem;
+  font-weight: 500;
   text-decoration: none;
+  transition:
+    transform 0.1s ease,
+    border-color 0.15s ease;
 }
 
-.ph-tile > span {
-  font-size: 1.5rem;
+.ph-tile:active {
+  transform: translateY(1px);
+  border-color: rgba(242, 201, 125, 0.75);
+}
+
+.ph-tile > span,
+.ph-tile > svg {
+  color: #f2c97d;
+  font-size: 1.4rem;
   line-height: 1.1;
 }
 
@@ -250,8 +326,37 @@ html.is-phone {
 }
 
 /* com uma janela aberta, a barra e o painel de foco saem da frente (as do Vuetify já cobrem tudo) */
-html.is-phone:has([aria-modal='true']:not(.v-overlay *)) :is(.phone-nav, .sentinel-pill, .pw-root) {
+html.is-phone:has([aria-modal='true']:not(.v-overlay *))
+  :is(.phone-nav, .sentinel-pill, .gentle-card, .pw-root) {
   visibility: hidden;
+}
+
+/* descolisão mobile: o card de intervenção sobe em salas com rodapé fixo (.phone-dock) e evita sobrepor a pílula recolhida */
+html.is-phone:has(.phone-room.has-dock) .gentle-card {
+  bottom: calc(var(--phone-bar, 0px) + 76px);
+}
+
+html.is-phone .gentle-card :is(.gentle-btn, .gentle-close) {
+  min-height: 44px;
+  font-size: 0.85rem;
+}
+
+html.is-phone .gentle-card .gentle-close {
+  min-width: 44px;
+}
+
+html.is-phone:has(.gentle-card) .sentinel-pill:not(:has(.sentinel-form)) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.is-phone .sentinel-pill:has(.sentinel-form) {
+  width: min(360px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+}
+
+html.is-phone .sentinel-pill .sentinel-input {
+  font-size: 1rem;
 }
 
 /* janelas feitas para o mouse: no celular, todo botão tem altura de dedo e todo campo letra de 16px (sem o zoom do
