@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { envString } from '../../config/env';
+import { runsBackgroundWork } from '../../config/env';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { isMuted } from '../../settings/muted-suggestions';
@@ -57,7 +57,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
   ) {}
 
   onModuleInit(): void {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.timeRuleTimer = setInterval(() => {
       void this.evaluateAllTimeOfDayRules().catch(() => undefined);
     }, 60_000);

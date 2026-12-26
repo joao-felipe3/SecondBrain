@@ -37,12 +37,14 @@ node "Computador (desenvolvimento)" {
 
 database "MongoDB Atlas" as mongo
 cloud "Google Gemini" as gemini
+cloud "Healthchecks.io\n(avisa se o app cair)" as health
 
 browser --> tailscale : HTTPS e WebSocket
 guard --> tailscale : HTTPS
 tailscale --> homeapp : 127.0.0.1:3100
 homeapp --> mongo
 homeapp --> gemini
+homeapp --> health : sinal a cada 2 min
 
 browser --> caddy : HTTPS e WebSocket
 guard --> caddy : HTTPS
@@ -57,7 +59,7 @@ devbe ..> gemini
 
 legend bottom
   O site é gerado na montagem da imagem (SITE_DIR), e AUTH_REQUIRED vem ligado: sem exigir sessão, o Backend não sobe na nuvem.
-  Não deixe o Backend do computador ligado junto com o da nuvem no mesmo banco: os dois disparariam os mesmos lembretes.
+  Lembretes, fila e regras rodam só no servidor de uso; o Backend de desenvolvimento, no mesmo banco, não mexe neles.
 endlegend
 
 @enduml

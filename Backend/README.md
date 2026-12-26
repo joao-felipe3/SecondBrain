@@ -56,6 +56,9 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+Reminders, the job queue and the scheduled rules only run with `NODE_ENV=production`, so a development server never takes them from
+the server in use when both open the same database. Set `BACKGROUND_WORK=true` to run them anyway.
+
 ## Run tests
 
 Unit tests are centralized under `tests/unit`.

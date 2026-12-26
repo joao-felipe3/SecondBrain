@@ -42,6 +42,15 @@ export function isTestEnv(): boolean {
   return process.env.NODE_ENV === 'test';
 }
 
+/**
+ * Se este servidor cuida do que roda sozinho: lembretes, fila, regras e o que ficou pela metade. Só um pode, e é o de uso
+ * (`NODE_ENV=production`). O de desenvolvimento costuma abrir o mesmo banco: sem as chaves do push, ele daria por avisado
+ * um lembrete que nunca chegou.
+ */
+export function runsBackgroundWork(): boolean {
+  return envFlag('BACKGROUND_WORK', process.env.NODE_ENV === 'production');
+}
+
 type EnvKind = 'string' | 'number' | 'flag' | 'secret';
 
 interface EnvEntry {
@@ -54,6 +63,10 @@ interface EnvEntry {
 export const ENV_CATALOG: Record<string, EnvEntry> = {
   // Servidor e banco
   MONGODB_URI: { kind: 'secret', required: true, description: 'Conexão do MongoDB' },
+  HEARTBEAT_URL: {
+    kind: 'secret',
+    description: 'Endereço que recebe o sinal de vida do app; sem ele, não há aviso de queda',
+  },
   // Backup (guia em Project/BACKUP.md)
   BACKUP_DIR: {
     kind: 'string',
@@ -104,6 +117,10 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
     description: 'Endereços do site que podem usar a API, separados por vírgula (os do computador)',
   },
   NODE_ENV: { kind: 'string', description: 'Ambiente; `test` desliga a IA' },
+  BACKGROUND_WORK: {
+    kind: 'flag',
+    description: 'Cuida de lembretes, fila e regras (ligado só com `NODE_ENV=production`)',
+  },
 
   // Fase 10: webhook do GitHub e Web Push (sem as chaves, os dois ficam desligados)
   GITHUB_WEBHOOK_SECRET: {

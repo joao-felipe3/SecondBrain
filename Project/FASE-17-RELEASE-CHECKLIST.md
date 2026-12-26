@@ -90,7 +90,12 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
       atualização de madrugada que volta sozinha se a versão nova não subir.
 - [x] Backup diário (Fatia 4).
 - [ ] Mudança para a nuvem (38). O banco já está no Atlas, então os dados não precisam sair do lugar.
-- [ ] Ambiente de teste e deploy pelo CI (39), e aviso de queda (41).
+- [ ] Ambiente de teste separado do de uso, e imagem publicada só com os testes verdes (39): hoje um teste que falhe na `main` não impede o
+      notebook de baixar aquela versão de madrugada. A volta à versão anterior já funciona.
+- [x] Só o servidor de uso cuida de lembretes, fila e regras, branch `feat/outage-alert`: o Backend de desenvolvimento, no mesmo banco,
+      tomava os lembretes e não os entregava.
+- [x] Sinal de vida do app e aviso quando ele cai ou começa a dar erro (41), mesma branch.
+- [ ] Criar a conta no serviço que recebe o sinal e testar o e-mail (com a pessoa).
 
 ## Fechamento
 

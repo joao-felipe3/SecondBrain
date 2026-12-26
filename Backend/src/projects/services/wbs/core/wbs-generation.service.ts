@@ -3,6 +3,7 @@ import { WbsAiService } from './wbs-ai.service';
 import { WBSNodeDto } from '../../../dto/wbs.dto';
 import { GenerateWbsInput, WbsThemeMapAiOutput } from '../../../interfaces';
 import type { WbsThemeMapPromptInput } from '../../../../ai/prompts/projects/wbs.prompts';
+import { AiUnavailableError } from '../../../../shared/errors';
 
 interface RawWBSNode {
   name?: string;
@@ -31,7 +32,7 @@ export class WbsGenerationService {
       return this.normalizeNodes(parsed, 1);
     } catch (error) {
       this.logger.error('Erro ao gerar WBS', error instanceof Error ? error.stack : String(error));
-      throw new Error('Não foi possível gerar a WBS com IA');
+      throw new AiUnavailableError('Não foi possível gerar a WBS com IA');
     }
   }
 

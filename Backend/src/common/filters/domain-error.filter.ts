@@ -7,6 +7,7 @@ const STATUS: Record<DomainErrorKind, { status: HttpStatus; error: string }> = {
   invalid_input: { status: HttpStatus.BAD_REQUEST, error: 'Bad Request' },
   conflict: { status: HttpStatus.CONFLICT, error: 'Conflict' },
   ai_rate_limited: { status: HttpStatus.TOO_MANY_REQUESTS, error: 'Too Many Requests' },
+  ai_unavailable: { status: HttpStatus.BAD_GATEWAY, error: 'Bad Gateway' },
 };
 
 /**

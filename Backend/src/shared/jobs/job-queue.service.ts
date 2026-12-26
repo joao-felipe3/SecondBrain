@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { envString } from '../../config/env';
+import { runsBackgroundWork } from '../../config/env';
 import { BackgroundJob } from './background-job.schema';
 
 export const JOB_TUNING = {
@@ -40,7 +40,7 @@ export class JobQueue implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(@InjectModel(BackgroundJob.name) private readonly jobs: Model<BackgroundJob>) {}
 
   onApplicationBootstrap(): void {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.timer = setInterval(() => this.tick(), JOB_TUNING.checkEveryMs);
     this.tick();
   }

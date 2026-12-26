@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { envString } from '../../config/env';
+import { runsBackgroundWork } from '../../config/env';
 import type { ProgressSource } from '../rules/progress-sources';
 import { AutoRule } from '../schemas/auto-rule.schema';
 import { CalendarProgressService } from './calendar-progress.service';
@@ -27,7 +27,7 @@ export class AutoRulesService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.timer = setInterval(() => {
       void this.runAll().catch((error) => {
         this.logger.warn(

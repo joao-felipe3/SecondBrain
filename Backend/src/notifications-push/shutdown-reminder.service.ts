@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { envString } from '../config/env';
+import { runsBackgroundWork } from '../config/env';
 import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { DayClosing } from '../routine/closing/day-closing.schema';
@@ -28,7 +28,7 @@ export class ShutdownReminderService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (envString('NODE_ENV') === 'test') return;
+    if (!runsBackgroundWork()) return;
     this.timer = setInterval(() => {
       void this.remindNow().catch((err) => {
         this.logger.warn(`Shutdown reminder error: ${err instanceof Error ? err.message : String(err)}`);

@@ -7,6 +7,7 @@ import { authRequired } from '../../shared/auth/auth-required';
 import { corsOptions } from '../config/cors.config';
 import { keepSlowResponses } from './keep-slow-responses';
 import { refuseOperators } from './refuse-operators';
+import { noteServerErrors } from './server-errors';
 import { serveSite } from './site';
 
 /** Tamanho máximo do corpo fora das rotas em lote. O material enviado como arquivo tem limite próprio. */
@@ -109,6 +110,7 @@ function behindProxy(app: NestExpressApplication, hops: number): void {
 /** Tudo o que vem antes das rotas. O app precisa ser criado com `bodyParser: false`. */
 export function configureHttp(app: NestExpressApplication): void {
   app.disable('x-powered-by');
+  app.use(noteServerErrors());
   const hops = envNumber('TRUST_PROXY_HOPS') ?? 0;
   if (hops > 0) behindProxy(app, hops);
   app.use(securityHeaders());
