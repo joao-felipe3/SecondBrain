@@ -53,7 +53,7 @@ Os comandos são do PowerShell, na raiz do repositório.
 5. **Preparar o Windows.** Num PowerShell **de administrador**:
    `powershell -ExecutionPolicy Bypass -File deploy\notebook\start-with-windows.ps1`. Ele cria a tarefa que liga o Ubuntu na partida, sem
    ninguém entrar na conta, e o mantém ligado: sem uso, o Windows o desligaria em menos de um minuto. Também impede o notebook de dormir na
-   tomada, mesmo com a tampa fechada, e desliga a "inicialização rápida".
+   tomada, mesmo com a tampa fechada, desliga a "inicialização rápida" e mantém o relógio certo pela internet.
 6. **Tailscale,** no notebook, no computador e no celular, com a mesma conta. No painel dele:
    - em _Machines_, um nome neutro para o notebook, porque o nome vira parte do endereço e fica num registro público de certificados;
    - também em _Machines_, _Disable key expiry_: sem isso, o notebook sai da rede depois de 180 dias;

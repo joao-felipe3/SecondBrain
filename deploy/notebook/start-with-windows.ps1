@@ -1,4 +1,5 @@
-# Prepara o Windows para ser o servidor: liga o app na partida, antes de alguem entrar na conta, e nao dorme na tomada.
+# Prepara o Windows para ser o servidor: liga o app na partida, antes de alguem entrar na conta, nao dorme na tomada e
+# mantem o relogio certo.
 # Rode uma vez, num PowerShell aberto como administrador. Pode repetir. Guia em Project/DEPLOY.md.
 #Requires -RunAsAdministrator
 param([string]$Distro = 'Ubuntu-22.04')
@@ -25,3 +26,11 @@ Register-ScheduledTask -TaskName 'SecondBrain' -Description 'Mantem ligado o Ubu
 Start-ScheduledTask -TaskName 'SecondBrain'
 Start-Sleep -Seconds 5
 "Tarefa SecondBrain: $((Get-ScheduledTask -TaskName 'SecondBrain').State)"
+
+# O servico que acerta o relogio pela internet so liga sozinho em computador de empresa. Aqui, passa a ligar com a rede:
+# sem ele, a hora se afasta da certa, e os lembretes vao junto
+sc.exe triggerinfo w32time start/networkon stop/networkoff | Out-Null
+Start-Service -Name w32time
+Start-Sleep -Seconds 5
+w32tm /resync | Out-Null
+if ($LASTEXITCODE) { 'Relogio: sem resposta da internet agora. O Windows tenta de novo sozinho.' } else { 'Relogio: certo' }
