@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import TaskPreview from '~/features/tasks/components/board/TaskPreview.vue';
+import { isBossTask } from '~/composables/utils/bossTask';
+import { classifyEntityKind } from '../../../Backend/src/rpg/rules/entity-kind.util';
 
 vi.mock('~/composables/api/http', async (orig) => ({
   ...(await orig<typeof import('~/composables/api/http')>()),
@@ -34,5 +36,23 @@ describe('brasão do cartão do mural', () => {
     const w = card({ kind: 'upkeep' });
     expect(w.get('.crest-img').attributes('alt')).toBe('Brasão de Manutenção');
     expect(w.get('.crest-wrapper').attributes('title')).toBe('Manutenção');
+  });
+
+  it.each([
+    ['de dificuldade 4', { difficult: 4 }, 'Brasão de Chefe de Fase'],
+    ['ligada a um marco', { difficult: 1, milestoneId: 'm1' }, 'Brasão de Chefe de Fase'],
+    ['comum, sem vínculo com projeto', { difficult: 3, rtmRisk: true }, 'Brasão de Missão'],
+    ['de manutenção, mesmo difícil', { difficult: 4, kind: 'upkeep' }, 'Brasão de Manutenção'],
+  ])('a tarefa %s já abre com o brasão certo', (_which, over, alt) => {
+    expect(card(over).get('.crest-img').attributes('alt')).toBe(alt);
+  });
+
+  it('o chefe do mural é o mesmo que o Backend põe na arena', () => {
+    for (const difficult of [undefined, 1, 2, 3, 4]) {
+      for (const milestoneId of [undefined, 'm1']) {
+        const inArena = classifyEntityKind({ difficulty: difficult, milestoneId }) === 'boss';
+        expect(isBossTask({ difficult, milestoneId })).toBe(inArena);
+      }
+    }
   });
 });

@@ -40,3 +40,12 @@ A verificação da fase mostrou peças prontas e testadas isoladamente, mas não
   avisa, pelo `retreatAt` do snapshot.
 - **Boss Gate** vale no início do combate e no acerto crítico.
 - `tests/integration/combat-wiring.spec.ts` sobe o app inteiro para pegar ligação quebrada.
+
+## Revisão (26/12/2026): quem é Chefe de Fase
+
+- **Chefe de Fase é a tarefa de marco ou de dificuldade 4.** O código contava também `rtmRisk`, que só diz que a tarefa
+  não tem vínculo com projeto nem com a jornada. Com isso, toda tarefa criada à mão virava chefe, com o portão trancado
+  no primeiro foco. O caminho crítico, previsto no início da fase, não fica gravado na tarefa e continua de fora.
+- **O brasão do mural lê essa regra na própria tarefa** (`isBossTask`), sem buscar as entidades RPG. Um teste confere se
+  ela continua igual à do Backend (`classifyEntityKind`).
+- A regra vale para tarefas novas. As que já tinham um chefe na arena ficam com ele até serem concluídas.

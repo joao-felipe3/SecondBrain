@@ -1,5 +1,6 @@
-// Regras puras do Gerador de Masmorras (Fase 10, Fatia 2): classificação Boss vs Encontro,
-// cálculo determinístico de HP/gates e geração procedural local (sem IA).
+// Regras puras do Gerador de Masmorras (Fase 10, Fatia 2): cálculo determinístico de HP/gates e geração procedural
+// local (sem IA). Quem é Chefe de Fase está em `entity-kind.util.ts`.
+import { classifyEntityKind } from './entity-kind.util';
 
 export const RPG_GENERATION_VERSION = 1;
 
@@ -22,7 +23,6 @@ export interface RpgTaskInput {
   difficulty?: number | null;
   pomodorosPlanned?: number | null;
   milestoneId?: string | null;
-  rtmRisk?: boolean;
   kind?: string;
   projectId?: string | null;
   waveId?: string | null;
@@ -73,15 +73,6 @@ export function hashSeed(text: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
-}
-
-export function classifyEntityKind(
-  task: Pick<RpgTaskInput, 'milestoneId' | 'rtmRisk' | 'difficulty'>,
-): RpgEntityKind {
-  if (task.milestoneId || task.rtmRisk === true || Number(task.difficulty ?? 0) >= 4) {
-    return 'boss';
-  }
-  return 'encounter';
 }
 
 export function computeMaxHp(
