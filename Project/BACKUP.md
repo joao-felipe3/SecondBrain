@@ -35,7 +35,7 @@ Com `BACKUP_DIR` preenchida, o próprio Backend faz um backup por dia, às 3 h. 
 | Restaurar de verdade             | `npm run backup:restore -- <arquivo>` |
 
 - **Criar** abre o arquivo de novo e confere tudo antes de apagar os vencidos. Os 7 mais novos ficam sempre.
-- **Conferir** restaura num banco descartável no próprio computador, compara cada coleção e apaga o banco de teste. Vale
+- **Conferir** restaura num banco descartável no próprio computador, compara cada coleção e apaga esse banco. Vale
   rodar uma vez por mês.
 - **Restaurar** grava no banco de `RESTORE_MONGODB_URI`, que precisa estar vazio. O comando nunca apaga nem mistura dados.
   Depois, aponte `MONGODB_URI` para esse banco e reinicie o servidor.
@@ -43,4 +43,5 @@ Com `BACKUP_DIR` preenchida, o próprio Backend faz um backup por dia, às 3 h. 
 ## Limites
 
 - O que for gravado no app durante os segundos do backup pode ficar de fora. Prefira um horário sem uso.
+- No computador de desenvolvimento, que abre um banco de teste, a cópia diária fica desligada. `npm run backup` copia o de uso.
 - O arquivo não inclui o `.env` nem os dados que o Guardião guarda no próprio computador.

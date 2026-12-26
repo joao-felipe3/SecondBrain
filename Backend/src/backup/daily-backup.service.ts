@@ -3,7 +3,8 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Connection } from 'mongoose';
-import { envString } from '../config/env';
+import { usesRealDatabase } from '../config/database';
+import { envString, isTestEnv } from '../config/env';
 import { BackupFailedEvent, DomainEventBus, DomainEvents } from '../shared/events';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { backupKeepDays, backupPassphrase, requiredEnv } from './backup-config';
@@ -25,6 +26,9 @@ export interface BackupStatus {
   /** A tentativa mais recente falhou. O motivo só vai para o log, porque pode citar o endereço do banco. */
   failing: boolean;
 }
+
+/** Dados de teste não entram na pasta: ocupariam o lugar das cópias de verdade, que têm prazo. */
+const backupFolder = () => (usesRealDatabase() ? envString('BACKUP_DIR') : undefined);
 
 /** O último horário de backup que já passou. */
 export function lastBackupTime(now: Date): Date {
@@ -52,7 +56,7 @@ export class DailyBackupService implements OnApplicationBootstrap, OnModuleDestr
   ) {}
 
   onApplicationBootstrap(): void {
-    if (envString('NODE_ENV') === 'test' || !envString('BACKUP_DIR')) return;
+    if (isTestEnv() || !backupFolder()) return;
     this.timer = setInterval(() => void this.tick(), CHECK_EVERY_MS);
     void this.tick();
   }
@@ -83,7 +87,7 @@ export class DailyBackupService implements OnApplicationBootstrap, OnModuleDestr
   }
 
   async status(): Promise<BackupStatus> {
-    const folder = envString('BACKUP_DIR');
+    const folder = backupFolder();
     const found = folder ? await this.newest(folder) : null;
     return {
       enabled: Boolean(folder),
@@ -109,6 +113,7 @@ export class DailyBackupService implements OnApplicationBootstrap, OnModuleDestr
     try {
       const { db } = this.connection;
       if (!db) throw new Error('Sem conexão com o banco.');
+      if (!usesRealDatabase()) throw new Error('O banco de teste não tem backup.');
       const { collections, removed } = await createBackup(
         db,
         requiredEnv('BACKUP_DIR'),

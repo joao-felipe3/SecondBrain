@@ -5,7 +5,8 @@
  *   npm run events:replay -- --list    só lista as falhas pendentes, sem reprocessar
  *   npm run events:replay -- --limit 20
  *
- * Usa o banco do `.env` (MONGODB_URI), como o servidor. Sobe o app sem HTTP, então pode rodar com o servidor no ar.
+ * Usa o banco de uso, o do `.env` (MONGODB_URI). Sobe o app sem HTTP, então pode rodar com o servidor no ar. Para o banco de
+ * teste, rode com REAL_DATABASE=false.
  */
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
@@ -20,6 +21,7 @@ async function main(): Promise<void> {
   const listOnly = process.argv.includes('--list');
   const limit = Number(argValue('--limit')) || 100;
 
+  process.env.REAL_DATABASE ??= 'true';
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
   try {
     const failures = app.get(EventFailuresService);

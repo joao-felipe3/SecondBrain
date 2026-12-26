@@ -92,8 +92,9 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
 - [x] Mudança dos dados reais (38): eles não saíram do lugar. O banco já estava no Atlas, e o app de casa usa o mesmo desde 26/12/2026.
 - [x] Versão nova publicada só com tudo verde (39), branch `ci/publish-only-when-green`: a etiqueta `latest`, que os servidores baixam,
       espera todas as verificações daquele commit no GitHub. A volta à versão anterior já funcionava.
-- [ ] Ambiente de teste separado do de uso (39), com a pessoa: os testes automáticos já têm um banco só deles, mas o Backend de
-      desenvolvimento ainda abre o banco real.
+- [x] Ambiente de teste separado do de uso (39), branch `feat/test-environment`: o Backend de desenvolvimento abre outro banco. A volta à
+      versão anterior virou um comando só.
+- [ ] Copiar os dados de uso para o banco de teste, com `npm run testdb:copy` (com a pessoa).
 - [x] Só o servidor de uso cuida de lembretes, fila e regras, branch `feat/outage-alert`: o Backend de desenvolvimento, no mesmo banco,
       tomava os lembretes e não os entregava.
 - [x] Sinal de vida do app e aviso quando ele cai ou começa a dar erro (41), mesma branch.

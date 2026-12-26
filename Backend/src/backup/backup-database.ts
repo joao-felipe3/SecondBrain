@@ -50,10 +50,14 @@ async function dataCollections(db: Db) {
   return own.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Lê o banco inteiro, sem gravar nada nele. */
-export async function* dumpDatabase(db: Db): AsyncGenerator<BackupRecord> {
+/** Lê o banco inteiro, menos as coleções de `leftOut`, sem gravar nada nele. */
+export async function* dumpDatabase(
+  db: Db,
+  leftOut: ReadonlySet<string> = new Set(),
+): AsyncGenerator<BackupRecord> {
   const collections: CollectionSummary[] = [];
   for (const { name, options } of await dataCollections(db)) {
+    if (leftOut.has(name)) continue;
     const indexes = await db.collection(name).listIndexes().toArray();
     yield { kind: RecordKind.Collection, bson: Buffer.from(BSON.serialize({ name, options, indexes })) };
     const print = new Fingerprint();

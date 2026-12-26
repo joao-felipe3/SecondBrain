@@ -28,8 +28,8 @@ minutos depois do merge.
       Em casa, o passo 3 as leva sozinho.
 - [ ] No Atlas, com servidor próprio, liberar só o IP fixo dele e tirar o acesso de qualquer endereço (`0.0.0.0/0`). No Heroku não há IP
       fixo; ver o passo 4 dele.
-- [ ] Atualizar o Backend do computador, se ele abre o mesmo banco: as versões de até 26/12/2026 tomam os lembretes do servidor e não os
-      entregam. As novas deixam lembretes, fila e regras só para o servidor de uso.
+- [ ] Atualizar o Backend do computador: as versões de até 26/12/2026 abrem o banco de uso, tomam os lembretes do servidor e não os
+      entregam. As novas abrem o [ambiente de teste](#ambiente-de-teste).
 
 ## Em casa, no notebook com Windows (escolhido em 26/12/2026)
 
@@ -215,6 +215,19 @@ Daí em diante, cada merge na `main` publica a imagem nova (`deploy/heroku.sh`),
 
 Ainda não testado no Heroku de verdade.
 
+## Ambiente de teste
+
+No computador, o Backend abre outro banco, no mesmo Atlas e com o mesmo nome mais `-teste`. O que se faz em `localhost` não aparece no app, e
+uma etiqueta amarela no topo da tela diz "Ambiente de teste". Ele começa vazio.
+
+- **Testar com os dados de verdade:** `npm run testdb:copy` no `Backend`. Apaga o que há no banco de teste e põe nele uma cópia do de uso,
+  que só é lido. Sessões, chaves e aparelhos ligados ficam de fora, para um teste não chegar ao celular.
+- **Lembretes, fila e regras** não rodam nele. Para testá-los, `BACKGROUND_WORK=true` no `Backend/.env`.
+- **A IA cobra igual.** O limite de gasto por dia do ambiente de teste é separado e se soma ao do app.
+- **Abrir o banco de uso no computador,** por exemplo se o servidor parar de vez: `REAL_DATABASE=true` no `Backend/.env`. Com o servidor
+  desligado, também `BACKGROUND_WORK=true`; com ele no ar, nunca, porque os dois disputariam os lembretes.
+- **Se o Atlas recusar o banco novo,** em _Database Access_, dar ao usuário _Read and write to any database_.
+
 ## Guardião
 
 Na janela dele, em Conexão, o endereço do servidor é `https://seu-dominio/api`, com `/api` no fim, e o do site, `https://seu-dominio`. A
@@ -222,4 +235,5 @@ credencial se cria em Configurações, Vigília.
 
 ## Voltar atrás
 
-Use a etiqueta do commit anterior em `APP_IMAGE`. O banco não muda de lugar, então o app do computador também continua funcionando.
+Em casa, `update.sh anterior` ([Dia a dia](#dia-a-dia)). Nos outros, a etiqueta do commit anterior em `APP_IMAGE`. O banco não muda de lugar:
+se o servidor parar de vez, o app roda no computador com o banco de uso (ver [Ambiente de teste](#ambiente-de-teste)).

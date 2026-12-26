@@ -44,8 +44,8 @@ export function isTestEnv(): boolean {
 
 /**
  * Se este servidor cuida do que roda sozinho: lembretes, fila, regras e o que ficou pela metade. Só um pode, e é o de uso
- * (`NODE_ENV=production`). O de desenvolvimento costuma abrir o mesmo banco: sem as chaves do push, ele daria por avisado
- * um lembrete que nunca chegou.
+ * (`NODE_ENV=production`). Um de desenvolvimento com o banco de uso aberto e sem as chaves do push daria por avisado um
+ * lembrete que nunca chegou.
  */
 export function runsBackgroundWork(): boolean {
   return envFlag('BACKGROUND_WORK', process.env.NODE_ENV === 'production');
@@ -77,6 +77,10 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
     description: 'Senha dos backups (16 caracteres ou mais); sem ela não há como abri-los',
   },
   BACKUP_KEEP_DAYS: { kind: 'number', description: 'Dias que um backup é guardado (30)' },
+  REAL_DATABASE: {
+    kind: 'flag',
+    description: 'Abre o banco de uso, e não o de teste (ligado só com `NODE_ENV=production`)',
+  },
   RESTORE_MONGODB_URI: { kind: 'secret', description: 'Banco vazio que recebe a restauração' },
   MONGODB_MAX_POOL_SIZE: { kind: 'number', description: 'Conexões máximas no pool (10)' },
   MONGODB_MIN_POOL_SIZE: { kind: 'number', description: 'Conexões mínimas no pool (1)' },

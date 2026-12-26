@@ -37,6 +37,7 @@
     "backup": "ts-node -r tsconfig-paths/register scripts/backup.ts create",
     "backup:test": "ts-node -r tsconfig-paths/register scripts/backup.ts test",
     "backup:restore": "ts-node -r tsconfig-paths/register scripts/backup.ts restore",
+    "testdb:copy": "ts-node -r tsconfig-paths/register scripts/backup.ts copy",
     "events:replay": "ts-node -r tsconfig-paths/register scripts/replay-event-failures.ts",
     "openapi:export": "ts-node -r tsconfig-paths/register scripts/export-openapi.ts"
   },
