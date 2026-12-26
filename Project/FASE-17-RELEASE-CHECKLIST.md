@@ -49,8 +49,9 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 ## Fatia 4: backup (6)
 
 - [x] Backup criptografado com prazo de guarda: `npm run backup` (guia em [BACKUP.md](BACKUP.md)).
-- [ ] **Na ida para a nuvem:** rodar o backup todo dia sozinho, com a cópia fora do servidor do app, e escolher o lugar. Até
-      lá, rodar `npm run backup` à mão antes de qualquer mudança grande no banco.
+- [x] Backup todo dia sozinho, às 3 h, pelo próprio Backend, com aviso se falhar e "Fazer uma agora" em Configurações, Vigília e
+      privacidade.
+- [ ] Cópias no segundo HD do notebook (escolha da pessoa em 26/12/2026): preencher `BACKUP_FOLDER` e conferir a primeira.
 - [x] Restauração testada num banco vazio, conferindo a contagem e o conteúdo de cada coleção. Feita em 22/12/2026 com os
       dados reais: 60 coleções e 240 registros (`npm run backup:test`).
 
@@ -80,11 +81,13 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
 ## Depois de escolher a hospedagem
 
 - [ ] Hospedagem e custo (37), com a pessoa. Comparadas em 23/12/2026: Azure for Students, Heroku com crédito de estudante e Lightsail.
-      Em 26/12/2026 o Azure recusou a conta, e a escolha foi o **Heroku**. Enquanto o crédito não sai, o app vai para o
-      **Lightsail**, em São Paulo. Falta criar o servidor (passos em [DEPLOY.md](DEPLOY.md)).
+      Em 26/12/2026 o Azure recusou a conta, e a escolha foi o **Heroku**. Depois a pessoa preferiu hospedar
+      **em casa, no notebook sem uso**, mantendo o Windows. Falta preparar o notebook (passos em [DEPLOY.md](DEPLOY.md)).
 - [x] App pronto para o Heroku, branch `feat/heroku`: pedido lento à IA não é cortado aos 30 s, site e API comprimidos, só HTTPS, fuso do
       Brasil e envio pela `main`, desligado até existir a variável `HEROKU_APP`.
-- [ ] Backup diário (Fatia 4).
+- [x] Modo "em casa", branch `feat/home-server`: Docker e Tailscale, sem domínio nem porta aberta, com atualização de madrugada que
+      volta sozinha se a versão nova não subir.
+- [x] Backup diário (Fatia 4).
 - [ ] Mudança para a nuvem (38). O banco já está no Atlas, então os dados não precisam sair do lugar.
 - [ ] Ambiente de teste e deploy pelo CI (39), e aviso de queda (41).
 

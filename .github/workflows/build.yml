@@ -111,12 +111,48 @@ jobs:
           curl -fsk https://localhost/api/health
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/tasks)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          docker compose down -v
+
+      # o modo "em casa": o backup do dia sai sozinho, e uma versão quebrada não derruba o app
+      - name: 🏠 Update at home
+        working-directory: deploy
+        run: |
+          docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
+          curl -fs --retry 20 --retry-delay 1 --retry-all-errors http://localhost:5000/v2/
+          image=localhost:5000/secondbrain:latest
+          docker tag secondbrain "$image"
+          docker push -q "$image"
+          mkdir -p home/backups
+          chmod 777 home/backups
+          cp compose.home.yml home/compose.yml
+          cp update.ps1 home/
+          sed -e "s|^APP_IMAGE=.*|APP_IMAGE=$image|" -e 's|^SITE_ADDRESS=.*|SITE_ADDRESS=casa.example.ts.net|' \
+            -e 's|^MONGODB_URI=.*|MONGODB_URI=mongodb://172.17.0.1:27017/ci|' \
+            -e 's|^GEMINI_API_KEY=.*|GEMINI_API_KEY=unused|' \
+            -e 's|^BACKUP_PASSPHRASE=.*|BACKUP_PASSPHRASE=umaSenhaSoDoTeste123|' env.example >home/.env
+          cd home
+          pwsh ./update.ps1
+          curl -fs http://127.0.0.1:3000/api/health
+          for i in $(seq 1 15); do ls backups/*.sbbackup && break; sleep 2; done
+          ls backups/*.sbbackup
+
+          printf 'FROM secondbrain\nCMD ["node", "-e", "process.exit(1)"]\n' | docker build -q -t broken -
+          docker tag broken "$image"
+          docker push -q "$image"
+          docker tag secondbrain "$image"
+          if pwsh ./update.ps1; then echo "A broken version was kept"; exit 1; fi
+          grep 'voltou para a anterior' update.log
+          curl -fs http://127.0.0.1:3000/api/health
+          docker compose down
 
       - name: 📜 Logs
         if: failure()
         run: |
+          sudo ss -ltnp
+          docker ps -a
           docker logs app || true
-          cd deploy && docker compose logs || true
+          (cd deploy && docker compose logs) || true
+          (cd deploy/home && docker compose logs) || true
 
       # o servidor próprio baixa daqui; a etiqueta com o commit serve para voltar atrás
       - name: 📤 Keep the image in the GitHub registry

@@ -9,24 +9,9 @@ import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { mongo } from 'mongoose';
-import { type CollectionSummary, restoreDatabase } from './backup/backup-database';
-import { PASSPHRASE_MIN_LENGTH } from './backup/backup-file';
-import { createBackup, DEFAULT_KEEP_DAYS, listBackups } from './backup/backup-folder';
-import { envNumber, envString } from '../src/config/env';
-
-function required(name: string): string {
-  const value = envString(name);
-  if (!value) throw new Error(`Falta ${name} no .env.`);
-  return value;
-}
-
-function passphrase(): string {
-  const value = required('BACKUP_PASSPHRASE');
-  if (value.length < PASSPHRASE_MIN_LENGTH) {
-    throw new Error(`BACKUP_PASSPHRASE precisa de ${PASSPHRASE_MIN_LENGTH} caracteres ou mais.`);
-  }
-  return value;
-}
+import { backupKeepDays, backupPassphrase, requiredEnv } from '../src/backup/backup-config';
+import { type CollectionSummary, restoreDatabase } from '../src/backup/backup-database';
+import { createBackup, listBackups } from '../src/backup/backup-folder';
 
 async function withDatabase<T>(uri: string, run: (db: mongo.Db) => Promise<T>): Promise<T> {
   const client = new mongo.MongoClient(uri, { serverSelectionTimeoutMS: 15_000, family: 4 });
@@ -45,11 +30,10 @@ function report(collections: CollectionSummary[]): void {
 }
 
 async function create(): Promise<void> {
-  const secret = passphrase();
-  const folder = required('BACKUP_DIR');
-  const configured = envNumber('BACKUP_KEEP_DAYS') ?? 0;
-  const result = await withDatabase(required('MONGODB_URI'), (db) =>
-    createBackup(db, folder, secret, configured > 0 ? configured : DEFAULT_KEEP_DAYS),
+  const secret = backupPassphrase();
+  const folder = requiredEnv('BACKUP_DIR');
+  const result = await withDatabase(requiredEnv('MONGODB_URI'), (db) =>
+    createBackup(db, folder, secret, backupKeepDays()),
   );
   report(result.collections);
   const megabytes = (await stat(result.path)).size / 1024 / 1024;
@@ -58,8 +42,8 @@ async function create(): Promise<void> {
 }
 
 async function test(): Promise<void> {
-  const secret = passphrase();
-  const folder = required('BACKUP_DIR');
+  const secret = backupPassphrase();
+  const folder = requiredEnv('BACKUP_DIR');
   const [newest] = await listBackups(folder);
   if (!newest) throw new Error('Não há backup na pasta.');
   const { MongoMemoryServer } = await import('mongodb-memory-server');
@@ -78,8 +62,8 @@ async function test(): Promise<void> {
 
 async function restore(file: string | undefined): Promise<void> {
   if (!file) throw new Error('Diga qual arquivo restaurar: npm run backup:restore -- <arquivo>');
-  const secret = passphrase();
-  await withDatabase(required('RESTORE_MONGODB_URI'), async (db) => {
+  const secret = backupPassphrase();
+  await withDatabase(requiredEnv('RESTORE_MONGODB_URI'), async (db) => {
     console.log(`Restaurando no banco "${db.databaseName}"...`);
     report(await restoreDatabase(file, secret, db));
   });
