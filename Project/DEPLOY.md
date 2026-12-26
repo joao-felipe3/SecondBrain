@@ -8,8 +8,7 @@ necessário.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `Dockerfile`                 | Monta o site e o Backend. Já liga `AUTH_REQUIRED` e o modo produção                                     |
 | `deploy/compose.yml`         | Servidor próprio (Azure, Lightsail): o app e o Caddy, que cuida do HTTPS                                |
-| `deploy/compose.home.yml`    | Em casa: só o app; quem cuida do HTTPS é o Tailscale. Guarda também o backup do dia                     |
-| `deploy/update.ps1`          | Em casa: baixa a versão nova e volta para a anterior se ela não subir                                   |
+| `deploy/notebook/`           | Em casa: só o app, com o backup do dia e a atualização de madrugada. Quem cuida do HTTPS é o Tailscale  |
 | `deploy/lightsail-launch.sh` | Prepara o servidor do Lightsail sozinho: Docker, folga de memória e os arquivos desta pasta             |
 | `deploy/heroku.sh`           | Envia ao Heroku a imagem já testada. Roda no `build.yml`, desligado até existir a variável `HEROKU_APP` |
 | `deploy/env.example`         | As variáveis a preencher no servidor                                                                    |
@@ -32,71 +31,63 @@ servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, co
 O app roda no Docker de um notebook sempre ligado. O **Tailscale** liga os aparelhos da pessoa numa rede só deles e dá o HTTPS: não há
 domínio, porta aberta no roteador nem tela de login na internet. Quem não está nessa rede não chega ao app.
 
+O Docker fica no Ubuntu do Windows (WSL), sem o Docker Desktop, que gasta mais memória e só abre depois que alguém entra na conta.
+
 ### Preparar (uma vez, com a pessoa)
 
-1. **Programas no notebook.** [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/), grátis para uso pessoal
-   (pede 8 GB de memória e a virtualização ligada na BIOS), e [Tailscale](https://tailscale.com/download). No Docker, em _Settings →
-   General_, ligar _Start Docker Desktop when you sign in to your computer_.
-2. **Tailscale nos outros aparelhos.** No computador e no celular, com a mesma conta. O nome do notebook vira parte do endereço e fica num
-   registro público de certificados: use um nome neutro.
-3. **Pasta do app.** No PowerShell do notebook:
+Os comandos são do PowerShell, na raiz do repositório.
 
-   ```powershell
-   mkdir C:\SecondBrain; cd C:\SecondBrain
-   $base = 'https://raw.githubusercontent.com/joao-felipe3/SecondBrain/main/deploy'
-   curl.exe -fsS "$base/compose.home.yml" -o compose.yml
-   curl.exe -fsS "$base/update.ps1" -o update.ps1
-   curl.exe -fsS "$base/env.example" -o .env
+1. **Ubuntu e Docker.** `wsl --install -d Ubuntu-22.04`, com o `systemd` ligado em `/etc/wsl.conf`. Nele, o Docker do
+   [repositório oficial](https://docs.docker.com/engine/install/ubuntu/).
+2. **Senha dos backups.** Em `Backend/.env`, preencher `BACKUP_PASSPHRASE`, com 16 caracteres ou mais, e guardá-la num gerenciador de
+   senhas. Se já houver backups, usar a mesma. Sem ela, a cópia diária fica desligada.
+3. **Instalar.** `node deploy/notebook/install.mjs` leva ao Ubuntu os arquivos desta pasta e, do `Backend/.env`, só o que o app precisa.
+   Também agenda a atualização. Repita quando mudar uma senha, uma chave ou estes arquivos.
+4. **Ligar.** `wsl -d Ubuntu-22.04 -u root --exec sh /opt/secondbrain/update.sh`. O app responde em <http://localhost:3100>, só neste
+   computador; a porta 3000 fica livre para o desenvolvimento.
+5. **Preparar o Windows.** Num PowerShell **de administrador**:
+   `powershell -ExecutionPolicy Bypass -File deploy\notebook\start-with-windows.ps1`. Ele cria a tarefa que liga o Ubuntu na partida, sem
+   ninguém entrar na conta, e o mantém ligado: sem uso, o Windows o desligaria em menos de um minuto. Também impede o notebook de dormir na
+   tomada, mesmo com a tampa fechada, e desliga a "inicialização rápida".
+6. **Tailscale,** no notebook, no computador e no celular, com a mesma conta. No painel dele:
+   - em _Machines_, um nome neutro para o notebook, porque o nome vira parte do endereço e fica num registro público de certificados;
+   - também em _Machines_, _Disable key expiry_: sem isso, o notebook sai da rede depois de 180 dias;
+   - em _DNS_, _Enable HTTPS_.
+7. **Endereço.** No notebook, `tailscale set --unattended=true`, para conectar mesmo sem ninguém na conta, e `tailscale serve --bg 3100`,
+   que mostra o endereço, terminado em `.ts.net`. Os dois valem também depois de reiniciar. Pôr o endereço em `/opt/secondbrain/.env` e
+   repetir o passo 4:
+
+   ```sh
+   SITE_ORIGINS=https://nome.exemplo.ts.net,http://localhost:3100
    ```
 
-4. **Endereço.** `tailscale serve --bg 3000`. Na primeira vez, ele pede para ligar o HTTPS num link. O endereço que aparece, terminado em
-   `.ts.net`, é o do app. Vale também depois de reiniciar.
-5. **Senhas.** `notepad .env`: preencher `SITE_ADDRESS` (sem `https://`), `MONGODB_URI`, `GEMINI_API_KEY` e `BACKUP_PASSPHRASE`. Usar a
-   mesma senha de backup do `Backend/.env` do computador, ou guardar a nova num gerenciador de senhas. Em `BACKUP_FOLDER`, a pasta das
-   cópias no **segundo HD** do notebook, escolhido pela pessoa: `D:/SecondBrain/backups`, com a letra que aparece em _Este Computador_.
-6. **Ligar.** `powershell -ExecutionPolicy Bypass -File update.ps1`. Conferir `https://endereço/api/health`: responde `{"status":"ok"}`.
-7. **Atualizar sozinho,** todo dia às 4h30, depois do backup das 3 h:
-
-   ```powershell
-   $acao = New-ScheduledTaskAction -Execute powershell.exe `
-     -Argument '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\SecondBrain\update.ps1'
-   Register-ScheduledTask -TaskName 'SecondBrain - atualizar' -Action $acao `
-     -Trigger (New-ScheduledTaskTrigger -Daily -At 4:30) `
-     -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
-   ```
-
-8. **Não dormir,** nem com a tampa fechada:
-
-   ```powershell
-   powercfg /change standby-timeout-ac 0
-   powercfg /change hibernate-timeout-ac 0
-   powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0
-   powercfg /setactive SCHEME_CURRENT
-   ```
-
-9. **Tailscale sempre ligado.** No ícone dele, _Preferences → Run unattended_. No painel do Tailscale, em _Machines_, _Disable key expiry_
-   do notebook: sem isso, ele sai da rede depois de 180 dias.
-10. **Teste final.** Reiniciar o notebook, entrar no Windows, esperar uns minutos e abrir o app pelo celular fora do Wi-Fi de casa.
+8. **Backups no segundo HD.** No mesmo arquivo, a pasta escolhida pela pessoa: `BACKUP_FOLDER=/mnt/d/SecondBrain/backups` é a
+   `D:\SecondBrain\backups` do Windows. Sem essa linha, as cópias ficam em `/opt/secondbrain/backups`, no disco do próprio notebook.
+9. **Teste final.** Desligar e ligar o notebook, não entrar no Windows, esperar uns 6 minutos e abrir o app pelo celular, fora do Wi-Fi de
+   casa.
 
 ### Dia a dia
 
-- **Atualizar agora,** sem esperar a madrugada: o comando do passo 6. O histórico fica em `update.log`.
-- **Versão com defeito:** se a nova não responder em 3 minutos, o script volta sozinho para a anterior e tenta de novo na noite seguinte.
-- **Voltar a uma versão escolhida:** em `.env`, trocar `latest` em `APP_IMAGE` pelo número do commit e repetir o passo 6. Com o número, ele
-  para de atualizar até voltar para `latest`.
-- **Ver o que houve:** `docker compose logs --tail 100`, na pasta do app.
+- **Atualizar:** sozinho, todo dia às 4h30, depois do backup das 3 h. Para não esperar, o comando do passo 4. O histórico fica em
+  `/opt/secondbrain/update.log`.
+- **Versão com defeito:** se a nova não responder em 3 minutos, volta sozinho para a anterior e tenta de novo na noite seguinte.
+- **Voltar a uma versão escolhida:** em `/opt/secondbrain/.env`, `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>`, e repetir
+  o passo 4. Ele para de atualizar até essa linha sair.
+- **Ver o que houve:** `wsl -d Ubuntu-22.04 -u root --exec docker logs --tail 100 secondbrain-app-1`.
+- **Editar o `.env`:** `wsl -d Ubuntu-22.04 -u root --exec nano /opt/secondbrain/.env`.
+- **Desligar:** `wsl -d Ubuntu-22.04 -u root --cd /opt/secondbrain --exec docker compose down`. O passo 4 liga de novo.
 
 ### O que saber
 
-- **O Docker Desktop só abre depois que alguém entra no Windows.** Se uma atualização reiniciar o notebook, o app fica fora do ar até lá.
-  Entrar sozinho (_login automático_) resolve, mas quem pegar o notebook entra também. É escolha da pessoa.
 - **O IP de casa muda.** Se o Atlas só aceita o IP atual, o app para quando ele mudar, e é preciso atualizar em _Network Access_.
 - **O webhook do GitHub não chega,** porque o app não está na internet. O mesmo vale para o Claude no navegador ou no celular.
-- **O segundo HD guarda os backups.** Os dados ficam em dois lugares: no Atlas e nele. Se o HD parar, o app pode não ligar: apague
-  `BACKUP_FOLDER` do `.env`, repita o passo 6, e as cópias passam para `C:\SecondBrain\backups`.
+- **Os dados ficam em dois lugares:** no Atlas e na pasta dos backups. Se o HD deles parar, o app continua, e sai um aviso no painel de
+  alertas.
+- **O Windows 10 não recebe mais atualizações de segurança gratuitas.** Use o notebook só como servidor.
 - **Bateria:** sempre na tomada, limitar a carga (60 a 80%) se o notebook permitir.
 
-Ainda não testado no notebook. O GitHub testa a cada PR a atualização, a volta de uma versão quebrada e o backup do dia.
+Instalado em 26/12/2026: abre pelo endereço do Tailscale e volta sozinho depois de reiniciar o Windows, em uns 5 minutos. O GitHub testa a
+cada PR a instalação, a atualização, a volta de uma versão quebrada e o backup do dia.
 
 ## Lightsail (reserva)
 

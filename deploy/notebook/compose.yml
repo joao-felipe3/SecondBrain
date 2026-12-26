@@ -14,6 +14,9 @@ services:
       # `raw`: sem isso, o Compose trocaria um `$` dentro das senhas
       - path: app.env
         format: raw
+    volumes:
+      # a cópia do dia: só é feita se houver BACKUP_PASSPHRASE no app.env
+      - ${BACKUP_FOLDER:-./backups}:/backups
     environment:
       TRUST_PROXY_HOPS: 1
       CORS_ORIGINS: ${SITE_ORIGINS:-http://localhost:3100}

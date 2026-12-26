@@ -1,0 +1,2 @@
+# rodam no Linux, inclusive quando o Git do Windows os baixou
+*.sh text eol=lf

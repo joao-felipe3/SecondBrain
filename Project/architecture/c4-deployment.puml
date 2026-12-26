@@ -14,7 +14,7 @@ node "Aparelho do usuário" {
   artifact "Guardião e extensão\n(Windows)" as guard
 }
 
-node "Notebook em casa (deploy/compose.home.yml)" {
+node "Notebook em casa (deploy/notebook)" {
   artifact "Tailscale\n(HTTPS, só para os aparelhos do dono)" as tailscale
   node "Contêiner app (Node 24) " {
     artifact "O mesmo app, porta 3000" as homeapp
@@ -40,7 +40,7 @@ cloud "Google Gemini" as gemini
 
 browser --> tailscale : HTTPS e WebSocket
 guard --> tailscale : HTTPS
-tailscale --> homeapp : 127.0.0.1:3000
+tailscale --> homeapp : 127.0.0.1:3100
 homeapp --> mongo
 homeapp --> gemini
 
