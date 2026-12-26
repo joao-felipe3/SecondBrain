@@ -13,10 +13,10 @@ import { runsBackgroundWork } from '../../config/env';
 import { SettingsService } from '../../settings/settings.service';
 import { SETTINGS_DEFAULTS } from '../../settings/settings.defaults';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { classifyEntityKind } from '../rules/entity-kind.util';
 import {
   RPG_GENERATION_VERSION,
   buildBossGates,
-  classifyEntityKind,
   computeMaxHp,
   generateProceduralEntity,
   type RpgTaskInput,
@@ -98,7 +98,6 @@ export class RpgQueueService implements OnApplicationBootstrap {
       difficulty: task.difficulty ?? 1,
       pomodorosPlanned: task.pomodorosPlanned ?? 1,
       milestoneId: task.milestoneId ?? null,
-      rtmRisk: task.rtmRisk === true,
       kind: task.kind ?? 'quest',
       projectId: task.projectId ?? null,
       waveId: task.waveId ?? null,
@@ -386,7 +385,6 @@ export class RpgQueueService implements OnApplicationBootstrap {
         difficulty: task.difficult,
         pomodorosPlanned: task.pomodorosPlanned,
         milestoneId: task.milestoneId,
-        rtmRisk: task.rtmRisk,
         kind: task.kind,
         projectId: task.project,
         waveId: task.waveId,

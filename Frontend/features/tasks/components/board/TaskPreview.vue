@@ -86,8 +86,8 @@ import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue'
 import SvgEffortButton from '~/components/ui/svg/EffortButton.vue';
 import TaskThreatBadge from '~/features/rpg/components/TaskThreatBadge.vue';
 import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
-import { useRpgEntities } from '~/composables/useRpgEntities';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
+import { isBossTask } from '~/composables/utils/bossTask';
 import { repeatLabel, shortRepeatLabel } from '~/composables/utils/repeat';
 import { playTask } from '~/composables/usePlayTask';
 import { notify } from '~/composables/ui/useNotice';
@@ -103,8 +103,6 @@ const { task } = defineProps({
   },
 });
 defineEmits(['fall-complete']);
-
-const { entitiesByTaskId } = useRpgEntities();
 
 // o clique segue para a folha, que abre já na aba "Começar"
 const { helpOf, request: requestStart } = useStartHelps();
@@ -134,13 +132,9 @@ const isUpkeep = computed(() => task.kind === 'upkeep');
 const isHabit = computed(
   () => task.microTaskType === 'habit' || Boolean(task.parentRecurringId) || Boolean(task.recurringRule),
 );
-const isBoss = computed(() => {
-  const id = task._id || task.id;
-  return Boolean(id && entitiesByTaskId.value[id]?.kind === 'boss');
-});
 
 const emblemMeta = computed(() => {
-  if (isBoss.value) return { key: 'boss', label: 'Chefe de Fase', cls: 'is-boss' };
+  if (isBossTask(task)) return { key: 'boss', label: 'Chefe de Fase', cls: 'is-boss' };
   if (isHabit.value) return { key: 'habit', label: 'Hábito recorrente', cls: 'is-habit' };
   if (isUpkeep.value) return { key: 'upkeep', label: 'Manutenção', cls: 'is-upkeep' };
   return { key: 'quest', label: 'Missão', cls: 'is-quest' };

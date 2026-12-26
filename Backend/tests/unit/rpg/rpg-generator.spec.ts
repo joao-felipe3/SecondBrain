@@ -1,6 +1,7 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Connection, Model } from 'mongoose';
-import { classifyEntityKind, generateProceduralEntity } from '@src/rpg/rules/rpg-generator.util';
+import { classifyEntityKind } from '@src/rpg/rules/entity-kind.util';
+import { generateProceduralEntity } from '@src/rpg/rules/rpg-generator.util';
 import { RpgEntity, RpgEntitySchema } from '@src/rpg/schemas/rpg-entity.schema';
 import { RealmLore, RealmLoreSchema } from '@src/rpg/schemas/realm-lore.schema';
 import { RpgGenerationJob, RpgGenerationJobSchema } from '@src/rpg/schemas/rpg-generation-job.schema';
@@ -94,6 +95,26 @@ describe('Gerador de Masmorras, Fila RPG e Boss Gates (Fase 10, Fatia 2)', () =>
     process.env.BACKGROUND_WORK = 'true';
     expect(await statusAfterStart()).toBe('queued');
     delete process.env.BACKGROUND_WORK;
+  });
+
+  it('a tarefa comum criada à mão não vira chefe, mesmo marcada como sem vínculo com projeto', async () => {
+    const queue = new RpgQueueService(
+      entityModel,
+      realmModel,
+      jobModel,
+      { getSettings: jest.fn(async () => ({ rpgAiMaxPerDay: 0 })) } as any,
+      { findById: jest.fn(), find: jest.fn() } as any,
+    );
+    const listener = new RpgTaskListener(queue, { find: jest.fn(async () => []) } as any);
+
+    await listener.onTaskCreated(
+      new TaskCreatedEvent({ _id: 'q9', name: 'Ligar para o dentista', difficult: 1, rtmRisk: true }),
+    );
+    const job = await jobModel.findOne({ taskId: 'q9' });
+    const entity = await queue.processJob(String(job!._id));
+
+    expect(entity?.kind).toBe('encounter');
+    expect(entity?.gates).toMatchObject({ minSessions: 0, minDrills: 0, minDurability: 0 });
   });
 
   it('validates AI JSON via PromptRegistry, retries invalid output with backoff, and supports replay', async () => {
