@@ -26,7 +26,8 @@ constância, volta da Nara) são rascunho para revisar.
 
 Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 
-- [ ] Criar as chaves dos avisos com `npm run push:keys` e pôr `GITHUB_WEBHOOK_SECRET` no `Backend/.env`.
+- [x] Criar as chaves dos avisos com `npm run push:keys` (26/12/2026).
+- [ ] Pôr `GITHUB_WEBHOOK_SECRET` no `Backend/.env`.
 - [ ] Notificação push chegando com o app fechado (depende das chaves VAPID).
 - [ ] Webhook recebendo um `push` real do GitHub (depende do `GITHUB_WEBHOOK_SECRET`).
 - [ ] **Texto do Bardo pelo Gemini.** A crônica real de 17/12 saiu pela reserva local. Descobrir por que o texto não veio da

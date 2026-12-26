@@ -22,6 +22,7 @@ servidor. Na `main`, ela fica guardada em `ghcr.io/joao-felipe3/secondbrain`, co
 - [ ] Rodar `npm run backup` no `Backend`.
 - [ ] Criar a senha do app com `npm run auth:password` no `Backend`. Como o banco é o mesmo, ela já vale na nuvem.
 - [ ] Avisos no celular: criar as chaves com `npm run push:keys` no `Backend` e copiar as três linhas `VAPID_` para o `.env` do servidor.
+      Em casa, o passo 3 as leva sozinho.
 - [ ] No Atlas, com servidor próprio, liberar só o IP fixo dele e tirar o acesso de qualquer endereço (`0.0.0.0/0`). No Heroku não há IP
       fixo; ver o passo 4 dele.
 - [ ] Atualizar o Backend do computador, se ele abre o mesmo banco: as versões de até 26/12/2026 tomam os lembretes do servidor e não os
@@ -81,6 +82,9 @@ Os comandos são do PowerShell, na raiz do repositório.
 - **Voltar a uma versão escolhida:** em `/opt/secondbrain/.env`, `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>`, e repetir
   o passo 4. Ele para de atualizar até essa linha sair.
 - **Ver o que houve:** `wsl -d Ubuntu-22.04 -u root --exec docker logs --tail 100 secondbrain-app-1`.
+- **Avisos com o app fechado:** `npm run push:keys` no `Backend`, uma vez só, e repetir os passos 3 e 4. Depois, em cada aparelho,
+  _Configurações → Jogo → Ativar neste aparelho_ e _Enviar teste_. O aviso chega mesmo com o Tailscale desligado; abrir o app e os botões
+  _Concluir_ e _Adiar_ precisam dele ligado.
 - **Editar o `.env`:** `wsl -d Ubuntu-22.04 -u root --exec nano /opt/secondbrain/.env`.
 - **Desligar:** `wsl -d Ubuntu-22.04 -u root --cd /opt/secondbrain --exec docker compose down`. O passo 4 liga de novo.
 

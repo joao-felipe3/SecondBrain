@@ -37,6 +37,6 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
 - [ ] A mesma lista no celular
 - [ ] Distribuir o dia no computador e abrir no celular: as tarefas estão nas mesmas janelas
 - [ ] Registrar peso ou exercício em um aparelho e ver no outro
-- [ ] Rodar `npm run push:keys` no `Backend`, reiniciar, ligar os avisos em Configurações, Jogo, e tocar em "Enviar teste"
-- [ ] Depois da hospedagem: o mesmo teste no celular
+- [x] Rodar `npm run push:keys` no `Backend`, reiniciar, ligar os avisos em Configurações, Jogo, e tocar em "Enviar teste"
+- [x] Depois da hospedagem: o mesmo teste no celular (chegou em 26/12/2026)
 - [ ] Configurações: os dois controles sem efeito não aparecem mais
