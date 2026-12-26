@@ -4,6 +4,8 @@ import GuildSpiralStairPortal from '~/features/hall/components/GuildSpiralStairP
 
 const sounds = { playTorchLightSound: vi.fn() };
 vi.mock('~/composables/audio/useGuildAudio', () => ({ useGuildAudio: () => sounds }));
+// o jsdom não desenha em canvas; as contas dos cristais têm teste próprio (hall-crystal-ascent.spec.ts)
+vi.mock('~/features/hall/composables/useCrystalAscent', () => ({ useCrystalAscent: vi.fn() }));
 
 describe('escada em caracol (acesso à Evolução pelo Saguão)', () => {
   beforeEach(() => {
@@ -14,7 +16,7 @@ describe('escada em caracol (acesso à Evolução pelo Saguão)', () => {
 
   const light = (w: ReturnType<typeof mount>) => w.get('.light:not(.front)').attributes('style') ?? '';
 
-  it('sends the light down the steps on hover and takes it back on leave', async () => {
+  it('sends the light up the steps on hover and takes it back on leave', async () => {
     const w = mount(GuildSpiralStairPortal);
     const button = w.get('button');
     expect(light(w)).toContain('display: none');
@@ -23,6 +25,7 @@ describe('escada em caracol (acesso à Evolução pelo Saguão)', () => {
     expect(w.emitted('updateTooltip')?.[0]?.[0]).toContain('Evolução');
     expect(sounds.playTorchLightSound).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(500);
+    expect(w.get('.crystals').attributes('style')).not.toContain('display: none');
     expect(w.get('.front').attributes('style')).not.toContain('display: none');
     await vi.advanceTimersByTimeAsync(1000);
     expect(light(w)).toMatch(/--reach: 1(;|$)/);
