@@ -8,6 +8,11 @@ on:
   push:
     branches:
       - main
+  # para publicar pela primeira vez ou de novo, sem commit
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -61,6 +66,9 @@ jobs:
 
   image:
     runs-on: ubuntu-latest
+    # na main, um envio por vez, na ordem
+    concurrency:
+      group: image-${{ github.ref }}
     services:
       mongo:
         image: mongo:8
@@ -70,7 +78,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: 🐳 Build image
-        run: docker build -t secondbrain .
+        run: docker build --provenance=false -t secondbrain .
 
       - name: ✅ Start with 512 MB and check
         run: |
@@ -89,3 +97,11 @@ jobs:
       - name: 📜 Logs
         if: failure()
         run: docker logs app
+
+      # desligado enquanto a variável HEROKU_APP não existir no repositório (guia em Project/DEPLOY.md)
+      - name: 🚀 Publish to Heroku
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.HEROKU_APP != ''
+        env:
+          HEROKU_APP: ${{ vars.HEROKU_APP }}
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+        run: bash deploy/heroku.sh
