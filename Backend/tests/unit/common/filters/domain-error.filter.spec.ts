@@ -2,6 +2,7 @@ import { ArgumentsHost } from '@nestjs/common';
 import { DomainErrorFilter } from '@src/common/filters/domain-error.filter';
 import {
   AiRateLimitError,
+  AiUnavailableError,
   ConflictError,
   DomainError,
   InvalidInputError,
@@ -26,6 +27,7 @@ describe('DomainErrorFilter (Fase 7, B-07)', () => {
     [new NotFoundError('Tarefa não encontrada'), 404, 'Not Found'],
     [new InvalidInputError('Estimativas inválidas'), 400, 'Bad Request'],
     [new ConflictError('Já existe'), 409, 'Conflict'],
+    [new AiUnavailableError('A IA não respondeu'), 502, 'Bad Gateway'],
   ])('%s vira %i com a mensagem', (error, statusCode, label) => {
     expect(respond(error)).toEqual({
       status: statusCode,

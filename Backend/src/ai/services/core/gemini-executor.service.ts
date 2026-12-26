@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 import { envString, isTestEnv } from '../../../config/env';
-import { AiRateLimitError } from '../../../shared/errors';
+import { AiRateLimitError, AiUnavailableError } from '../../../shared/errors';
 import { getPrompt, isPromptId, promptTag } from '../../registry/prompt-registry';
 import { estimateTokens } from '../../context/context-window';
 import type { GenerateOptions } from '../../guardrails/validated-generation';
@@ -623,6 +623,6 @@ export class GeminiExecutorService {
       throw new AiRateLimitError('Gemini rate limit after retries');
     }
 
-    throw new Error('Falha ao gerar conteúdo com a IA do Gemini');
+    throw new AiUnavailableError('Falha ao gerar conteúdo com a IA do Gemini');
   }
 }

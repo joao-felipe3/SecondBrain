@@ -23,6 +23,7 @@ import type { WbsThemeMapPromptInput } from '../../../../ai/prompts/projects/wbs
 
 import { AiOutputInvalidError } from '../../../../ai/guardrails/validated-generation';
 import { promptTag } from '../../../../ai/registry/prompt-registry';
+import { AiUnavailableError } from '../../../../shared/errors';
 
 @Injectable()
 export class WbsAiService {
@@ -62,7 +63,7 @@ export class WbsAiService {
     for (let attempt = 1; attempt <= maxParseAttempts; attempt++) {
       const response = await call().catch((error: unknown) => {
         this.logger.error('Erro ao gerar WBS', error instanceof Error ? error.stack : String(error));
-        throw new Error('Não foi possível gerar a WBS com IA');
+        throw new AiUnavailableError('Não foi possível gerar a WBS com IA');
       });
 
       try {
@@ -77,7 +78,7 @@ export class WbsAiService {
       'Erro ao gerar WBS',
       lastParseError instanceof Error ? lastParseError.stack : String(lastParseError),
     );
-    throw new Error('Não foi possível gerar a WBS com IA');
+    throw new AiUnavailableError('Não foi possível gerar a WBS com IA');
   }
 
   // Suggest decomposition for a WBS node violating 8/80
@@ -97,7 +98,7 @@ export class WbsAiService {
         'Erro ao gerar sugestão de decomposição',
         error instanceof Error ? error.stack : String(error),
       );
-      throw new Error('Não foi possível gerar sugestão de decomposição');
+      throw new AiUnavailableError('Não foi possível gerar sugestão de decomposição');
     }
   }
 

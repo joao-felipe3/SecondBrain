@@ -439,7 +439,7 @@ e a extensão, só quando mudam.
   Teste que monta o app à mão deve usar o mesmo `ValidationPipe` do `main.ts`, com `whitelist: true`, senão não percebe.
 - **Casos de uso direto.** O controller chama o serviço que faz o trabalho (`TasksWriteService`, `TaskQueryService`…). A fachada
   `TasksService` guarda só o que tem regra própria.
-- **Erros.** Os do domínio (`src/shared/errors/`) viram 404, 400, 409 e 429 no `DomainErrorFilter`. Muitos serviços ainda lançam as
+- **Erros.** Os do domínio (`src/shared/errors/`) viram 404, 400, 409, 429 e 502 (a IA não respondeu) no `DomainErrorFilter`. Muitos serviços ainda lançam as
   exceções do Nest, com o mesmo resultado para a tela. Ninguém lê o texto da mensagem para escolher o status.
 - **Cache e avisos ao vivo** ([ADR-013](adr/013-view-cache-and-live-updates.md)). O schema com `trackChanges` avisa a cada gravação; o
   aviso derruba o cache da visão e vira um `view.updated` para a tela. Visão nova entra em `src/shared/live/views.ts`.

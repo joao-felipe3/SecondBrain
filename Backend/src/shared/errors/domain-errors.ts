@@ -3,7 +3,8 @@
  * `DomainErrorFilter` traduz cada tipo no status certo. Assim nenhum controller precisa ler o texto da mensagem para
  * decidir entre 404 e 400 (o `message.includes(...)` de antes).
  */
-export type DomainErrorKind = 'not_found' | 'invalid_input' | 'conflict' | 'ai_rate_limited';
+export type DomainErrorKind =
+  'not_found' | 'invalid_input' | 'conflict' | 'ai_rate_limited' | 'ai_unavailable';
 
 export abstract class DomainError extends Error {
   abstract readonly kind: DomainErrorKind;
@@ -55,6 +56,11 @@ export class AiRateLimitError extends DomainError {
   get model(): string | undefined {
     return this.details.model;
   }
+}
+
+/** A IA não respondeu, ou respondeu algo sem uso (vira 502). O app está bem: o aviso de queda não conta. */
+export class AiUnavailableError extends DomainError {
+  readonly kind = 'ai_unavailable' as const;
 }
 
 /** O teto diário de gasto com IA foi atingido (vira 429). O modelo grátis e as regras locais continuam. */

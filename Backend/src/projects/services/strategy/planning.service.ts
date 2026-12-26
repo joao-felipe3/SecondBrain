@@ -3,6 +3,7 @@ import { checkAiValue, keepValidItems } from '../../../ai/guardrails/validated-g
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiService } from '../../../ai/services/core/gemini.service';
 import { ContextWindowManager, shortenText } from '../../../ai/context/context-window';
+import { AiUnavailableError } from '../../../shared/errors';
 import {
   SmartObjectiveDto,
   CatchballRequestDto,
@@ -81,7 +82,7 @@ ${projectData.materialsContext}`
         'Erro ao gerar perguntas de Catchball:',
         error instanceof Error ? error.stack : error,
       );
-      throw new Error('Não foi possível iniciar o planejamento com IA');
+      throw new AiUnavailableError('Não foi possível iniciar o planejamento com IA');
     }
   }
 
@@ -126,7 +127,7 @@ ${projectData.materialsContext}`
         'Erro ao gerar sugestão de resposta:',
         error instanceof Error ? error.stack : error,
       );
-      throw new Error('Não foi possível gerar sugestão de resposta');
+      throw new AiUnavailableError('Não foi possível gerar sugestão de resposta');
     }
   }
 
@@ -178,7 +179,7 @@ ${projectData.materialsContext}`
       });
     } catch (error) {
       this.logger.error('Erro ao gerar objetivo SMART:', error instanceof Error ? error.stack : error);
-      throw new Error('Não foi possível gerar o objetivo SMART');
+      throw new AiUnavailableError('Não foi possível gerar o objetivo SMART');
     }
 
     // Parsing errors should keep their more specific message.
@@ -406,7 +407,7 @@ ${projectData.materialsContext}`
       this.logger.warn(
         `A resposta do SMART que falhou no parse tinha ${String(response).length} caracteres`,
       );
-      throw new Error('Não foi possível processar o objetivo SMART');
+      throw new AiUnavailableError('Não foi possível processar o objetivo SMART');
     }
   }
 }

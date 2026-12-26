@@ -327,9 +327,11 @@ describe('GeminiExecutorService', () => {
       }),
     };
 
-    await expect(service.generateContent('prompt')).rejects.toThrow(
-      'Falha ao gerar conteúdo com a IA do Gemini',
-    );
+    // tem tipo próprio: a rota responde 502, e o aviso de queda não conta como defeito do app
+    await expect(service.generateContent('prompt')).rejects.toMatchObject({
+      kind: 'ai_unavailable',
+      message: 'Falha ao gerar conteúdo com a IA do Gemini',
+    });
   });
 
   it('should handle embedding generation and fallback on error', async () => {
