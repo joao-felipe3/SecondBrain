@@ -29,13 +29,13 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 - [x] `auth-everywhere.integration.spec.ts` percorre todas as rotas: sem sessão, só as quatro públicas respondem; com sessão, rota com
       `:userId` recusa o id de outra pessoa.
 - [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`. **Só com o
-      Guardião novo ou com ele fechado:** a versão antiga descarta os registros recusados.
+      Guardião novo ou com ele fechado:** a versão antiga descarta os registros recusados. O app de casa roda assim desde 26/12/2026.
 
 ## Fatia 3: segredos e abusos (7, 8, 40)
 
 - [x] Procurar segredo no histórico do Git, porque o repositório é público. Os branches e PRs do GitHub só têm chaves de
       teste.
-- [ ] Trocar a senha do MongoDB Atlas: ela aparece num commit que existe só num branch local e nunca foi enviado.
+- [x] Trocar a senha do MongoDB Atlas: ela aparece num commit que existe só num branch local e nunca foi enviado. Trocada em 26/12/2026.
 - [x] Cabeçalhos de segurança, limite geral de pedidos (600 por minuto e por endereço, `REQUESTS_PER_MINUTE`) e corpo
       máximo de 1 MB fora das rotas em lote (`Backend/src/common/http/configure-http.ts`).
 - [x] Revisar todo `v-html` e texto da IA mostrado na tela. Não há `v-html`, e todo link vindo de pesquisa só abre se for
@@ -81,7 +81,7 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
 
 ## Depois de escolher a hospedagem
 
-- [ ] Hospedagem e custo (37), com a pessoa. Comparadas em 23/12/2026: Azure for Students, Heroku com crédito de estudante e Lightsail.
+- [x] Hospedagem e custo (37), com a pessoa. Comparadas em 23/12/2026: Azure for Students, Heroku com crédito de estudante e Lightsail.
       Em 26/12/2026 o Azure recusou a conta, e a escolha foi o **Heroku**. Depois a pessoa preferiu hospedar
       **em casa, no notebook sem uso**, mantendo o Windows. Instalado e no ar no mesmo dia (guia em [DEPLOY.md](DEPLOY.md)).
 - [x] App pronto para o Heroku, branch `feat/heroku`: pedido lento à IA não é cortado aos 30 s, site e API comprimidos, só HTTPS, fuso do
@@ -89,9 +89,11 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
 - [x] Modo "em casa", branches `feat/home-server` e `feat/notebook-server`: Docker e Tailscale, sem domínio nem porta aberta, com
       atualização de madrugada que volta sozinha se a versão nova não subir.
 - [x] Backup diário (Fatia 4).
-- [ ] Mudança para a nuvem (38). O banco já está no Atlas, então os dados não precisam sair do lugar.
-- [ ] Ambiente de teste separado do de uso, e imagem publicada só com os testes verdes (39): hoje um teste que falhe na `main` não impede o
-      notebook de baixar aquela versão de madrugada. A volta à versão anterior já funciona.
+- [x] Mudança dos dados reais (38): eles não saíram do lugar. O banco já estava no Atlas, e o app de casa usa o mesmo desde 26/12/2026.
+- [x] Versão nova publicada só com tudo verde (39), branch `ci/publish-only-when-green`: a etiqueta `latest`, que os servidores baixam,
+      espera todas as verificações daquele commit no GitHub. A volta à versão anterior já funcionava.
+- [ ] Ambiente de teste separado do de uso (39), com a pessoa: os testes automáticos já têm um banco só deles, mas o Backend de
+      desenvolvimento ainda abre o banco real.
 - [x] Só o servidor de uso cuida de lembretes, fila e regras, branch `feat/outage-alert`: o Backend de desenvolvimento, no mesmo banco,
       tomava os lembretes e não os entregava.
 - [x] Sinal de vida do app e aviso quando ele cai ou começa a dar erro (41), mesma branch.
@@ -99,6 +101,10 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
 
 ## Fechamento
 
+- [ ] Decidir o destino dos dados de teste no banco real (com a pessoa, que deixou a escolha para o release). São seis tarefas de
+      18/12/2026: Quest difícil ansiosa, Tarefa curta entediante, Redação 1, 2 e 3 e Arquitetar módulo crítico. Em 26/12/2026 elas
+      respondiam por 354 dos 528 XP e 62 das 97 moedas do herói, além de crônicas, pomodoros e alertas. Dá para deixar como está,
+      apagar com tudo o que elas criaram ou recomeçar o herói do zero.
 - [ ] `Backend`, `Frontend` e `Desktop`: testes, lint e build.
 - [ ] Tentar usar a API sem entrar: tudo, menos o que é público, responde 401.
 - [ ] Tabela da Fase 17 em `REQUISITOS.md` atualizada e ADR-025 "Aceita".
