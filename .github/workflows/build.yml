@@ -141,6 +141,28 @@ jobs:
           if sudo systemctl start secondbrain-update.service; then echo "A broken version was kept"; exit 1; fi
           sudo grep 'voltou para a anterior' /opt/secondbrain/update.log
           curl -fs http://127.0.0.1:3100/api/health
+
+          # voltar de versão é um comando, e a madrugada respeita a escolha
+          printf 'FROM secondbrain\nLABEL test.version=newer\n' | docker build -q -t newer -
+          docker tag newer "$image"
+          docker push -q "$image"
+          docker tag secondbrain "$image"
+          night() { sudo systemctl start secondbrain-update.service; }
+          update() { sudo sh /opt/secondbrain/update.sh "$@"; }
+          running() {
+            found=$(docker inspect -f '{{index .Config.Labels "test.version"}}' secondbrain-app-1)
+            test "$found" = "$1"
+          }
+          night
+          running newer
+          night # sem novidade, a anterior continua guardada
+          update anterior
+          running ''
+          night
+          running ''
+          update
+          running newer
+          curl -fs http://127.0.0.1:3100/api/health
           sudo docker compose --project-directory /opt/secondbrain down
 
       - name: 📜 Logs

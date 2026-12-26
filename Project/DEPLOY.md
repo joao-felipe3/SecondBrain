@@ -81,11 +81,13 @@ Os comandos são do PowerShell, na raiz do repositório.
 
 - **Atualizar:** sozinho, todo dia às 4h30, depois do backup das 3 h. Para não esperar, o comando do passo 4. O histórico fica em
   `/opt/secondbrain/update.log`.
-- **Versão com defeito:** se a nova não responder em 3 minutos, volta sozinho para a anterior e tenta de novo na noite seguinte.
+- **Versão que não abre:** se a nova não responder em 3 minutos, volta sozinho para a anterior e tenta de novo na noite seguinte.
+- **Versão que abre com defeito:** `wsl -d Ubuntu-22.04 -u root --exec sh /opt/secondbrain/update.sh anterior`. O app volta na hora e
+  fica na versão anterior, também de madrugada, até alguém repetir o passo 4.
+- **Voltar a uma versão mais antiga:** em `/opt/secondbrain/.env`, `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>`, e repetir
+  o passo 4. Ele para de atualizar até essa linha sair.
 - **Verificação vermelha no GitHub:** aquela versão não chega ao notebook, que fica com a última aprovada. Se a falha foi passageira, em
   _Actions_, usar _Re-run failed jobs_ na que falhou e, quando ela passar, no _Build & Bundle Check_.
-- **Voltar a uma versão escolhida:** em `/opt/secondbrain/.env`, `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>`, e repetir
-  o passo 4. Ele para de atualizar até essa linha sair.
 - **Ver o que houve:** `wsl -d Ubuntu-22.04 -u root --exec docker logs --tail 100 secondbrain-app-1`.
 - **Avisos com o app fechado:** `npm run push:keys` no `Backend`, uma vez só, e repetir os passos 3 e 4. Depois, em cada aparelho,
   _Configurações → Jogo → Ativar neste aparelho_ e _Enviar teste_. O aviso chega mesmo com o Tailscale desligado; abrir o app e os botões

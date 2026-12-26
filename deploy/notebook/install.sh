@@ -25,7 +25,7 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh $dir/update.sh
+ExecStart=/bin/sh $dir/update.sh noite
 EOF
 
 cat >/etc/systemd/system/secondbrain-update.timer <<EOF
