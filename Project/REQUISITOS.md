@@ -1,7 +1,7 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 23/12/2026
-> **Status do Projeto:** Fases 0 a 12 completas, com QA concluído (a Fase 12 fechou em 19/12/2026); Aventura e Fases 13 e 14 no código, faltando QA; Fases 15 a 20 planejadas
+> **Última atualização:** 26/12/2026
+> **Status do Projeto:** Fases 0 a 12 completas, com QA concluído (a Fase 12 fechou em 19/12/2026); Aventura e Fases 13 a 16 quase todas no código, faltando QA; Fases 17 e 17B em andamento, com o app no ar em casa desde 26/12/2026; Fases 17A e 18 a 20 planejadas
 
 ---
 
@@ -28,7 +28,7 @@
 | Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 28/30       | 28/30      | 28/30      | 0/30       | 🟡 93%      |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 24/27       | 24/27      | 24/27      | 0/27       | 🟡 89%      |
-| Fase 17 - Polimento, Segurança e Mobile           | 45    | 0/45        | 0/45       | 0/45       | 0/45       | ⬜ 0%       |
+| Fase 17 - Polimento, Segurança e Mobile           | 45    | 15/35       | 22/42      | 21/41      | 10/45      | 🟡 56%      |
 | Fase 17A - A Cidade                               | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
 | Fase 17B - Organização Pessoal                    | 24    | 0/24        | 0/24       | 0/24       | 0/24       | ⬜ 0%       |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
@@ -1480,6 +1480,19 @@
 ## 💎 Fase 17 - Polimento, Segurança e Mobile
 
 > **Objetivo:** Fechar o produto: acabamento, segurança e **funcionamento completo no celular**, no navegador móvel e em app nativo, incluindo o Guardião do OS da Fase 13 e a biometria que alimenta os vitais da Fase 14.
+>
+> **Situação (26/12/2026):** o app está no ar em casa, no notebook sem uso, com login e HTTPS. Dos 45 itens, 25 estão no código,
+> e 10 deles já têm o QA feito.
+>
+> - **Falta fazer:** a auditoria no celular (11), a conferência entre aparelhos (21) e tudo o que pede app nativo, biometria ou
+>   relógio (17 a 20 e 22 a 33).
+> - **Feito em parte:** no 14, as imagens são leves e o Saguão tem modo leve, mas falta reconhecer o aparelho fraco e medir em 4G.
+>   No 16, já chegam no celular os lembretes, os vencimentos, os prazos e o fim do dia, com o modo privado; faltam as âncoras e as
+>   intervenções do Guardião.
+> - **QA feito:** o 34 e o 45 pela pessoa, no computador e no celular; os itens 5 a 8, 35, 37, 38 e 40 por teste automático ou no
+>   app de casa. Do 6, falta guardar uma cópia fora do notebook.
+> - **QA que falta:** os outros esperam uso. O 39 depende de copiar os dados para o banco de teste, e o 41, da conta que recebe o
+>   sinal de vida.
 
 ### Usabilidade
 
@@ -1487,39 +1500,39 @@
 | --- | -------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 1   | ~~Tema dark/light~~ Retirado em 23/12/2026; não conta no total                   | Usabilidade   |     —     |    —     |    —    |  —  |
 | 2   | ~~Interface com mapa ou cidade interativa~~ Virou a Fase 17A; não conta no total | Usabilidade   |     —     |    —     |    —    |  —  |
-| 3   | Gráficos e estatísticas de progresso                                             | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Feedback visual/auditivo imediato após ações importantes                         | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | Gráficos e estatísticas de progresso                                             | Usabilidade   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 4   | Feedback visual/auditivo imediato após ações importantes                         | Não Funcional |    ✅     |    ✅    |    —    | ⬜  |
 
 ### Qualidade de Código
 
 | #   | Requisito                             | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 5   | Código-fonte organizado e documentado | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | Código-fonte organizado e documentado | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
 
 ### Segurança
 
 | #   | Requisito                                 | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 6   | Backup e recuperação de dados             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Proteção contra acessos não autorizados   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Segurança contra XSS, SQL Injection, etc. | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | Backup e recuperação de dados             | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
+| 7   | Proteção contra acessos não autorizados   | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
+| 8   | Segurança contra XSS, SQL Injection, etc. | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (transparência e privacidade psicológica)
 
 | #   | Requisito                                                                                                                            | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------- | :-------: | :------: | :-----: | :-: |
-| 9   | Painel “Por que o app sugeriu isso?” com explicações curtas e toggles para desligar cada heurística (nudges, defaults, intervenções) | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Modo “privado”: esconder texto de tarefas/notas em notificações e telas de lock, mantendo apenas contagens e âncoras                 | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | Painel “Por que o app sugeriu isso?” com explicações curtas e toggles para desligar cada heurística (nudges, defaults, intervenções) | Usabilidade   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 10  | Modo “privado”: esconder texto de tarefas/notas em notificações e telas de lock, mantendo apenas contagens e âncoras                 | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Mobile: navegador do celular, app nativo e Guardião
 
 | #   | Requisito                                                                                                                                                                                                                                                                                                                                                                 | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 11  | **Auditoria mobile de todas as fases**: matriz com cada funcionalidade das Fases 0 a 16 testada no navegador do celular (Chrome Android e Safari iOS) e no app, com status por item (funciona, funciona com ressalva, quebrado) e uma pendência aberta para cada falha. Retoma o antigo item 18 da Fase 5 (compatibilidade celular e desktop), adiado junto com o release | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Todas as telas e salas usáveis a partir de 360px de largura, partindo do breakpoint oficial de `960px` e dos componentes mobile da Fase 4. Telas novas das Fases 8 a 15 sem versão mobile ganham uma, ou um fallback simplificado quando a cena pintada não couber                                                                                                        | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 13  | Controles por toque: tudo o que hoje depende de hover, arrastar com mouse ou atalho de teclado (ex.: tecla C da ficha do herói) tem um equivalente por toque ou gesto, com alvos de pelo menos 44px                                                                                                                                                                       | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | Todas as telas e salas usáveis a partir de 360px de largura, partindo do breakpoint oficial de `960px` e dos componentes mobile da Fase 4. Telas novas das Fases 8 a 15 sem versão mobile ganham uma, ou um fallback simplificado quando a cena pintada não couber                                                                                                        | Usabilidade   |    ✅     |    ✅    |    —    | ⬜  |
+| 13  | Controles por toque: tudo o que hoje depende de hover, arrastar com mouse ou atalho de teclado (ex.: tecla C da ficha do herói) tem um equivalente por toque ou gesto, com alvos de pelo menos 44px                                                                                                                                                                       | Usabilidade   |    ✅     |    ✅    |    —    | ⬜  |
 | 14  | Desempenho no celular: cenas WebGL e animações (baús da Taverna, esfera armilar, combate) com modo leve automático em aparelhos fracos e metas de Core Web Vitals medidas em 4G                                                                                                                                                                                           | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | PWA instalável (manifest, ícones, splash) com modo offline para check-in, brain dump e sessão de foco, sincronizando ao reconectar                                                                                                                                                                                                                                        | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | PWA instalável (manifest, ícones, splash) com modo offline para check-in, brain dump e sessão de foco, sincronizando ao reconectar                                                                                                                                                                                                                                        | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 16  | Notificações no celular (âncoras, lembretes, intervenções do Guardião), respeitando o modo privado (item 10)                                                                                                                                                                                                                                                              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 17  | **App nativo**: empacotar o Frontend como app Android e iOS (avaliar Tauri 2 mobile e Capacitor), com build automatizado no CI                                                                                                                                                                                                                                            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 18  | **Guardião Mobile no Android**: detectar o app em primeiro plano (UsageStats/Acessibilidade), mostrar a tela da intenção, bloquear domínios por VPN local e oferecer os modos Guardião e Carrasco da Fase 13 com as mesmas regras, cotas e contratos sincronizados do backend                                                                                             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
@@ -1556,16 +1569,16 @@
 > **Proposta de 22/12/2026:** a fase termina com o app em nuvem. O login saiu da Fase 6 quando o release foi adiado e volta aqui. Os itens
 > 6 (backup, com restauração testada), 7 e 8 também são pré-requisitos. Só publicar com 34 a 36, 38 e 40 prontos. O login, a segurança e o backup andam antes, em paralelo com a 15A: ver [FASE-17-RELEASE-CHECKLIST.md](FASE-17-RELEASE-CHECKLIST.md).
 
-| #   | Requisito                                                                                                                                                                                     | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 34  | **Login de um dono só**, sem cadastro nem recuperação por e-mail. O usuário vem da sessão, nunca do `userId` enviado pelo cliente. Hoje o app usa um usuário fixo (`default-user`), sem senha | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 35  | **Toda a API fechada por padrão**, incluindo o socket do combate e a documentação do Swagger. Aberto só o que precisa ser, como o login e o webhook do GitHub, que já confere assinatura      | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 36  | Guardião do desktop entra com credencial própria por aparelho, que pode ser revogada. A extensão só conversa com ele, dentro do computador                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 37  | **Hospedagem**: Backend, Frontend, MongoDB e Redis em nuvem, com HTTPS, domínio e custo mensal definido antes de contratar                                                                    | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 38  | **Migração dos dados reais** do computador para a nuvem, ensaiada numa cópia, com conferência e caminho de volta                                                                              | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 39  | Ambiente de teste separado do de uso, deploy pelo CI só com os testes verdes e volta à versão anterior em um passo                                                                            | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 40  | Segredos fora do repositório, limite de requisições e **teto de gasto com IA** por dia                                                                                                        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 41  | Aviso quando o app cair ou começar a dar erro, e log sem texto pessoal                                                                                                                        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 34  | **Login de um dono só**, sem cadastro nem recuperação por e-mail. O usuário vem da sessão, nunca do `userId` enviado pelo cliente. Antes o app usava um usuário fixo (`default-user`), sem senha                                  | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 35  | **Toda a API fechada por padrão**, incluindo o socket do combate e a documentação do Swagger. Aberto só o que precisa ser, como o login e o webhook do GitHub, que já confere assinatura                                          | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
+| 36  | Guardião do desktop entra com credencial própria por aparelho, que pode ser revogada. A extensão só conversa com ele, dentro do computador                                                                                        | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 37  | **Hospedagem**: Backend, Frontend, MongoDB e Redis em nuvem, com HTTPS, domínio e custo mensal definido antes de contratar. Feita em casa: notebook com Docker, HTTPS pelo Tailscale, banco no Atlas, sem Redis e sem mensalidade | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
+| 38  | **Migração dos dados reais** do computador para a nuvem, ensaiada numa cópia, com conferência e caminho de volta. Não foi preciso mover: o banco já estava no Atlas                                                               | Não Funcional |     —     |    —     |   ✅    | ✅  |
+| 39  | Ambiente de teste separado do de uso, deploy pelo CI só com os testes verdes e volta à versão anterior em um passo                                                                                                                | Não Funcional |     —     |    ✅    |   ✅    | ⬜  |
+| 40  | Segredos fora do repositório, limite de requisições e **teto de gasto com IA** por dia                                                                                                                                            | Não Funcional |     —     |    —     |   ✅    | ✅  |
+| 41  | Aviso quando o app cair ou começar a dar erro, e log sem texto pessoal                                                                                                                                                            | Não Funcional |     —     |    —     |   ✅    | ⬜  |
 
 ### Correções antes da nuvem
 
@@ -1574,12 +1587,12 @@
 
 | #   | Requisito                                                                                                                                                                                     | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 42  | **Plano do dia igual em todo aparelho**: a distribuição das tarefas nas janelas, hoje salva só no navegador (`useDay.ts`), passa para o servidor, junto com peso e exercício                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 43  | **Lixeira e arquivadas**: o apagado fica guardado por 30 dias, e uma lista mostra apagadas e arquivadas com "Restaurar". Hoje apagar é definitivo e nenhuma tela lista as arquivadas          | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 44  | **Controles sem efeito**: esconder "Lembrar em", "Notificar X minutos antes do prazo", "Visualização padrão de tarefas" e a aba "Histórico" da tarefa até funcionarem                         | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 45  | **Push que dá para conferir**: configurar as chaves, mostrar o motivo quando a ativação falha e ter um botão "Enviar teste"                                                                   | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 46  | **Guardadas e arquivadas fora do caminho**: não aparecem no mural, no calendário nem na busca e não geram o aviso do Golem. Visto só na leitura do código: confirmar no app antes de corrigir | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 47  | **Textos que confundem**: a nota da pessoa não aparece mais como "Conselho do Mestre", e a ficha da tarefa no PC fica toda em português                                                       | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 42  | **Plano do dia igual em todo aparelho**: a distribuição das tarefas nas janelas, antes salva só no navegador (`useDay.ts`), fica no servidor, junto com peso e exercício                      | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 43  | **Lixeira e arquivadas**: o apagado fica guardado por 30 dias, e uma lista mostra apagadas e arquivadas com "Restaurar". Antes apagar era definitivo e nenhuma tela listava as arquivadas     | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 44  | **Controles sem efeito**: esconder "Lembrar em", "Notificar X minutos antes do prazo", "Visualização padrão de tarefas" e a aba "Histórico" da tarefa até funcionarem                         | Usabilidade |    ✅     |    ✅    |    —    | ⬜  |
+| 45  | **Push que dá para conferir**: configurar as chaves, mostrar o motivo quando a ativação falha e ter um botão "Enviar teste"                                                                   | Funcional   |    ✅     |    ✅    |   ✅    | ✅  |
+| 46  | **Guardadas e arquivadas fora do caminho**: não aparecem no mural, no calendário nem na busca e não geram o aviso do Golem. Visto só na leitura do código: confirmar no app antes de corrigir | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 47  | **Textos que confundem**: a nota da pessoa não aparece mais como "Conselho do Mestre", e a ficha da tarefa no PC fica toda em português                                                       | Usabilidade |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ---
 
@@ -1968,6 +1981,7 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 26/12/2026 | Fase 17: app no ar em casa, com login e HTTPS. A tabela passou a mostrar os 25 itens que estão no código e os 10 com QA feito, e a [ADR-025](adr/025-single-owner-session.md) foi aceita.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 25/12/2026 | Fase 9, item 26: o texto acompanha a tela. Parking lot e arquivar viraram um destino só, “Um dia”, que também vale para a pendência sem escolha.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 25/12/2026 | Fase 17B: o item 12, Google Agenda, saiu porque ele não é usado. Os números dos outros itens não mudam.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 25/12/2026 | Fase 17B, itens 25 e parte do 13: chaves de fora ([ADR-040](adr/040-outside-keys.md)). O Claude consulta e cria, sem apagar, e só lê notas se a pessoa ligar. Ctrl+Alt+D no Windows anota na Descarga. Compartilhar do celular e voz esperam a hospedagem.                                                                                                                                                                                                                                                                                                                                                                             |

@@ -107,5 +107,7 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
       respondiam por 354 dos 528 XP e 62 das 97 moedas do herói, além de crônicas, pomodoros e alertas. Dá para deixar como está,
       apagar com tudo o que elas criaram ou recomeçar o herói do zero.
 - [ ] `Backend`, `Frontend` e `Desktop`: testes, lint e build.
-- [ ] Tentar usar a API sem entrar: tudo, menos o que é público, responde 401.
-- [ ] Tabela da Fase 17 em `REQUISITOS.md` atualizada e ADR-025 "Aceita".
+- [x] Tentar usar a API sem entrar: tudo, menos o que é público, responde 401. Conferido em 26/12/2026 no app de casa: de 181 rotas
+      pedidas sem login, só `/health` e `/auth/me`, que são públicas, responderam. As que gravam ou chamam a IA ficaram com o teste
+      automático (`auth-everywhere.integration.spec.ts`), que percorre todas.
+- [x] Tabela da Fase 17 em `REQUISITOS.md` atualizada e ADR-025 "Aceita" (26/12/2026).

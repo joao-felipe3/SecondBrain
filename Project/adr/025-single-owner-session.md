@@ -1,6 +1,6 @@
 # ADR-025: Sessão de um dono só e API fechada por padrão
 
-- **Status**: 📝 Proposto
+- **Status**: ✅ Aceito (26/12/2026); em uso no app de casa
 - **Data**: 2026-12-22
 - **Domínio**: Backend, Frontend e cliente desktop
 
