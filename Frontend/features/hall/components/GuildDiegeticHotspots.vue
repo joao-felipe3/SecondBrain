@@ -1,17 +1,16 @@
 <template>
   <div class="diegetic-hotspots-layer">
-    <!-- HOTSPOT CENTRAL: ESCADARIA & MEZANINO (CARTOGRAFIA / CALENDÁRIO -> /calendar) -->
-    <div
+    <!-- ÁREA DO MEZANINO → /calendar. A porta dupla que abre atrás dela é o GuildCalendarDoor -->
+    <button
       class="staircase-hotspot-zone"
-      :class="{ 'is-active': isStairsActive }"
+      type="button"
+      :aria-label="CALENDAR_TOOLTIP"
       @click="onStairsClick"
       @mouseenter="onStairsHover"
       @mouseleave="onStairsLeave"
-    >
-      <!-- ILUMINAÇÃO DIEGÉTICA NO ARCO DO MEZANINO AO FOCAR A ESCADARIA -->
-      <div class="staircase-mezzanine-glow"></div>
-      <div class="staircase-arch-halo"></div>
-    </div>
+      @focus="onStairsHover"
+      @blur="onStairsLeave"
+    />
 
     <!-- FLÂMULA PENDURADA NO MEZANINO BALANÇANDO AO FOCAR A ESCADARIA -->
     <GuildStaircasePennant
@@ -69,13 +68,15 @@ const emit = defineEmits<{
 
 const { playCoinsSound, playPennantFlutterSound } = useGuildAudio();
 
+const CALENDAR_TOOLTIP = '📜 Calendário: os prazos e eventos do mês';
+
 const isStairsHoveredLocal = ref(false);
 const isStairsActive = computed(() => isStairsHoveredLocal.value || Boolean(props.isStairsHovered));
 
 function onStairsHover() {
   isStairsHoveredLocal.value = true;
   playPennantFlutterSound();
-  emit('updateTooltip', '📜 Mezanino da Guilda: Calendário & Cartografia');
+  emit('updateTooltip', CALENDAR_TOOLTIP);
   emit('stairsHover');
 }
 
@@ -163,74 +164,17 @@ function triggerMeadInteraction() {
   left: 41.5%;
   width: 12.6%;
   height: 25%;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
   z-index: 5;
-  overflow: visible;
-  transition: all 0.3s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* BRILHO AMBIENTE DIFUSO DO MEZANINO (SUAVE E DIEGÉTICO) */
-.staircase-mezzanine-glow {
-  position: absolute;
-  top: -35%;
-  left: -65%;
-  width: 230%;
-  height: 190%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse 120% 100% at 50% 45%,
-    rgba(255, 215, 80, 0.16) 0%,
-    rgba(245, 158, 11, 0.08) 35%,
-    rgba(217, 119, 6, 0.02) 65%,
-    transparent 100%
-  );
-  opacity: 0;
-  filter: blur(36px);
-  mix-blend-mode: screen;
-  transition: opacity 0.45s ease;
-  pointer-events: none;
-}
-
-/* FOCO / NÚCLEO RADIAL SUAVE NO ARCO SUPERIOR */
-.staircase-arch-halo {
-  position: absolute;
-  top: -10%;
-  left: -20%;
-  width: 140%;
-  height: 110%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 50% 30%,
-    rgba(254, 240, 138, 0.2) 0%,
-    rgba(250, 204, 21, 0.09) 30%,
-    rgba(234, 179, 8, 0.02) 60%,
-    transparent 100%
-  );
-  opacity: 0;
-  filter: blur(22px);
-  mix-blend-mode: screen;
-  transition: opacity 0.45s ease;
-  pointer-events: none;
-}
-
-.staircase-hotspot-zone:hover .staircase-mezzanine-glow,
-.staircase-hotspot-zone.is-active .staircase-mezzanine-glow,
-.staircase-hotspot-zone:hover .staircase-arch-halo,
-.staircase-hotspot-zone.is-active .staircase-arch-halo {
-  opacity: 1;
-  animation: mezzanineLightPulse 3s ease-in-out infinite alternate;
-}
-
-@keyframes mezzanineLightPulse {
-  0% {
-    transform: scale(0.98);
-    opacity: 0.65;
-  }
-  100% {
-    transform: scale(1.02);
-    opacity: 0.9;
-  }
+.staircase-hotspot-zone:focus-visible {
+  outline: 2px solid hsla(40, 90%, 70%, 0.8);
+  outline-offset: 2px;
 }
 
 /* EASTER EGG: CANECA DE HIDROMEL NA MESA */

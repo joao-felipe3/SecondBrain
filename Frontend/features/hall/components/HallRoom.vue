@@ -67,6 +67,8 @@
             @click="handleStairDoorClick"
             @update-tooltip="(msg) => (hoverTooltip = msg)"
           />
+          <!-- PORTA DUPLA DO MEZANINO → CALENDÁRIO: abre com o hover do mezanino e da flâmula -->
+          <GuildCalendarDoor :open="isStairsHovered" />
           <GuildNpcLayer @update-tooltip="(msg) => (hoverTooltip = msg)" />
           <!-- MISSÕES DO DIA escritas na folha de pergaminho pintada no balcão -->
           <GuildCounterLedger @update-tooltip="(msg) => (hoverTooltip = msg)" @open="openReception" />
@@ -153,6 +155,7 @@ import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vu
 import { useGameOn } from '~/composables/useGameSwitch';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
 import GuildDayDoorPortal from '~/features/hall/components/GuildDayDoorPortal.vue';
+import GuildCalendarDoor from '~/features/hall/components/GuildCalendarDoor.vue';
 import GuildStairDoorPortal from '~/features/hall/components/GuildStairDoorPortal.vue';
 
 const router = useRouter();
