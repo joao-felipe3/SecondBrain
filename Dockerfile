@@ -16,7 +16,8 @@ COPY Backend/ ./
 RUN npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:24-slim
-ENV NODE_ENV=production AUTH_REQUIRED=true SITE_DIR=/app/site PORT=3000
+# o fuso é o do dono: parte das regras de prazo e repetição usa o dia do servidor, e a nuvem fica em UTC
+ENV NODE_ENV=production AUTH_REQUIRED=true SITE_DIR=/app/site PORT=3000 TZ=America/Sao_Paulo
 WORKDIR /app
 COPY --from=api /api/package.json ./
 COPY --from=api /api/node_modules ./node_modules
