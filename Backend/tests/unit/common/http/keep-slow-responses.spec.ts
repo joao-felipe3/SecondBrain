@@ -6,6 +6,7 @@ import * as compression from 'compression';
 import request = require('supertest');
 import { of, delay } from 'rxjs';
 import { keepSlowResponses } from '@src/common/http/keep-slow-responses';
+import { noteServerErrors, serverErrorsSince } from '@src/common/http/server-errors';
 
 const EVERY_MS = 30;
 const slow = () => new Promise((done) => setTimeout(done, 110));
@@ -58,6 +59,7 @@ describe('keepSlowResponses', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [SlowModule] }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+    app.use(noteServerErrors());
     app.use(compression());
     app.use(keepSlowResponses(EVERY_MS));
     await app.listen(0);
@@ -87,11 +89,14 @@ describe('keepSlowResponses', () => {
   });
 
   it('o erro que vem depois vai no corpo, sem expor o que era interno', async () => {
+    const before = Date.now();
     const refused = await post('/fails').expect(201);
     expect(refused.body.lateError).toMatchObject({ statusCode: 409, message: 'A cota acabou.' });
     const broken = await post('/breaks').expect(201);
     expect(broken.body.lateError.statusCode).toBe(500);
     expect(broken.text).not.toContain('segredo');
+    // o código que saiu foi o de sucesso, mas o aviso de queda conta o erro
+    expect(serverErrorsSince(before)).toEqual(['POST /breaks']);
   });
 
   it('não escreve nos avisos ao vivo', async () => {

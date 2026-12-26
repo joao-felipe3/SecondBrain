@@ -21,6 +21,7 @@ import { MonitoringModule } from './monitoring/monitoring.module';
 import { CognitiveModule } from './cognitive/cognitive.module';
 import { RecoveryModule } from './recovery/recovery.module';
 import { BackupModule } from './backup/backup.module';
+import { HeartbeatModule } from './heartbeat/heartbeat.module';
 import { DataExportModule } from './data-export/data-export.module';
 import { AbsenceModule } from './absence/absence.module';
 import { DueItemsModule } from './due-items/due-items.module';
@@ -133,6 +134,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     RecoveryModule,
     WellbeingModule,
     BackupModule,
+    HeartbeatModule,
     DataExportModule,
     RemindersModule,
     AbsenceModule,

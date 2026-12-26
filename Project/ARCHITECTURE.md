@@ -171,6 +171,7 @@ para ler ou gravar.
 | `LiveUpdatesModule`     | `shared/live/`        | os avisos ao vivo (SSE)                                                                        | nenhuma                                              |  não   |
 | `AIModule`              | `ai/`                 | todas as chamadas à IA. `AiTasksModule`, `AiProjectsModule` e `AiBudgetModule` são partes dele | `AiSpendDay`                                         |  sim   |
 | `BackupModule`          | `backup/`             | a cópia criptografada do banco, uma por dia e a pedido (`BACKUP.md`)                           | nenhuma                                              |  não   |
+| `HeartbeatModule`       | `heartbeat/`          | o sinal de vida do app, para o aviso de queda (`DEPLOY.md`)                                    | nenhuma                                              |  não   |
 | `DataExportModule`      | `data-export/`        | o "Exportar tudo". Coleção nova precisa entrar no catálogo dele, ou um teste falha             | nenhuma                                              |  não   |
 
 ### Como os contextos se ligam
@@ -285,6 +286,8 @@ outro banco. Serviço novo que rode sozinho começa por essa pergunta.
 | Vencimentos, regras automáticas de progresso, metas semanais de hábito e o lembrete de encerrar o dia | 10 min              | `DueNoticesService`, `AutoRulesService`, `WeeklyGoalCarryService`, `ShutdownReminderService` |
 | Tarefas atrasadas que viram ameaça                                                                    | 1 h                 | `ThreatScannerService`                                                                       |
 
+- **Sinal de vida** (`HeartbeatService`): a cada 2 minutos, no endereço de `HEARTBEAT_URL`. É por ele que um serviço de fora percebe a
+  queda e avisa a pessoa.
 - A geração do jogo (`rpg/`) e o agente de projeto (`projects/agent/`) têm filas próprias, mais antigas.
 - **O que o app muda sozinho** fica em `app_changes`, com o motivo e o jeito de desfazer.
 
@@ -439,8 +442,8 @@ e a extensão, só quando mudam.
   Teste que monta o app à mão deve usar o mesmo `ValidationPipe` do `main.ts`, com `whitelist: true`, senão não percebe.
 - **Casos de uso direto.** O controller chama o serviço que faz o trabalho (`TasksWriteService`, `TaskQueryService`…). A fachada
   `TasksService` guarda só o que tem regra própria.
-- **Erros.** Os do domínio (`src/shared/errors/`) viram 404, 400, 409, 429 e 502 (a IA não respondeu) no `DomainErrorFilter`. Muitos serviços ainda lançam as
-  exceções do Nest, com o mesmo resultado para a tela. Ninguém lê o texto da mensagem para escolher o status.
+- **Erros.** Os do domínio (`src/shared/errors/`) viram 404, 400, 409, 429 e 502 (a IA não respondeu) no `DomainErrorFilter`. Muitos
+  serviços ainda lançam as exceções do Nest, com o mesmo resultado para a tela. Ninguém lê o texto da mensagem para escolher o status.
 - **Cache e avisos ao vivo** ([ADR-013](adr/013-view-cache-and-live-updates.md)). O schema com `trackChanges` avisa a cada gravação; o
   aviso derruba o cache da visão e vira um `view.updated` para a tela. Visão nova entra em `src/shared/live/views.ts`.
 - **IA** ([ADR-014](adr/014-prompt-registry-and-ai-guardrails.md)). Toda chamada leva o `promptId` do registro, e toda resposta que vira

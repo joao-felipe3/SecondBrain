@@ -64,8 +64,14 @@ Os comandos são do PowerShell, na raiz do repositório.
 
 8. **Backups em outro disco** (opcional). As cópias ficam em `/opt/secondbrain/backups`, no disco do próprio notebook. Para usar outro
    disco ligado a ele, pôr a pasta no mesmo arquivo: `BACKUP_FOLDER=/mnt/d/SecondBrain/backups` é a `D:\SecondBrain\backups` do Windows.
-9. **Teste final.** Desligar e ligar o notebook, não entrar no Windows, esperar uns 6 minutos e abrir o app pelo celular, fora do Wi-Fi de
-   casa.
+9. **Aviso de queda.** Um notebook desligado não avisa ninguém: quem avisa é um serviço de fora, quando o sinal do app para de chegar.
+   - em <https://healthchecks.io> (gratuito), criar a conta com o e-mail que a pessoa mais olha;
+   - _Add Check_, com _Period_ de 5 minutos e _Grace Time_ de 15 minutos;
+   - em _Integrations_, conferir que o e-mail está ligado;
+   - copiar o endereço do sinal (_ping URL_) para `HEARTBEAT_URL`, em `Backend/.env`, e repetir os passos 3 e 4;
+   - testar de verdade: desligar o app, como em "Dia a dia", e esperar o e-mail, que chega em uns 20 minutos. Depois, o passo 4.
+10. **Teste final.** Desligar e ligar o notebook, não entrar no Windows, esperar uns 6 minutos e abrir o app pelo celular, fora do Wi-Fi de
+    casa.
 
 ### Dia a dia
 
@@ -84,6 +90,9 @@ Os comandos são do PowerShell, na raiz do repositório.
 - **O webhook do GitHub não chega,** porque o app não está na internet. O mesmo vale para o Claude no navegador ou no celular.
 - **Os dados ficam em dois lugares:** no Atlas e na pasta dos backups. Se a cópia do dia falhar, sai um aviso no painel de
   alertas.
+- **O aviso de queda** chega por e-mail uns 20 minutos depois do último sinal, ou logo que houver 3 erros em 15 minutos ou o banco não
+  responder. Ele não percebe o Tailscale parado: o app continua de pé, mas os aparelhos não chegam a ele. Para fora vão só a contagem e
+  as rotas com erro, como `GET /tasks/:id`, sem nada do que a pessoa escreveu.
 - **O Windows 10 não recebe mais atualizações de segurança gratuitas.** Use o notebook só como servidor.
 - **Bateria:** sempre na tomada, limitar a carga (60 a 80%) se o notebook permitir.
 

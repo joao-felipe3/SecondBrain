@@ -63,6 +63,10 @@ interface EnvEntry {
 export const ENV_CATALOG: Record<string, EnvEntry> = {
   // Servidor e banco
   MONGODB_URI: { kind: 'secret', required: true, description: 'Conexão do MongoDB' },
+  HEARTBEAT_URL: {
+    kind: 'secret',
+    description: 'Endereço que recebe o sinal de vida do app; sem ele, não há aviso de queda',
+  },
   // Backup (guia em Project/BACKUP.md)
   BACKUP_DIR: {
     kind: 'string',

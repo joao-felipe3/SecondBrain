@@ -10,7 +10,7 @@ const backend = new URL('../../Backend/', import.meta.url);
 const { parse } = createRequire(new URL('package.json', backend))('dotenv');
 
 const NEEDED =
-  /^(MONGODB_|GEMINI_|GOOGLE_API_KEY$|AI_|VAPID_|GITHUB_WEBHOOK_SECRET$|BACKUP_(PASSPHRASE|KEEP_DAYS)$|CPM_|WBS_|ROLLING_WAVE_|BARD_|MENTOR_)/;
+  /^(MONGODB_|GEMINI_|GOOGLE_API_KEY$|AI_|VAPID_|GITHUB_WEBHOOK_SECRET$|HEARTBEAT_URL$|BACKUP_(PASSPHRASE|KEEP_DAYS)$|CPM_|WBS_|ROLLING_WAVE_|BARD_|MENTOR_)/;
 // registro detalhado é do desenvolvimento, e pode citar tarefas
 const DETAILED_LOG = /DEBUG|VERBOSE/;
 

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Module, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Module, NotFoundException, Param, Post, Req } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { configureHttp } from '@src/common/http/configure-http';
+import { serverErrorsSince } from '@src/common/http/server-errors';
 
 @Controller()
 class EchoController {
@@ -21,6 +22,11 @@ class EchoController {
   @Get('echo/:text')
   echo(@Param('text') text: string) {
     return { text };
+  }
+  @Get('broken/:id')
+  broken(@Param('id') id: string) {
+    if (id === 'known') throw new NotFoundException();
+    throw new Error('inesperado');
   }
   @Post('note')
   note(@Body() body: { text: string }, @Req() req: { rawBody?: Buffer }) {
@@ -64,6 +70,14 @@ describe('configureHttp', () => {
     await request(server).post('/projects/1/agent/runs/2/approve').send(big).expect(201);
     const small = await request(server).post('/note').send({ text: 'oi' }).expect(201);
     expect(small.body).toEqual({ size: 2, raw: 13 });
+  });
+
+  it('anota o erro inesperado para o aviso de queda, sem o que foi pedido', async () => {
+    const before = Date.now();
+    const server = await start({});
+    await request(server).get('/broken/known').expect(404);
+    await request(server).get('/broken/segredo').expect(500);
+    expect(serverErrorsSince(before)).toEqual(['GET /broken/:id']);
   });
 
   it('põe os cabeçalhos de segurança e não diz qual é o servidor', async () => {
