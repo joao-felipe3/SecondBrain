@@ -228,6 +228,7 @@ describe('useHallLife', () => {
     };
     const plan = preloadHallAssetPlan(data);
     expect(plan.essential).toContain('/imagens/Entrada-expandida.webp');
+    expect(plan.essential).toContain('/imagens/Caracol-lampioes.webp');
     expect(plan.essential).toContain('/a.webp');
     expect(plan.background).toContain('/b_1.webp');
     expect(plan.background).toContain('/b_loop.webp');

@@ -12,8 +12,9 @@ describe('escada em caracol (acesso à Evolução pelo Saguão)', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  const flames = (w: ReturnType<typeof mount>) =>
-    w.findAll<HTMLElement>('.lamp.is-lit').map((lamp) => Number(lamp.element.style.opacity));
+  const opacities = (w: ReturnType<typeof mount>, what: string) =>
+    w.findAll<HTMLElement>(what).map((part) => Number(part.element.style.opacity));
+  const flames = (w: ReturnType<typeof mount>) => opacities(w, '.lamp.is-lit');
 
   it('lights the lanterns from the bottom up on hover and puts them out on leave', async () => {
     const w = mount(GuildSpiralStairPortal);
@@ -26,6 +27,8 @@ describe('escada em caracol (acesso à Evolução pelo Saguão)', () => {
     await vi.advanceTimersByTimeAsync(700);
     expect(flames(w).at(0)).toBe(1);
     expect(flames(w).at(-1)).toBe(0);
+    // a madeira em volta clareia junto com o lampião dela, nunca antes
+    expect(opacities(w, '.light')).toEqual(flames(w));
     await vi.advanceTimersByTimeAsync(1400);
     expect(flames(w).every((flame) => flame > 0.99)).toBe(true);
 

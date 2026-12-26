@@ -1,27 +1,28 @@
 <template>
   <!--
     ESCADA EM CARACOL → Sala de Evolução (/evolution). Vive dentro do GuildSceneSpace. A sala fica lá em cima, fora do
-    quadro: no hover, os lampiões pendurados no corrimão acendem um a um, de baixo para cima, e balançam como se
-    alguém subisse. Apagados, eles continuam na cena.
+    quadro: no hover, os lampiões pendurados na escada acendem um a um, de baixo para cima, e balançam como se alguém
+    subisse. Apagados, eles continuam na cena. Tudo pintado na própria escada: `scripts/hall-stair-lanterns`.
   -->
   <div class="spiral-stair" :class="{ 'is-open': open }">
-    <!-- a mesma pintura, mais clara, só em volta de cada lampião aceso -->
+    <!-- correias, ganchos, suporte e sombras: não se mexem -->
     <img
-      v-show="progress > 0"
-      class="light"
-      :src="LIGHT_ART"
-      :style="[LIGHT_STYLE, { maskImage: lightMask }]"
+      class="ironwork"
+      :src="STAIR_ART[0]"
+      :style="IRONWORK_STYLE"
       alt=""
       aria-hidden="true"
+      fetchpriority="high"
       decoding="async"
     />
-    <div
-      v-for="(style, i) in GLOW_STYLES"
-      :key="`glow-${i}`"
-      class="glow"
-      :style="[style, { opacity: lit[i] }]"
-      aria-hidden="true"
-    ></div>
+    <div class="lights" aria-hidden="true">
+      <div
+        v-for="(style, i) in LIGHT_STYLES"
+        :key="i"
+        class="light"
+        :style="[style, { opacity: lit[i] }]"
+      ></div>
+    </div>
     <div
       v-for="(style, i) in LANTERN_STYLES"
       :key="i"
@@ -52,7 +53,7 @@
 import { computed, ref } from 'vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { imageRectToPercentStyle, type Rect } from '~/composables/scene/useSceneSpace';
-import { LANTERNS, litAt } from '~/features/hall/composables/stairLanterns';
+import { LANTERNS, litAt, STAIR_ART } from '~/features/hall/composables/stairLanterns';
 import { useDoorSwing } from '~/features/hall/composables/useDoorSwing';
 import { useLanternSwing } from '~/features/hall/composables/useLanternSwing';
 
@@ -64,22 +65,18 @@ const emit = defineEmits<{
   (e: 'updateTooltip', msg: string | null): void;
 }>();
 
-/** Recortes da própria pintura (`scripts/hall-spiral-stairs.py`); o do lampião está na folha de estilo. */
-const LIGHT_ART = '/imagens/Caracol-luz.webp';
 const TOOLTIP = '⚗️ Evolução: os gráficos do que você já registrou';
-const LIGHT_MS = 1700;
+const LIGHT_MS = 1400;
 const FADE_MS = 700;
 
-/** Caixas em px da arte de 5056×3392 (medidas com recorte e grade). */
-const LIGHT: Rect = { x: 3980, y: 600, w: 680, h: 2100 };
-/** O lampião na folha de arte: a célula, o gancho dentro dela e o tamanho com que ele aparece na escada. */
-const LAMP = { w: 96, h: 164, hookX: 48, hookY: 9.5, scale: 0.8 };
-/** Do gancho até a chama, e até onde a luz dela alcança a madeira. */
-const FLAME_DROP = 88;
-const LIGHT_REACH = 360;
-const GLOW_REACH = 210;
+/** Caixas em px da arte de 5056×3392, as mesmas de `scripts/hall-stair-lanterns/build_lanterns.py`. */
+const IRONWORK: Rect = { x: 4072, y: 1322, w: 338, h: 1132 };
+/** Um lampião na folha de arte, e a argola em que ele gira dentro dessa célula. */
+const CELL = { w: 136, h: 180, hangX: 68, hangY: 14 };
+/** Lado do quadrado de luz em volta de cada chama. */
+const LIGHT = 560;
 const HIT: Rect = { x: 4000, y: 600, w: 650, h: 2060 };
-/** Contorno da área de clique: segue a escada e deixa de fora a porta da Biblioteca, o escudo e a tocha. */
+/** Contorno da área de clique: segue a escada e os lampiões, sem a porta da Biblioteca, o escudo e a tocha. */
 const HIT_SHAPE = [
   [4000, 600],
   [4060, 600],
@@ -97,29 +94,28 @@ const HIT_SHAPE = [
   [4220, 2660],
   [4060, 2300],
   [4062, 1830],
-  [4222, 1590],
+  [4150, 1690],
+  [4080, 1590],
+  [4080, 1420],
+  [4130, 1325],
+  [4222, 1310],
   [4222, 1200],
   [4040, 1100],
   [4000, 980],
 ] as const;
 
-const LIGHT_STYLE = imageRectToPercentStyle(LIGHT);
 const pct = (v: number) => `${+(v * 100).toFixed(2)}%`;
-const LANTERN_STYLES = LANTERNS.map(({ x, y }) =>
-  imageRectToPercentStyle({
-    x: x - LAMP.hookX * LAMP.scale,
-    y: y - LAMP.hookY * LAMP.scale,
-    w: LAMP.w * LAMP.scale,
-    h: LAMP.h * LAMP.scale,
-  }),
+/** Caixa do lampião `i`, e a coluna dele nas folhas de arte (uma por lampião). */
+const boxOf = (rect: Rect, i: number) => ({
+  ...imageRectToPercentStyle(rect),
+  '--column': pct(i / (LANTERNS.length - 1)),
+});
+const IRONWORK_STYLE = imageRectToPercentStyle(IRONWORK);
+const LANTERN_STYLES = LANTERNS.map(({ x, y }, i) =>
+  boxOf({ x: x - CELL.hangX, y: y - CELL.hangY, w: CELL.w, h: CELL.h }, i),
 );
-const GLOW_STYLES = LANTERNS.map(({ x, y }) =>
-  imageRectToPercentStyle({
-    x: x - GLOW_REACH,
-    y: y + FLAME_DROP - GLOW_REACH,
-    w: GLOW_REACH * 2,
-    h: GLOW_REACH * 2,
-  }),
+const LIGHT_STYLES = LANTERNS.map(({ flame }, i) =>
+  boxOf({ x: flame.x - LIGHT / 2, y: flame.y - LIGHT / 2, w: LIGHT, h: LIGHT }, i),
 );
 const HIT_STYLE = {
   ...imageRectToPercentStyle(HIT),
@@ -131,15 +127,6 @@ const open = computed(() => hovered.value || props.forceOpen === true);
 const progress = useDoorSwing(open, LIGHT_MS, FADE_MS, (t) => t);
 const angles = useLanternSwing(open, progress);
 const lit = computed(() => LANTERNS.map((_, i) => litAt(i, progress.value)));
-/** Uma poça de luz por lampião, com a força da chama dele. */
-const lightMask = computed(() => {
-  const size = `${pct(LIGHT_REACH / LIGHT.w)} ${pct(LIGHT_REACH / LIGHT.h)}`;
-  return LANTERNS.map(({ x, y }, i) => {
-    const at = `${pct((x - LIGHT.x) / LIGHT.w)} ${pct((y + FLAME_DROP - LIGHT.y) / LIGHT.h)}`;
-    const force = lit.value[i] ?? 0;
-    return `radial-gradient(${size} at ${at}, rgb(0 0 0 / ${force.toFixed(3)}) 30%, rgb(0 0 0 / ${(force * 0.5).toFixed(3)}) 65%, transparent)`;
-  }).join(', ');
-});
 const { playTorchLightSound } = useGuildAudio();
 
 function onEnter() {
@@ -162,46 +149,43 @@ function onLeave() {
   pointer-events: none;
 }
 
+.ironwork,
+.lights,
 .light,
-.glow,
 .lantern,
+.lamp,
 .stair-hit {
   position: absolute;
 }
 
-.light {
+.ironwork {
   max-width: none;
 }
 
+.lights,
+.lamp {
+  inset: 0;
+}
+
+/* cada luz já traz a dos lampiões de baixo: na ordem da subida, a soma é a escada toda acesa */
+.light {
+  background: url('/imagens/Caracol-luzes.webp') var(--column) 0 / 400% 100% no-repeat;
+}
+
 .lantern {
-  /* o gancho, que não sai do lugar */
-  transform-origin: 50% 5.8%;
+  /* a argola, que não sai do lugar: 14 de 180 */
+  transform-origin: 50% 7.78%;
 }
 
 .lamp {
-  position: absolute;
-  inset: 0;
-  background: url('/imagens/Caracol-lampiao.webp') 0 0 / 200% 100% no-repeat;
+  background: url('/imagens/Caracol-lampioes.webp') var(--column) 0 / 400% 200% no-repeat;
 }
 
 .lamp.is-lit {
-  background-position: 100% 0;
+  background-position-y: 100%;
 }
 
-/* clarão curto em volta da chama, para a pedra ao lado não ficar com a cor de apagada */
-.glow {
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(255 150 45 / 62%),
-    rgb(255 115 25 / 28%) 35%,
-    rgb(220 80 15 / 9%) 68%,
-    transparent
-  );
-  mix-blend-mode: screen;
-}
-
-.is-open .light {
+.is-open .lights {
   animation: room-flicker 2.8s ease-in-out infinite;
 }
 
@@ -241,7 +225,7 @@ function onLeave() {
 
 /* Com os efeitos de animação desligados a luz continua subindo (como as portas abrindo): ela só para de tremular */
 @media (prefers-reduced-motion: reduce) {
-  .is-open .light {
+  .is-open .lights {
     animation: none;
   }
 }

@@ -24,10 +24,10 @@ export function useLanternSwing(open: Ref<boolean>, progress: Ref<number>) {
     last = now;
     swings = swings.map((swing, i) => {
       const lit = open.value && litAt(i, progress.value) > 0;
-      return swingStep(swing, seconds, lit ? 26 * Math.sin(now / 900 + i * 1.7) : 0);
+      return swingStep(swing, seconds, lit ? 30 * Math.sin(now / 900 + i * 1.7) : 0);
     });
     const resting = !open.value && swings.every(isResting);
-    angles.value = swings.map(({ angle }) => (resting ? 0 : angle));
+    angles.value = swings.map(({ angle }, i) => (resting ? 0 : angle * LANTERNS[i]!.sway));
     raf = resting ? null : requestAnimationFrame(tick);
   }
 
