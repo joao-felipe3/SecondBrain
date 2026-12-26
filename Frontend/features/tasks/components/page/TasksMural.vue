@@ -111,6 +111,24 @@
             <span v-if="activeFilterCount" class="phone-filter-count">{{ activeFilterCount }}</span>
           </button>
         </template>
+        <div class="phone-search-row">
+          <input
+            v-model="extraFilterState.searchQuery"
+            type="search"
+            class="ph-input phone-search-input"
+            placeholder="Buscar missão no mural…"
+            aria-label="Buscar missão no mural"
+          />
+          <button
+            v-if="extraFilterState.searchQuery"
+            type="button"
+            class="phone-search-clear"
+            aria-label="Limpar busca"
+            @click="extraFilterState.searchQuery = ''"
+          >
+            ✕
+          </button>
+        </div>
         <MuralFilterSummary
           v-if="activeFilterLabels.length"
           class="phone-summary"

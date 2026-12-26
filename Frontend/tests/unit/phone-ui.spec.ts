@@ -9,6 +9,8 @@ import PhoneSheet from '~/components/phone/PhoneSheet.vue';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { PHONE_QUERY, resetPhoneLayout, usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { closeSearch, useSearchPalette } from '~/composables/ui/useSearchPalette';
+import { useMonitoring } from '~/composables/useMonitoring';
+import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 
@@ -107,7 +109,12 @@ describe('PhoneBar', () => {
   it('o Mais traz o resto; escolher faz a ação e fecha', async () => {
     const bar = mountBar();
     await item('Mais').trigger('click');
-    expect(bar.findAll('.more-tile').map((t) => t.text().replace(/^\S+\s+/, ''))).toEqual([
+    expect(bar.findAll('.more-group-title').map((g) => g.text())).toEqual([
+      'Ações rápidas',
+      'Salas da Guilda',
+      'Personagem & Guilda',
+    ]);
+    expect(bar.findAll('.more-tile').map((t) => t.find('.more-label').text())).toEqual([
       'Buscar',
       'Descarga',
       'Nova nota',
@@ -123,6 +130,24 @@ describe('PhoneBar', () => {
     await bar.findAll('.more-tile')[0]!.trigger('click');
     expect(useSearchPalette().isOpen.value).toBe(true);
     expect(item('Mais').attributes('aria-expanded')).toBe('false');
+  });
+
+  it('mostra o atalho Vigília no Mais quando o monitoramento está ligado e abre a gaveta', async () => {
+    const { settings } = useSettings();
+    settings.value = { monitoringEnabled: true };
+    const monitoring = useMonitoring();
+    monitoring.closeDrawer();
+    try {
+      const bar = mountBar();
+      await item('Mais').trigger('click');
+      const vigil = bar.findAll('.more-tile').find((t) => t.find('.more-label').text() === 'Vigília')!;
+      expect(vigil).toBeTruthy();
+      await vigil.trigger('click');
+      expect(monitoring.drawerOpen.value).toBe(true);
+    } finally {
+      monitoring.closeDrawer();
+      resetSettingsState();
+    }
   });
 
   it('mostra os alertas não lidos no Mais e no Herói, que abre a ficha', async () => {

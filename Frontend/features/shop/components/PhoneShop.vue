@@ -37,16 +37,21 @@
       }}
     </p>
 
-    <button type="button" class="ph-btn is-wood shop-link" @click="emit('manage')">
-      Cadastrar recompensas
-    </button>
-    <button type="button" class="ph-btn is-wood shop-link" @click="emit('loot')">🗝️ Baú de loot</button>
+    <div class="shop-links">
+      <button type="button" class="ph-btn is-wood shop-link" @click="emit('manage')">
+        Cadastrar recompensas
+      </button>
+      <button type="button" class="ph-btn is-wood shop-link" @click="emit('loot')">
+        <PhoneIcon name="loot" :size="18" /> Baú de loot
+      </button>
+    </div>
   </PhoneRoom>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import PhoneRest from '~/features/shop/components/PhoneRest.vue';
 import PassShelf from '~/features/shop/components/PassShelf.vue';
 import { useCharacter } from '~/composables/useCharacter';
@@ -95,14 +100,25 @@ onMounted(() => {
 
 .shop-price {
   flex: none;
-  font-size: 0.94rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid #c9964c;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4b2d17, #2b180c);
+  color: #ffe29e;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .shop-work::first-letter {
   text-transform: uppercase;
 }
 
-.shop-link {
-  margin-top: 8px;
+.shop-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
 }
 </style>

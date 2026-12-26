@@ -31,14 +31,14 @@ defineProps<{
 
 <style scoped>
 .phone-room {
-  --head-h: 150px;
-  /* o que sobra da faixa depois de encolher: a linha do título */
-  --head-min: 56px;
+  --head-h: calc(150px + env(safe-area-inset-top, 0px));
+  /* o que sobra da faixa depois de encolher: a linha do título + área segura superior */
+  --head-min: calc(56px + env(safe-area-inset-top, 0px));
   position: fixed;
   inset: 0 0 var(--phone-bar);
   display: flex;
   flex-direction: column;
-  background: #24160e;
+  background: radial-gradient(ellipse at 50% 0%, #331f13 0%, #22140c 65%, #190e08 100%);
   color: #f3e6cc;
   font-family: var(--font-guild-body);
 }
@@ -72,17 +72,28 @@ defineProps<{
   background-color: #24160e;
   background-position: center;
   background-size: cover;
+  border-bottom: 2px solid rgba(196, 148, 80, 0.36);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
 }
 
 .phone-head::before {
   content: '';
   position: absolute;
-  inset: 35% 0 0;
-  background: linear-gradient(transparent, #24160ecc 60%, #24160e);
+  inset: 30% 0 0;
+  background: linear-gradient(transparent, #22140cd9 62%, #22140c);
+}
+
+.phone-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 75% 25%, rgba(255, 198, 108, 0.18), transparent 60%);
+  pointer-events: none;
 }
 
 .phone-head-row {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -92,7 +103,7 @@ defineProps<{
   max-width: 720px;
   min-height: var(--head-min);
   margin: 0 auto;
-  padding: 6px 16px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
 }
 
 .phone-title {
@@ -130,7 +141,10 @@ defineProps<{
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 8px 14px 10px;
+  padding: 9px 14px 11px;
+  border-top: 1px solid rgba(196, 148, 80, 0.3);
+  background: linear-gradient(180deg, rgba(40, 24, 15, 0.96), #1f120b);
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.4);
 }
 
 /* celular deitado: quase não há altura */

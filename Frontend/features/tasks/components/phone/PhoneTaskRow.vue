@@ -12,6 +12,16 @@
         </span>
       </span>
     </button>
+    <button
+      v-if="!done && !paused && !waiting"
+      type="button"
+      class="row-play"
+      :aria-label="`Começar foco em ${task.name}`"
+      title="Começar foco"
+      @click.stop="playTask(task)"
+    >
+      <PhoneIcon name="play" :size="16" />
+    </button>
     <div v-if="habit && !done" class="row-actions">
       <button v-if="paused" type="button" class="row-btn" :disabled="isLoading" @click="resume">
         Retomar
@@ -36,6 +46,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import PhoneIcon from '~/components/phone/PhoneIcon.vue';
+import { playTask } from '~/composables/usePlayTask';
 import { isTaskLate } from '~/features/tasks/composables/cardAccents';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import { stateText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
@@ -123,24 +135,45 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
 
 .row-open {
   display: flex;
-  flex: 1 1 100%;
+  flex: 1 1 0;
   align-items: center;
   gap: 11px;
   min-width: 0;
   min-height: 66px;
-  padding: 10px 12px;
+  padding: 10px 8px 10px 12px;
   text-align: left;
 }
 
-.task-row:has(.row-actions) .row-open {
-  min-height: 0;
+.row-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 10px;
+  border: 1.5px solid #c9964c;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #a22f1f, #6a190f);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 180, 0.3),
+    0 2px 5px rgba(0, 0, 0, 0.28);
+  color: #fff1d4;
+}
+
+.row-play:active {
+  transform: scale(0.95);
 }
 
 .row-open:focus-visible,
+.row-play:focus-visible,
 .row-btn:focus-visible {
   outline: 3px solid #b0451f;
   outline-offset: -3px;
   border-radius: 6px;
+}
+
+.row-play:focus-visible {
+  border-radius: 50%;
 }
 
 .row-actions {

@@ -7,7 +7,7 @@
     <template #status>{{ countText }}</template>
 
     <button type="button" class="ph-btn is-wood library-notes" @click="openNotes">
-      <span aria-hidden="true">🗒️</span> Notas
+      <PhoneIcon name="note" :size="18" /> Notas
     </button>
 
     <input
@@ -65,6 +65,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
 import {
   buildProjectList,

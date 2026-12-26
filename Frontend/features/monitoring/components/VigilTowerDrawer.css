@@ -117,3 +117,23 @@
 .vigil-slide-leave-to .vigil-drawer {
   transform: translateX(100%);
 }
+
+@media (max-width: 959px) {
+  .vigil-header {
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  }
+
+  .vigil-close-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .vigil-tab {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .vigil-body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}

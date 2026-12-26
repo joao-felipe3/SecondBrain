@@ -79,13 +79,28 @@ onBeforeUnmount(() => {
   align-items: center;
   min-height: 56px;
   padding: 4px 10px;
+  border-bottom: 1px solid rgba(146, 104, 54, 0.35);
+}
+
+.is-wood .sheet-head {
+  border-bottom-color: rgba(196, 148, 80, 0.28);
 }
 
 .sheet-back {
   width: 48px;
   height: 48px;
+  border-radius: 10px;
   font-size: 2rem;
   line-height: 1;
+  transition: background-color 0.12s ease;
+}
+
+.sheet-back:active {
+  background: rgba(146, 104, 54, 0.18);
+}
+
+.is-wood .sheet-back:active {
+  background: rgba(255, 224, 172, 0.12);
 }
 
 .sheet-back:focus-visible {
@@ -96,7 +111,8 @@ onBeforeUnmount(() => {
 
 .sheet-title {
   overflow: hidden;
-  font: 400 1.35rem/1.15 var(--font-guild-title);
+  font: 400 1.38rem/1.15 var(--font-guild-title);
+  letter-spacing: 0.02em;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
