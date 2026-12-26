@@ -32,7 +32,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
-          cache: "npm"
+          cache: 'npm'
           cache-dependency-path: Backend/package-lock.json
 
       - name: 📚 Install dependencies
@@ -75,7 +75,7 @@ jobs:
     services:
       mongo:
         image: mongo:8
-        ports: ["27017:27017"]
+        ports: ['27017:27017']
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7
@@ -100,17 +100,19 @@ jobs:
       - name: 🔒 Start behind Caddy, as on the server
         working-directory: deploy
         run: |
+          # em algumas máquinas do GitHub, a porta 443 já é de um programa delas (outbound-proxy)
+          printf '%s\n' 'services:' '  caddy:' '    ports: !override ["8080:80", "8443:443"]' >compose.override.yml
           sed -e 's|^APP_IMAGE=.*|APP_IMAGE=secondbrain|' -e 's|^SITE_ADDRESS=.*|SITE_ADDRESS=localhost|' \
             -e 's|^MONGODB_URI=.*|MONGODB_URI=mongodb://172.17.0.1:27017/ci|' \
             -e 's|^GEMINI_API_KEY=.*|GEMINI_API_KEY=unused|' env.example >.env
           docker compose up -d
           for i in $(seq 1 60); do
-            curl -fsk https://localhost/api/health && break
+            curl -fsk https://localhost:8443/api/health && break
             sleep 2
           done
-          curl -fsk https://localhost/api/health
-          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/tasks)" = 401
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          curl -fsk https://localhost:8443/api/health
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/api/tasks)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/)" = 308
           docker compose down -v
 
       # o modo "em casa": o backup do dia sai sozinho, e uma versão quebrada não derruba o app
