@@ -152,6 +152,14 @@ async function sendRequest<T = unknown>(path: string, options: RequestOptions): 
   return isKept ? readOrKept(path, ask) : ask();
 }
 
+/** O Backend já tinha começado a responder quando o pedido falhou, então o erro veio no corpo de um 200. */
+function throwLateError(data: unknown): void {
+  if (typeof data !== 'object' || data === null || !('lateError' in data)) return;
+  const late = data.lateError;
+  const status = Number((late as { statusCode?: unknown } | null)?.statusCode) || 500;
+  throw toApiError({ status, data: late });
+}
+
 async function callServer<T>(path: string, method: HttpMethod, options: RequestOptions): Promise<T> {
   try {
     const data = await $fetch<T>(apiUrl(path), {
@@ -166,6 +174,7 @@ async function callServer<T>(path: string, method: HttpMethod, options: RequestO
       // a gravação diz de qual aba veio: o aviso ao vivo volta com ela e esta aba não busca de novo
       headers: { ...clientIdHeaders(method), ...(options.headers ?? {}) },
     });
+    throwLateError(data);
     serverAnswered();
     return data as T;
   } catch (error) {

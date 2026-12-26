@@ -18,6 +18,10 @@ class EchoController {
   tasks(@Req() req: { ip: string }) {
     return { api: true, ip: req.ip };
   }
+  @Get('echo/:text')
+  echo(@Param('text') text: string) {
+    return { text };
+  }
   @Post('note')
   note(@Body() body: { text: string }, @Req() req: { rawBody?: Buffer }) {
     return { size: body.text.length, raw: req.rawBody?.length };
@@ -101,6 +105,34 @@ describe('configureHttp', () => {
     await request(server).get('/ping?$where=1').expect(400);
     // no valor, o cifrão é só texto
     await post('{"text":"custa $10"}').expect(201);
+  });
+
+  it('atrás do proxy, comprime e só aceita HTTPS; no computador, nada muda', async () => {
+    const cloud = await start({ TRUST_PROXY_HOPS: '1' });
+    const send = (server: typeof cloud, proto: string) =>
+      request(server).post('/projects/1/save-wbs').set('X-Forwarded-Proto', proto).send({ text: 'a' });
+    await send(cloud, 'https').expect(201);
+    await send(cloud, 'http').expect(403);
+    const page = await request(cloud)
+      .get('/ping?a=1')
+      .set('X-Forwarded-Proto', 'http')
+      .set('Host', 'app.exemplo.com')
+      .expect(301);
+    expect(page.headers.location).toBe('https://app.exemplo.com/ping?a=1');
+    // a verificação de saúde da própria máquina não passa pelo proxy
+    await request(cloud).get('/ping').expect(200);
+    const long = await request(cloud)
+      .get(`/echo/${'a'.repeat(3000)}`)
+      .expect(200);
+    expect(long.headers['content-encoding']).toBe('gzip');
+    await app.close();
+    process.env = { ...env };
+    const local = await start({});
+    await send(local, 'http').expect(201);
+    const plain = await request(local)
+      .get(`/echo/${'a'.repeat(3000)}`)
+      .expect(200);
+    expect(plain.headers['content-encoding']).toBeUndefined();
   });
 
   describe('com o site na mesma porta', () => {

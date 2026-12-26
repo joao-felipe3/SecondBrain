@@ -57,6 +57,17 @@ describe('cliente HTTP único (F-01)', () => {
     expect(apiErrorMessage(server, 'Não foi possível salvar.')).toBe('Nome repetido');
   });
 
+  it('o erro que chega depois de o servidor começar a responder também vira ApiError', async () => {
+    const lateError = { statusCode: 429, message: 'Limite do Gemini atingido', isQuotaExceeded: true };
+    const fetchMock = vi.fn().mockResolvedValue({ lateError });
+    vi.stubGlobal('$fetch', fetchMock);
+    const error = await apiRequest('/projects/1/wbs', { method: 'POST' }).catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 429, message: lateError.message, data: lateError });
+    fetchMock.mockResolvedValue({ lateError: null });
+    await expect(apiRequest('/tasks')).rejects.toMatchObject({ status: 500 });
+  });
+
   it('reconhece o pedido cancelado', () => {
     expect(isAbortError(Object.assign(new Error('aborted'), { name: 'AbortError' }))).toBe(true);
     expect(isAbortError(fetchError(500, null))).toBe(false);

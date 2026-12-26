@@ -1,9 +1,11 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import * as compression from 'compression';
 import * as express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { envNumber, envString } from '../../config/env';
 import { authRequired } from '../../shared/auth/auth-required';
 import { corsOptions } from '../config/cors.config';
+import { keepSlowResponses } from './keep-slow-responses';
 import { refuseOperators } from './refuse-operators';
 import { serveSite } from './site';
 
@@ -73,12 +75,42 @@ export function requestLimiter(now: () => number = Date.now) {
   };
 }
 
+/** O proxy da hospedagem reaproveita a conexão por até 90 s; se ela fechasse antes daqui, um pedido cairia no meio. */
+const PROXY_KEEP_ALIVE_MS = 95_000;
+
+/** O Heroku também atende sem HTTPS, e ali a senha iria aberta. Sem o cabeçalho, o pedido é da própria máquina. */
+function httpsOnly() {
+  return (request: Request, response: Response, next: NextFunction) => {
+    if (request.get('x-forwarded-proto') !== 'http') return next();
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return response.status(403).json({ statusCode: 403, message: 'Use https.' });
+    }
+    response.redirect(301, `https://${request.get('host')}${request.originalUrl}`);
+  };
+}
+
+/** O que só faz falta com um proxy na frente, ou seja, na nuvem. */
+function behindProxy(app: NestExpressApplication, hops: number): void {
+  // sem isto todos os acessos parecem vir do mesmo endereço, e os limites seriam um só para todos
+  app.set('trust proxy', hops);
+  app.getHttpServer().keepAliveTimeout = PROXY_KEEP_ALIVE_MS;
+  app.use(httpsOnly());
+  // o Heroku não comprime. Os avisos ao vivo ficam de fora: a compressão os seguraria
+  app.use(
+    compression({
+      filter: (request, response) =>
+        !String(response.getHeader('Content-Type')).startsWith('text/event-stream') &&
+        compression.filter(request, response),
+    }),
+  );
+  app.use(keepSlowResponses());
+}
+
 /** Tudo o que vem antes das rotas. O app precisa ser criado com `bodyParser: false`. */
 export function configureHttp(app: NestExpressApplication): void {
   app.disable('x-powered-by');
-  // sem isto, atrás de um proxy todos os acessos parecem vir do mesmo endereço, e os limites seriam um só para todos
   const hops = envNumber('TRUST_PROXY_HOPS') ?? 0;
-  if (hops > 0) app.set('trust proxy', hops);
+  if (hops > 0) behindProxy(app, hops);
   app.use(securityHeaders());
   const site = envString('SITE_DIR');
   if (site) serveSite(app, site);
