@@ -14,7 +14,7 @@ export function backupName(at: Date): string {
   return `secondbrain-${at.toISOString().slice(0, 19).replaceAll(':', '')}Z.sbbackup`;
 }
 
-function dateOf(name: string): Date | undefined {
+export function backupDate(name: string): Date | undefined {
   const parts = NAME.exec(name)?.slice(1).map(Number);
   return parts && new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], parts[3], parts[4], parts[5]));
 }
@@ -22,14 +22,26 @@ function dateOf(name: string): Date | undefined {
 /** Os backups da pasta, do mais novo ao mais velho. Outros arquivos são ignorados. */
 export async function listBackups(folder: string): Promise<string[]> {
   return (await readdir(folder))
-    .filter((name) => dateOf(name))
+    .filter((name) => backupDate(name))
     .sort()
     .reverse();
 }
 
 export function expiredBackups(newestFirst: string[], keepDays: number, now: Date): string[] {
   const limit = now.getTime() - keepDays * 86_400_000;
-  return newestFirst.slice(ALWAYS_KEEP).filter((name) => (dateOf(name)?.getTime() ?? Infinity) < limit);
+  return newestFirst
+    .slice(ALWAYS_KEEP)
+    .filter((name) => (backupDate(name)?.getTime() ?? Infinity) < limit);
+}
+
+const PARTIAL = '.incompleto';
+
+/** O que sobrou de um servidor desligado no meio. O de hoje pode ser de outro processo, ainda trabalhando. */
+async function dropAbandoned(folder: string, now: Date): Promise<void> {
+  for (const name of await readdir(folder)) {
+    const started = name.endsWith(PARTIAL) && backupDate(name.slice(0, -PARTIAL.length));
+    if (started && now.getTime() - started.getTime() > 86_400_000) await rm(join(folder, name));
+  }
 }
 
 export interface BackupResult {
@@ -50,7 +62,7 @@ export async function createBackup(
   const name = backupName(now);
   const path = join(folder, name);
   // com outro nome até ser conferido: um arquivo pela metade nunca parece um backup
-  const partial = `${path}.incompleto`;
+  const partial = path + PARTIAL;
   let collections: CollectionSummary[];
   try {
     await writeBackupFile(partial, passphrase, dumpDatabase(db));
@@ -62,5 +74,6 @@ export async function createBackup(
   }
   const removed = expiredBackups(await listBackups(folder), keepDays, now);
   for (const old of removed) await rm(join(folder, old));
+  await dropAbandoned(folder, now);
   return { path, collections, removed };
 }

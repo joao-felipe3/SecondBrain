@@ -170,6 +170,7 @@ para ler ou gravar.
 | `CacheModule`           | `shared/cache/`       | cache geral e cache das visões, por etiqueta                                                   | nenhuma                                              |  sim   |
 | `LiveUpdatesModule`     | `shared/live/`        | os avisos ao vivo (SSE)                                                                        | nenhuma                                              |  não   |
 | `AIModule`              | `ai/`                 | todas as chamadas à IA. `AiTasksModule`, `AiProjectsModule` e `AiBudgetModule` são partes dele | `AiSpendDay`                                         |  sim   |
+| `BackupModule`          | `backup/`             | a cópia criptografada do banco, uma por dia e a pedido (`BACKUP.md`)                           | nenhuma                                              |  não   |
 | `DataExportModule`      | `data-export/`        | o "Exportar tudo". Coleção nova precisa entrar no catálogo dele, ou um teste falha             | nenhuma                                              |  não   |
 
 ### Como os contextos se ligam
@@ -255,6 +256,7 @@ resposta, a não ser os marcados "síncrono".
 | `github.activity`            | `GithubWebhookController` (combate)           | progresso (sugestões)                                                                                                                                 |
 | `braindump.changed`          | `BrainDumpService`, `SomedayService`          | memória ↻                                                                                                                                             |
 | `ai.budget_reached`          | `AiBudgetService`                             | tarefas (cria o alerta)                                                                                                                               |
+| `backup.failed`              | `DailyBackupService`                          | tarefas (cria o alerta)                                                                                                                               |
 | `character.checked_in`       | `CharacterService` (jogo)                     | ninguém: auditoria                                                                                                                                    |
 | `day.closed`                 | `ClosingService` (rotina)                     | ninguém: auditoria                                                                                                                                    |
 

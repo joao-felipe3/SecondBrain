@@ -32,6 +32,7 @@ import type {
 } from './routine.events';
 import type { VitalChangedEvent } from './vital.events';
 import type { AiBudgetReachedEvent } from './ai.events';
+import type { BackupFailedEvent } from './backup.events';
 import type { GithubActivityEvent } from './github.events';
 import type { BrainDumpChangedEvent } from './brain-dump.events';
 
@@ -66,6 +67,7 @@ export const DomainEvents = {
   AdventureRegionFinished: 'adventure.region_finished',
   VitalChanged: 'vital.changed',
   AiBudgetReached: 'ai.budget_reached',
+  BackupFailed: 'backup.failed',
   GithubActivity: 'github.activity',
   BrainDumpChanged: 'braindump.changed',
 } as const;
@@ -100,6 +102,7 @@ export interface DomainEventMap {
   'adventure.region_finished': AdventureRegionFinishedEvent;
   'vital.changed': VitalChangedEvent;
   'ai.budget_reached': AiBudgetReachedEvent;
+  'backup.failed': BackupFailedEvent;
   'github.activity': GithubActivityEvent;
   'braindump.changed': BrainDumpChangedEvent;
 }
