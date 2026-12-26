@@ -132,6 +132,8 @@ const view = ref<AdventureView | null>(null);
 const busy = ref(false);
 /** até que fala o jogador já ouviu, por acampamento (um achado tem vários no mesmo foco) */
 const heard = ref({ camp: '', line: 0 });
+/** muda no começo e no fim de cada ação: a leitura que cruzou com uma delas pode vir atrasada e é descartada */
+let actions = 0;
 
 /** só para testes */
 export function resetAdventureState() {
@@ -148,9 +150,10 @@ export function useAdventure() {
 
   /** A aventura é um extra: se o servidor não responder, o foco segue sem ela. */
   async function load() {
+    const before = actions;
     try {
       const data = await get<AdventureView>(`/adventure/state/${getUserId()}`);
-      if (data) view.value = data;
+      if (data && before === actions) view.value = data;
     } catch {
       // sem acampamento desta vez
     }
@@ -158,12 +161,14 @@ export function useAdventure() {
 
   async function send(path: string, body?: unknown) {
     busy.value = true;
+    actions++;
     try {
       const data = await post<AdventureView>(`/adventure/${path}`, body);
       if (data) view.value = data;
     } catch (error) {
       notify((error as Error)?.message || 'A aventura não respondeu. Tente de novo.');
     } finally {
+      actions++;
       busy.value = false;
     }
   }

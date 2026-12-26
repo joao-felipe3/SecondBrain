@@ -144,25 +144,42 @@ describe('Acampamento da aventura', () => {
     expect(wrapper.text()).not.toContain('Pular conversa');
     await button(wrapper, 'Fechar mapa').trigger('click');
     await button(wrapper, 'Pular conversa').trigger('click');
-    http.post.mockResolvedValue(
-      camp({
-        lampLit: true,
-        decision: {
-          id: 'scout',
-          omen: null,
-          options: [
-            option('help', 'Ajudar', { risky: false }),
-            option('keep', 'Guardar', { risky: true, target: 8 }),
-          ],
-        },
-      }),
-    );
+    const lit = camp({
+      lampLit: true,
+      decision: {
+        id: 'scout',
+        omen: null,
+        options: [
+          option('help', 'Ajudar', { risky: false }),
+          option('keep', 'Guardar', { risky: true, target: 8 }),
+        ],
+      },
+    });
+    http.post.mockResolvedValue(lit);
+    // o acampamento relê o servidor pouco depois de abrir, e lá a lamparina também está acesa
+    http.get.mockResolvedValue(lit);
     await button(wrapper, 'Acender a lamparina').trigger('click');
     await flushPromises();
     await button(wrapper, 'Mapa').trigger('click');
 
     expect(wrapper.text()).toContain('Ajudar: sem risco');
     expect(wrapper.text()).toContain('Guardar: dado 8+');
+  });
+
+  it('uma leitura que começou antes da ação não desfaz o que a ação trouxe', async () => {
+    const wrapper = await open(camp());
+    await button(wrapper, 'Pular conversa').trigger('click');
+    let answer!: (view: AdventureView) => void;
+    http.get.mockReturnValue(new Promise<AdventureView>((resolve) => (answer = resolve)));
+    const reading = useAdventure().load();
+    http.post.mockResolvedValue(camp({ lampLit: true }));
+    await button(wrapper, 'Acender a lamparina').trigger('click');
+    await flushPromises();
+
+    answer(camp());
+    await reading;
+
+    expect(useAdventure().view.value?.lampLit).toBe(true);
   });
 
   it('com 12 focos, o mapa vai até o fim, e os personagens novos falam', async () => {
