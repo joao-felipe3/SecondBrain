@@ -48,6 +48,7 @@ import { CognitiveTasksController } from './controllers/cognitive-tasks.controll
 import { EstimationBiasService, FlowAdvisorService, ZeigarnikService } from './services/cognitive';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { AiBudgetAlertListener } from './listeners/ai-budget-alert.listener';
+import { BackupAlertListener } from './listeners/backup-alert.listener';
 import { DeviationAlertListener } from './listeners/deviation-alert.listener';
 import { DependencyCleanupListener } from './listeners/dependency-cleanup.listener';
 import { TaskImpactController } from './controllers/task-impact.controller';
@@ -128,6 +129,7 @@ const mongooseFeature = MongooseModule.forFeature([
     DeviationAlertListener,
     DependencyCleanupListener,
     AiBudgetAlertListener,
+    BackupAlertListener,
     RecurringHabitListener,
     WeeklyGoalCarryService,
     TasksRepeatService,

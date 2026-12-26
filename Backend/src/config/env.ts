@@ -54,8 +54,11 @@ interface EnvEntry {
 export const ENV_CATALOG: Record<string, EnvEntry> = {
   // Servidor e banco
   MONGODB_URI: { kind: 'secret', required: true, description: 'Conexão do MongoDB' },
-  // Backup (`npm run backup`, guia em Project/BACKUP.md)
-  BACKUP_DIR: { kind: 'string', description: 'Pasta onde os backups são guardados' },
+  // Backup (guia em Project/BACKUP.md)
+  BACKUP_DIR: {
+    kind: 'string',
+    description: 'Pasta onde os backups são guardados; com ela, sai um por dia sozinho',
+  },
   BACKUP_PASSPHRASE: {
     kind: 'secret',
     description: 'Senha dos backups (16 caracteres ou mais); sem ela não há como abri-los',

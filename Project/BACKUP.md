@@ -16,7 +16,17 @@ trocá-la, os arquivos antigos continuam pedindo a senha antiga.
 
 `BACKUP_DIR` precisa ser um lugar fora do servidor do app. `BACKUP_KEEP_DAYS` muda o prazo de guarda, que é de 30 dias.
 
-## Usar (na pasta `Backend`)
+## Uma cópia por dia, sozinha
+
+Com `BACKUP_DIR` preenchida, o próprio Backend faz um backup por dia, às 3 h. Se estava desligado nessa hora, faz assim que ligar.
+
+- **Conferir:** Configurações, aba "Vigília e privacidade", em "Cópia de segurança": mostra a última e tem o botão "Fazer uma agora".
+- **Se falhar:** tenta de novo a cada 15 minutos. Na terceira falha seguida, sai um aviso no painel de alertas, no máximo um por dia.
+  O motivo fica no log do servidor.
+- **Onde guardar:** numa pasta que o OneDrive ou outro serviço sincronize, a cópia também sai da máquina. O arquivo já vai cifrado.
+- **Desligar:** apague `BACKUP_DIR` e reinicie.
+
+## Usar à mão (na pasta `Backend`)
 
 | O quê                            | Comando                               |
 | -------------------------------- | ------------------------------------- |

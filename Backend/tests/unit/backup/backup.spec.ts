@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mongo } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { restoreDatabase, verifyBackupFile } from '../../../scripts/backup/backup-database';
+import { restoreDatabase, verifyBackupFile } from '../../../src/backup/backup-database';
 import {
   ALWAYS_KEEP,
   backupName,
   createBackup,
   expiredBackups,
-} from '../../../scripts/backup/backup-folder';
+} from '../../../src/backup/backup-folder';
 
 jest.setTimeout(120_000);
 

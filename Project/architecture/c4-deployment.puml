@@ -1,5 +1,5 @@
 @startuml c4-deployment
-' C4, implantação: na nuvem (um processo só) e no computador (desenvolvimento)
+' C4, implantação: em casa ou num servidor próprio (um processo só) e no computador (desenvolvimento)
 
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
@@ -12,6 +12,13 @@ left to right direction
 node "Aparelho do usuário" {
   artifact "Navegador ou app instalado" as browser
   artifact "Guardião e extensão\n(Windows)" as guard
+}
+
+node "Notebook em casa (deploy/compose.home.yml)" {
+  artifact "Tailscale\n(HTTPS, só para os aparelhos do dono)" as tailscale
+  node "Contêiner app (Node 24) " {
+    artifact "O mesmo app, porta 3000" as homeapp
+  }
 }
 
 node "Servidor próprio (deploy/compose.yml)" {
@@ -30,6 +37,12 @@ node "Computador (desenvolvimento)" {
 
 database "MongoDB Atlas" as mongo
 cloud "Google Gemini" as gemini
+
+browser --> tailscale : HTTPS e WebSocket
+guard --> tailscale : HTTPS
+tailscale --> homeapp : 127.0.0.1:3000
+homeapp --> mongo
+homeapp --> gemini
 
 browser --> caddy : HTTPS e WebSocket
 guard --> caddy : HTTPS
