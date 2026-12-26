@@ -345,17 +345,6 @@
         </g>
       </svg>
     </div>
-
-    <!-- ETIQUETA DIEGÉTICA FLUTUANTE (📜 Calendário & Cartografia) -->
-    <div class="floating-pennant-tag" :class="{ 'is-visible': isHovered }">
-      <div class="tag-content">
-        <span class="tag-icon">📜</span>
-        <div class="tag-text-block">
-          <span class="tag-title">Calendário & Eventos</span>
-          <span class="tag-subtitle">Mezanino da Guilda</span>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -523,66 +512,5 @@ function onMouseEnter() {
     transform: translateX(300px) skewX(-20deg);
     opacity: 0;
   }
-}
-
-/* ETIQUETA DIEGÉTICA FLUTUANTE */
-.floating-pennant-tag {
-  position: absolute;
-  top: 104%;
-  left: 50%;
-  transform: translate(-50%, 8px) scale(0.92);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 20;
-  transition:
-    opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  white-space: nowrap;
-}
-
-.floating-pennant-tag.is-visible {
-  opacity: 1;
-  transform: translate(-50%, 0) scale(1);
-}
-
-.tag-content {
-  background: radial-gradient(
-    circle at 50% 50%,
-    var(--guild-parchment-base, #f4e4bc) 0%,
-    var(--guild-parchment-dark, #d8bc82) 100%
-  );
-  border: 1.5px solid var(--guild-gold-glow, #d4af37);
-  border-radius: 8px;
-  padding: 0.35rem 0.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.75),
-    0 0 12px rgba(255, 215, 0, 0.35);
-}
-
-.tag-icon {
-  font-size: 1.1rem;
-}
-
-.tag-text-block {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.tag-title {
-  font-family: var(--font-guild-title, serif);
-  font-weight: bold;
-  color: var(--guild-wood-dark, #2b1810);
-  font-size: 0.85rem;
-}
-
-.tag-subtitle {
-  font-family: var(--font-guild-body, sans-serif);
-  font-size: 0.65rem;
-  color: #713f12;
-  font-weight: 500;
 }
 </style>
