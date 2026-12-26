@@ -61,8 +61,8 @@ Os comandos são do PowerShell, na raiz do repositório.
    SITE_ORIGINS=https://nome.exemplo.ts.net,http://localhost:3100
    ```
 
-8. **Backups no segundo HD.** No mesmo arquivo, a pasta escolhida pela pessoa: `BACKUP_FOLDER=/mnt/d/SecondBrain/backups` é a
-   `D:\SecondBrain\backups` do Windows. Sem essa linha, as cópias ficam em `/opt/secondbrain/backups`, no disco do próprio notebook.
+8. **Backups em outro disco** (opcional). As cópias ficam em `/opt/secondbrain/backups`, no disco do próprio notebook. Para usar outro
+   disco ligado a ele, pôr a pasta no mesmo arquivo: `BACKUP_FOLDER=/mnt/d/SecondBrain/backups` é a `D:\SecondBrain\backups` do Windows.
 9. **Teste final.** Desligar e ligar o notebook, não entrar no Windows, esperar uns 6 minutos e abrir o app pelo celular, fora do Wi-Fi de
    casa.
 
@@ -81,7 +81,7 @@ Os comandos são do PowerShell, na raiz do repositório.
 
 - **O IP de casa muda.** Se o Atlas só aceita o IP atual, o app para quando ele mudar, e é preciso atualizar em _Network Access_.
 - **O webhook do GitHub não chega,** porque o app não está na internet. O mesmo vale para o Claude no navegador ou no celular.
-- **Os dados ficam em dois lugares:** no Atlas e na pasta dos backups. Se o HD deles parar, o app continua, e sai um aviso no painel de
+- **Os dados ficam em dois lugares:** no Atlas e na pasta dos backups. Se a cópia do dia falhar, sai um aviso no painel de
   alertas.
 - **O Windows 10 não recebe mais atualizações de segurança gratuitas.** Use o notebook só como servidor.
 - **Bateria:** sempre na tomada, limitar a carga (60 a 80%) se o notebook permitir.
