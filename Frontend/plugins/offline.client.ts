@@ -7,6 +7,7 @@ import {
   checkConnection,
   offline,
   onReconnect,
+  testDatabase,
   watchConnection,
 } from '~/composables/offline/connection';
 import {
@@ -36,6 +37,8 @@ async function serverIsUp(): Promise<boolean> {
     cache: 'no-store',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
   });
+  // só o Backend de desenvolvimento pode estar com o banco de teste
+  if (import.meta.dev && response.ok) testDatabase.value = (await response.json()).testDatabase === true;
   return response.ok;
 }
 
@@ -57,7 +60,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   watchConnection(serverIsUp);
 
   nuxtApp.hook('app:mounted', () => {
-    if (!import.meta.dev && 'serviceWorker' in navigator) {
+    if (import.meta.dev) void checkConnection();
+    else if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch((error) => {
         console.warn('[offline] o service worker não foi registrado', error);
       });
@@ -81,10 +85,11 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (sent.some((item) => !['brain-dump', 'note'].includes(item.kind))) refreshData();
     }
     const tick = () => {
-      if (offline.value) void checkConnection();
+      // em desenvolvimento pergunta sempre, porque a resposta também diz qual banco está aberto
+      if (offline.value || import.meta.dev) void checkConnection();
       // um envio em andamento é o de algo feito agora, com internet: não cabe o aviso de que chegou
-      else if (isSending()) return;
-      else if (outboxItems.value.length || pomodoro.queue.value.length) void deliver();
+      if (offline.value || isSending()) return;
+      if (outboxItems.value.length || pomodoro.queue.value.length) void deliver();
     };
 
     onReconnect(() => void deliver().finally(refreshData));

@@ -108,6 +108,14 @@ describe('backup diário', () => {
     expect(await readdir(folder)).toEqual([recent, backupName(at(26, 10))].sort());
   });
 
+  it('o banco de teste não entra na pasta das cópias de verdade', async () => {
+    process.env.REAL_DATABASE = 'false';
+    expect(await service.status()).toMatchObject({ enabled: false, lastAt: null });
+    expect(await service.backupNow(at(26, 10))).toBe(false);
+    delete process.env.REAL_DATABASE;
+    expect(await readdir(folder)).toEqual([]);
+  });
+
   it('sem pasta configurada, diz que está desligado e não faz nada', async () => {
     delete process.env.BACKUP_DIR;
     expect(await new BackupController(service).create()).toEqual({

@@ -7,6 +7,7 @@ import * as mongoose from 'mongoose';
 import { MongooseLoggerInterceptor } from './common/interceptors/mongoose-logger.interceptor';
 import { configureHttp } from './common/http/configure-http';
 import { assertAuthInCloud, authRequired } from './shared/auth/auth-required';
+import { databaseName, usesRealDatabase } from './config/database';
 import { envFlag, envNumber, envString, runsBackgroundWork } from './config/env';
 
 const logger = new Logger('Bootstrap');
@@ -64,6 +65,12 @@ async function bootstrap() {
   const port = envNumber('PORT') ?? 3000;
   await app.listen(port, '0.0.0.0');
   logger.log(`🚀 Backend running on http://localhost:${port}`);
+  if (!usesRealDatabase()) {
+    const name = databaseName(envString('MONGODB_URI') ?? '');
+    logger.log(`Banco de teste: ${name}. Para copiar os dados do app para ele: npm run testdb:copy`);
+  } else if (envString('NODE_ENV') !== 'production') {
+    logger.warn('Banco de uso aberto: o que você fizer aqui vale no app.');
+  }
   if (!runsBackgroundWork()) {
     logger.log(
       'Lembretes, fila e regras ficam com o servidor de uso. Para ligar aqui: BACKGROUND_WORK=true',

@@ -33,6 +33,7 @@ import { RemindersModule } from './reminders/reminders.module';
 import { WellbeingModule } from './wellbeing/wellbeing.module';
 import { VitalAlertsModule } from './vital-alerts/vital-alerts.module';
 import { MongooseModule } from '@nestjs/mongoose';
+import { databaseName } from './config/database';
 import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
 import { HealthController } from './common/http/health.controller';
@@ -78,6 +79,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
         assertLocalMongoUriInTest(uri);
         return {
           uri,
+          dbName: databaseName(uri ?? ''),
           // Endurecer conexao para Atlas em redes instaveis.
           maxPoolSize: Number(configService.get('MONGODB_MAX_POOL_SIZE') || 10),
           minPoolSize: Number(configService.get('MONGODB_MIN_POOL_SIZE') || 1),

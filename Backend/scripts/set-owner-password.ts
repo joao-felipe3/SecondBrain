@@ -3,7 +3,7 @@
  *
  *   npm run auth:password
  *
- * Grava no banco do `.env` (MONGODB_URI), o mesmo do servidor, e pode rodar com ele no ar. A senha é digitada, e não
+ * Grava no banco de uso, o do `.env` (MONGODB_URI), e pode rodar com o servidor no ar. A senha é digitada, e não
  * passada no comando, para não ficar no histórico do terminal.
  */
 import { createInterface } from 'node:readline';

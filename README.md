@@ -35,7 +35,7 @@ npm install                  # na raiz: instala os hooks de commit (husky, prett
 cd Backend
 npm install
 # crie Backend/.env com, no mínimo, MONGODB_URI e GEMINI_API_KEY (as demais variáveis estão no README do Backend)
-npm run start:dev
+npm run start:dev            # abre um banco de teste, separado do de uso (Project/DEPLOY.md, "Ambiente de teste")
 
 # Frontend (em outro terminal; porta 3005 porque o Backend usa a 3000)
 cd Frontend

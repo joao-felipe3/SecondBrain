@@ -28,8 +28,8 @@ minutos depois do merge.
       Em casa, o passo 3 as leva sozinho.
 - [ ] No Atlas, com servidor próprio, liberar só o IP fixo dele e tirar o acesso de qualquer endereço (`0.0.0.0/0`). No Heroku não há IP
       fixo; ver o passo 4 dele.
-- [ ] Atualizar o Backend do computador, se ele abre o mesmo banco: as versões de até 26/12/2026 tomam os lembretes do servidor e não os
-      entregam. As novas deixam lembretes, fila e regras só para o servidor de uso.
+- [ ] Atualizar o Backend do computador: as versões de até 26/12/2026 abrem o banco de uso, tomam os lembretes do servidor e não os
+      entregam. As novas abrem o [ambiente de teste](#ambiente-de-teste).
 
 ## Em casa, no notebook com Windows (escolhido em 26/12/2026)
 
@@ -81,11 +81,13 @@ Os comandos são do PowerShell, na raiz do repositório.
 
 - **Atualizar:** sozinho, todo dia às 4h30, depois do backup das 3 h. Para não esperar, o comando do passo 4. O histórico fica em
   `/opt/secondbrain/update.log`.
-- **Versão com defeito:** se a nova não responder em 3 minutos, volta sozinho para a anterior e tenta de novo na noite seguinte.
+- **Versão que não abre:** se a nova não responder em 3 minutos, volta sozinho para a anterior e tenta de novo na noite seguinte.
+- **Versão que abre com defeito:** `wsl -d Ubuntu-22.04 -u root --exec sh /opt/secondbrain/update.sh anterior`. O app volta na hora e
+  fica na versão anterior, também de madrugada, até alguém repetir o passo 4.
+- **Voltar a uma versão mais antiga:** em `/opt/secondbrain/.env`, `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>`, e repetir
+  o passo 4. Ele para de atualizar até essa linha sair.
 - **Verificação vermelha no GitHub:** aquela versão não chega ao notebook, que fica com a última aprovada. Se a falha foi passageira, em
   _Actions_, usar _Re-run failed jobs_ na que falhou e, quando ela passar, no _Build & Bundle Check_.
-- **Voltar a uma versão escolhida:** em `/opt/secondbrain/.env`, `APP_IMAGE=ghcr.io/joao-felipe3/secondbrain:<número do commit>`, e repetir
-  o passo 4. Ele para de atualizar até essa linha sair.
 - **Ver o que houve:** `wsl -d Ubuntu-22.04 -u root --exec docker logs --tail 100 secondbrain-app-1`.
 - **Avisos com o app fechado:** `npm run push:keys` no `Backend`, uma vez só, e repetir os passos 3 e 4. Depois, em cada aparelho,
   _Configurações → Jogo → Ativar neste aparelho_ e _Enviar teste_. O aviso chega mesmo com o Tailscale desligado; abrir o app e os botões
@@ -213,6 +215,19 @@ Daí em diante, cada merge na `main` publica a imagem nova (`deploy/heroku.sh`),
 
 Ainda não testado no Heroku de verdade.
 
+## Ambiente de teste
+
+No computador, o Backend abre outro banco, no mesmo Atlas e com o mesmo nome mais `-teste`. O que se faz em `localhost` não aparece no app, e
+uma etiqueta amarela no topo da tela diz "Ambiente de teste". Ele começa vazio.
+
+- **Testar com os dados de verdade:** `npm run testdb:copy` no `Backend`. Apaga o que há no banco de teste e põe nele uma cópia do de uso,
+  que só é lido. Sessões, chaves e aparelhos ligados ficam de fora, para um teste não chegar ao celular.
+- **Lembretes, fila e regras** não rodam nele. Para testá-los, `BACKGROUND_WORK=true` no `Backend/.env`.
+- **A IA cobra igual.** O limite de gasto por dia do ambiente de teste é separado e se soma ao do app.
+- **Abrir o banco de uso no computador,** por exemplo se o servidor parar de vez: `REAL_DATABASE=true` no `Backend/.env`. Com o servidor
+  desligado, também `BACKGROUND_WORK=true`; com ele no ar, nunca, porque os dois disputariam os lembretes.
+- **Se o Atlas recusar o banco novo,** em _Database Access_, dar ao usuário _Read and write to any database_.
+
 ## Guardião
 
 Na janela dele, em Conexão, o endereço do servidor é `https://seu-dominio/api`, com `/api` no fim, e o do site, `https://seu-dominio`. A
@@ -220,4 +235,5 @@ credencial se cria em Configurações, Vigília.
 
 ## Voltar atrás
 
-Use a etiqueta do commit anterior em `APP_IMAGE`. O banco não muda de lugar, então o app do computador também continua funcionando.
+Em casa, `update.sh anterior` ([Dia a dia](#dia-a-dia)). Nos outros, a etiqueta do commit anterior em `APP_IMAGE`. O banco não muda de lugar:
+se o servidor parar de vez, o app roda no computador com o banco de uso (ver [Ambiente de teste](#ambiente-de-teste)).

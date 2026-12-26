@@ -56,8 +56,11 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
-Reminders, the job queue and the scheduled rules only run with `NODE_ENV=production`, so a development server never takes them from
-the server in use when both open the same database. Set `BACKGROUND_WORK=true` to run them anyway.
+Outside `NODE_ENV=production` the server opens a test database, named after the one in `MONGODB_URI` plus `-teste`, so nothing you do
+there reaches the app in use. `npm run testdb:copy` replaces it with a copy of the real data, and `REAL_DATABASE=true` opens the real one.
+
+Reminders, the job queue and the scheduled rules only run with `NODE_ENV=production`. Set `BACKGROUND_WORK=true` to run them anyway, but
+never on the real database while the server in use is up: each would take reminders from the other.
 
 ## Run tests
 

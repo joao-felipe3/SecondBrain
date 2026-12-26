@@ -42,7 +42,7 @@ cloud "Healthchecks.io\n(avisa se o app cair)" as health
 browser --> tailscale : HTTPS e WebSocket
 guard --> tailscale : HTTPS
 tailscale --> homeapp : 127.0.0.1:3100
-homeapp --> mongo
+homeapp --> mongo : banco de uso
 homeapp --> gemini
 homeapp --> health : sinal a cada 2 min
 
@@ -54,12 +54,12 @@ app --> gemini
 
 browser ..> devfe : uso local
 devfe ..> devbe : HTTP
-devbe ..> mongo
+devbe ..> mongo : banco de teste
 devbe ..> gemini
 
 legend bottom
   O site é gerado na montagem da imagem (SITE_DIR), e AUTH_REQUIRED vem ligado: sem exigir sessão, o Backend não sobe na nuvem.
-  Lembretes, fila e regras rodam só no servidor de uso; o Backend de desenvolvimento, no mesmo banco, não mexe neles.
+  Lembretes, fila e regras rodam só no servidor de uso; o Backend de desenvolvimento abre um banco de teste, separado.
 endlegend
 
 @enduml

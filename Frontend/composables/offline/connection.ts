@@ -13,6 +13,9 @@ let asking: Promise<void> | null = null;
 /** Sem conexão com o servidor? */
 export const offline = readonly(down);
 
+/** O servidor está com o banco de teste aberto, e não com o de uso? */
+export const testDatabase = ref(false);
+
 /** Liga a verificação. Antes disso (servidor, testes) as falhas não mudam nada. */
 export function watchConnection(ask: Probe | null): void {
   probe = ask;

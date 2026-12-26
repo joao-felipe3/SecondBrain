@@ -1,10 +1,11 @@
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { checkConnection, watchConnection } from '~/composables/offline/connection';
+import { checkConnection, testDatabase, watchConnection } from '~/composables/offline/connection';
 import { keepForLater, openOutbox } from '~/composables/offline/outbox';
 import { watchInstallOffer } from '~/composables/ui/useInstallApp';
 import ConnectionPill from '~/components/shared/ConnectionPill.vue';
+import TestEnvironmentTab from '~/components/shared/TestEnvironmentTab.vue';
 import InstallAppSettings from '~/features/settings/components/InstallAppSettings.vue';
 import { createPinia, setActivePinia } from 'pinia';
 
@@ -62,5 +63,16 @@ describe('faixa de conexão', () => {
     expect(wrapper.text()).toBe('Enviando 1 registro guardado');
     window.localStorage.clear();
     openOutbox();
+  });
+});
+
+describe('ambiente de teste', () => {
+  it('só é avisado quando o servidor está com o banco de teste', async () => {
+    const wrapper = mount(TestEnvironmentTab);
+    expect(wrapper.text()).toBe('');
+    testDatabase.value = true;
+    await nextTick();
+    expect(wrapper.text()).toBe('Ambiente de teste');
+    testDatabase.value = false;
   });
 });
