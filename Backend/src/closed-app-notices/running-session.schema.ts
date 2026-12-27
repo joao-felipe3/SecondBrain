@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { Types } from 'mongoose';
 import { SESSION_KINDS, type SessionKind } from '../pomodoro/pomodoro-session.schema';
-import type { NextSession } from './running-session.util';
+import type { NextSession, UltradianBreak } from './running-session.util';
 
 /**
  * O relógio de foco ou de pausa que está correndo em um navegador. O cronômetro vive lá; aqui fica só o que é preciso
@@ -27,6 +27,10 @@ export class RunningSession {
   /** A pausa que começa sozinha quando este foco acaba. */
   @Prop({ type: Object, default: null })
   next!: NextSession | null;
+
+  /** A pausa ultradiana, quando a hora dela chega antes do fim. */
+  @Prop({ type: Object, default: null })
+  ultradian!: UltradianBreak | null;
 
   /** Quando o servidor precisa olhar para este registro. */
   @Prop({ required: true, index: true })

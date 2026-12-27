@@ -48,6 +48,8 @@ export interface SendPushOptions {
    * depois.
    */
   chosenTime?: boolean;
+  /** Só interessa agora: o celular dormindo não o segura para depois. Os de hora escolhida já são assim. */
+  urgent?: boolean;
   /** Por quanto tempo o aviso ainda serve. Depois disso, o aparelho que estava sem internet não o recebe mais. */
   ttlSeconds?: number;
   /** A inscrição do aparelho que já mostrou isto por conta própria. */
@@ -66,6 +68,10 @@ export interface SendPushResult {
     | 'no-subscriptions'
     | PushFailure;
 }
+
+/** Quem falhou foi o serviço de avisos, e não uma escolha da pessoa: vale tentar de novo. */
+export const mayArriveLater = ({ sent, reason }: SendPushResult): boolean =>
+  !sent && (reason === 'unreachable' || reason === 'refused');
 
 @Injectable()
 export class PushService {
@@ -137,7 +143,7 @@ export class PushService {
     userId: string = DEFAULT_USER_ID,
     payload: PushPayload,
     now: Date = new Date(),
-    { chosenTime = false, ttlSeconds, except }: SendPushOptions = {},
+    { chosenTime = false, urgent = chosenTime, ttlSeconds, except }: SendPushOptions = {},
   ): Promise<SendPushResult> {
     const settings = await this.settingsService.getSettings(userId).catch(() => null);
     if (!settings?.pushNotificationsEnabled) {
@@ -172,7 +178,7 @@ export class PushService {
     const { discreet, ...open } = payload;
     const body = JSON.stringify(settings.privateMode ? { ...open, ...discreet } : open);
     const options: WebPushType.RequestOptions = {
-      ...(chosenTime ? { urgency: 'high' } : {}),
+      ...(urgent ? { urgency: 'high' } : {}),
       ...(ttlSeconds === undefined ? {} : { TTL: ttlSeconds }),
     };
     let sent = 0;

@@ -7,6 +7,7 @@ import { GameLedgerService } from '../../gamification/services/game-ledger.servi
 import { isMuted } from '../../settings/muted-suggestions';
 import { SettingsService } from '../../settings/settings.service';
 import { AbsenceCalendar } from '../../shared/absence/absence-calendar.service';
+import { DomainEventBus, DomainEvents, InterventionOpenedEvent } from '../../shared/events';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import type { TaskRecord } from '../../tasks/domain/task.types';
@@ -23,6 +24,11 @@ import {
 import { IfThenRule } from '../schemas/if-then-rule.schema';
 import { InterventionLog, type InterventionStatus } from '../schemas/intervention-log.schema';
 
+/** Um aviso sem resposta há mais tempo do que isto dá lugar ao próximo do mesmo tipo. */
+const FORGOTTEN_MS = 60 * 60_000;
+/** Um adiamento que venceu com o servidor desligado só volta a aparecer no app. */
+const LATE_SNOOZE_MS = 10 * 60_000;
+
 export interface CreateInterventionInput {
   userId: string;
   ruleId?: string | null;
@@ -37,6 +43,8 @@ export interface CreateInterventionInput {
   sprintMinutes?: number;
   /** Quem mostra é o Guardião, na hora: fica só o registro, sem virar aviso no app. */
   shownByGuardian?: boolean;
+  /** A hora que a pessoa escolheu para isto: a da regra, ou a do limite do foco. */
+  chosenAt?: Date;
 }
 
 @Injectable()
@@ -54,12 +62,14 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
     @Optional() private readonly settingsService?: SettingsService,
     @Optional() private readonly ledger?: GameLedgerService,
     @Optional() private readonly absences?: AbsenceCalendar,
+    @Optional() private readonly events?: DomainEventBus,
   ) {}
 
   onModuleInit(): void {
     if (!runsBackgroundWork()) return;
     this.timeRuleTimer = setInterval(() => {
       void this.evaluateAllTimeOfDayRules().catch(() => undefined);
+      void this.reopenSnoozed().catch(() => undefined);
     }, 60_000);
     this.timeRuleTimer.unref?.();
   }
@@ -141,17 +151,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
    * foco (Fase 13), quem interrompe e cobra a Sanidade é o `CombatService` (ADR-023).
    */
   async createIntervention(input: CreateInterventionInput) {
-    const recentSame = input.shownByGuardian
-      ? null
-      : await this.logModel
-          .findOne({
-            userId: input.userId,
-            triggerType: { $in: blockingTriggers(input.triggerType) },
-            // o "5 minutos e volto" do Guardião não tem hora para voltar aqui: quem reabre é o cliente
-            $or: [{ status: 'pending' }, { status: 'snoozed', snoozedUntil: { $ne: null } }],
-          })
-          .lean()
-          .exec();
+    const recentSame = input.shownByGuardian ? null : await this.recentSame(input);
     if (recentSame) return recentSame;
 
     let taskId = input.suggestedTaskId ?? null;
@@ -185,7 +185,80 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       activeCombatWarning,
       occurredAt: new Date(),
     });
-    return created.toObject();
+    const log = created.toObject();
+    this.announce(log, input.chosenAt ?? null);
+    return log;
+  }
+
+  /** O aviso aberto que já diz isto. Um esquecido é fechado aqui: ele calaria todos os próximos do mesmo tipo. */
+  private async recentSame({ userId, triggerType, ruleId = null }: CreateInterventionInput) {
+    const since = new Date(Date.now() - FORGOTTEN_MS);
+    // cada regra com hora marcada é um aviso: a das 14:00 sem resposta não cala a das 14:30
+    const rule = triggerType === 'time-of-day' ? { ruleId } : {};
+    // o "5 minutos e volto" do Guardião não tem hora para voltar aqui: quem reabre é o cliente
+    const openIn = (time: { $lt: Date } | { $gte: Date }) => [
+      { status: 'pending' as const, updatedAt: time },
+      { status: 'snoozed' as const, snoozedUntil: time },
+    ];
+    await this.logModel
+      .updateMany(
+        { userId, triggerType, ...rule, $or: openIn({ $lt: since }) },
+        { $set: { status: 'dismissed', snoozedUntil: null } },
+      )
+      .exec();
+    return this.logModel
+      .findOne({
+        userId,
+        triggerType: { $in: blockingTriggers(triggerType) },
+        ...rule,
+        $or: openIn({ $gte: since }),
+      })
+      .lean()
+      .exec();
+  }
+
+  private announce(
+    log: { _id: unknown; userId: string; triggerType: InterventionTriggerType },
+    chosenAt: Date | null,
+  ): void {
+    this.events?.publish(
+      DomainEvents.InterventionOpened,
+      new InterventionOpenedEvent(log.userId, String(log._id), log.triggerType, chosenAt),
+    );
+  }
+
+  /** O adiamento venceu: o aviso se abre de novo. */
+  async reopen({ _id, snoozedUntil }: { _id: unknown; snoozedUntil: Date | null }): Promise<void> {
+    const back = await this.logModel
+      .findOneAndUpdate(
+        { _id: String(_id), status: 'snoozed', snoozedUntil },
+        { $set: { status: 'pending', snoozedUntil: null } },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+    if (back) this.announce(back, snoozedUntil);
+  }
+
+  /** Os dos vitais ficam de fora: a pausa do foco volta com o relógio dele, e o resto só aparece no app. */
+  async reopenSnoozed(now = new Date()): Promise<void> {
+    const over = await this.logModel
+      .find({
+        status: 'snoozed',
+        snoozedUntil: { $lte: now, $gt: new Date(now.getTime() - LATE_SNOOZE_MS) },
+        origin: { $ne: 'vitals' },
+      })
+      .select({ snoozedUntil: 1 })
+      .lean()
+      .exec();
+    for (const log of over) await this.reopen(log);
+  }
+
+  async findOne(userId: string, interventionId: string) {
+    return this.logModel
+      .findOne({ _id: String(interventionId), userId: String(userId) })
+      .lean()
+      .exec();
   }
 
   /** O que a pessoa escolheu na tela da intenção. Já nasce respondido, então não aparece como aviso no app. */
@@ -351,6 +424,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
         title: rule.name,
         message: rule.action.message,
         sprintMinutes: rule.action.sprintMinutes ?? 5,
+        chosenAt: new Date(now.getTime() - diff * 60_000),
       });
     }
   }

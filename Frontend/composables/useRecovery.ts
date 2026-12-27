@@ -11,6 +11,7 @@ import { usePlayerStore } from '~/stores/player';
 import { getUserId } from './utils/userId';
 import {
   BREAK_MS,
+  breakAt,
   breakIsDue,
   gainedText,
   observeFocus,
@@ -68,6 +69,7 @@ export function resetRecoveryState() {
 
 const url = (path = '') => `/recovery/${encodeURIComponent(getUserId())}${path}`;
 const stretchOf = (t: FocusTrack) => new Date(t.startedAt).toISOString();
+const limitMinutes = () => view.value?.rhythm.minutes ?? DEFAULT_LIMIT_MINUTES;
 
 function setTrack(next: FocusTrack | null) {
   track.value = next;
@@ -172,6 +174,18 @@ export function useBreakAnswer() {
   };
 }
 
+/** A pausa que o foco daqui vai pedir: com o app fechado, quem a sugere na hora é o servidor (Fase 17, item 30). */
+export function useNextBreak() {
+  const { state } = usePomodoro();
+  const { effective } = useSettings();
+  return computed(() => {
+    const current = track.value;
+    const at = breakAt(current, state.value, limitMinutes());
+    if (!current || at === null || effective.value.ultradianBreakEnabled === false) return null;
+    return { stretch: stretchOf(current), at };
+  });
+}
+
 /** Acompanha o foco e chama a pausa na hora. Montado uma vez em `app.vue`. */
 export function useUltradianBreak() {
   const { post } = useApiFetch();
@@ -198,7 +212,9 @@ export function useUltradianBreak() {
   /** Aviso que ficou sem resposta em outra sessão: sai, para não segurar os próximos. */
   async function clearStale(now: number) {
     const old = interventions.value.find((i) => i.triggerType === 'ultradian-break');
-    if (!old || breakPending.value || !(now - Date.parse(old.occurredAt ?? '') > STALE_BREAK_MS)) return;
+    // adiada várias vezes, ela é antiga, mas o servidor acabou de trazê-la de volta para esta tela
+    const isExpected = breakPending.value || track.value?.phase === 'snoozed';
+    if (!old || isExpected || !(now - Date.parse(old.occurredAt ?? '') > STALE_BREAK_MS)) return;
     const stretch = new Date(track.value?.startedAt ?? now).toISOString();
     await post(url('/break/answer'), { stretch, answer: 'over' });
     await loadInterventions();
@@ -232,8 +248,7 @@ export function useUltradianBreak() {
       if (currentCharacter.value?.status !== 'active') return;
       if (effective.value.ultradianBreakEnabled === false) return;
       if (effective.value.silenceNotifications) return;
-      const limit = view.value?.rhythm.minutes ?? DEFAULT_LIMIT_MINUTES;
-      if (breakIsDue(next, limit, now)) await due(next);
+      if (breakIsDue(next, limitMinutes(), now)) await due(next);
     } catch {
       // sem servidor: tenta de novo no próximo passo
     } finally {

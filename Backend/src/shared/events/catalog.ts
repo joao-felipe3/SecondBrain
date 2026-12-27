@@ -35,6 +35,7 @@ import type { AiBudgetReachedEvent } from './ai.events';
 import type { BackupFailedEvent } from './backup.events';
 import type { GithubActivityEvent } from './github.events';
 import type { BrainDumpChangedEvent } from './brain-dump.events';
+import type { InterventionOpenedEvent } from './intervention.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -70,6 +71,7 @@ export const DomainEvents = {
   BackupFailed: 'backup.failed',
   GithubActivity: 'github.activity',
   BrainDumpChanged: 'braindump.changed',
+  InterventionOpened: 'intervention.opened',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -105,6 +107,7 @@ export interface DomainEventMap {
   'backup.failed': BackupFailedEvent;
   'github.activity': GithubActivityEvent;
   'braindump.changed': BrainDumpChangedEvent;
+  'intervention.opened': InterventionOpenedEvent;
 }
 
 /**

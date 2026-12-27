@@ -39,12 +39,16 @@ describe('RunningSessionsService: a hora de acordar', () => {
   const before = process.env.BACKGROUND_WORK;
   let service: RunningSessionsService;
   let push: { sendPush: jest.Mock };
+  let recovery: { breakDue: jest.Mock };
 
   const start = (background: string) => {
     process.env.BACKGROUND_WORK = background;
     push = { sendPush: jest.fn().mockResolvedValue({ sent: 1, deferred: false }) };
     const settings = { getSettings: () => Promise.resolve({ notifySessionEnd: true }) };
-    service = new RunningSessionsService(fakeModel() as never, push as never, settings as never);
+    recovery = { breakDue: jest.fn().mockResolvedValue({ show: true }) };
+    service = new RunningSessionsService(
+      ...([fakeModel(), push, settings, recovery] as never[] as [never, never, never, never]),
+    );
     service.onApplicationBootstrap();
   };
   const announce = (secondsLeft: number, device = 'navegador-1') =>
@@ -69,6 +73,22 @@ describe('RunningSessionsService: a hora de acordar', () => {
     expect(push.sendPush).toHaveBeenCalledTimes(1);
     await jest.advanceTimersByTimeAsync(70_000);
     expect(push.sendPush).toHaveBeenCalledTimes(2);
+  });
+
+  it('no meio de um foco longo, pede a pausa na hora dela e depois avisa o fim', async () => {
+    start('1');
+    const stretch = '2026-12-28T12:00:00.000Z';
+    await service.announce('u', 'navegador-1', {
+      running: { kind: 'maker', secondsLeft: 300, ultradian: { stretch, seconds: 60 } },
+    });
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(recovery.breakDue).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(recovery.breakDue).toHaveBeenCalledWith('u', stretch);
+    expect(push.sendPush).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(240_000);
+    expect(recovery.breakDue).toHaveBeenCalledTimes(1);
+    expect(push.sendPush).toHaveBeenCalledTimes(1);
   });
 
   it('tenta de novo quando o serviço de avisos não responde, e desiste depois', async () => {

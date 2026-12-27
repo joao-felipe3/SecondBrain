@@ -81,6 +81,10 @@ export class UpdateSettingsDto {
   notifyAnchors?: AnchorNotices;
 
   @IsOptional()
+  @IsBoolean()
+  notifyVigil?: boolean;
+
+  @IsOptional()
   @IsInt()
   deadlineReminderLeadDays?: number;
 

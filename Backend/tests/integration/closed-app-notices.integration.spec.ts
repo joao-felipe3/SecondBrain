@@ -11,6 +11,8 @@ import type { Connection } from 'mongoose';
 import request = require('supertest');
 import { AnchorNoticesService } from '@src/closed-app-notices/anchor-notices.service';
 import { RunningSessionsService } from '@src/closed-app-notices/running-sessions.service';
+import { IfThenRulesService } from '@src/monitoring/services/if-then-rules.service';
+import { InterventionEngineService } from '@src/monitoring/services/intervention-engine.service';
 import { PushService } from '@src/notifications-push/push.service';
 import { AnchorService } from '@src/routine/anchor.service';
 import { JobQueue } from '@src/shared/jobs/job-queue.service';
@@ -27,6 +29,9 @@ const fakedOnlyDate = [
 const PC = 'navegador-do-pc';
 const PHONE = 'navegador-do-celular';
 const PC_ENDPOINT = 'https://push.test/pc';
+/** Segunda-feira, num aparelho três horas atrás do UTC. */
+const DAY = '2026-12-28';
+const local = (clock: string, day = DAY) => new Date(`${day}T${clock}:00.000-03:00`);
 
 describe('Avisos com o app fechado', () => {
   let mongo: MongoMemoryServer;
@@ -61,8 +66,19 @@ describe('Avisos com o app fechado', () => {
       .spyOn(app.get(PushService, { strict: false }), 'sendPush')
       .mockResolvedValue({ sent: 1, deferred: false });
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
+  /** O relógio do servidor chega nesta hora. */
+  const clockAt = (clock: string, day?: string) =>
+    jest.useFakeTimers({ now: local(clock, day), doNotFake: fakedOnlyDate });
+  const deliver = () => app.get(JobQueue, { strict: false }).runDue();
+  const inBrasilia = () =>
+    conn
+      .collection('character_state')
+      .updateOne({ userId: USER }, { $set: { tzOffsetMinutes: 180 } }, { upsert: true });
   const titles = () => send.mock.calls.map(([, payload]) => (payload as { title: string }).title);
   const setting = (body: object) => http.patch(`/settings/${USER}`).send(body).expect(200);
 
@@ -168,14 +184,11 @@ describe('Avisos com o app fechado', () => {
   });
 
   describe('âncoras', () => {
-    // segunda-feira, num aparelho três horas atrás do UTC
-    const DAY = '2026-12-28';
-    const local = (clock: string) => new Date(`${DAY}T${clock}:00.000-03:00`);
     /** O relógio chegou aqui: procura e entrega. */
     const at = async (clock: string) => {
-      jest.useFakeTimers({ now: local(clock), doNotFake: fakedOnlyDate });
+      clockAt(clock);
       await app.get(AnchorNoticesService).sweep();
-      await app.get(JobQueue, { strict: false }).runDue();
+      await deliver();
     };
     let blockId: string;
     const attach = async (name: string) => {
@@ -186,9 +199,7 @@ describe('Avisos com o app fechado', () => {
 
     beforeEach(async () => {
       await setting({ pushNotificationsEnabled: true });
-      await conn
-        .collection('character_state')
-        .updateOne({ userId: USER }, { $set: { tzOffsetMinutes: 180 } }, { upsert: true });
+      await inBrasilia();
       const lunch = {
         ...{ userId: USER, name: 'Almoço', kind: 'meal', isAnchor: true },
         ...{ daysOfWeek: [1], startMinute: 750, durationMinutes: 60 },
@@ -198,7 +209,6 @@ describe('Avisos com o app fechado', () => {
         .insertMany([{ ...lunch }, { ...lunch, name: 'Aula', isAnchor: false }]);
       blockId = String(insertedIds[0]);
     });
-    afterEach(() => jest.useRealTimers());
 
     it('na hora dela, avisa uma vez e diz o que vem depois', async () => {
       await attach('Ler o capítulo 2');
@@ -264,10 +274,10 @@ describe('Avisos com o app fechado', () => {
       await attach('Ler o capítulo 2');
       await at('12:41');
       expect(send).not.toHaveBeenCalled();
-      jest.useFakeTimers({ now: local('12:31'), doNotFake: fakedOnlyDate });
+      clockAt('12:31');
       await app.get(AnchorNoticesService).sweep();
       await app.get(AnchorService).complete(USER, { blockId, day: DAY }, local('12:31'));
-      await app.get(JobQueue, { strict: false }).runDue();
+      await deliver();
       expect(send).not.toHaveBeenCalled();
     });
 
@@ -278,6 +288,273 @@ describe('Avisos com o app fechado', () => {
       await at('12:33');
       await at('12:45');
       expect(send).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Vigília, Guardião e pausa do foco', () => {
+    const engine = () => app.get(InterventionEngineService, { strict: false });
+    const guardianRules = () => app.get(IfThenRulesService, { strict: false });
+    const logs = () => conn.collection('intervention_logs').find().sort({ occurredAt: 1 }).toArray();
+    /** O evento chega ao ouvinte depois da resposta: espera um pouco e entrega. */
+    const settle = async () => {
+      await new Promise((done) => setTimeout(done, 150));
+      await deliver();
+    };
+    const rule = (name: string, trigger: object) =>
+      http
+        .post(`/monitoring/${USER}/if-then-rules`)
+        .send({ name, trigger, action: { type: 'custom-message', message: `${name}, com calma.` } })
+        .expect(201);
+    const atHour = (name: string, hhmm: string) => rule(name, { type: 'time-of-day', hhmm });
+    /** O relógio chegou aqui: confere as regras com hora e os adiamentos, e entrega. */
+    const at = async (clock: string, day?: string) => {
+      clockAt(clock, day);
+      await engine().evaluateAllTimeOfDayRules();
+      await engine().reopenSnoozed();
+      await settle();
+    };
+    const answer = async (kind: 'snooze' | 'dismiss', body: object = {}) => {
+      const { body: open } = await http.get(`/monitoring/${USER}/interventions`).expect(200);
+      await http.post(`/monitoring/${USER}/interventions/${open[0]._id}/${kind}`).send(body).expect(201);
+    };
+
+    beforeEach(async () => {
+      await setting({ monitoringEnabled: true, monitoringPaused: false });
+      await inBrasilia();
+      clockAt('13:00');
+    });
+
+    it('a regra com hora avisa nela, uma vez, e o modo privado não mostra o texto', async () => {
+      const { body } = await atHour('Arrumar a mochila', '14:00');
+      await at('13:59');
+      expect(send).not.toHaveBeenCalled();
+      await at('14:01');
+      await at('14:02');
+      expect(send.mock.calls).toEqual([
+        [
+          USER,
+          {
+            title: 'Arrumar a mochila',
+            body: 'Arrumar a mochila, com calma.',
+            tag: `vigil-${body._id}`,
+            renotify: true,
+            data: { url: '/', stay: true, card: true },
+            discreet: { title: 'Vigília', body: 'Toque para ver no app.' },
+          },
+          local('14:01'),
+          { chosenTime: true, urgent: true, ttlSeconds: 3600 },
+        ],
+      ]);
+    });
+
+    it('uma regra sem resposta não cala a outra, e a de hoje toma o lugar da de ontem', async () => {
+      await atHour('Beber água', '14:00');
+      await atHour('Arrumar a mochila', '14:30');
+      await at('14:01');
+      await at('14:31');
+      expect(titles()).toEqual(['Beber água', 'Arrumar a mochila']);
+      await at('14:01', '2026-12-29');
+      expect(titles()).toEqual(['Beber água', 'Arrumar a mochila', 'Beber água']);
+      expect((await logs()).map(({ title, status }) => [title, status])).toEqual([
+        ['Beber água', 'dismissed'],
+        ['Arrumar a mochila', 'pending'],
+        ['Beber água', 'pending'],
+      ]);
+    });
+
+    it('criada depois da hora, ou com o servidor de volta tarde, a regra só aparece no app', async () => {
+      await atHour('Beber água', '08:00');
+      await at('13:01');
+      expect(send).not.toHaveBeenCalled();
+      expect(await logs()).toMatchObject([{ title: 'Beber água', status: 'pending' }]);
+    });
+
+    it('a distração vista pelo Guardião avisa, mas não no horário de silêncio', async () => {
+      await rule('Respire', { type: 'dopamine-source', category: 'social' });
+      await guardianRules().evaluateTrigger(USER, 'dopamine-source', { category: 'social' });
+      await settle();
+      expect(titles()).toEqual(['Respire']);
+      expect(send.mock.calls[0][1]).toMatchObject({ tag: 'vigil-dopamine-source' });
+      expect(send.mock.calls[0][3]).toEqual({ chosenTime: false, urgent: true, ttlSeconds: 600 });
+    });
+
+    it('sem resposta há mais de uma hora, o aviso antigo dá lugar ao novo do mesmo tipo', async () => {
+      await rule('Respire', { type: 'dopamine-source', category: 'social' });
+      await rule('Feche o vídeo', { type: 'dopamine-source', category: 'short-video' });
+      const see = async (category: 'social' | 'short-video') => {
+        await guardianRules().evaluateTrigger(USER, 'dopamine-source', { category });
+        await settle();
+      };
+      await see('social');
+      clockAt('13:30');
+      await see('short-video');
+      expect(titles()).toEqual(['Respire']);
+      clockAt('14:31');
+      await see('short-video');
+      expect(titles()).toEqual(['Respire', 'Feche o vídeo']);
+      expect((await logs()).map(({ status }) => status)).toEqual(['dismissed', 'pending']);
+    });
+
+    it('a cota avisa também fora do computador, sem prometer um cartão no app', async () => {
+      const quota = { category: 'social' as const, usedBefore: 1300, used: 1500, quota: 1800 };
+      await guardianRules().evaluateQuota(USER, quota);
+      await settle();
+      expect(send.mock.calls[0][1]).toMatchObject({
+        title: expect.stringContaining('perto da cota de hoje'),
+        data: { card: false },
+        discreet: { title: 'Vigília', body: 'Aviso da cota de hoje.' },
+      });
+    });
+
+    it('o que responde a um gesto no app não sai dele, a não ser que a pessoa o adie', async () => {
+      await rule('Quebrar em partes', { type: 'task-postponed', minPostpones: 2 });
+      await guardianRules().evaluateTrigger(USER, 'task-postponed', { postponeCount: 3 });
+      await settle();
+      expect(await logs()).toHaveLength(1);
+      expect(send).not.toHaveBeenCalled();
+      await answer('snooze', { minutes: 60 });
+      await at('13:59');
+      expect(send).not.toHaveBeenCalled();
+      await at('14:01');
+      await at('14:03');
+      expect(titles()).toEqual(['Quebrar em partes']);
+      expect(send.mock.calls[0][3]).toMatchObject({ chosenTime: true });
+      expect(await logs()).toMatchObject([{ status: 'pending', snoozedUntil: null }]);
+    });
+
+    it('um adiamento que venceu há muito tempo só volta no app', async () => {
+      await atHour('Beber água', '14:00');
+      await at('14:01');
+      await answer('snooze', { minutes: 60 });
+      await at('16:00');
+      expect(titles()).toEqual(['Beber água']);
+      expect(await logs()).toMatchObject([{ status: 'snoozed' }]);
+      const { body } = await http.get(`/monitoring/${USER}/interventions`).expect(200);
+      expect(body).toMatchObject([{ title: 'Beber água' }]);
+    });
+
+    it('respondido antes da entrega, não avisa', async () => {
+      await atHour('Beber água', '14:00');
+      clockAt('14:01');
+      await engine().evaluateAllTimeOfDayRules();
+      await answer('dismiss');
+      await settle();
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a opção está desligada', { notifyVigil: false }],
+      ['a Vigília está desligada', { monitoringEnabled: false }],
+      ['a Vigília está em pausa', { monitoringPaused: true }],
+    ])('não avisa quando %s', async (_, body) => {
+      await atHour('Beber água', '14:00');
+      await setting(body);
+      await at('14:01');
+      expect(await logs()).toHaveLength(1);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('sem resposta do serviço de avisos, tenta de novo enquanto ainda serve', async () => {
+      await atHour('Beber água', '14:00');
+      send.mockResolvedValue({ sent: 0, deferred: false, reason: 'unreachable' });
+      for (const clock of ['14:01', '14:03', '14:20']) await at(clock);
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    describe('pausa do foco', () => {
+      const stretch = local('12:00').toISOString();
+      /** Falta uma hora de foco, e a pausa é daqui a `seconds`. */
+      const announce = (seconds: number | null) =>
+        http
+          .put(`/running-sessions/${PC}`)
+          .send({
+            running: {
+              kind: 'maker',
+              secondsLeft: 3600,
+              ultradian: seconds === null ? null : { stretch, seconds },
+            },
+          })
+          .expect(200);
+      const sweepAt = async (clock: string) => {
+        clockAt(clock);
+        await app.get(RunningSessionsService).sweep();
+        await settle();
+      };
+      const screenAsks = (kind: 'due' | 'answer', body: object = {}) =>
+        http
+          .post(`/recovery/${USER}/break/${kind}`)
+          .send({ stretch, ...body })
+          .expect(200);
+
+      it('com o app fechado, o servidor avisa na hora dela, mesmo sem a Vigília', async () => {
+        await setting({ monitoringEnabled: false, notifyVigil: false });
+        await announce(1200);
+        await sweepAt('13:20');
+        expect(send).not.toHaveBeenCalled();
+        await sweepAt('13:21');
+        await sweepAt('13:22');
+        expect(send.mock.calls).toEqual([
+          [
+            USER,
+            {
+              title: 'O portal fecha em 5 minutos',
+              body: expect.stringContaining('Bom momento para respirar'),
+              tag: 'vigil-ultradian-break',
+              renotify: true,
+              data: { url: '/', stay: true, card: false },
+            },
+            local('13:21'),
+            { chosenTime: true, urgent: true, ttlSeconds: 600 },
+          ],
+        ]);
+        await sweepAt('14:01');
+        expect(titles()).toEqual(['O portal fecha em 5 minutos', 'Bloco Maker concluído']);
+      });
+
+      it('a tela e o servidor na mesma hora avisam uma vez só', async () => {
+        await announce(1200);
+        clockAt('13:21');
+        await Promise.all([screenAsks('due'), app.get(RunningSessionsService).sweep()]);
+        await settle();
+        await screenAsks('due');
+        await settle();
+        expect(titles()).toHaveLength(1);
+        expect(await logs()).toHaveLength(1);
+      });
+
+      it('adiada, ela volta; deixada passar, não', async () => {
+        await announce(1200);
+        await sweepAt('13:21');
+        await screenAsks('answer', { answer: 'snooze' });
+        await announce(600);
+        await sweepAt('13:30');
+        expect(titles()).toHaveLength(1);
+        await sweepAt('13:32');
+        expect(titles()).toHaveLength(2);
+        await screenAsks('answer', { answer: 'bypass' });
+        await announce(600);
+        await sweepAt('13:43');
+        expect(titles()).toHaveLength(2);
+      });
+
+      it.each([
+        ['o foco parou antes', () => http.put(`/running-sessions/${PC}`).send({}).expect(200)],
+        ['a pausa está desligada', () => setting({ ultradianBreakEnabled: false })],
+        ['os avisos do foco estão desligados', () => setting({ notifySessionEnd: false })],
+        ['os avisos estão silenciados', () => setting({ silenceNotifications: true })],
+        ['a tela já a sugeriu', () => announce(null)],
+      ])('não avisa quando %s', async (_, change) => {
+        await announce(1200);
+        await change();
+        await sweepAt('13:21');
+        expect(send).not.toHaveBeenCalled();
+      });
+
+      it('se o foco já acabou, avisa só o fim', async () => {
+        await announce(1200);
+        await sweepAt('14:01');
+        expect(titles()).toEqual(['Bloco Maker concluído']);
+      });
     });
   });
 });

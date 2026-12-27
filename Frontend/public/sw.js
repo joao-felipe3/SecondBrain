@@ -115,6 +115,12 @@ async function tellPages(tag) {
   for (const page of pages) page.postMessage({ type: 'push-shown', tag });
 }
 
+/** Com o app na frente da pessoa, o cartão da Vigília já aparece ali, e o aviso do sistema diria o mesmo. */
+async function isInFront() {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return pages.some((page) => page.focused);
+}
+
 const REMINDER_ACTIONS = [
   { action: 'done', title: 'Concluir' },
   { action: 'snooze', title: 'Adiar 1 h' },
@@ -157,21 +163,25 @@ self.addEventListener('push', (event) => {
     payload.body = event.data.text();
   }
 
+  event.waitUntil(show(payload));
+});
+
+async function show(payload) {
+  const data = payload.data || {};
+  if (data.card && (await isInFront())) return;
   // lembrete com hora marcada: os dois botões, e fica na tela até a pessoa responder
-  const isReminder = Boolean(payload.data && payload.data.reminderKey);
-  const shown = self.registration.showNotification(payload.title, {
+  const isReminder = Boolean(data.reminderKey);
+  await self.registration.showNotification(payload.title, {
     body: payload.body,
     tag: payload.tag || 'secondbrain',
     icon: '/icons/icon-192.png',
-    data: payload.data || {},
+    data,
     // sem isto, um aviso novo só trocaria em silêncio o texto do anterior da mesma `tag`
     renotify: Boolean(payload.renotify) || isReminder,
-    ...(isReminder
-      ? { actions: REMINDER_ACTIONS, requireInteraction: true, timestamp: payload.data.at }
-      : {}),
+    ...(isReminder ? { actions: REMINDER_ACTIONS, requireInteraction: true, timestamp: data.at } : {}),
   });
-  event.waitUntil(shown.then(() => tellPages(payload.tag)));
-});
+  await tellPages(payload.tag);
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

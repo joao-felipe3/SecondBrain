@@ -79,6 +79,7 @@ export const NOTICE_BOOLEAN_KEYS = [
   'notifyIdle',
   'notifyShutdown',
   'notifySessionEnd',
+  'notifyVigil',
 ] as const;
 
 /** Quais âncoras avisam no celular quando começam. */
@@ -187,6 +188,8 @@ export const SETTINGS_DEFAULTS = {
   /** Fase 17 (item 30): o fim do foco e da pausa no celular, com o app fechado. */
   notifySessionEnd: true,
   notifyAnchors: 'with-tasks' as AnchorNotices,
+  /** Os avisos da Vigília e do Guardião no celular. Sem efeito com a Vigília desligada ou em pausa. */
+  notifyVigil: true,
   lastWeeklyReviewAt: null as Date | null,
   savedViews: [] as SavedView[],
   // Fase 6: gamificação ligada por padrão (opt-out e pausa a qualquer hora, item 1).

@@ -11,10 +11,17 @@ export interface NextSession {
   seconds: number;
 }
 
+/** A hora de sugerir a pausa, por volta de 80 min de foco sem parar. `stretch`: quando essa sequência começou. */
+export interface UltradianBreak {
+  stretch: string;
+  at: Date;
+}
+
 export interface Clock {
   kind: SessionKind;
   endsAt: Date;
   next: NextSession | null;
+  ultradian: UltradianBreak | null;
 }
 
 export interface EndedSession {
@@ -22,22 +29,37 @@ export interface EndedSession {
   at: Date;
 }
 
-export const dueAtOf = ({ endsAt }: Clock): Date => new Date(endsAt.getTime() + GRACE_MS);
+export const dueAtOf = ({ endsAt, ultradian }: Clock): Date =>
+  new Date(Math.min(endsAt.getTime(), ultradian?.at.getTime() ?? Infinity) + GRACE_MS);
 
-/** Leva o relógio até `now`. `ended` é o que acabou por último: quem chega tarde não recebe uma fila de avisos. */
-export function advance(start: Clock, now: Date): { clock: Clock | null; ended: EndedSession | null } {
+export interface Advance {
+  clock: Clock | null;
+  /** O que acabou por último: quem chega tarde não recebe uma fila de avisos. */
+  ended: EndedSession | null;
+  /** A sequência de foco que pede a pausa agora. */
+  stretch: string | null;
+}
+
+/** Leva o relógio até `now`. */
+export function advance(start: Clock, now: Date): Advance {
+  const isPast = (at: Date) => at.getTime() + GRACE_MS <= now.getTime();
   let clock: Clock | null = start;
   let ended: EndedSession | null = null;
-  while (clock && dueAtOf(clock) <= now) {
+  while (clock && isPast(clock.endsAt)) {
     const { kind, endsAt, next }: Clock = clock;
     ended = { kind, at: endsAt };
     clock = next && {
       kind: next.kind,
       endsAt: new Date(endsAt.getTime() + next.seconds * 1000),
       next: null,
+      ultradian: null,
     };
   }
-  return { clock, ended };
+  // o foco que acabou não pede mais a pausa
+  const due: UltradianBreak | null =
+    clock?.ultradian && isPast(clock.ultradian.at) ? clock.ultradian : null;
+  if (clock && due) clock = { ...clock, ultradian: null };
+  return { clock, ended, stretch: due?.stretch ?? null };
 }
 
 const BREAK_OVER = { title: 'Pausa terminada', body: 'Volte ao foco quando estiver pronto.' };

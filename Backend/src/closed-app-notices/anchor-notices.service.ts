@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { runsBackgroundWork } from '../config/env';
 import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
-import { PushService, type PushPayload } from '../notifications-push/push.service';
+import { PushService, mayArriveLater, type PushPayload } from '../notifications-push/push.service';
 import { AnchorService, type AnchorView } from '../routine/anchor.service';
 import { minuteOfDay } from '../routine/anchor.util';
 import { RoutineService } from '../routine/routine.service';
@@ -77,14 +77,12 @@ export class AnchorNoticesService implements OnModuleInit, OnModuleDestroy {
     const open = anchor.stack.filter((task) => !task.concluded).map(({ name }) => name);
     if (notifyAnchors === 'off' || (notifyAnchors === 'with-tasks' && !open.length)) return;
 
-    const { sent, reason } = await this.push.sendPush(userId, this.payloadOf(anchor, open), now, {
+    const result = await this.push.sendPush(userId, this.payloadOf(anchor, open), now, {
       // a hora é da rotina que a pessoa montou: vale também dentro do horário de silêncio
       chosenTime: true,
       ttlSeconds: (anchor.end - minute) * 60,
     });
-    if (!sent && (reason === 'unreachable' || reason === 'refused')) {
-      throw new Error(`O aviso não saiu: ${reason}`);
-    }
+    if (mayArriveLater(result)) throw new Error(`O aviso não saiu: ${result.reason}`);
   }
 
   private async localTime(userId: string, now: Date, on?: string) {

@@ -73,6 +73,10 @@ export class Settings extends Document {
   @Prop({ type: String, enum: ANCHOR_NOTICES, default: SETTINGS_DEFAULTS.notifyAnchors })
   notifyAnchors: AnchorNotices;
 
+  /** Avisos da Vigília e do Guardião no celular, com o app fechado. */
+  @Prop({ default: SETTINGS_DEFAULTS.notifyVigil })
+  notifyVigil: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
   deadlineReminderLeadDays: number;
 

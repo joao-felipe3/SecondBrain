@@ -24,5 +24,6 @@ import { RecoveryService } from './recovery.service';
   ],
   controllers: [RecoveryController],
   providers: [RecoveryService],
+  exports: [RecoveryService],
 })
 export class RecoveryModule {}

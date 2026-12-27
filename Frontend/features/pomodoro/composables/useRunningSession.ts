@@ -12,6 +12,7 @@ import { onReconnect } from '~/composables/offline/connection';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { usePushNotifications } from '~/composables/usePushNotifications';
+import { useNextBreak } from '~/composables/useRecovery';
 import { useSettings } from '~/composables/useSettings';
 import { finish } from '~/composables/utils/pomodoroMachine';
 
@@ -26,6 +27,7 @@ export function useRunningSession() {
   const { state, config, init, tick } = usePomodoro();
   const { settings, effective, ensureSettings } = useSettings();
   const { endpointHere } = usePushNotifications();
+  const nextBreak = useNextBreak();
 
   /** O que o servidor precisa saber, só com o que não muda a cada segundo. */
   const running = computed(() => {
@@ -33,10 +35,13 @@ export function useRunningSession() {
     if (!effective.value.pushNotificationsEnabled || status !== 'running' || endsAt === null)
       return null;
     const { next } = finish(state.value, endsAt, true, config.value);
+    const rest = nextBreak.value;
     return {
       kind,
       endsAt,
       next: next.status === 'running' ? { kind: next.kind, seconds: next.plannedSeconds } : null,
+      // depois do fim, quem avisa é o próprio fim
+      ultradian: rest && rest.at < endsAt ? rest : undefined,
     };
   });
 
@@ -49,16 +54,21 @@ export function useRunningSession() {
   const wanted = () => (running.value ? JSON.stringify(running.value) : null);
 
   async function announce(over: Ending | null) {
-    const target = wanted();
     const endpoint = await endpointHere().catch(() => null);
+    const target = wanted();
     const now = Date.now();
-    const { endsAt = now, ...clock } = running.value ?? {};
+    const secondsTo = (at: number) => Math.max(0, (at - now) / 1000);
+    const { endsAt = now, ultradian, ...clock } = running.value ?? {};
     const isFresh = over && now - over.at < FRESH_MS;
     await fetch(`/running-sessions/${encodeURIComponent(device.key)}`, {
       method: 'PUT',
       signal: AbortSignal.timeout(REQUEST_MS),
       body: {
-        running: target && { ...clock, secondsLeft: Math.max(0, (endsAt - now) / 1000) },
+        running: target && {
+          ...clock,
+          secondsLeft: secondsTo(endsAt),
+          ultradian: ultradian && { stretch: ultradian.stretch, seconds: secondsTo(ultradian.at) },
+        },
         ended: isFresh ? { kind: over.kind, shownOn: over.seen ? endpoint : null } : null,
       },
     });

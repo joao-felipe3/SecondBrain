@@ -29,6 +29,8 @@ export interface Settings {
   notifySessionEnd: boolean;
   /** Quais âncoras avisam no celular quando começam. */
   notifyAnchors: AnchorNotices;
+  /** Os avisos da Vigília e do Guardião, com o app fechado e nos outros aparelhos. */
+  notifyVigil: boolean;
   /** 0 = no dia do prazo; 1 = na véspera. */
   deadlineReminderLeadDays: number;
   /** Quanto cada fator pesa no plano do dia, em % (100 = padrão; 0 ignora o fator). */
@@ -149,6 +151,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifyShutdown: true,
   notifySessionEnd: true,
   notifyAnchors: 'with-tasks',
+  notifyVigil: true,
   deadlineReminderLeadDays: 0,
   planWeightDeadline: 100,
   planWeightPriority: 100,

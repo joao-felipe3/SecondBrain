@@ -5,7 +5,9 @@ import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_KEY, resetRunningSession } from '~/composables/live/runningSession';
 import { serverAnswered, watchConnection } from '~/composables/offline/connection';
+import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import { POMODORO_STATE_KEY, resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
+import { resetRecoveryState, useBreakAnswer, useUltradianBreak } from '~/composables/useRecovery';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import {
@@ -57,9 +59,10 @@ const sleep = async (ms: number) => {
   vi.setSystemTime(Date.now() + ms);
   await vi.advanceTimersByTimeAsync(1000);
 };
-const openPage = async () => {
+const openPage = async (setup: () => void = () => undefined) => {
   const Page = defineComponent({
     setup() {
+      setup();
       onMounted(() => useRunningSession());
       return () => h('div');
     },
@@ -85,6 +88,8 @@ beforeEach(() => {
   resetPomodoroState();
   resetRunningSession();
   resetSettingsState();
+  resetRecoveryState();
+  resetCharacterState();
   clearNotices();
   for (const fn of [...Object.values(http), ...Object.values(sounds), system]) fn.mockReset();
   http.post.mockResolvedValue({});
@@ -181,6 +186,37 @@ describe('o que o servidor fica sabendo', () => {
     await p.switchTask('t2', 'blocked');
     await settle();
     expect(sent().every((body) => body.ended === null)).toBe(true);
+  });
+
+  it('num foco longo, conta também a hora da pausa, até a tela sugeri-la; adiada, conta a nova', async () => {
+    const due = (path: string) => (path.endsWith('/break/due') ? { show: true } : {});
+    http.get.mockImplementation(async (path: string) =>
+      path.startsWith('/recovery') ? { rhythm: { minutes: 45 } } : [],
+    );
+    http.post.mockImplementation(async (path: string) => due(path));
+    useCharacter().snapshot.value = { status: 'active' } as any;
+    await openPage(() => void useUltradianBreak());
+    usePomodoro().startMaker('t1', 60);
+    await settle();
+    const stretch = new Date(T0).toISOString();
+    expect(sent().at(-1)).toMatchObject({
+      running: { secondsLeft: 3600, ultradian: { stretch, seconds: 2700 } },
+    });
+    await vi.advanceTimersByTimeAsync(44 * MIN);
+    const before = sent().length;
+    await vi.advanceTimersByTimeAsync(2 * MIN);
+    expect(sent()).toHaveLength(before + 1);
+    expect(sent().at(-1).running.ultradian).toBeUndefined();
+    await useBreakAnswer()('snooze');
+    await settle();
+    expect(sent().at(-1).running.ultradian).toEqual({ stretch, seconds: 600 });
+  });
+
+  it('a pausa que só chegaria depois do fim não é contada', async () => {
+    await openPage(() => void useUltradianBreak());
+    usePomodoro().startMaker('t1', 60);
+    await settle();
+    expect(sent().at(-1).running).toEqual({ kind: 'maker', secondsLeft: 3600, next: null });
   });
 
   it('com os avisos desligados não conta nada; ao ligar no meio do foco, conta', async () => {

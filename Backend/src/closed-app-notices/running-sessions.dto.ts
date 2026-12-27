@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsIn,
+  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -28,6 +29,16 @@ export class NextSessionDto {
   seconds!: number;
 }
 
+export class UltradianBreakDto {
+  @IsISO8601()
+  stretch!: string;
+
+  @IsNumber()
+  @Min(0)
+  @Max(MAX_SESSION_SECONDS)
+  seconds!: number;
+}
+
 export class RunningClockDto {
   @IsIn(SESSION_KINDS)
   kind!: SessionKind;
@@ -42,6 +53,12 @@ export class RunningClockDto {
   @ValidateNested()
   @Type(() => NextSessionDto)
   next?: NextSessionDto | null;
+
+  /** Quanto falta para sugerir a pausa ultradiana, se for antes do fim. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => UltradianBreakDto)
+  ultradian?: UltradianBreakDto | null;
 }
 
 export class EndedClockDto {

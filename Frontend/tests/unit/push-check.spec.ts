@@ -242,7 +242,7 @@ describe('enviar teste', () => {
 describe('service worker', () => {
   function load() {
     const on: Record<string, (event: any) => void> = {};
-    const page = { postMessage: vi.fn(), focus: vi.fn(), navigate: vi.fn() };
+    const page = { postMessage: vi.fn(), focus: vi.fn(), navigate: vi.fn(), focused: false };
     const self = {
       addEventListener: (type: string, listen: any) => (on[type] = listen),
       registration: { showNotification: vi.fn(async (..._: any[]) => undefined) },
@@ -266,6 +266,18 @@ describe('service worker', () => {
     expect(page.postMessage).toHaveBeenLastCalledWith({ type: 'push-shown', tag: 'push-test' });
     const options = self.registration.showNotification.mock.calls.map((call: any[]) => call[1]);
     expect(options.map((o) => o.renotify)).toEqual([false, true]);
+  });
+
+  it('com o app na frente, o aviso que já tem cartão na tela não se repete', async () => {
+    const { page, push, self } = load();
+    page.focused = true;
+    await push({ title: 'Beber água', tag: 'vigil-1', data: { card: true } });
+    expect(self.registration.showNotification).not.toHaveBeenCalled();
+    await push({ title: 'Pomodoro completo', tag: 'pomodoro', data: { stay: true } });
+    page.focused = false;
+    await push({ title: 'Beber água', tag: 'vigil-1', data: { card: true } });
+    const shown = self.registration.showNotification.mock.calls.map(([title]: any[]) => title);
+    expect(shown).toEqual(['Pomodoro completo', 'Beber água']);
   });
 
   it('tocar no teste ou no fim do foco não tira a pessoa da sala em que ela está', async () => {

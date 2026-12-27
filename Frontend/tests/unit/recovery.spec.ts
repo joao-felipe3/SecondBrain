@@ -11,6 +11,7 @@ import { resetMonitoringState, useMonitoring } from '~/composables/useMonitoring
 import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { useSettings } from '~/composables/useSettings';
 import {
+  breakAt,
   breakIsDue,
   breathCount,
   breathPhase,
@@ -121,6 +122,18 @@ describe('sequência de foco no navegador', () => {
     expect(breakIsDue(t, 80, T0 + 90 * MIN)).toBe(true);
     expect(breakIsDue({ ...t, phase: 'closed' }, 80, T0 + 95 * MIN)).toBe(false);
   });
+
+  it('a hora da pausa não muda enquanto o relógio corre', () => {
+    const t = observeFocus(null, maker, T0 + 5 * MIN)!;
+    expect(breakAt(t, maker, 80)).toBe(T0 + 80 * MIN);
+    expect(breakAt(observeFocus(t, maker, T0 + 30 * MIN), maker, 80)).toBe(T0 + 80 * MIN);
+    const snoozed = { ...t, phase: 'snoozed' as const, snoozeUntil: T0 + 95 * MIN };
+    expect(breakAt(snoozed, maker, 80)).toBe(T0 + 95 * MIN);
+    // já sugerida, relógio parado, ou um trecho que a sequência ainda não viu
+    expect(breakAt({ ...t, phase: 'asked' }, maker, 80)).toBeNull();
+    expect(breakAt(t, pause(maker, T0 + 30 * MIN), 80)).toBeNull();
+    expect(breakAt(t, { ...maker, endsAt: T0 + 90 * MIN }, 80)).toBeNull();
+  });
 });
 
 describe('textos', () => {
@@ -219,6 +232,21 @@ describe('a pausa no foco longo', () => {
     await pass(1);
     expect(w.find('.vital-alert').exists()).toBe(false);
     expect((calls('/break/answer')[0] as any).answer).toBe('over');
+  });
+
+  it('adiada várias vezes, a que o servidor traz de volta não é tomada por esquecida', async () => {
+    const w = await mountHost();
+    await pass(81);
+    for (let i = 0; i < 3; i++) {
+      await press(w, 'Adiar 10 min');
+      await pass(9);
+      // com a tela parada, foi o servidor que a trouxe de volta primeiro
+      interventions = [{ ...BREAK, occurredAt: new Date(T0 + 80 * MIN).toISOString() }];
+      await useMonitoring().loadInterventions();
+      await pass(2);
+      expect(w.find('.vital-alert').exists()).toBe(true);
+    }
+    expect(calls('/break/answer').map((c: any) => c.answer)).toEqual(['snooze', 'snooze', 'snooze']);
   });
 
   it('não sugere com a opção desligada', async () => {

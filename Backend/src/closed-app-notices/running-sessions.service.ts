@@ -2,8 +2,9 @@ import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@ne
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { runsBackgroundWork } from '../config/env';
-import { PushService } from '../notifications-push/push.service';
+import { PushService, mayArriveLater } from '../notifications-push/push.service';
 import type { SessionKind } from '../pomodoro/pomodoro-session.schema';
+import { RecoveryService } from '../recovery/recovery.service';
 import { SettingsService } from '../settings/settings.service';
 import { RunningSession } from './running-session.schema';
 import { END_NOTICES, TOO_LATE_MS, advance, dueAtOf, type Clock } from './running-session.util';
@@ -26,7 +27,7 @@ const fieldsOf = (clock: Clock) => ({
 /**
  * Avisa o fim do foco e da pausa com o app fechado (Fase 17, itens 16 e 30). O navegador conta o que corre nele. Com a
  * tela acordada, ela mostra o fim e conta na hora, e os outros aparelhos são avisados. Sem a palavra dela, o servidor
- * avisa sozinho e segue para a pausa que viria depois.
+ * avisa sozinho e segue para a pausa que viria depois. A pausa ultradiana, no meio de um foco longo, vai junto.
  */
 @Injectable()
 export class RunningSessionsService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -39,6 +40,7 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
     @InjectModel(RunningSession.name) private readonly model: Model<RunningSession>,
     private readonly push: PushService,
     private readonly settings: SettingsService,
+    private readonly recovery: RecoveryService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -61,11 +63,13 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
     const mine = { userId: String(userId), device: String(device) };
     let before: Pick<RunningSession, 'kind'> | null;
     if (running) {
-      const { kind, secondsLeft, next } = running;
+      const { kind, secondsLeft, next, ultradian } = running;
+      const after = (seconds: number) => new Date(now.getTime() + seconds * 1000);
       const fields = fieldsOf({
         kind,
-        endsAt: new Date(now.getTime() + secondsLeft * 1000),
+        endsAt: after(secondsLeft),
         next: next ? { kind: next.kind, seconds: next.seconds } : null,
+        ultradian: ultradian ? { stretch: ultradian.stretch, at: after(ultradian.seconds) } : null,
       });
       before = await this.model.findOneAndUpdate(mine, { $set: fields }, { upsert: true }).lean();
       this.wakeAt(fields.dueAt.getTime());
@@ -80,14 +84,19 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
   async sweep(now: Date = new Date()): Promise<void> {
     const due = await this.model.find({ dueAt: { $lte: now } }).lean();
     for (const session of due) {
-      const { userId, kind, endsAt, next } = session;
-      const { clock, ended } = advance({ kind, endsAt, next }, now);
+      const { userId, kind, endsAt, next, ultradian } = session;
+      const { clock, ended, stretch } = advance({ kind, endsAt, next, ultradian }, now);
       // se a tela falou neste meio-tempo, o registro mudou e o aviso é dela
       const same = { _id: session._id, dueAt: session.dueAt };
       const claimed = clock
         ? await this.model.findOneAndUpdate(same, { $set: fieldsOf(clock) }).lean()
         : await this.model.findOneAndDelete(same).lean();
-      if (!claimed || !ended || now.getTime() - ended.at.getTime() > TOO_LATE_MS) continue;
+      if (!claimed) continue;
+      // quem avisa a pausa é a própria intervenção, criada aqui ou na tela, uma vez só
+      if (stretch) {
+        await this.recovery.breakDue(userId, stretch).catch((error: unknown) => this.warn(error));
+      }
+      if (!ended || now.getTime() - ended.at.getTime() > TOO_LATE_MS) continue;
       await this.tell(userId, ended.kind, null, now);
     }
   }
@@ -102,7 +111,7 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
     try {
       const { notifySessionEnd } = await this.settings.getSettings(userId);
       if (notifySessionEnd === false) return;
-      const { sent, reason } = await this.push.sendPush(
+      const result = await this.push.sendPush(
         userId,
         {
           ...END_NOTICES[kind],
@@ -116,7 +125,7 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
         { chosenTime: true, ttlSeconds: NOTICE_TTL_SECONDS, except: shownOn ?? undefined },
       );
       const wait = RETRY_MS[attempt];
-      if (sent || !wait || (reason !== 'unreachable' && reason !== 'refused')) return;
+      if (!wait || !mayArriveLater(result)) return;
       setTimeout(() => {
         if (this.isOn) void this.tell(userId, kind, shownOn, new Date(), attempt + 1);
       }, wait).unref();
