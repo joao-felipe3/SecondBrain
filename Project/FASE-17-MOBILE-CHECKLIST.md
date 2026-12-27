@@ -21,7 +21,7 @@ O que ficou sem decidir está em [FASE-17-MOBILE-PENDENCIAS.md](FASE-17-MOBILE-P
 | Agenda                | O mês em cima e as missões do dia escolhido logo abaixo; filtros na linha do título                         |
 | Taverna               | Moedas no alto, uma recompensa por cartão                                                                   |
 | Crônicas              | Abas Diário, Memórias, Bardo e Mestre                                                                       |
-| Ficha do herói        | Tela inteira, retrato pequeno ao lado do nome, abas numa fita que desliza                                   |
+| Ficha do herói        | Tela inteira, retrato pequeno ao lado do nome, as cinco abas à vista e sempre no alto                       |
 | Revisão, ajustes etc. | Revisão da semana, configurações, recompensas, baú, planejador, peso e guia do jogo ocupam a tela inteira   |
 | Foco em tela cheia    | Botões numa linha só (antes cobriam a barra da cena); Execução Guiada em tela inteira                       |
 

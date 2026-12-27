@@ -24,6 +24,13 @@ export const isOutOfPlay = (task: MaybeWaiting | null | undefined): boolean =>
 /** "30/12" */
 export const shortDay = (day: DayKey) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 
+/** "hoje", "ontem", "amanhã" ou "30/12" */
+export function dayName(day: DayKey, today: DayKey): string {
+  if (day === today) return 'hoje';
+  if (day === addDays(today, -1)) return 'ontem';
+  return day === addDays(today, 1) ? 'amanhã' : shortDay(day);
+}
+
 export const waitingText = (task: MaybeWaiting): string => `Aguardando ${task.waiting?.for ?? 'alguém'}`;
 
 /** "Cobrar hoje", "Cobrar amanhã", "Cobrar 30/12"; vazio sem dia marcado. */

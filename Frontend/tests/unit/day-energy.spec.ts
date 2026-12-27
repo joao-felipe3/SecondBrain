@@ -68,6 +68,29 @@ describe('Cartão da Energia do dia', () => {
     expect(useWellbeingStore().lastEnergy?.value).toBe(88);
   });
 
+  it('quem só responde o sono já o deixa anotado na Durabilidade', async () => {
+    const w = show(fresh);
+    (useCharacter().snapshot.value as any).durability = { enabled: true, value: 70, pillars: {} };
+    http.post.mockResolvedValue({ enabled: true, value: 72, pillars: {} });
+    await press(w, 'Bem');
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledTimes(1);
+    expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/\/signals$/), {
+      pillar: 'sleep',
+      answer: 'good',
+    });
+    expect(w.text()).toContain('E a disposição?');
+  });
+
+  it('ao corrigir o dia, o sono espera a outra resposta', async () => {
+    const w = show({ checkedIn: true });
+    (useCharacter().snapshot.value as any).durability = { enabled: true, value: 70, pillars: {} };
+    await press(w, 'Corrigir');
+    await press(w, 'Mal');
+    await flushPromises();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
   it('com o sono já respondido, falta só um toque; se falhar, dá para tentar de novo', async () => {
     const w = show({ ...fresh, sleep: 'bad' });
     http.post.mockRejectedValueOnce({ status: 500 });

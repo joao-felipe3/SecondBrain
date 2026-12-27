@@ -10,7 +10,8 @@ vi.mock('~/composables/api/useApi', () => ({
 }));
 
 import DurabilityPanel from '~/features/durability/components/DurabilityPanel.vue';
-import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
+import HeroDayNotices from '~/features/hero/components/HeroDayNotices.vue';
+import HeroDurabilityDetail from '~/features/hero/components/HeroDurabilityDetail.vue';
 import LoadPanel from '~/features/mirror/components/LoadPanel.vue';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import { resetDurabilityState } from '~/composables/useDurability';
@@ -114,8 +115,12 @@ describe('nas telas', () => {
     holdsHeavy: false,
     noDataDays: 4,
   };
+  /** A ficha oferece as vitórias pequenas na aba Hoje e mostra a dívida na aba Vitais. */
   const sheet = () =>
-    mount(HeroGameSections, { global: { stubs: { NuxtLink: true, HeroClassSelector: true } } });
+    mount({
+      components: { HeroDayNotices, HeroDurabilityDetail },
+      template: '<div><HeroDayNotices /><HeroDurabilityDetail /></div>',
+    });
 
   it('a ficha mostra uma oferta por vez, sem esconder a dispensa da penalidade', async () => {
     character({ durability: debt, smallWins: offeredWins });

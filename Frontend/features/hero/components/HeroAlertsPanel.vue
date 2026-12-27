@@ -1,10 +1,12 @@
 <template>
   <!-- Alertas de qualquer missão (prazo, atraso, desvio de tempo): valem para o app todo, por isso ficam na ficha -->
   <section aria-labelledby="hero-alerts-title">
-    <h3 id="hero-alerts-title" class="alerts-title">Alertas</h3>
-    <p v-if="alerts.length === 0" class="alerts-empty">Nenhum alerta por enquanto.</p>
-    <WhyLink v-if="alerts.length" id="risk-alerts" text="Por que estes alertas?" />
-    <ul v-if="alerts.length" class="alerts-list">
+    <div class="section-head">
+      <h3 id="hero-alerts-title" class="section-title">Alertas</h3>
+      <WhyLink v-if="alerts.length" id="risk-alerts" text="Por que estes alertas?" />
+    </div>
+    <p v-if="alerts.length === 0" class="note">Nenhum alerta por enquanto.</p>
+    <ul v-else class="alerts-list">
       <li v-for="alert in alerts" :key="alert._id">
         <button
           type="button"
@@ -13,11 +15,15 @@
           :title="alert.task ? 'Abrir a missão' : 'Marcar como lido'"
           @click="onAlertClick(alert)"
         >
-          <span v-if="!alert.isRead" class="alert-unread" role="img" aria-label="Não lido"></span>
-          <span :class="['alert-type', `alert-${alert.type}`]">{{ alert.type }}</span>
-          <span class="alert-message">{{ alert.message }}</span>
-          <span v-if="alert.recommendation" class="alert-reco">{{ alert.recommendation }}</span>
-          <span class="alert-time">{{ formatDate(alert.createdAt) }}</span>
+          <span class="alert-type" :class="`alert-${alert.type}`">
+            <span v-if="!alert.isRead" class="alert-unread" role="img" aria-label="Não lido"></span>
+            {{ TYPE_LABEL[alert.type] ?? alert.type }}
+          </span>
+          <span class="alert-text">
+            <span class="alert-message">{{ alert.message }}</span>
+            <span v-if="alert.recommendation" class="alert-reco">{{ alert.recommendation }}</span>
+          </span>
+          <span class="alert-time">{{ when(alert.createdAt) }}</span>
         </button>
       </li>
     </ul>
@@ -28,11 +34,18 @@
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import WhyLink from '~/components/shared/WhyLink.vue';
+import { whenText } from '~/composables/utils/taskReminder';
 import { useAlertsStore } from '~/stores/alerts';
 import type { AlertItem } from '~/models/Alert';
 
 /** `navigate`: a missão vai abrir no mural; a ficha se fecha. */
 const emit = defineEmits<{ navigate: [] }>();
+
+const TYPE_LABEL: Record<AlertItem['type'], string> = {
+  error: 'Urgente',
+  warning: 'Atenção',
+  info: 'Aviso',
+};
 
 const router = useRouter();
 const alertsStore = useAlertsStore();
@@ -46,114 +59,125 @@ function onAlertClick(alert: AlertItem) {
   void router.push({ path: '/tasks', query: { taskId: String(alert.task) } });
 }
 
-function formatDate(value: unknown) {
-  if (!value) return '';
-  const date = new Date(value as string);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
-}
+const when = (at: AlertItem['createdAt']) =>
+  at && !Number.isNaN(new Date(at).getTime()) ? whenText(at) : '';
 
 onMounted(() => {
   void alertsStore.loadAlerts();
 });
 </script>
 
+<style scoped src="./heroSheet.css"></style>
 <style scoped>
-.alerts-title {
-  margin: 0 0 0.6rem;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid rgba(92, 58, 30, 0.35);
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1rem;
-}
-
-.alerts-empty {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--ink-soft);
-}
-
 .alerts-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.alerts-list li {
+  break-inside: avoid;
+}
+
+.alerts-list li + li {
+  border-top: 1px solid rgba(92, 58, 30, 0.18);
+}
+
 .alerts-item {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  align-items: baseline;
   width: 100%;
-  padding: 0.55rem 1.6rem 0.55rem 0.7rem;
-  margin-bottom: 0.5rem;
-  border: 1px solid rgba(92, 58, 30, 0.45);
-  border-radius: 6px;
-  background: rgba(255, 247, 222, 0.62);
-  color: var(--ink);
+  padding: 0.5rem 0.4rem;
   font: inherit;
+  line-height: 1.35;
   text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 6px;
   cursor: pointer;
 }
 
 .alerts-item:hover {
-  border-color: #8e1408;
-  background: #fff6da;
+  background: rgba(255, 249, 232, 0.9);
 }
 
 .alerts-item:focus-visible {
-  outline: 2px solid var(--guild-wax-gold, hsl(42, 85%, 45%));
-  outline-offset: 1px;
+  outline: 2px solid hsl(38, 80%, 32%);
+  outline-offset: -1px;
 }
 
-.alerts-item.is-read {
-  border-color: rgba(92, 58, 30, 0.2);
-  background: transparent;
-}
-
-.alerts-item.is-read > span {
-  opacity: 0.7;
+.alert-type {
+  position: relative;
+  padding-left: 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .alert-unread {
   position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
+  top: 0.35rem;
+  left: 0;
+  width: 0.5rem;
+  height: 0.5rem;
   background: #8e1408;
+  border-radius: 50%;
 }
 
-.alert-type {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.alert-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .alert-message {
   font-size: 0.9rem;
+  font-weight: 500;
 }
 
-.alert-reco {
-  font-size: 0.82rem;
-  font-style: italic;
+.alert-reco,
+.alert-time {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
 }
 
 .alert-time {
-  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.is-read .alert-message {
+  font-weight: 400;
   color: var(--ink-soft);
 }
 
 .alert-warning {
-  color: #8a5000;
+  color: hsl(30, 90%, 25%);
 }
 
 .alert-error {
-  color: #a52828;
+  color: hsl(4, 70%, 32%);
 }
 
 .alert-info {
-  color: #2b5db3;
+  color: hsl(215, 50%, 32%);
+}
+
+html.is-phone .alerts-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 10px 4px;
+}
+
+html.is-phone .alert-text {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+html.is-phone .alert-reco,
+html.is-phone .alert-time,
+html.is-phone .alert-type {
+  font-size: 0.85rem;
 }
 </style>

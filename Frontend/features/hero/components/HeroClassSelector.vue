@@ -1,45 +1,35 @@
 <template>
-  <div v-if="character" class="class-sanity">
-    <div v-if="typeof character.sanity === 'number'" class="sanity-row">
-      <div
-        class="bar is-sanity"
-        role="progressbar"
-        aria-label="Sanidade"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="character.sanity"
+  <section v-if="character" aria-labelledby="hero-class-title">
+    <div class="section-head">
+      <h3 id="hero-class-title" class="section-title">Classe</h3>
+      <span class="note">{{
+        canSwitch ? 'uma troca por dia' : 'troca de hoje já usada, ou em combate'
+      }}</span>
+    </div>
+    <div class="options class-grid" role="group" aria-label="Classes metodológicas">
+      <button
+        v-for="cls in CHARACTER_CLASS_CATALOG"
+        :key="cls.id"
+        type="button"
+        class="option"
+        :class="{ 'is-current': active.id === cls.id }"
+        :aria-pressed="active.id === cls.id"
+        :disabled="busy || (active.id !== cls.id && !canSwitch)"
+        :title="cls.description"
+        @click="pick(cls.id)"
+        @pointerenter="looked = cls"
+        @pointerleave="looked = null"
+        @focus="looked = cls"
+        @blur="looked = null"
       >
-        <span :style="{ width: `${Math.min(100, Math.max(0, character.sanity))}%` }" />
-      </div>
-      <p class="caption">
-        Sanidade {{ character.sanity }}/100
-        <span v-if="typeof character.energy === 'number'"> · Energia {{ character.energy }}/100</span>
-      </p>
+        {{ cls.name }}
+      </button>
     </div>
-
-    <div class="class-box">
-      <p class="caption">
-        Classe: <strong>{{ activeClass.name }}</strong> ({{ activeClass.title }})
-      </p>
-      <p class="class-desc">{{ activeClass.description }}</p>
-      <div class="class-grid" role="group" aria-label="Classes metodológicas">
-        <button
-          v-for="cls in CHARACTER_CLASS_CATALOG"
-          :key="cls.id"
-          type="button"
-          class="mini-btn"
-          :class="{ 'is-active': activeClass.id === cls.id }"
-          :aria-pressed="activeClass.id === cls.id"
-          :disabled="busy || (activeClass.id !== cls.id && !canSwitch)"
-          :title="cls.description"
-          @click="pick(cls.id)"
-        >
-          {{ cls.name }}
-        </button>
-      </div>
-      <p v-if="!canSwitch" class="caption">Troca de classe disponível 1× por dia (fora de combate).</p>
-    </div>
-  </div>
+    <!-- o que a classe faz: a atual, ou a que está sob o mouse, para comparar antes de gastar a troca -->
+    <p class="note class-text">
+      <strong>{{ shown.title }}.</strong> {{ shown.description }}
+    </p>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -47,16 +37,18 @@ import { computed, ref } from 'vue';
 import { currentCharacter, useCharacter } from '~/composables/useCharacter';
 import { CHARACTER_CLASS_CATALOG, type CharacterClassId } from '~/composables/utils/character';
 
+type ClassInfo = (typeof CHARACTER_CLASS_CATALOG)[number];
+
 const character = currentCharacter;
 const busy = ref(false);
+const looked = ref<ClassInfo | null>(null);
 
-const activeClass = computed(
-  () => character.value?.class ?? { ...CHARACTER_CLASS_CATALOG[0]!, canSwitchToday: true },
-);
+const active = computed<ClassInfo>(() => character.value?.class ?? CHARACTER_CLASS_CATALOG[0]!);
 const canSwitch = computed(() => character.value?.class?.canSwitchToday !== false);
+const shown = computed(() => looked.value ?? active.value);
 
 async function pick(id: CharacterClassId) {
-  if (id === activeClass.value.id || busy.value) return;
+  if (id === active.value.id || busy.value) return;
   busy.value = true;
   try {
     await useCharacter().switchClass(id);
@@ -66,63 +58,16 @@ async function pick(id: CharacterClassId) {
 }
 </script>
 
+<style scoped src="./heroSheet.css"></style>
 <style scoped>
-.class-sanity {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+/* duas linhas reservadas: comparar as classes não empurra o resto da aba */
+.class-text {
+  min-height: 2.8em;
+  margin-top: 0.45rem;
 }
 
-.bar.is-sanity {
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(60, 40, 80, 0.25);
-  overflow: hidden;
-}
-
-.bar.is-sanity > span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #7c3aed, #a78bfa);
-}
-
-.class-desc {
-  margin: 2px 0 6px;
-  font-size: 0.78rem;
-  opacity: 0.85;
-}
-
-.class-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mini-btn {
-  cursor: pointer;
-  border: 1px solid rgba(140, 100, 45, 0.45);
-  background: rgba(180, 140, 70, 0.12);
-  color: inherit;
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 0.78rem;
-}
-
-.mini-btn.is-active {
-  border-color: #d97706;
-  background: rgba(217, 119, 6, 0.24);
-  font-weight: 700;
-}
-
-.mini-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.caption {
-  margin: 2px 0 0;
-  font-size: 0.78rem;
-  opacity: 0.85;
+html.is-phone .class-grid {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 </style>

@@ -1,9 +1,9 @@
 // Lembrete com data e hora de uma tarefa (Fase 17B, item 1), separado do prazo. O servidor avisa pelos aparelhos com Web
 // Push; onde não há, quem avisa é o app aberto (`useReminders`). No hábito, a hora vem da regra dele (`HabitReminder`).
-import { addDays, dayKey, type DayKey } from '~/composables/utils/dayKeys';
+import { dayKey } from '~/composables/utils/dayKeys';
 import { isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
 import { isPutAway } from '~/composables/utils/taskShelf';
-import { shortDay } from '~/composables/utils/waiting';
+import { dayName } from '~/composables/utils/waiting';
 import type { MaybeTask, TaskLike } from '~/models/Task';
 
 export interface TaskReminder {
@@ -26,13 +26,7 @@ export const timeOf = (date: Date) => `${pad(date.getHours())}:${pad(date.getMin
 /** "hoje às 14:00", "ontem às 14:00", "30/12 às 14:00" */
 export function whenText(value: string | Date, now: Date = new Date()): string {
   const at = new Date(value);
-  const [day, today] = [dayKey(at), dayKey(now)];
-  const names: Record<DayKey, string> = {
-    [today]: 'hoje',
-    [addDays(today, -1)]: 'ontem',
-    [addDays(today, 1)]: 'amanhã',
-  };
-  return `${names[day] ?? shortDay(day)} às ${timeOf(at)}`;
+  return `${dayName(dayKey(at), dayKey(now))} às ${timeOf(at)}`;
 }
 
 /** O mesmo título do aviso que o servidor manda. */

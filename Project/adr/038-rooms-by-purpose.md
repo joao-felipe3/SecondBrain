@@ -1,6 +1,6 @@
 # ADR-038: Cada sala responde a uma pergunta
 
-- **Status**: 📝 Proposto (24/12/2026). As três etapas e a Torre de Vigília programadas
+- **Status**: 📝 Proposto (24/12/2026). As três etapas, a Torre de Vigília e a ficha do herói programadas
 - **Domínio**: Frontend
 
 ## Contexto
@@ -97,6 +97,25 @@ Se-Então e Contrato. A pessoa aprovou em 25/12/2026.
 - Com a Vigília desligada, os três painéis não aparecem na Evolução.
 - No Gabinete ficou uma entrada só, a placa. A gaveta pintada na mesa só mostrava o que era ao passar o mouse.
 - "Fazer check-in", no aviso de uma regra, abria as médias, sem ter onde responder. Agora abre a pergunta da Vigília.
+
+### A ficha do herói
+
+A ficha tinha 9 abas em duas fileiras, três delas com rolagem longa, e mudava de altura a cada aba. A pessoa pediu a mudança em
+26/12/2026. Ficou com 5 abas e um tamanho só.
+
+| Aba         | Pergunta                  | Recebe                                            |
+| ----------- | ------------------------- | ------------------------------------------------- |
+| **Hoje**    | Como estou hoje?          | Energia do dia, check-ins, avisos do dia, Missões |
+| **Vitais**  | Por que mudou?            | Os quatro vitais, a Durabilidade e o Corpo        |
+| **Jornada** | O que já fiz?             | Conquistas e Histórico                            |
+| **Herói**   | O que ele usa?            | Classe, Itens e Habilidades                       |
+| **Alertas** | O que pede minha atenção? | Os alertas, uma linha cada                        |
+
+- **O que vale para todas fica à esquerda.** Nível, vitais, moedas, Loja e sequência ficam junto do retrato, e nenhuma aba os repete.
+- **Uma pergunta, um lugar.** O sono era perguntado duas vezes, a energia da semana tinha dois gráficos, e "Últimos ganhos" repetia o
+  histórico. Quem responde só o sono já o deixa anotado na Durabilidade.
+- **Página em vez de rolagem.** Numa janela comum cada aba cabe inteira. Na baixa ela vira página, como na Evolução. No celular, rola.
+- **Modo simples.** Continua "Como estou", com Hoje, Corpo e Alertas.
 
 ### Regras
 
