@@ -54,6 +54,15 @@ o cronômetro. A distração e a cota não tocam nele. "Silenciar notificações
 As tarefas presas a uma âncora viram a contagem, e o aviso da Vigília vira "Toque para ver no app", porque o texto da regra foi escrito
 pela pessoa. O cronômetro não cita a missão, e o nome da âncora continua, como pede o item 10.
 
+## Botões no aviso (item 31, 27/12/2026)
+
+- O que é do servidor (concluir a missão, marcar a âncora, fechar ou adiar um aviso da Vigília) o service worker responde direto, em
+  `POST /api/notice-actions`, com uma chave de uso único que vai no próprio aviso, como a dos lembretes.
+- O relógio do foco vive no navegador, então "Pausar" e o "Mais 10 min" do foco abrem o app, que aplica o toque. Um aviso com mais de 30 min
+  não mexe no relógio.
+- O "Mais 10 min" do foco vai só à inscrição do navegador que conta o relógio. No fim do foco ele é um sprint, para não contar um pomodoro.
+- O Chrome mostra no máximo dois botões: a nota de esforço de 1 a 5 fica no app.
+
 ## Onde no código
 
 - `Backend/src/closed-app-notices/`: `running-sessions.service.ts` (cronômetro), `anchor-notices.service.ts` e `vigil-notices.service.ts`.
