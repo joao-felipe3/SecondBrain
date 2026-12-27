@@ -42,6 +42,9 @@ enableAutoUnmount(afterEach);
 const T0 = new Date('2026-12-26T12:00:00.000Z').getTime();
 const MIN = 60_000;
 const BREAK = { kind: 'short-break', seconds: 300 };
+/** O que o navegador conta do relógio, fora o tempo. */
+const FOCUS = { kind: 'focus', taskId: 't1', endpoint: ENDPOINT };
+const REST = { kind: 'short-break', taskId: null, endpoint: ENDPOINT, next: null };
 
 const listeners = new Set<(event: any) => void>();
 /** O service worker mostrou o aviso do servidor neste aparelho. */
@@ -136,9 +139,9 @@ describe('o que o servidor fica sabendo', () => {
     p.resume();
     await settle();
     expect(sent()).toEqual([
-      { running: { kind: 'focus', secondsLeft: 1500, next: BREAK }, ended: null },
+      { running: { ...FOCUS, secondsLeft: 1500, next: BREAK }, ended: null },
       { running: null, ended: null },
-      { running: { kind: 'focus', secondsLeft: 900, next: BREAK }, ended: null },
+      { running: { ...FOCUS, secondsLeft: 900, next: BREAK }, ended: null },
     ]);
     const [path, { method }] = http.fetch.mock.calls[0]!;
     expect([path, method]).toEqual([
@@ -152,7 +155,7 @@ describe('o que o servidor fica sabendo', () => {
     usePomodoro().startFocus('t1');
     await vi.advanceTimersByTimeAsync(25 * MIN);
     expect(sent().at(-1)).toEqual({
-      running: { kind: 'short-break', secondsLeft: 300, next: null },
+      running: { ...REST, secondsLeft: 300 },
       ended: { kind: 'focus', shownOn: ENDPOINT },
     });
     await vi.advanceTimersByTimeAsync(5 * MIN);
@@ -216,7 +219,10 @@ describe('o que o servidor fica sabendo', () => {
     await openPage(() => void useUltradianBreak());
     usePomodoro().startMaker('t1', 60);
     await settle();
-    expect(sent().at(-1).running).toEqual({ kind: 'maker', secondsLeft: 3600, next: null });
+    expect(sent().at(-1).running).toEqual({
+      ...{ kind: 'maker', taskId: 't1', endpoint: ENDPOINT },
+      ...{ secondsLeft: 3600, next: null },
+    });
   });
 
   it('com os avisos desligados não conta nada; ao ligar no meio do foco, conta', async () => {
@@ -291,9 +297,7 @@ describe('o fim que o servidor já avisou', () => {
     expect(sounds.focus).not.toHaveBeenCalled();
     expect(sounds.vibrate).not.toHaveBeenCalled();
     // a pausa conta da hora em que o foco acabou de verdade
-    expect(sent()).toEqual([
-      { running: { kind: 'short-break', secondsLeft: 180, next: null }, ended: null },
-    ]);
+    expect(sent()).toEqual([{ running: { ...REST, secondsLeft: 180 }, ended: null }]);
   });
 
   it('com a pausa também já passada, registra as duas e avisa uma vez', async () => {

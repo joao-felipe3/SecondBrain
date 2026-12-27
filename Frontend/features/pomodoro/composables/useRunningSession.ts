@@ -31,13 +31,14 @@ export function useRunningSession() {
 
   /** O que o servidor precisa saber, só com o que não muda a cada segundo. */
   const running = computed(() => {
-    const { status, kind, endsAt } = state.value;
+    const { status, kind, endsAt, taskId } = state.value;
     if (!effective.value.pushNotificationsEnabled || status !== 'running' || endsAt === null)
       return null;
     const { next } = finish(state.value, endsAt, true, config.value);
     const rest = nextBreak.value;
     return {
       kind,
+      taskId,
       endsAt,
       next: next.status === 'running' ? { kind: next.kind, seconds: next.plannedSeconds } : null,
       // depois do fim, quem avisa é o próprio fim
@@ -66,6 +67,7 @@ export function useRunningSession() {
       body: {
         running: target && {
           ...clock,
+          endpoint,
           secondsLeft: secondsTo(endsAt),
           ultradian: ultradian && { stretch: ultradian.stretch, seconds: secondsTo(ultradian.at) },
         },

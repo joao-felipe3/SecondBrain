@@ -511,6 +511,11 @@ export function usePomodoro() {
     if (isIdle.value) begin(kind, null);
   }
 
+  /** "Mais 10 min" no aviso do fim da pausa. */
+  function extendBreak(seconds: number) {
+    if (isIdle.value) begin('short-break', null, seconds);
+  }
+
   function pause() {
     setState(pauseState(state.value, Date.now()));
     if (combat && isFocusKind(state.value.kind)) {
@@ -587,6 +592,7 @@ export function usePomodoro() {
     commitMaker,
     startSprint,
     startBreakNow,
+    extendBreak,
     pause,
     resume,
     skip,
