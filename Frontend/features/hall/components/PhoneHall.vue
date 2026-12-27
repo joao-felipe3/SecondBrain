@@ -1,135 +1,252 @@
 <!--
-  Saguão no celular: moldura física de madeira/couro com iluminação pelo horário, faixa do Herói com cantoneiras,
-  missão em destaque em pergaminho com selo de cera, botão rebitado de foco, atalhos de sala, placa entalhada de
-  contadores e prévia compacta das próximas missões da fila.
+  Saguão no celular com hierarquia leve e respirável: cena animada real da taverna (HUD translúcido
+  compacto, Vigília discreta, balão da Mestra Agda só ao tocar nela e saudação sobre degradê suave)
+  + grimório aberto de couro e pergaminho deslizando sobre a cena ao rolar, com Missão em Destaque
+  sem moldura dupla, prévia enxuta de A Seguir no Mural e campo leve de Anotação rápida.
 -->
 <template>
-  <PhoneRoom art="hall" :eyebrow="greeting" :title="today" art-pos="50% 62%" :time-mood="timeMood" tall>
-    <template #ambient>
-      <span class="hall-glow is-hearth" aria-hidden="true" />
-      <span class="hall-glow is-torch" aria-hidden="true" />
-    </template>
+  <div
+    class="phone-room is-hall-scene"
+    :class="[`is-${timeMood}`, { 'is-scene-expanded': sceneExpanded }]"
+    :style="{ '--hall-scroll': `${scrollY}px` }"
+  >
+    <div ref="scrollEl" class="hall-stage-scroll" @scroll.passive="onStageScroll">
+      <header class="hall-scene">
+        <PhoneHallStage />
 
-    <PhoneHeroBanner />
+        <div class="hall-top-hud">
+          <span class="scene-orb-spacer" aria-hidden="true" />
 
-    <h2 v-if="nextStep" class="hall-section-label">Missão em destaque</h2>
+          <PhoneHeroBanner />
 
-    <NuxtLink v-if="nextStep" :to="`/tasks?taskId=${nextStep.taskId}`" class="ph-card hall-next-card">
-      <span class="ph-seal" :class="{ 'is-red': urgent }" aria-hidden="true">
-        P{{ nextStep.priority }}
-      </span>
-      <span class="ph-card-text">
-        <span class="ph-card-title">{{ nextStep.name }}</span>
-        <span class="ph-card-meta">
-          <span v-if="isLateNext" class="is-late">Atrasada · </span>Próximo passo · {{ nextDetail }}
-        </span>
-      </span>
-      <span class="hall-card-arrow" aria-hidden="true">›</span>
-    </NuxtLink>
-    <p v-else-if="isOn('next-step')" class="ph-empty hall-empty">
-      Nenhuma missão aberta. O mural espera o próximo contrato.
-    </p>
+          <button
+            v-if="monitoring.isEnabled.value"
+            type="button"
+            class="scene-orb is-vigil"
+            :class="vigilDotClass"
+            :aria-label="vigilAriaLabel"
+            @click="monitoring.openDrawer()"
+          >
+            <span class="vigil-ring" aria-hidden="true">
+              <PhoneHallChromeOrn kind="vigil-frame" class="vigil-frame" />
+              <PhoneIcon name="vigil" :size="18" class="vigil-eye" />
+              <span class="vigil-dot" :class="vigilDotClass" />
+            </span>
+          </button>
+          <span v-else class="scene-orb-spacer" aria-hidden="true" />
+        </div>
 
-    <WhyLink v-if="nextStep" id="next-step" :detail="`${nextStep.name}: ${nextStep.reason}.`" />
+        <Transition name="agda-pop">
+          <button
+            v-if="agdaOpen"
+            type="button"
+            class="hall-agda-bubble"
+            aria-label="Abrir registro do balcão da Mestra Agda"
+            @click="openReceptionFromAgda"
+          >
+            <span>{{ agdaLine }}</span>
+            <em class="agda-bubble-cta">Ver registro ›</em>
+          </button>
+        </Transition>
 
-    <button type="button" class="ph-btn has-rivets hall-focus" @click="onFocus">
-      <PhoneIcon name="focus" :size="18" tone="light" />
-      <span>{{ isIdle ? `Começar foco de ${focusMinutes} min` : `Voltar ao foco · ${display}` }}</span>
-    </button>
+        <button
+          type="button"
+          class="hall-desk-hit"
+          :aria-expanded="agdaOpen"
+          aria-label="Falar com a Mestra Agda no balcão"
+          @click="agdaOpen = !agdaOpen"
+        />
 
-    <nav class="hall-tiles" aria-label="Outras salas">
-      <NuxtLink
-        v-for="tile in TILES"
-        :key="tile.to"
-        :to="tile.to"
-        class="ph-tile hall-tile"
-        :class="{ 'has-news': tile.to === '/chronicles' && hasNewChronicle }"
-      >
-        <span v-if="tile.to === '/day' && todayDueCount" class="tile-count">
-          {{ todayDueCount }}
-        </span>
-        <span v-if="tile.to === '/chronicles' && hasNewChronicle" class="tile-dot" aria-hidden="true" />
-        <PhoneIcon :name="tile.icon" :size="21" />
-        {{ tile.to === '/chronicles' && hasNewChronicle ? 'Nova crônica!' : tile.label }}
-      </NuxtLink>
-    </nav>
+        <div class="hall-scene-greet">
+          <span class="hall-greeting">{{ greeting }}</span>
+          <h1 class="hall-date">{{ today }}</h1>
+        </div>
+      </header>
 
-    <!-- placa entalhada na madeira: 3 contadores escaneáveis, atrasadas e foco do dia -->
-    <button type="button" class="hall-ledger" @click="uiGuild.openReceptionModal()">
-      <span class="ledger-cols">
-        <span class="ledger-stat">
-          <span class="ledger-num">
-            <strong>{{ counts.todo }}</strong>
-            <span v-if="overdueCount" class="ledger-late">{{ overdueCount }} venc.</span>
-          </span>
-          <small>a cumprir</small>
-        </span>
-        <span class="ledger-stat">
-          <strong>{{ counts.doing }}</strong>
-          <small>em combate</small>
-        </span>
-        <span class="ledger-stat">
-          <strong>{{ counts.done }}</strong>
-          <small>{{ counts.done === 1 ? 'vitória' : 'vitórias' }}</small>
-        </span>
-      </span>
-      <span v-if="focusedToday > 0" class="ledger-progress">
-        <span class="ledger-progress-row">
-          <span>Foco hoje: {{ focusedTodayText }}</span>
-          <span v-if="focusTarget > 0">{{ focusProgressPct }}%</span>
-        </span>
-        <span v-if="focusTarget > 0" class="ledger-progress-track" aria-hidden="true">
-          <span class="ledger-progress-fill" :style="{ width: `${focusProgressPct}%` }" />
-        </span>
-      </span>
-    </button>
+      <main class="hall-clipboard">
+        <button
+          type="button"
+          class="grimoire-toggle"
+          :class="{ 'is-expanded': sceneExpanded }"
+          :aria-expanded="!sceneExpanded"
+          :aria-label="sceneExpanded ? 'Abrir grimório de missões' : 'Expandir cena da guilda'"
+          @click="toggleSceneExpanded"
+        >
+          <PhoneHallFiligree kind="grimoire-clasp" />
+        </button>
 
-    <section v-if="queuePreview.length" class="hall-queue" aria-label="A seguir no mural">
-      <h2 class="hall-section-label">A seguir no mural</h2>
-      <NuxtLink
-        v-for="item in queuePreview"
-        :key="item.id"
-        :to="`/tasks?taskId=${item.id}`"
-        class="hall-queue-strip"
-      >
-        <span class="queue-pin" :class="{ 'is-red': item.high }" aria-hidden="true" />
-        <span class="queue-text">
-          <span class="queue-name">{{ item.name }}</span>
-          <span class="queue-meta">
-            <span v-if="item.late" class="is-late">Atrasada · </span>{{ item.meta }}
-          </span>
-        </span>
-        <span class="queue-arrow" aria-hidden="true">›</span>
-      </NuxtLink>
-    </section>
+        <PhoneHallFiligree
+          v-for="corner in CORNERS"
+          :key="`book-${corner}`"
+          kind="book-corner"
+          class="book-corner"
+          :class="corner"
+        />
 
+        <div class="clipboard-page">
+          <PhoneHallFiligree
+            v-for="corner in CORNERS"
+            :key="`page-${corner}`"
+            kind="page-corner"
+            class="page-corner"
+            :class="corner"
+          />
+
+          <div class="hall-section-row">
+            <span class="hall-heading-icon">
+              <PhoneIcon name="mural" :size="14" tone="ink" />
+              <h2 v-if="nextStep" class="hall-section-label">Missão em destaque</h2>
+              <span v-else class="hall-section-label">Mural da guilda</span>
+            </span>
+            <PhoneHallFiligree kind="section-scroll" class="section-scroll" />
+            <span class="section-flourish" aria-hidden="true" />
+          </div>
+
+          <section class="hall-mission-frame" aria-label="Missão em destaque">
+            <PhoneHallFiligree
+              v-for="corner in CORNERS"
+              :key="`plaque-${corner}`"
+              kind="book-corner"
+              class="plaque-corner"
+              :class="corner"
+            />
+            <NuxtLink
+              v-if="nextStep"
+              :to="`/tasks?taskId=${nextStep.taskId}`"
+              class="ph-card hall-next-card"
+            >
+              <span class="ph-card-text">
+                <span class="mission-top-row">
+                  <span class="mission-tags">
+                    <span class="hall-pill is-priority" :class="{ 'is-high': urgent }">
+                      P{{ nextStep.priority }}
+                    </span>
+                    <span v-if="isLateNext" class="hall-pill is-late">
+                      <span>Atrasada</span>
+                      <PhoneHallSeals kind="late-seal" class="late-seal-orn" />
+                    </span>
+                  </span>
+                  <span v-if="gameOn && nextReward" class="hall-reward-text">
+                    <span>+{{ nextReward.xp }} XP</span>
+                    <template v-if="nextReward.coins">
+                      <span>· +{{ nextReward.coins }}</span>
+                      <PhoneIcon name="coin" :size="11" tone="amber" />
+                    </template>
+                  </span>
+                </span>
+
+                <span class="ph-card-title">{{ nextStep.name }}</span>
+
+                <span class="ph-card-meta">
+                  <span v-if="nextMinutes" class="hall-meta-time">
+                    <PhoneIcon name="clock" :size="13" tone="amber" />
+                    <span>{{ nextMinutes }}</span>
+                  </span>
+                  <span v-else class="hall-meta-time">{{ nextFallbackReason }}</span>
+                </span>
+              </span>
+            </NuxtLink>
+            <p v-else-if="isOn('next-step')" class="hall-empty">
+              Nenhuma missão aberta. O mural espera o próximo contrato.
+            </p>
+
+            <div class="hall-focus-row">
+              <button type="button" class="hall-focus-banner hall-focus" @click="onFocus">
+                <span class="focus-plate">
+                  <span class="focus-sheen" aria-hidden="true" />
+                  <PhoneHallFiligree kind="focus-cap" class="focus-cap is-left" />
+                  <PhoneHallFiligree kind="focus-cap" class="focus-cap is-right" />
+                  <PhoneHallFiligree kind="focus-crest" class="focus-crest is-top" />
+                  <PhoneHallFiligree kind="focus-crest" class="focus-crest is-bottom" />
+                  <span class="focus-content">
+                    <PhoneIcon name="focus" :size="15" tone="light" />
+                    <span>{{
+                      isIdle ? `Iniciar Foco · ${focusMinutes} min` : `Voltar ao foco · ${display}`
+                    }}</span>
+                  </span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <section v-if="openBoardTasks.length" class="hall-queue" aria-label="A seguir no mural">
+            <div class="hall-section-row is-queue">
+              <h2 class="hall-section-label">A seguir no mural</h2>
+              <PhoneHallFiligree kind="section-scroll" class="section-scroll" />
+              <span class="section-flourish" aria-hidden="true" />
+              <NuxtLink to="/tasks" class="hall-see-all">
+                Ver tudo ({{ openBoardTasks.length }}) ›
+              </NuxtLink>
+            </div>
+
+            <div v-if="queuePreview.length" class="hall-queue-list">
+              <NuxtLink
+                v-for="item in queuePreview"
+                :key="item.id"
+                :to="`/tasks?taskId=${item.id}`"
+                class="hall-queue-strip"
+              >
+                <span class="queue-bar" :class="`is-${item.urgency}`" aria-hidden="true">
+                  <PhoneHallSeals kind="queue-seal" :tone="item.urgency" />
+                </span>
+                <span class="queue-text">
+                  <span class="queue-name">{{ item.name }}</span>
+                  <span class="queue-meta" :class="{ 'is-late': item.late }">
+                    {{ item.primaryMeta }}
+                  </span>
+                </span>
+                <svg class="queue-arrow" viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M6 3.2 10.8 8 6 12.8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </NuxtLink>
+            </div>
+            <p v-else class="hall-queue-rest">Nenhuma outra missão na fila imediata.</p>
+          </section>
+
+          <button
+            v-if="brainDump.isEnabled.value"
+            type="button"
+            class="hall-capture-strip"
+            @click="brainDump.toggleOpen(true)"
+          >
+            <PhoneIcon name="note" :size="15" tone="ink" />
+            <span>Anotação rápida...</span>
+          </button>
+        </div>
+      </main>
+    </div>
     <GuildReceptionDesk />
-  </PhoneRoom>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, toRef } from 'vue';
-import WhyLink from '~/components/shared/WhyLink.vue';
-import { useSuggestions } from '~/composables/useSuggestions';
-import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
+import PhoneHallChromeOrn from '~/features/hall/components/PhoneHallChromeOrn.vue';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
+import PhoneHallSeals from '~/features/hall/components/PhoneHallSeals.vue';
+import PhoneHallStage from '~/features/hall/components/PhoneHallStage.vue';
 import PhoneHeroBanner from '~/features/hall/components/PhoneHeroBanner.vue';
-import { useNewChronicle } from '~/features/chronicles/composables/useNewChronicle';
 import { isTaskLate } from '~/features/tasks/composables/cardAccents';
-import {
-  archivedProjectIds,
-  boardCounts,
-  withoutArchivedOpenTasks,
-} from '~/features/tasks/composables/kanbanRules';
-import { dueText, minutesText } from '~/features/tasks/composables/taskRow';
+import { archivedProjectIds, withoutArchivedOpenTasks } from '~/features/tasks/composables/kanbanRules';
+import { dueText, estimateTaskReward, minutesText } from '~/features/tasks/composables/taskRow';
 import { useCognitiveSummary } from '~/features/tasks/composables/useCognitiveSummary';
+import { useBrainDump } from '~/composables/useBrainDump';
 import { useGameOn } from '~/composables/useGameSwitch';
+import { useMonitoring } from '~/composables/useMonitoring';
 import { playTask } from '~/composables/usePlayTask';
 import { usePomodoro } from '~/composables/usePomodoro';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { enterFocusMode } from '~/composables/ui/useFocusMode';
 import { openFocusPanel } from '~/composables/ui/useFocusPanel';
-import { dayKey } from '~/composables/utils/dayKeys';
 import { isTaskDone } from '~/composables/utils/taskDates';
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { isWaiting } from '~/composables/utils/waiting';
@@ -137,26 +254,52 @@ import { useProjectStore } from '~/stores/project';
 import { useTaskStore } from '~/stores/task';
 import { useUiGuildStore } from '~/stores/uiGuild';
 
+const CORNERS = ['is-tl', 'is-tr', 'is-bl', 'is-br'] as const;
+
 const { isOn } = useSuggestions();
 const gameOn = useGameOn();
-
-const TILES = [
-  { to: '/day', icon: 'day', label: 'Meu dia' },
-  { to: '/projects', icon: 'projects', label: 'Projetos' },
-  { to: '/chronicles', icon: 'chronicles', label: 'Crônicas' },
-] as const;
-
+const brainDump = useBrainDump();
+const monitoring = useMonitoring();
 const uiGuild = useUiGuildStore();
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
-const { hasNewChronicle } = useNewChronicle();
-const { isIdle, display, config, deepWorkToday } = usePomodoro();
+const { isIdle, display, config } = usePomodoro();
 const focusMinutes = computed(() => Math.round(config.value.focusSeconds / 60));
 
-const currentHour = computed(() => new Date().getHours());
+const scrollEl = ref<HTMLElement | null>(null);
+const scrollY = ref(0);
+const agdaOpen = ref(false);
+const sceneExpanded = ref(false);
+function onStageScroll(event: Event) {
+  scrollY.value = Math.min(180, Math.max(0, (event.target as HTMLElement).scrollTop));
+}
+function toggleSceneExpanded() {
+  sceneExpanded.value = !sceneExpanded.value;
+  if (sceneExpanded.value) {
+    scrollY.value = 0;
+    scrollEl.value?.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }
+}
+function openReceptionFromAgda() {
+  agdaOpen.value = false;
+  uiGuild.openReceptionModal();
+}
+
+const vigilDotClass = computed(() => {
+  if (monitoring.isPaused.value) return 'is-paused';
+  if (monitoring.promptDue.value) return 'is-due';
+  return 'is-active';
+});
+const vigilAriaLabel = computed(() => {
+  if (monitoring.isPaused.value) return 'Vigília pausada — abrir configurações';
+  if (monitoring.promptDue.value) return 'Vigília aguardando check-in';
+  return 'Vigília ativa — abrir configurações';
+});
+
 const timeMood = computed<'morning' | 'afternoon' | 'night'>(() => {
-  if (currentHour.value < 12) return 'morning';
-  if (currentHour.value < 18) return 'afternoon';
+  const hour = new Date().getHours();
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
   return 'night';
 });
 const greeting = computed(() => {
@@ -169,6 +312,12 @@ const greeting = computed(() => {
   return gameOn.value ? `${hello}, Aventureiro` : hello;
 });
 
+const agdaLine = computed(() => {
+  if (!isIdle.value) return 'Bom foco! O mural guarda seu lugar.';
+  if (!gameOn.value) return 'Tudo pronto para o próximo passo.';
+  return 'Que a guilda guie sua jornada, Aventureiro.';
+});
+
 const today = computed(() => {
   const text = new Intl.DateTimeFormat('pt-BR', {
     weekday: 'long',
@@ -178,10 +327,10 @@ const today = computed(() => {
   return (text.charAt(0).toUpperCase() + text.slice(1)).replace('-feira', '');
 });
 
+const archivedIds = computed(() => archivedProjectIds(projectStore.projects));
+
 /** as mesmas missões do mural: sem as abertas de projeto arquivado */
-const tasks = computed(() =>
-  withoutArchivedOpenTasks(taskStore.tasks, archivedProjectIds(projectStore.projects)),
-);
+const tasks = computed(() => withoutArchivedOpenTasks(taskStore.tasks, archivedIds.value));
 const openBoardTasks = computed(() =>
   tasks.value.filter(
     (t) =>
@@ -190,47 +339,46 @@ const openBoardTasks = computed(() =>
       !(t.recurringRule && t.isRecurringInstance === false && !t.parentRecurringId),
   ),
 );
-const overdueCount = computed(() => openBoardTasks.value.filter((t) => isTaskLate(t)).length);
-const todayDueCount = computed(() => {
-  const todayStr = dayKey(new Date());
-  return openBoardTasks.value.filter((t) => {
-    if (isTaskLate(t)) return true;
-    if (!t.deadline) return false;
-    const d = new Date(t.deadline);
-    return !Number.isNaN(d.getTime()) && dayKey(d) === todayStr;
-  }).length;
-});
-const counts = computed(() => boardCounts(tasks.value));
+
 const { nextStep } = useCognitiveSummary(tasks, toRef(projectStore, 'projects'), ref(7));
 const urgent = computed(() => priorityBucket(nextStep.value?.priority) === 'high');
 const isLateNext = computed(() => (nextStep.value ? isTaskLate(nextStep.value.task) : false));
-const nextDetail = computed(() => {
-  const minutes = minutesText(nextStep.value?.task?.pertExpectedMinutes);
-  const reason = nextStep.value?.reason.startsWith('Próximo passo') ? '' : nextStep.value?.reason;
-  return [minutes, reason].filter(Boolean).join(' · ') || 'prioridade';
-});
+const nextMinutes = computed(() => minutesText(nextStep.value?.task?.pertExpectedMinutes));
+const nextReward = computed(() => estimateTaskReward(nextStep.value?.task));
+const nextFallbackReason = computed(() => nextStep.value?.reason || 'Próximo passo');
+
+function urgencyLevel(late: boolean, due: string): 'late' | 'soon' | 'future' {
+  if (late) return 'late';
+  if (due === 'Hoje' || due === 'Amanhã') return 'soon';
+  return 'future';
+}
 
 const queuePreview = computed(() => {
   const featuredId = nextStep.value?.taskId;
   return openBoardTasks.value
     .filter((t) => String(t._id ?? t.id ?? '') && String(t._id ?? t.id) !== featuredId)
     .sort((a, b) => Number(b.priority ?? 1) - Number(a.priority ?? 1))
-    .slice(0, 2)
-    .map((t) => ({
-      id: String(t._id ?? t.id),
-      name: t.name,
-      high: priorityBucket(t.priority) === 'high',
-      late: isTaskLate(t),
-      meta: [dueText(t), minutesText(t.pertExpectedMinutes)].filter(Boolean).join(' · '),
-    }));
+    .slice(0, 3)
+    .map((t) => {
+      const late = isTaskLate(t);
+      const due = dueText(t);
+      const mins = minutesText(t.pertExpectedMinutes);
+      const primaryMeta = late
+        ? due !== 'Sem prazo'
+          ? due
+          : 'Atrasada'
+        : due !== 'Sem prazo'
+          ? due
+          : mins || 'No mural';
+      return {
+        id: String(t._id ?? t.id),
+        name: t.name,
+        urgency: urgencyLevel(late, due),
+        late,
+        primaryMeta,
+      };
+    });
 });
-
-const focusedToday = computed(() => Math.max(0, Math.round(deepWorkToday.value?.minutesToday ?? 0)));
-const focusTarget = computed(() => Math.max(0, Math.round(deepWorkToday.value?.targetMinutes ?? 0)));
-const focusedTodayText = computed(() => minutesText(focusedToday.value) || `${focusedToday.value} min`);
-const focusProgressPct = computed(() =>
-  focusTarget.value > 0 ? Math.min(100, Math.round((focusedToday.value / focusTarget.value) * 100)) : 0,
-);
 
 function onFocus() {
   if (!isIdle.value) enterFocusMode();

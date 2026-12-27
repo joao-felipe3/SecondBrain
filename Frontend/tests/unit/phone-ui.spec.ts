@@ -10,6 +10,7 @@ import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { PHONE_QUERY, resetPhoneLayout, usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { closeSearch, useSearchPalette } from '~/composables/ui/useSearchPalette';
 import { useMonitoring } from '~/composables/useMonitoring';
+import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
@@ -83,26 +84,45 @@ describe('PhoneBar', () => {
   const item = (text: string) => wrapper!.findAll('.bar-item').find((i) => i.text().includes(text))!;
   afterEach(() => {
     closeSearch();
+    resetPomodoroState();
     useFocusPanel().isOpen.value = false;
   });
 
-  it('tem Saguão, Mural, Foco, Agenda e Mais, e marca a sala atual', () => {
+  it('tem Saguão, Mural, Criar, Agenda e Mais, e marca a sala atual', () => {
     const bar = mountBar();
     expect(bar.findAll('.bar-item').map((i) => i.findAll('span')[1]!.text())).toEqual([
       'Saguão',
       'Mural',
-      'Foco',
+      'Criar',
       'Agenda',
       'Mais',
     ]);
     expect(bar.find('[aria-current="page"]').attributes('href')).toBe('/tasks');
   });
 
-  it('o Foco abre e fecha o painel do relógio', async () => {
-    mountBar();
-    await item('Foco').trigger('click');
+  it('o botão central abre a criação rápida ocioso e vira cronômetro com foco ativo', async () => {
+    const bar = mountBar();
+    await item('Criar').trigger('click');
+    const createSheet = bar.find('#phone-create');
+    expect(createSheet.exists()).toBe(true);
+    expect(createSheet.findAll('.create-row-body strong').map((el) => el.text())).toEqual([
+      'Nova Missão',
+      'Anotação rápida',
+      'Relógio de Foco',
+    ]);
+    await createSheet.findAll('.create-row')[2]!.trigger('click');
     expect(useFocusPanel().isOpen.value).toBe(true);
-    await item('Foco').trigger('click');
+    expect(bar.find('#phone-create').exists()).toBe(false);
+
+    useFocusPanel().isOpen.value = false;
+    usePomodoro().startFocus('t1');
+    await nextTick();
+    const timerBtn = bar.find('.bar-focus');
+    expect(timerBtn.classes()).toContain('is-running');
+    expect(timerBtn.text()).toContain(usePomodoro().display.value);
+    await timerBtn.trigger('click');
+    expect(useFocusPanel().isOpen.value).toBe(true);
+    await timerBtn.trigger('click');
     expect(useFocusPanel().isOpen.value).toBe(false);
   });
 
@@ -116,7 +136,7 @@ describe('PhoneBar', () => {
     ]);
     expect(bar.findAll('.more-tile').map((t) => t.find('.more-label').text())).toEqual([
       'Buscar',
-      'Descarga',
+      'Anotação rápida',
       'Nova nota',
       'Meu dia',
       'Projetos',

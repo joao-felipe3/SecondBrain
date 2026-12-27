@@ -46,3 +46,32 @@ export function projectName(
   const found = projects.find((p) => String(p._id) === String(project) || p.name === project);
   return found?.name ?? '';
 }
+
+/**
+ * Recompensa base estimada da tarefa (espelha `REWARD_TUNING` em Backend/gamification/rules/reward-rules.util.ts).
+ * Tarefas de manutenção (`upkeep`) não rendem XP nem moedas.
+ */
+export function estimateTaskReward(
+  task: TaskLike | null | undefined,
+): { xp: number; coins: number } | null {
+  if (!task) return null;
+  const record = task as TaskLike & {
+    difficulty?: number | null;
+    pomodorosDid?: number | null;
+    isMilestone?: boolean;
+    waveId?: unknown;
+    taskKind?: string;
+  };
+  if (record.taskKind === 'upkeep') return null;
+  const clamp = (v: unknown, min: number, max: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+  };
+  const difficulty = clamp(record.difficulty, 0, 5);
+  const priority = clamp(task.priority, 0, 4);
+  const pomodoros = clamp(record.pomodorosDid, 0, 8);
+  let xp = 10 + difficulty * 8 + priority * 3 + pomodoros * 5;
+  if (record.isMilestone || record.waveId) xp *= 1.2;
+  const roundedXp = Math.max(1, Math.round(xp));
+  return { xp: roundedXp, coins: Math.round(roundedXp * 0.2) };
+}

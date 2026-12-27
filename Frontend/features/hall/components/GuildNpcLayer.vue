@@ -72,7 +72,10 @@ import {
 import { useHallMusic } from '~/features/hall/composables/useHallMusic';
 import { useHallRoster } from '~/features/hall/composables/useHallRoster';
 
-const props = withDefaults(defineProps<{ layer?: HallLifeLayer }>(), { layer: 'base' });
+const props = withDefaults(defineProps<{ layer?: HallLifeLayer; armAudio?: boolean }>(), {
+  layer: 'base',
+  armAudio: true,
+});
 
 const emit = defineEmits<{
   (e: 'updateTooltip', msg: string | null): void;
@@ -110,7 +113,7 @@ function setPuppetActive(id: string, active: boolean) {
 // som do saguão: alaúde do bardo (sincronizado com a mão) + ambiente; liga no primeiro gesto
 const music = useHallMusic();
 onMounted(() => {
-  if (props.layer === 'base') music.arm();
+  if (props.layer === 'base' && props.armAudio) music.arm();
   if ('IntersectionObserver' in window) {
     proximityObserver = new IntersectionObserver(
       (entries) => {
