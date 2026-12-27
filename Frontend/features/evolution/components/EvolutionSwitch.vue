@@ -28,17 +28,25 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 .evo-switch {
   display: inline-flex;
   overflow: hidden;
-  border: 1px solid #8a7a62;
-  border-radius: 10px;
-  background: #1d1714;
+  border: 1.25px solid rgba(196, 148, 72, 0.52);
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(56, 30, 13, 0.82), rgba(26, 12, 5, 0.92)),
+    url(/imagens/phone/plank.webp) center / 240px auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 184, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.36);
   color: #f3e6cc;
 }
 
 .evo-switch button {
-  min-height: 44px;
-  padding: 0 14px;
-  font: 400 0.94rem var(--font-guild-body);
+  min-height: 40px;
+  padding: 0 13px;
+  font: 600 0.88rem var(--font-guild-body);
   white-space: nowrap;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease;
 }
 
 .is-title button {
@@ -47,9 +55,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 }
 
 .evo-switch button[aria-pressed='true'] {
-  background: #e8d2a2;
+  background: linear-gradient(180deg, #f4e5c3 0%, #dfc48e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 244, 0.86);
   color: #2a1a0e;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .evo-switch button:focus-visible {

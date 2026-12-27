@@ -94,6 +94,24 @@ h2 {
 }
 
 html.is-phone .evo-panel {
-  padding: 22px 18px;
+  --iron: linear-gradient(#9b7844, #664922);
+  --iron-low: linear-gradient(#7d5f34, #4c3518);
+  padding: 20px 16px;
+  border: 2px solid #5f472e;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 214, 138, 0.08), transparent 56%),
+    linear-gradient(180deg, rgba(44, 28, 18, 0.92), rgba(26, 17, 12, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 184, 0.14),
+    inset 0 0 32px rgba(0, 0, 0, 0.42),
+    0 8px 20px rgba(0, 0, 0, 0.54);
+}
+
+html.is-phone .evo-panel h2 {
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed rgba(204, 158, 86, 0.34);
+  font-size: 1.42rem;
 }
 </style>

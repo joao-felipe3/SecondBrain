@@ -1,19 +1,29 @@
 <!--
-  Salão de Crônicas no celular: o Diário (a linha do tempo, um cartão por dia), o Bardo e o Mestre, uma folha de cada
-  vez. Com o jogo desligado fica só o Diário, sem abas. No computador é a `ChroniclesRoom.vue`.
+  Salão de Crônicas no celular: o Diário (fólios por dia), o Bardo e o Mestre, uma folha iluminada de cada vez.
+  Com o jogo desligado fica só o Diário, sem abas. No computador é a `ChroniclesRoom.vue`.
 -->
 <template>
-  <PhoneRoom title="Crônicas" art="chronicles" planks>
-    <div v-if="game" class="ph-tabs" role="tablist" aria-label="Folhas do Salão de Crônicas">
+  <PhoneRoom title="Crônicas" eyebrow="Salão de Crônicas" art="chronicles" art-pos="center 26%" planks>
+    <div v-if="game" class="ph-tabs chron-tabs" role="tablist" aria-label="Folhas do Salão de Crônicas">
       <button
         v-for="item in TABS"
         :key="item.id"
         type="button"
         role="tab"
-        class="ph-tab"
+        class="ph-tab chron-tab"
         :aria-selected="tab === item.id"
         @click="tab = item.id"
       >
+        <svg class="tab-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            :d="item.icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
         {{ item.label }}
       </button>
     </div>
@@ -42,11 +52,23 @@
     </div>
 
     <template v-if="game">
-      <section v-if="tab === 'bard'" class="ph-paper bard" aria-label="Crônica do Bardo">
+      <section v-if="tab === 'bard'" class="chron-folio bard" aria-label="Crônica do Bardo">
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-tl" />
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-tr" />
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-bl" />
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-br" />
+        <div class="folio-crest">
+          <h2 class="folio-heading">O Bardo da Guilda</h2>
+          <PhoneHallFiligree kind="section-scroll" class="folio-scroll" />
+        </div>
         <BardVerse :bard="bard" />
       </section>
       <!-- `v-show`: trocar de aba no meio da conversa não apaga o que já foi escrito -->
-      <div v-show="tab === 'mentor'" class="ph-paper">
+      <div v-show="tab === 'mentor'" class="chron-folio mentor-folio">
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-tl" />
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-tr" />
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-bl" />
+        <PhoneHallFiligree kind="page-corner" class="folio-corner is-br" />
         <MentorSheet @recorded="load" />
       </div>
     </template>
@@ -56,6 +78,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import BardVerse from '~/features/chronicles/components/BardVerse.vue';
 import MentorSheet from '~/features/chronicles/components/MentorSheet.vue';
 import TimelineDays from '~/features/chronicles/components/TimelineDays.vue';
@@ -64,9 +87,21 @@ import { useGameSwitch } from '~/composables/useGameSwitch';
 import { TIMELINE_FILTERS, emptyText, useTimeline } from '~/features/chronicles/composables/useTimeline';
 
 const TABS = [
-  { id: 'diary', label: 'Diário' },
-  { id: 'bard', label: 'Bardo' },
-  { id: 'mentor', label: 'Mestre' },
+  {
+    id: 'diary',
+    label: 'Diário',
+    icon: 'M4 3.5h5.2A1.8 1.8 0 0 1 11 5.3v11.2M16 3.5h-5.2A1.8 1.8 0 0 0 9 5.3M4 3.5v11.5h5.2c1 0 1.8.8 1.8 1.5M16 3.5v11.5h-5.2',
+  },
+  {
+    id: 'bard',
+    label: 'Bardo',
+    icon: 'M8 14.5V5l7.5-1.5V13M8 14.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm7.5-1.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  },
+  {
+    id: 'mentor',
+    label: 'Mestre',
+    icon: 'M15.8 3.2c-3.5.4-7.6 3.4-9.6 7.8L4 16l5-2.2c4.4-2 7.4-6.1 7.8-9.6-.3-.5-.5-.7-1-1ZM8.5 11.5 12 8',
+  },
 ] as const;
 
 const { filter, days, hasOlder, state, older, load, loadOlder } = useTimeline();
@@ -75,92 +110,4 @@ const { game } = useGameSwitch();
 const tab = ref<(typeof TABS)[number]['id']>('diary');
 </script>
 
-<style scoped>
-.diary {
-  --more: #ffe19a;
-}
-
-.filters {
-  display: flex;
-  gap: 8px;
-  margin: 4px 0 12px;
-}
-
-.filters button {
-  flex: auto;
-  min-height: 44px;
-  border: 1px solid #a98457;
-  border-radius: 22px;
-  background: #1d1714;
-  color: #f3e6cc;
-  font-size: 0.94rem;
-}
-
-.filters button[aria-pressed='true'] {
-  background: #ecd6a8;
-  color: #2d1a0c;
-  font-weight: 600;
-}
-
-.filters button:focus-visible {
-  outline: 3px solid #ffd98a;
-  outline-offset: 1px;
-}
-
-.diary :deep(.day) {
-  margin-bottom: 10px;
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: linear-gradient(#f7e9c9, #ecd6a8);
-  color: #2d1a0c;
-}
-
-.diary :deep(h2) {
-  margin-bottom: 6px;
-  padding-bottom: 4px;
-  font-size: 1.02rem;
-  font-weight: 600;
-}
-
-.diary :deep(small) {
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.diary :deep(li) {
-  gap: 10px;
-  padding: 5px 0;
-  font-size: 0.96rem;
-  line-height: 1.4;
-}
-
-.diary :deep(strong) {
-  font-weight: 600;
-}
-
-.diary :deep(li p) {
-  font-size: 0.94rem;
-}
-
-.diary :deep(.note) {
-  margin: 28px 12px;
-  color: #dcc6a0;
-  text-align: center;
-}
-
-.diary :deep(.more) {
-  display: block;
-  min-height: 44px;
-  margin: 6px auto;
-  padding: 0 12px;
-}
-
-.bard {
-  padding: 24px 20px;
-  text-align: center;
-}
-
-.bard :deep(.wax-seal) {
-  font-size: 1.15rem;
-}
-</style>
+<style scoped src="./PhoneChronicles.css"></style>
