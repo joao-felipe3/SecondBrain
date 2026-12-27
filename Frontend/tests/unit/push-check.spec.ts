@@ -317,6 +317,46 @@ describe('service worker', () => {
     expect(shown).toEqual(['Pomodoro completo', 'Beber água']);
   });
 
+  it('os botões respondem ao servidor ou, para mexer no relógio, chamam o app', async () => {
+    const { on, page, self, push } = load();
+    const request = vi.fn(async () => ({ ok: true }));
+    vi.stubGlobal('fetch', request);
+    const tap = async (action: string, data: object) => {
+      on.notificationclick!({
+        action,
+        notification: { tag: 'pomodoro', data, close: () => undefined },
+        waitUntil: () => undefined,
+      });
+      await flushPromises();
+    };
+    const buttons = [{ action: 'done', title: 'Concluí' }];
+    await push({ title: 'Pomodoro completo', tag: 'pomodoro', data: { buttons } });
+    expect(self.registration.showNotification.mock.calls[0]![1].actions).toEqual(buttons);
+
+    await tap('done', { actionKey: 'chave', url: '/' });
+    expect(request).toHaveBeenCalledWith(
+      '/api/notice-actions',
+      expect.objectContaining({ body: JSON.stringify({ key: 'chave', action: 'done' }) }),
+    );
+    expect(page.postMessage).toHaveBeenCalledTimes(1);
+
+    const timer = { kind: 'focus', taskId: 't1' };
+    await tap('more10', { actionKey: 'chave', at: 123, timer });
+    expect(page.postMessage).toHaveBeenLastCalledWith({
+      type: 'notice-action',
+      action: 'more10',
+      at: 123,
+      taskId: 't1',
+    });
+    expect(page.focus).toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    self.clients.matchAll = async () => [];
+    await tap('pause', { at: 456 });
+    expect(self.clients.openWindow).toHaveBeenCalledWith('/?notice=pause&at=456&task=');
+    vi.unstubAllGlobals();
+  });
+
   it('tocar no teste ou no fim do foco não tira a pessoa da sala em que ela está', async () => {
     const { on, page } = load();
     const click = async (tag: string, data = {}) => {

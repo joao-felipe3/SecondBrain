@@ -87,6 +87,7 @@ import { useUltradianBreak } from '~/composables/useRecovery';
 import { useRiskAlerts } from '~/composables/useRiskAlerts';
 import { useHeroReactions } from '~/features/hero/composables/useHeroReactions';
 import { useGuardianFocus } from '~/features/monitoring/composables/useGuardianFocus';
+import { useNoticeActions } from '~/features/pomodoro/composables/useNoticeActions';
 import { useRunningSession } from '~/features/pomodoro/composables/useRunningSession';
 import { useLootDrops } from '~/features/loot/composables/useLootDrops';
 
@@ -112,6 +113,7 @@ onMounted(() => {
   useGuardianFocus();
   // o fim do foco e da pausa também avisa com o app fechado e nos outros aparelhos
   useRunningSession();
+  useNoticeActions();
   // quem sumiu por uns dias ganha a tela da volta, e a ausência marcada vale desde a primeira conta
   startAbsence();
 });

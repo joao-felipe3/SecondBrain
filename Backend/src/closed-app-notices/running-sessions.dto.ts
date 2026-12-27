@@ -49,6 +49,18 @@ export class RunningClockDto {
   @Max(MAX_SESSION_SECONDS)
   secondsLeft!: number;
 
+  /** A missão do foco: é ela que o "Concluí" do aviso conclui. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  taskId?: string | null;
+
+  /** A inscrição de push deste navegador: só nele o aviso oferece "Mais 10 min", que mexe neste relógio. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  endpoint?: string | null;
+
   @IsOptional()
   @ValidateNested()
   @Type(() => NextSessionDto)

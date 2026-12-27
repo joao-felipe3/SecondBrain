@@ -133,6 +133,18 @@ describe('PushService.sendTest', () => {
     });
   });
 
+  it('leva a um só aparelho o que mexe no relógio dele', async () => {
+    const payload = { title: 'Oi', body: 'x', data: { url: '/' } };
+    const settings = { pushNotificationsEnabled: true };
+    const { service } = setup({ settings, second: true });
+    const onDevice = { endpoint: OTHER, data: { buttons: ['mais'] } };
+    await service.sendPush('u', payload, NOON, { onDevice });
+    const sentTo = Object.fromEntries(
+      send.mock.calls.map(([sub, body]) => [sub.endpoint, JSON.parse(String(body)).data]),
+    );
+    expect(sentTo).toEqual({ [ENDPOINT]: { url: '/' }, [OTHER]: { url: '/', buttons: ['mais'] } });
+  });
+
   it('pula o aparelho que já mostrou e diz por quanto tempo o aviso serve', async () => {
     const payload = { title: 'Oi', body: 'x' };
     const settings = { pushNotificationsEnabled: true };

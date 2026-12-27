@@ -146,7 +146,7 @@ para ler ou gravar.
 | `MonitoringModule`        | `monitoring/`         | `MonitoringPrivacyRule`, `ContextSignal`, `IfThenRule`, `InterventionLog`, `GuardianConfig`, `GuardianFocus`, `FocusContract`, `EmaCheckin` | AI, Combat, Settings, Gamification, Pomodoro, Progress, Routine, TaskStore, ProjectStore |
 | `ProgressModule`          | `progress/`           | `AutoRule`, `ProgressSuggestion`, `TaskLink`                                                                                                | AiTasks, AppChanges, Gamification, Pomodoro, Routine, Settings, Tasks                    |
 | `NotificationsPushModule` | `notifications-push/` | `PushSubscription`                                                                                                                          | Settings, Routine, Gamification                                                          |
-| `ClosedAppNoticesModule`  | `closed-app-notices/` | `RunningSession`                                                                                                                            | Gamification, Monitoring, NotificationsPush, Recovery, Routine, Settings                 |
+| `ClosedAppNoticesModule`  | `closed-app-notices/` | `RunningSession`, `NoticeKey`                                                                                                               | Gamification, Monitoring, NotificationsPush, Recovery, Routine, Settings, Tasks          |
 
 ### Reflexão
 

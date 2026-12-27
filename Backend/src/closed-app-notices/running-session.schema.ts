@@ -24,6 +24,13 @@ export class RunningSession {
   @Prop({ required: true })
   endsAt!: Date;
 
+  @Prop({ type: String, default: null })
+  taskId!: string | null;
+
+  /** A inscrição de push do navegador que conta este relógio. */
+  @Prop({ type: String, default: null })
+  endpoint!: string | null;
+
   /** A pausa que começa sozinha quando este foco acaba. */
   @Prop({ type: Object, default: null })
   next!: NextSession | null;

@@ -126,12 +126,15 @@ const REMINDER_ACTIONS = [
   { action: 'snooze', title: 'Adiar 1 h' },
 ];
 
-/** "Concluir" ou "Adiar" no próprio aviso. A chave dele vale uma vez e dispensa a sessão. */
-async function answerReminder(action, { reminderKey, url }) {
-  const response = await fetch('/api/reminders/actions', {
+/** Os botões que mexem no relógio do foco, que vive no app. Os outros vão direto ao servidor. */
+const APP_ACTIONS = ['pause', 'more10'];
+
+/** Um botão do aviso respondido por fora do app. A chave dele vale uma vez e dispensa a sessão. */
+async function answer(path, key, action, url) {
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ key: reminderKey, action }),
+    body: JSON.stringify({ key, action }),
   }).catch(() => null);
   if (response && response.ok) return;
   const titles = {
@@ -141,12 +144,21 @@ async function answerReminder(action, { reminderKey, url }) {
   await self.registration.showNotification(
     (response && titles[response.status]) || 'Não deu para responder daqui',
     {
-      body: 'Toque para abrir a tarefa.',
+      body: 'Toque para abrir o app.',
       tag: 'reminder-problem',
       icon: '/icons/icon-192.png',
       data: { url },
     },
   );
+}
+
+/** Entrega o toque à página aberta; sem nenhuma, abre o app com ele no endereço. */
+async function askApp(action, { at, timer }) {
+  const taskId = timer?.taskId ?? '';
+  const [page] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (!page) return self.clients.openWindow(`/?notice=${action}&at=${at}&task=${taskId}`);
+  page.postMessage({ type: 'notice-action', action, at, taskId });
+  return page.focus?.();
 }
 
 self.addEventListener('push', (event) => {
@@ -178,6 +190,7 @@ async function show(payload) {
     data,
     // sem isto, um aviso novo só trocaria em silêncio o texto do anterior da mesma `tag`
     renotify: Boolean(payload.renotify) || isReminder,
+    ...(data.buttons ? { actions: data.buttons } : {}),
     ...(isReminder ? { actions: REMINDER_ACTIONS, requireInteraction: true, timestamp: data.at } : {}),
   });
   await tellPages(payload.tag);
@@ -187,8 +200,17 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   // o teste só fecha: sair da página perderia o que não foi salvo nas configurações
   if (event.notification.tag === 'push-test') return;
-  if (event.action && event.notification.data?.reminderKey) {
-    event.waitUntil(answerReminder(event.action, event.notification.data));
+  const about = event.notification.data ?? {};
+  if (event.action && about.reminderKey) {
+    event.waitUntil(answer('/api/reminders/actions', about.reminderKey, event.action, about.url));
+    return;
+  }
+  if (APP_ACTIONS.includes(event.action)) {
+    event.waitUntil(askApp(event.action, about));
+    return;
+  }
+  if (event.action && about.actionKey) {
+    event.waitUntil(answer('/api/notice-actions', about.actionKey, event.action, about.url));
     return;
   }
   const { url, stay } = event.notification.data ?? {};

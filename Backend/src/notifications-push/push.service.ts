@@ -54,6 +54,8 @@ export interface SendPushOptions {
   ttlSeconds?: number;
   /** A inscrição do aparelho que já mostrou isto por conta própria. */
   except?: string;
+  /** O que vai a mais só para este aparelho: os botões que mexem no relógio dele. */
+  onDevice?: { endpoint: string; data: Record<string, unknown> };
 }
 
 export interface SendPushResult {
@@ -143,7 +145,7 @@ export class PushService {
     userId: string = DEFAULT_USER_ID,
     payload: PushPayload,
     now: Date = new Date(),
-    { chosenTime = false, urgent = chosenTime, ttlSeconds, except }: SendPushOptions = {},
+    { chosenTime = false, urgent = chosenTime, ttlSeconds, except, onDevice }: SendPushOptions = {},
   ): Promise<SendPushResult> {
     const settings = await this.settingsService.getSettings(userId).catch(() => null);
     if (!settings?.pushNotificationsEnabled) {
@@ -176,7 +178,13 @@ export class PushService {
     }
 
     const { discreet, ...open } = payload;
-    const body = JSON.stringify(settings.privateMode ? { ...open, ...discreet } : open);
+    const message = settings.privateMode ? { ...open, ...discreet } : open;
+    const bodyFor = (endpoint: string) =>
+      JSON.stringify(
+        endpoint === onDevice?.endpoint
+          ? { ...message, data: { ...message.data, ...onDevice.data } }
+          : message,
+      );
     const options: WebPushType.RequestOptions = {
       ...(urgent ? { urgency: 'high' } : {}),
       ...(ttlSeconds === undefined ? {} : { TTL: ttlSeconds }),
@@ -184,7 +192,7 @@ export class PushService {
     let sent = 0;
     let failure: PushFailure | undefined;
     for (const sub of subs) {
-      const problem = await this.deliver(webPush, sub, body, options);
+      const problem = await this.deliver(webPush, sub, bodyFor(sub.endpoint), options);
       if (problem) failure ??= problem;
       else sent += 1;
     }
