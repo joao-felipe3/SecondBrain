@@ -67,7 +67,7 @@
             <v-checkbox
               v-model="localSettings.silenceNotifications"
               label="Silenciar notificações"
-              hint="Desabilita todos os avisos de hábitos e tarefas"
+              hint="Desliga todos os avisos, no app e com ele fechado"
               persistent-hint
               :color="ACCENT"
               @update:model-value="onSettingsChange"
@@ -90,8 +90,7 @@
             />
             <p class="cfg-note">
               Notificações do navegador: <strong>{{ permissionLabel }}</strong
-              >. Com o app aberto e sem permissão, os avisos saem em pergaminho. Com o app fechado, só
-              chegam com as Notificações Web Push, na seção Jogo.
+              >. Com o app aberto e sem permissão, os avisos saem em pergaminho.
             </p>
             <button
               v-if="permission === 'default'"
@@ -101,6 +100,7 @@
             >
               Permitir notificações do navegador
             </button>
+            <PushSettingsSection v-model:settings="localSettings" :accent="ACCENT" />
             <button type="button" class="cfg-link" @click="openWhy()">
               Ver por que o app sugere cada coisa e o que ele mudou
             </button>
@@ -151,7 +151,7 @@
             <v-checkbox
               v-model="localSettings.notifyShutdown"
               label="Lembrar de encerrar o dia"
-              hint="Avisa uma vez por dia. Com o app fechado, só nos aparelhos ativados na seção Jogo. Ignorar não tem punição"
+              hint="Avisa uma vez por dia. Com o app fechado, só nos aparelhos ativados na seção Avisos. Ignorar não tem punição"
               persistent-hint
               :color="ACCENT"
               :disabled="localSettings.silenceNotifications"
@@ -412,15 +412,13 @@
               :accent="ACCENT"
             />
             <VitalsSettingsSection v-model:settings="localSettings" :accent="ACCENT" />
-            <RpgPushSettingsSection
-              v-model:roguelite-enabled="localSettings.rogueliteEnabled"
-              v-model:push-notifications-enabled="localSettings.pushNotificationsEnabled"
-              v-model:quiet-hours-use-routine-sleep="localSettings.quietHoursUseRoutineSleep"
-              v-model:quiet-hours-start="localSettings.quietHoursStart"
-              v-model:quiet-hours-end="localSettings.quietHoursEnd"
-              :gamification-enabled="localSettings.gamificationEnabled"
-              :gentle-mode="localSettings.gentleMode"
-              :accent="ACCENT"
+            <v-checkbox
+              v-model="localSettings.rogueliteEnabled"
+              label="Modo Roguelite (Recuo ao Acampamento)"
+              hint="Quando HP ou Sanidade zerarem, restaura 70% e regenera +25% do Boss mantendo Nível, XP, Loot e Skill Tree."
+              persistent-hint
+              :color="ACCENT"
+              :disabled="!localSettings.gamificationEnabled || localSettings.gentleMode"
             />
             <button type="button" class="cfg-link" @click="rewardsOpen = true">
               Minhas recompensas
@@ -506,7 +504,7 @@ import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue'
 import VitalsSettingsSection from '~/features/settings/components/VitalsSettingsSection.vue';
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import InstallAppSettings from '~/features/settings/components/InstallAppSettings.vue';
-import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
+import PushSettingsSection from '~/features/settings/components/PushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
 import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
 import OutsideKeys from '~/features/session/components/OutsideKeys.vue';
@@ -595,6 +593,9 @@ const localSettings = reactive({
   deadlineReminderHour: 9,
   shutdownHour: 22,
   notifyShutdown: true,
+  notifySessionEnd: true,
+  notifyAnchors: 'with-tasks',
+  notifyVigil: true,
   deadlineReminderLeadDays: 0,
   idleMinutes: 30,
   minimalToday: true,

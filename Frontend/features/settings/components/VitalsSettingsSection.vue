@@ -80,7 +80,7 @@
     <v-checkbox
       v-model="settings.ultradianBreakEnabled"
       label="Sugerir uma pausa no foco longo"
-      hint="Um aviso discreto, sem som, inclusive no Bloco Maker. Adiar ou deixar passar não custa nada."
+      hint="Um aviso discreto no app, inclusive no Bloco Maker, e também com ele fechado, se você ligou os avisos do foco. Adiar ou deixar passar não custa nada."
       persistent-hint
       :color="accent"
       :disabled="!settings.gamificationEnabled"

@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
+import { reactive } from 'vue';
+import PushSettingsSection from '~/features/settings/components/PushSettingsSection.vue';
 import { resetPushNotificationsState, usePushNotifications } from '~/composables/usePushNotifications';
 import { useSettings } from '~/composables/useSettings';
 import { ApiError } from '~/composables/api/http';
@@ -52,26 +53,37 @@ const shown = (tag = 'push-test') =>
 
 let wrapper: VueWrapper | null = null;
 const VCheckbox = {
-  props: ['modelValue', 'label'],
+  props: ['modelValue', 'label', 'hint', 'disabled'],
   emits: ['update:modelValue'],
-  template: `<label><input type="checkbox" :checked="modelValue" @change="$emit('update:modelValue', $event.target.checked)" />{{ label }}</label>`,
+  template: `<label><input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit('update:modelValue', $event.target.checked)" />{{ label }} {{ hint }}</label>`,
 };
-async function open(enabled: boolean) {
-  wrapper = mount(RpgPushSettingsSection, {
-    props: {
-      gamificationEnabled: true,
-      gentleMode: false,
-      accent: '#d4a537',
-      pushNotificationsEnabled: enabled,
-      'onUpdate:pushNotificationsEnabled': (value: boolean) =>
-        wrapper!.setProps({ pushNotificationsEnabled: value }),
-    } as any,
+/** O rascunho que o diálogo salva. */
+let draft: any;
+async function open(enabled: boolean, over: object = {}) {
+  draft = reactive({
+    silenceNotifications: false,
+    pushNotificationsEnabled: enabled,
+    notifySessionEnd: true,
+    notifyAnchors: 'with-tasks',
+    notifyVigil: true,
+    monitoringEnabled: true,
+    quietHoursUseRoutineSleep: true,
+    quietHoursStart: 1320,
+    quietHoursEnd: 420,
+    ...over,
+  });
+  wrapper = mount(PushSettingsSection, {
+    props: { accent: '#d4a537', settings: draft },
     global: { stubs: { 'v-checkbox': VCheckbox } },
   });
   await flushPromises();
   return wrapper;
 }
-const option = () => wrapper!.findAll('input[type=checkbox]')[1]!;
+const option = (label = 'Avisar também com o app fechado') =>
+  wrapper!
+    .findAll('label')
+    .find((one) => one.text().startsWith(label))!
+    .find<HTMLInputElement | HTMLSelectElement>('input, select');
 const toggle = async (on: boolean) => {
   await option().setValue(on);
   await flushPromises();
@@ -236,6 +248,31 @@ describe('enviar teste', () => {
     await startTest();
     expect(text()).toBe(PUSH_PROBLEMS.expired);
     expect(button().text()).toBe('Tentar de novo');
+  });
+});
+
+describe('o que chega com o app fechado', () => {
+  const labels = () =>
+    wrapper!.findAll('label').map((label) => label.text().split(' ').slice(0, 2).join(' '));
+
+  it('as escolhas aparecem com os avisos ligados e ficam no rascunho', async () => {
+    await open(false);
+    expect(wrapper!.findAll('label')).toHaveLength(1);
+    await toggle(true);
+    expect(labels()).toEqual(['Avisar também', 'Fim do', 'Começo das', 'Vigília e', 'Silêncio durante']);
+    await option('Fim do foco').setValue(false);
+    await option('Começo das âncoras').setValue('all');
+    await option('Vigília e Guardião').setValue(false);
+    expect(draft).toMatchObject({ notifySessionEnd: false, notifyAnchors: 'all', notifyVigil: false });
+  });
+
+  it('sem a Vigília, diz que é preciso ligá-la; com tudo silenciado, nada responde', async () => {
+    await open(true, { monitoringEnabled: false });
+    expect(option('Vigília e Guardião').element.disabled).toBe(true);
+    expect(wrapper!.text()).toContain('Ligue a Vigília para receber estes avisos.');
+    draft.silenceNotifications = true;
+    await flushPromises();
+    expect(wrapper!.findAll('input, select').every((one) => (one.element as any).disabled)).toBe(true);
   });
 });
 

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import GuildTopBanner from '../../features/hall/components/GuildTopBanner.vue';
 import CombatStage from '../../features/hero/components/CombatStage.vue';
-import RpgPushSettingsSection from '../../features/settings/components/RpgPushSettingsSection.vue';
+import PushSettingsSection from '../../features/settings/components/PushSettingsSection.vue';
 import { useCombatStore } from '../../stores/combat';
 
 const mockCharRef = vi.hoisted(() => ({ value: null as unknown }));
@@ -49,16 +49,21 @@ describe('Regressão Fase 10 Parte 2.2 Frontend', () => {
     vi.restoreAllMocks();
   });
 
-  it('mostra campos manuais de horário de silêncio em RpgPushSettingsSection', () => {
-    const wrapper = mount(RpgPushSettingsSection, {
+  it('mostra campos manuais de horário de silêncio em PushSettingsSection', () => {
+    const wrapper = mount(PushSettingsSection, {
       props: {
-        gamificationEnabled: true,
-        gentleMode: false,
         accent: '#d97706',
-        pushNotificationsEnabled: true,
-        quietHoursUseRoutineSleep: false,
-        quietHoursStart: 1320,
-        quietHoursEnd: 420,
+        settings: {
+          silenceNotifications: false,
+          pushNotificationsEnabled: true,
+          notifySessionEnd: true,
+          notifyAnchors: 'all',
+          notifyVigil: true,
+          monitoringEnabled: true,
+          quietHoursUseRoutineSleep: false,
+          quietHoursStart: 1320,
+          quietHoursEnd: 420,
+        },
       },
       global: {
         stubs: { 'v-checkbox': true },
