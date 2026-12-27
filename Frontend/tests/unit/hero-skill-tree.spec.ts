@@ -18,7 +18,7 @@ const initialTree: SkillTreeSnapshot = {
       branch: 'focus',
       branchLabel: 'Foco',
       name: 'Fluxo Acelerado',
-      description: 'Reduz em 2 min o limiar para FLOW_STATE.',
+      description: 'No foco, o Fluxo começa 2 minutos antes.',
       evidence: { minDeepQuests: 3 },
       unlocked: true,
       prereqMet: true,
@@ -30,7 +30,7 @@ const initialTree: SkillTreeSnapshot = {
       branch: 'focus',
       branchLabel: 'Foco',
       name: 'Escudo de Concentração',
-      description: 'Absorve a 1ª interrupção do dia.',
+      description: 'A primeira interrupção do dia não para o combate.',
       requires: 'focus_quick_flow',
       evidence: { minMakerBlocks: 2 },
       unlocked: false,
@@ -43,7 +43,7 @@ const initialTree: SkillTreeSnapshot = {
       branch: 'execution',
       branchLabel: 'Execução',
       name: 'Eco da Âncora',
-      description: '+10% XP em Combo de Âncora.',
+      description: 'Tarefas feitas no Combo rendem 10% a mais de XP.',
       evidence: { minDeepQuests: 2 },
       unlocked: false,
       prereqMet: true,
@@ -78,12 +78,12 @@ describe('HeroSkillTree (Fase 10, Fatia 5)', () => {
     const w = show();
     const detail = () => w.find('#hero-skill-detail').text();
     expect(detail()).toContain('Eco da Âncora');
-    expect(detail()).toContain('Quests profundas: 2/2');
+    expect(detail()).toContain('Tarefas difíceis ou longas: 2/2');
     expect(button(w).text()).toBe('Desbloquear (1 pt)');
     expect(button(w).element.disabled).toBe(false);
 
     await nodes(w)[1]!.trigger('click');
-    expect(detail()).toContain('Absorve a 1ª interrupção do dia.');
+    expect(detail()).toContain('A primeira interrupção do dia não para o combate.');
     expect(detail()).toContain('Blocos Maker: 1/2');
     expect(button(w).element.disabled).toBe(true);
 
