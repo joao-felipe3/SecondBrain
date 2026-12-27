@@ -17,6 +17,7 @@ export interface DayChip {
   name: string;
   /** Tempo que a missão pede: pomodoros que faltam × 30 min. */
   minutes: number;
+  priority?: number;
   /** Presa a uma âncora que ainda não aconteceu: o nome dela e a hora antes da qual a missão não entra. */
   lockedBy?: string;
   notBefore?: number;
@@ -39,6 +40,7 @@ export const chipOf = (task: MaybeTask): DayChip => ({
   id: String(task?._id ?? task?.id),
   name: String(task?.name ?? ''),
   minutes: remainingPomodoros(task) * MINUTES_PER_POMODORO,
+  ...(task?.priority ? { priority: Number(task.priority) } : {}),
 });
 
 /** Junta listas de tarefas sem repetir, na ordem em que aparecem (a primeira lista manda). */

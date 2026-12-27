@@ -42,6 +42,8 @@ export const vDaySortable: Directive<Host, DaySortableOptions> = {
       preventOnFilter: false,
       animation: 150,
       ghostClass: 'drag-ghost',
+      // a janela vazia é baixa: soltar perto dela já vale
+      emptyInsertThreshold: 28,
       // no toque, segurar um instante: senão rolar a lista arrasta a missão
       delay: 180,
       delayOnTouchOnly: true,
