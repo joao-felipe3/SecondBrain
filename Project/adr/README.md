@@ -44,6 +44,7 @@
 | **ADR-038** | Cada sala responde a uma pergunta: aliviar o Gabinete do Dia                                    | Frontend                            | 📝 Proposto | [038-rooms-by-purpose.md](038-rooms-by-purpose.md)                                                                       |
 | **ADR-039** | As notas têm lugar próprio, texto puro e ficam fora da IA                                       | Backend e Frontend                  |  ✅ Aceito  | [039-notes.md](039-notes.md)                                                                                             |
 | **ADR-040** | Chaves de fora, uma para cada entrada, e o Claude só consulta e cria                            | Backend, Frontend e Desktop         |  ✅ Aceito  | [040-outside-keys.md](040-outside-keys.md)                                                                               |
+| **ADR-041** | Com o app fechado, quem avisa é o servidor (Fase 17)                                            | Backend e Frontend                  |  ✅ Aceito  | [041-notices-with-the-app-closed.md](041-notices-with-the-app-closed.md)                                                 |
 
 ---
 

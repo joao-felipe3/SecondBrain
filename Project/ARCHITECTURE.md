@@ -146,6 +146,7 @@ para ler ou gravar.
 | `MonitoringModule`        | `monitoring/`         | `MonitoringPrivacyRule`, `ContextSignal`, `IfThenRule`, `InterventionLog`, `GuardianConfig`, `GuardianFocus`, `FocusContract`, `EmaCheckin` | AI, Combat, Settings, Gamification, Pomodoro, Progress, Routine, TaskStore, ProjectStore |
 | `ProgressModule`          | `progress/`           | `AutoRule`, `ProgressSuggestion`, `TaskLink`                                                                                                | AiTasks, AppChanges, Gamification, Pomodoro, Routine, Settings, Tasks                    |
 | `NotificationsPushModule` | `notifications-push/` | `PushSubscription`                                                                                                                          | Settings, Routine, Gamification                                                          |
+| `ClosedAppNoticesModule`  | `closed-app-notices/` | `RunningSession`                                                                                                                            | Gamification, Monitoring, NotificationsPush, Recovery, Routine, Settings                 |
 
 ### Reflexão
 
@@ -254,6 +255,7 @@ resposta, a não ser os marcados "síncrono".
 | `vital.changed`              | `VitalLogService` (jogo)                      | combate; alertas dos vitais                                                                                                                           |
 | `character.energy_reported`  | `CharacterService` (jogo)                     | monitoramento (regras se-então)                                                                                                                       |
 | `adventure.region_finished`  | `AdventureService`                            | crônicas                                                                                                                                              |
+| `intervention.opened`        | `InterventionEngineService` (monitoramento)   | avisos com o app fechado                                                                                                                              |
 | `github.activity`            | `GithubWebhookController` (combate)           | progresso (sugestões)                                                                                                                                 |
 | `braindump.changed`          | `BrainDumpService`, `SomedayService`          | memória ↻                                                                                                                                             |
 | `ai.budget_reached`          | `AiBudgetService`                             | tarefas (cria o alerta)                                                                                                                               |
@@ -276,13 +278,15 @@ rode sozinho começa por essa pergunta.
 
 - **Fila** (`JobQueue`, [ADR-033](adr/033-background-jobs-and-app-changes.md)): conferida a cada 30 segundos, um trabalho por vez, até 4
   tentativas. Um trabalho pode rodar mais de uma vez, e o resultado precisa ser o mesmo. Usam: plano da noite, memória, entrega de
-  lembretes e ouvintes com `retry`.
+  lembretes, das âncoras e dos avisos da Vigília, e ouvintes com `retry`.
 - **Verificações por tempo**, cada uma no serviço dono:
 
 | O que confere                                                                                         | De quanto em quanto | Serviço                                                                                      |
 | :---------------------------------------------------------------------------------------------------- | :------------------ | :------------------------------------------------------------------------------------------- |
 | Lembretes cuja hora chegou                                                                            | 15 s                | `RemindersService`                                                                           |
-| Regras se-então com hora marcada                                                                      | 1 min               | `InterventionEngineService`                                                                  |
+| Fim do foco e da pausa ([ADR-041](adr/041-notices-with-the-app-closed.md))                            | na hora             | `RunningSessionsService`                                                                     |
+| Âncoras que começaram                                                                                 | 30 s                | `AnchorNoticesService`                                                                       |
+| Regras se-então com hora marcada e adiamentos que venceram                                            | 1 min               | `InterventionEngineService`                                                                  |
 | Sessões encerradas ainda ligadas ao combate                                                           | 1 min               | `CombatGateway`                                                                              |
 | Vencimentos, regras automáticas de progresso, metas semanais de hábito e o lembrete de encerrar o dia | 10 min              | `DueNoticesService`, `AutoRulesService`, `WeeklyGoalCarryService`, `ShutdownReminderService` |
 | Tarefas atrasadas que viram ameaça                                                                    | 1 h                 | `ThreatScannerService`                                                                       |
