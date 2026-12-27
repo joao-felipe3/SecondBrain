@@ -145,6 +145,11 @@ export class RoutineService {
     );
   }
 
+  /** Quem tem alguma âncora na rotina. */
+  async anchorOwners(): Promise<string[]> {
+    return (await this.model.distinct('userId', { isAnchor: true })).map(String);
+  }
+
   async list(userId?: string): Promise<RoutineBlockView[]> {
     const rows = await this.model
       .find({ userId: userIdOr(userId) })

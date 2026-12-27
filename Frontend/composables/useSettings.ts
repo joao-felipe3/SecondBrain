@@ -5,6 +5,8 @@ import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import type { SavedView } from './utils/savedViews';
 
+export type AnchorNotices = 'off' | 'with-tasks' | 'all';
+
 export interface Settings {
   silenceNotifications: boolean;
   soundEnabled: boolean;
@@ -25,6 +27,8 @@ export interface Settings {
   notifyShutdown: boolean;
   /** O fim do foco e da pausa, com o app fechado e nos outros aparelhos. */
   notifySessionEnd: boolean;
+  /** Quais âncoras avisam no celular quando começam. */
+  notifyAnchors: AnchorNotices;
   /** 0 = no dia do prazo; 1 = na véspera. */
   deadlineReminderLeadDays: number;
   /** Quanto cada fator pesa no plano do dia, em % (100 = padrão; 0 ignora o fator). */
@@ -144,6 +148,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shutdownHour: 22,
   notifyShutdown: true,
   notifySessionEnd: true,
+  notifyAnchors: 'with-tasks',
   deadlineReminderLeadDays: 0,
   planWeightDeadline: 100,
   planWeightPriority: 100,

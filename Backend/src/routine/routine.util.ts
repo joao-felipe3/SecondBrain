@@ -114,6 +114,10 @@ export function addDays(key: string, days: number): string {
 
 export const weekdayOf = (key: string): number => new Date(noonUtc(key)).getUTCDay();
 
+/** `750` é "12:30". Um bloco que passa da meia-noite volta ao começo do relógio. */
+export const clockOf = (minute: number): string =>
+  `${pad(Math.floor(minute / 60) % 24)}:${pad(minute % 60)}`;
+
 // ------------------------------------------------------------------------------------------------ ocorrências
 
 /** A ocorrência do bloco que COMEÇA em `startDay`, posta na linha do dia `targetDay` (`offsetDays` = distância). */

@@ -6,6 +6,7 @@ import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import {
+  ANCHOR_NOTICES,
   COGNITIVE_MODULE_KEYS,
   DEFAULT_LEARNED_PREFERENCES,
   DEFAULT_TASKS_VIEWS,
@@ -279,6 +280,8 @@ export class SettingsService {
       const sources = mergeProgressSources(updateDto.progressSources, current?.progressSources);
       if (sources) sanitizedUpdate.progressSources = sources;
     }
+    const notifyAnchors = ANCHOR_NOTICES.find((v) => v === updateDto?.notifyAnchors);
+    if (notifyAnchors) sanitizedUpdate.notifyAnchors = notifyAnchors;
     const defaultView = DEFAULT_TASKS_VIEWS.find((v) => v === updateDto?.defaultTasksView);
     if (defaultView) sanitizedUpdate.defaultTasksView = defaultView;
     if (typeof updateDto?.microCelebrationEnabled === 'boolean') {

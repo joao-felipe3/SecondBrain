@@ -12,6 +12,7 @@ import { ProjectRepository } from '../projects/repositories/project.repository';
 import { DayPlanService } from '../projects/services/planning/day-plan.service';
 import { deadlineDayKey } from '../projects/services/planning/day-plan.util';
 import { RoutineService } from '../routine/routine.service';
+import { clockOf } from '../routine/routine.util';
 import type { TaskRecord } from '../tasks/domain/task.types';
 import { TaskRepository, type TaskCriteria } from '../tasks/repositories/task.repository';
 import { isSeriesTemplate } from '../tasks/services/workflow/utils/habit-series.utils';
@@ -62,9 +63,6 @@ function matcher(query = '') {
     return words.every((word) => where.includes(word));
   };
 }
-
-const two = (value: number) => String(value).padStart(2, '0');
-const clock = (minute: number) => `${two(Math.floor(minute / 60) % 24)}:${two(minute % 60)}`;
 
 /** Para ordenar: a sem prazo vem depois de todas. */
 const dueTime = ({ deadline }: TaskRecord) =>
@@ -126,8 +124,8 @@ export class AssistantService {
       dia: date,
       compromissos: commitments.map(({ name, startMinute, durationMinutes }) => ({
         nome: name,
-        inicio: clock(startMinute),
-        fim: clock(startMinute + durationMinutes),
+        inicio: clockOf(startMinute),
+        fim: clockOf(startMinute + durationMinutes),
       })),
       vencemNoDia: open.filter((task) => dueOn(task) === date).map(view),
     };

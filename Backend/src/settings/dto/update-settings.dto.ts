@@ -10,7 +10,13 @@ import {
   IsOptional,
   IsString,
 } from 'class-validator';
-import { DEFAULT_TASKS_VIEWS, SAVED_VIEWS_LIMITS, VARIABLE_REWARD_TIERS } from '../settings.defaults';
+import {
+  ANCHOR_NOTICES,
+  DEFAULT_TASKS_VIEWS,
+  SAVED_VIEWS_LIMITS,
+  VARIABLE_REWARD_TIERS,
+  type AnchorNotices,
+} from '../settings.defaults';
 
 export class UpdateSettingsDto {
   @IsOptional()
@@ -69,6 +75,10 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   notifySessionEnd?: boolean;
+
+  @IsOptional()
+  @IsIn(ANCHOR_NOTICES)
+  notifyAnchors?: AnchorNotices;
 
   @IsOptional()
   @IsInt()

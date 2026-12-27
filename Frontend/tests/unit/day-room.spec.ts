@@ -21,11 +21,13 @@ vi.mock('~/composables/api/useApi', () => ({
   }),
 }));
 const push = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
+const query = vi.hoisted(() => ({}) as Record<string, string>);
 const freshStart = vi.hoisted(() => vi.fn());
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => ({ get: freshStart }) }));
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push }),
-  useRoute: () => ({ path: '/day' }),
+  useRouter: () => ({ push, replace }),
+  useRoute: () => ({ path: '/day', query }),
 }));
 
 const task = (id: string, name: string, pomodoros = 1) => ({
@@ -293,6 +295,14 @@ describe('Gabinete do Dia (/day)', () => {
     expect(api.get.mock.calls.filter((c) => String(c[0]).startsWith('/anchors')).length).toBeGreaterThan(
       1,
     );
+  });
+
+  it('o aviso da âncora abre o painel dela, e recarregar a página não o traz de volta', async () => {
+    query.anchor = 'lunch';
+    const w = await mountRoom();
+    delete query.anchor;
+    expect(w.find('[role=dialog][aria-label="Âncora Almoço"]').exists()).toBe(true);
+    expect(replace).toHaveBeenCalledWith({ query: { anchor: undefined } });
   });
 
   it('a âncora marcada por engano pode ser desfeita, no aviso e no painel dela', async () => {
