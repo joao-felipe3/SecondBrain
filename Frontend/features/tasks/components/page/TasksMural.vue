@@ -474,8 +474,23 @@ onMounted(async () => {
   // Deep link de tarefa (?taskId=...): localizar a tarefa correspondente em allTasks e abrir no zoom
   if (route.query.taskId) {
     openTaskById(String(route.query.taskId));
+  } else if (route.query.new === '1') {
+    void openNewFromQuery();
   }
 });
+
+async function openNewFromQuery() {
+  const { new: _new, ...query } = route.query;
+  await router.replace({ query });
+  handleTaskCreated();
+}
+
+watch(
+  () => route.query.new,
+  (val) => {
+    if (val === '1') void openNewFromQuery();
+  },
+);
 
 watch(
   () => route.query.taskId,

@@ -119,4 +119,9 @@ async function pick(dim: EmaQuestionKey, score: number) {
   font-size: 0.7rem;
   color: #86efac;
 }
+html.is-phone .ema-score-btn {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.9rem;
+}
 </style>

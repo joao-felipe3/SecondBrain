@@ -16,22 +16,33 @@ html.is-phone {
   }
 }
 
-/* cartão de uma linha, sobre pergaminho */
+/* cartão de uma linha, sobre pergaminho envelhecido pousado na madeira */
 .ph-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 11px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 66px;
+  min-height: 68px;
   margin-bottom: 10px;
   padding: 11px 13px;
-  border: 1px solid rgba(116, 76, 36, 0.44);
-  border-radius: 9px;
-  background: linear-gradient(180deg, #fbf0d4 0%, #efdba9 60%, #e4ca90 100%);
+  border: 1.5px solid #8a5e32;
+  border-radius: 5px 8px 6px 7px;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(255, 250, 230, 0.65), transparent 55%),
+    radial-gradient(ellipse at 85% 92%, rgba(162, 108, 48, 0.2), transparent 52%),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 11px,
+      rgba(130, 86, 36, 0.03) 11px 12px
+    ),
+    linear-gradient(180deg, #faf0d2 0%, #efd8a2 58%, #e1c182 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 251, 240, 0.82),
-    0 4px 12px rgba(14, 6, 1, 0.38);
+    inset 0 0 18px rgba(132, 82, 32, 0.22),
+    inset 0 1px 0 rgba(255, 251, 240, 0.88),
+    0 3px 0 rgba(28, 14, 6, 0.72),
+    0 7px 16px rgba(0, 0, 0, 0.52);
   color: #2d1a0c;
   text-align: left;
   text-decoration: none;
@@ -41,10 +52,12 @@ html.is-phone {
 }
 
 .ph-card:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 251, 240, 0.65),
-    0 2px 6px rgba(14, 6, 1, 0.36);
+    inset 0 0 16px rgba(132, 82, 32, 0.24),
+    inset 0 1px 0 rgba(255, 251, 240, 0.7),
+    0 1px 0 rgba(28, 14, 6, 0.72),
+    0 3px 8px rgba(0, 0, 0, 0.45);
 }
 
 .ph-card-text {
@@ -76,33 +89,49 @@ html.is-phone {
   font-weight: 600;
 }
 
-/* selo de cera com a prioridade */
+/* selo de cera orgânico com relevo e anel estampado */
 .ph-seal {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #639dd6, #194780);
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(16, 28, 52, 0.45);
+  border-radius: 52% 48% 54% 46% / 47% 53% 47% 53%;
+  background: radial-gradient(circle at 32% 28%, #6aa4de 0%, #20528e 58%, #102a52 100%);
   box-shadow:
-    inset 0 0 0 2px rgba(255, 238, 204, 0.3),
-    inset 0 2px 3px rgba(255, 255, 255, 0.25),
-    0 2px 5px rgba(20, 8, 2, 0.48);
-  color: #fff5e2;
+    inset 0 2px 3px rgba(255, 244, 224, 0.38),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.48),
+    0 3px 6px rgba(24, 10, 2, 0.52);
+  color: #fff6e4;
   font: 700 0.82rem/1 var(--font-guild-title);
   letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.ph-seal::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 238, 204, 0.45);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .ph-seal.is-red {
-  background: radial-gradient(circle at 35% 30%, #da5a50, #8a1308);
+  border-color: rgba(58, 8, 4, 0.55);
+  background: radial-gradient(circle at 32% 28%, #e05e52 0%, #9b1a10 58%, #520904 100%);
 }
 
 .ph-seal.is-green {
-  background: radial-gradient(circle at 35% 30%, #55b880, #1c633b);
+  border-color: rgba(6, 42, 22, 0.52);
+  background: radial-gradient(circle at 32% 28%, #5dc289 0%, #1d6e40 58%, #0a341c 100%);
 }
 
+/* botão físico da guilda (mesma linguagem chanfrada do Novo Contrato da web) */
 .ph-btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -110,30 +139,59 @@ html.is-phone {
   box-sizing: border-box;
   width: 100%;
   min-height: 48px;
-  padding: 9px 16px;
-  border: 1.5px solid #c9964c;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #a83220 0%, #6e1a10 100%);
+  padding: 9px 18px;
+  border: 2px solid #c99748;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 214, 152, 0.16) 0%, transparent 32%),
+    linear-gradient(180deg, #aa3321 0%, #7d1e12 58%, #5c130b 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 185, 0.32),
-    0 3px 0 #3d0d07,
-    0 6px 14px rgba(0, 0, 0, 0.4);
-  color: #fff0d4;
+    inset 0 1px 0 rgba(255, 236, 192, 0.42),
+    inset 0 -2px 0 rgba(36, 6, 3, 0.45),
+    0 4px 0 #2e0905,
+    0 8px 18px rgba(0, 0, 0, 0.52);
+  color: #fff2d8;
   font: 600 0.94rem/1.2 var(--font-guild-body);
   text-align: center;
   text-decoration: none;
+  text-shadow: 0 1px 2px rgba(20, 4, 2, 0.65);
   transition:
     transform 0.1s ease,
     box-shadow 0.1s ease,
     filter 0.12s ease;
 }
 
+.ph-btn.has-rivets {
+  padding-inline: 28px;
+}
+
+.ph-btn.has-rivets::before,
+.ph-btn.has-rivets::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 35% 32%, #f4dfb2 0%, #8f642c 62%, #2c1a08 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
+}
+
+.ph-btn.has-rivets::before {
+  left: 10px;
+}
+
+.ph-btn.has-rivets::after {
+  right: 10px;
+}
+
 .ph-btn:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.35),
-    0 1px 0 #3d0d07,
-    0 3px 8px rgba(0, 0, 0, 0.35);
+    inset 0 2px 4px rgba(0, 0, 0, 0.42),
+    0 1px 0 #2e0905,
+    0 2px 6px rgba(0, 0, 0, 0.42);
 }
 
 .ph-btn:disabled {
@@ -141,19 +199,22 @@ html.is-phone {
 }
 
 .ph-btn.is-wood {
-  border: 1.5px solid #9e7340;
-  background: linear-gradient(180deg, #744828 0%, #4d2c15 100%);
+  border: 2px solid #9f733e;
+  background:
+    linear-gradient(180deg, rgba(255, 224, 172, 0.12) 0%, transparent 32%),
+    linear-gradient(180deg, #744828 0%, #523018 60%, #3b200e 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 172, 0.22),
-    0 3px 0 #261308,
-    0 5px 12px rgba(0, 0, 0, 0.36);
+    inset 0 1px 0 rgba(255, 224, 172, 0.28),
+    inset 0 -2px 0 rgba(18, 9, 4, 0.45),
+    0 4px 0 #1e0e06,
+    0 7px 14px rgba(0, 0, 0, 0.45);
 }
 
 .ph-btn.is-wood:active:not(:disabled) {
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.35),
-    0 1px 0 #261308,
-    0 2px 6px rgba(0, 0, 0, 0.32);
+    inset 0 2px 4px rgba(0, 0, 0, 0.42),
+    0 1px 0 #1e0e06,
+    0 2px 6px rgba(0, 0, 0, 0.36);
 }
 
 .ph-btn.is-outline {
@@ -161,11 +222,13 @@ html.is-phone {
   background: rgba(255, 248, 230, 0.35);
   box-shadow: none;
   color: #3b220f;
+  text-shadow: none;
 }
 
 .ph-btn.is-outline:active:not(:disabled) {
   background: rgba(134, 92, 55, 0.14);
   box-shadow: none;
+  transform: translateY(1px);
 }
 
 .ph-btn:focus-visible,
@@ -248,12 +311,16 @@ html.is-phone {
 
 .ph-paper {
   padding: 14px 16px;
-  border: 1px solid rgba(126, 84, 40, 0.38);
-  border-radius: 9px;
-  background: linear-gradient(180deg, #fbf0d4 0%, #ecd5a2 100%);
+  border: 1.5px solid #8a5e32;
+  border-radius: 5px 8px 6px 7px;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(255, 250, 230, 0.6), transparent 55%),
+    linear-gradient(180deg, #faf0d2 0%, #ecd49d 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 252, 242, 0.78),
-    0 4px 12px rgba(14, 6, 1, 0.34);
+    inset 0 0 16px rgba(132, 82, 32, 0.18),
+    inset 0 1px 0 rgba(255, 252, 242, 0.85),
+    0 3px 0 rgba(28, 14, 6, 0.65),
+    0 6px 14px rgba(0, 0, 0, 0.42);
   color: #2d1a0c;
 }
 
@@ -272,23 +339,33 @@ html.is-phone {
   gap: 5px;
   min-height: 78px;
   padding: 8px 6px;
-  border: 1px solid rgba(198, 150, 82, 0.4);
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(66, 41, 24, 0.9), rgba(37, 22, 13, 0.95));
+  border: 1px solid rgba(198, 150, 82, 0.38);
+  border-top-color: rgba(235, 194, 118, 0.56);
+  border-bottom: 2px solid #120904;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(255, 226, 174, 0.08) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(72, 45, 26, 0.94), rgba(34, 20, 11, 0.96));
   box-shadow:
-    inset 0 1px 0 rgba(255, 228, 178, 0.14),
-    0 4px 10px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(255, 228, 178, 0.2),
+    0 3px 0 #120904,
+    0 6px 12px rgba(0, 0, 0, 0.42);
   color: #f4e5c8;
   font-size: 0.84rem;
   font-weight: 500;
   text-decoration: none;
   transition:
     transform 0.1s ease,
+    box-shadow 0.1s ease,
     border-color 0.15s ease;
 }
 
 .ph-tile:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.38),
+    0 1px 0 #120904,
+    0 2px 6px rgba(0, 0, 0, 0.35);
   border-color: rgba(242, 201, 125, 0.75);
 }
 
@@ -343,20 +420,6 @@ html.is-phone .gentle-card :is(.gentle-btn, .gentle-close) {
 
 html.is-phone .gentle-card .gentle-close {
   min-width: 44px;
-}
-
-html.is-phone:has(.gentle-card) .sentinel-pill:not(:has(.sentinel-form)) {
-  opacity: 0;
-  pointer-events: none;
-}
-
-html.is-phone .sentinel-pill:has(.sentinel-form) {
-  width: min(360px, calc(100vw - 28px));
-  max-width: calc(100vw - 28px);
-}
-
-html.is-phone .sentinel-pill .sentinel-input {
-  font-size: 1rem;
 }
 
 /* janelas feitas para o mouse: no celular, todo botão tem altura de dedo e todo campo letra de 16px (sem o zoom do
