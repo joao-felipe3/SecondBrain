@@ -182,15 +182,18 @@ describe('sala da Taverna (/shop)', () => {
     expect(w.find('.stage').exists()).toBe(false);
     expect(w.find('.phone-status').text()).toBe('10 moedas');
     const rows = w.findAll('.shop-row');
-    expect(rows.map((r) => r.find('.ph-btn').text())).toEqual(['Resgatar', 'Faltam 80 moedas']);
+    expect(rows.map((r) => r.find('.ph-btn, .ph-hero-btn').text())).toEqual([
+      'Resgatar',
+      'Faltam 80 moedas',
+    ]);
     expect(rows[0]!.text()).toContain('1 de 2 nesta semana');
-    expect(rows[1]!.find('.ph-btn').attributes('disabled')).toBeDefined();
-    await rows[0]!.find('.ph-btn').trigger('click');
+    expect(rows[1]!.find('.ph-btn, .ph-hero-btn').attributes('disabled')).toBeDefined();
+    await rows[0]!.find('.ph-btn, .ph-hero-btn').trigger('click');
     await flushPromises();
     expect(http.post).toHaveBeenCalledWith(expect.stringContaining('/r1/redeem'), {
       requestId: expect.any(String),
     });
-    expect(rows[0]!.find('.ph-btn').text()).toBe('Limite da semana atingido');
+    expect(rows[0]!.find('.ph-btn, .ph-hero-btn').text()).toBe('Limite da semana atingido');
 
     await w.findAll('.shop-link')[1]!.trigger('click');
     expect((w.vm as unknown as { lootOpen: boolean }).lootOpen).toBe(true);
