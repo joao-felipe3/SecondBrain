@@ -115,6 +115,67 @@ describe('uma missão em uma linha', () => {
     });
     expect(wrapper.find('.row-play').exists()).toBe(false);
   });
+
+  it('permite concluir ou mover o contrato de coluna pelos botões rápidos e menu sem abrir a folha', async () => {
+    wrapper = mount(PhoneTaskRow, {
+      props: { task: { _id: 't2', name: 'Revisar resumo', status: 'todo' }, projects: [] },
+    });
+    await wrapper.find('.row-cta.is-complete').trigger('click');
+    expect(wrapper.emitted('move')?.[0]).toEqual(['done']);
+    expect(wrapper.emitted('open')).toBeUndefined();
+
+    await wrapper.find('.row-more-btn').trigger('click');
+    await wrapper.find('[data-move-to="doing"]').trigger('click');
+    expect(wrapper.emitted('move')?.[1]).toEqual(['doing']);
+    expect(wrapper.find('.row-move-tray').exists()).toBe(false);
+
+    await wrapper.setProps({ task: { _id: 't2', name: 'Revisar resumo', status: 'doing' } });
+    await wrapper.find('.row-more-btn').trigger('click');
+    await wrapper.find('[data-move-to="todo"]').trigger('click');
+    expect(wrapper.emitted('move')?.[2]).toEqual(['todo']);
+    expect(wrapper.emitted('open')).toBeUndefined();
+  });
+
+  it('move o contrato de coluna no deslize horizontal e ignora deslize vertical', async () => {
+    wrapper = mount(PhoneTaskRow, {
+      props: { task: { _id: 't3', name: 'Organizar notas', status: 'todo' }, projects: [] },
+    });
+    const shell = wrapper.find('.task-swipe-shell').element;
+    const firePointer = async (type: string, clientX: number, clientY: number) => {
+      const event = new MouseEvent(type, {
+        clientX,
+        clientY,
+        button: 0,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, 'pointerId', { value: 1 });
+      shell.dispatchEvent(event);
+      await flushPromises();
+    };
+    const swipe = async (dx: number, dy = 4) => {
+      await firePointer('pointerdown', 160, 100);
+      await firePointer('pointermove', 160 + dx, 100 + dy);
+      await firePointer('pointerup', 160 + dx, 100 + dy);
+    };
+
+    // Vertical scroll: não move
+    await swipe(12, -100);
+    expect(wrapper.emitted('move')).toBeUndefined();
+
+    // Em Contratos: esquerda -> Em combate; direita -> Cumprida
+    await swipe(-120);
+    expect(wrapper.emitted('move')?.[0]).toEqual(['doing']);
+    await swipe(120);
+    expect(wrapper.emitted('move')?.[1]).toEqual(['done']);
+
+    // Em combate: direita -> Contratos; esquerda -> Cumprida
+    await wrapper.setProps({ task: { _id: 't3', name: 'Organizar notas', status: 'doing' } });
+    await swipe(120);
+    expect(wrapper.emitted('move')?.[2]).toEqual(['todo']);
+    await swipe(-120);
+    expect(wrapper.emitted('move')?.[3]).toEqual(['done']);
+  });
 });
 
 describe('boardCounts', () => {

@@ -317,12 +317,15 @@ function dateOf(day: string): Date | null {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   margin-top: 16px;
   padding: 0 14px;
-  border: 1.5px solid #a98457;
+  border: 1.5px solid #9f753e;
   border-radius: 7px;
-  font: 600 0.94rem var(--font-guild-body);
+  background: linear-gradient(180deg, rgba(255, 248, 232, 0.56), rgba(226, 200, 152, 0.44));
+  box-shadow: inset 0 1px 0 rgba(255, 252, 242, 0.65);
+  color: #2f1809;
+  font: 600 0.92rem var(--font-guild-body);
 }
 
 .more-arrow {

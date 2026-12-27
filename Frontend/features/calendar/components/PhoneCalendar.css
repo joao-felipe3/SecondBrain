@@ -1,70 +1,146 @@
 .month {
-  padding: 4px 8px 10px;
+  position: relative;
+  padding: 10px 10px 12px;
+  border: 1.5px solid #9f7540;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 20% 8%, rgba(255, 251, 236, 0.76), transparent 54%),
+    radial-gradient(ellipse at 86% 96%, rgba(128, 78, 28, 0.28), transparent 56%),
+    repeating-linear-gradient(0deg, rgba(112, 74, 28, 0.024) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #f4e8cd 0%, #e1c99c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 242, 0.92),
+    inset 0 0 24px rgba(118, 70, 22, 0.22),
+    0 4px 0 #1c0c04,
+    0 10px 22px rgba(0, 0, 0, 0.52);
 }
+
+.month::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(146, 104, 48, 0.28);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.almanac-corner {
+  position: absolute;
+  z-index: 1;
+  color: rgba(140, 96, 44, 0.44);
+  pointer-events: none;
+}
+
+.almanac-corner.is-tl { top: 4px; left: 4px; }
+.almanac-corner.is-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+.almanac-corner.is-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+.almanac-corner.is-br { right: 4px; bottom: 4px; transform: scale(-1); }
 
 .month-nav,
 .week {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .month-nav {
   grid-template-columns: 1fr auto 1fr;
-  margin-bottom: 2px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid rgba(138, 94, 42, 0.3);
 }
 
 .month-nav button {
-  min-height: 44px;
-  padding: 0 6px;
-  color: #5b3d22;
-  font: 500 0.88rem var(--font-guild-body);
-  text-align: left;
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid rgba(138, 94, 42, 0.36);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 250, 236, 0.72), rgba(218, 192, 144, 0.46));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.8),
+    0 1px 2px rgba(58, 30, 8, 0.16);
+  color: #4f2f12;
+  font: 700 0.78rem/1 var(--font-guild-body);
+  text-align: center;
 }
 
 .month-nav button:last-child {
-  text-align: right;
+  justify-self: end;
+}
+
+.month-nav button:active {
+  transform: translateY(1px);
 }
 
 .month-nav .is-today {
-  min-height: 36px;
-  align-self: center;
-  padding: 0 12px;
-  border: 1px solid rgba(107, 26, 16, 0.45);
-  border-radius: 999px;
-  background: rgba(107, 26, 16, 0.1);
-  color: #6b1a10;
+  justify-self: center;
+  min-height: 34px;
+  padding: 0 15px;
+  border: 1.5px solid #cfa052;
+  background:
+    linear-gradient(180deg, rgba(255, 226, 178, 0.24) 0%, transparent 42%),
+    linear-gradient(180deg, #b54520 0%, #83260c 60%, #581606 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 196, 0.5),
+    0 2px 0 #2e0a04,
+    0 3px 6px rgba(58, 22, 6, 0.28);
+  color: #fff4dc;
   font-weight: 700;
-  text-align: center;
+  text-shadow: 0 1px 2px rgba(18, 4, 2, 0.75);
+}
+
+.week.is-weekdays {
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(138, 94, 42, 0.3);
 }
 
 .week > span {
-  color: #5b3d22;
-  font-size: 0.75rem;
-  font-weight: 600;
+  color: #6b451f;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-align: center;
+  text-transform: uppercase;
 }
 
 .day {
   position: relative;
   min-height: 46px;
-  padding: 4px 0 14px;
+  padding: 5px 0 14px;
   border: 1.5px solid transparent;
   border-radius: 8px;
-  color: #2d1a0c;
-  font: 500 0.94rem/1.4 var(--font-guild-body);
+  color: #241307;
+  font: 600 0.92rem/1.35 var(--font-guild-body);
+  font-variant-numeric: tabular-nums;
 }
 
 .day.is-out {
-  color: #8a6c4b;
+  color: #937652;
+  font-weight: 500;
 }
 
-.day.is-today {
-  border-color: #6b1a10;
+.day.is-today:not(.is-selected) {
+  border-color: #c6913d;
+  background: rgba(214, 162, 72, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(154, 40, 20, 0.32);
 }
 
 .day.is-selected {
-  background: #6b1a10;
-  color: #ffeccd;
+  border-color: #e4b662;
+  background:
+    radial-gradient(ellipse at 34% 20%, rgba(255, 220, 174, 0.28), transparent 56%),
+    linear-gradient(180deg, #aa2f1e 0%, #72160c 64%, #4f0c05 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 190, 0.44),
+    0 2px 0 #2e0803,
+    0 4px 8px rgba(48, 12, 4, 0.4);
+  color: #fff4dc;
+  text-shadow: 0 1px 2px rgba(18, 4, 2, 0.72);
 }
 
 .day:focus-visible,
@@ -76,31 +152,26 @@
 .dots {
   position: absolute;
   right: 0;
-  bottom: 6px;
+  bottom: 5px;
   left: 0;
   display: flex;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
 }
 
 .dots i {
-  width: 7px;
-  height: 7px;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 50%;
   background: #b8901f;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 248, 224, 0.55),
+    0 1px 1px rgba(28, 12, 3, 0.35);
 }
 
-.dots .is-high {
-  background: #a01b0d;
-}
-
-.dots .is-medium {
-  background: #1d4f8c;
-}
-
-.dots .is-done {
-  background: #1f6b40;
-}
+.dots .is-high { background: #b01e12; }
+.dots .is-medium { background: #c97a16; }
+.dots .is-done { background: #217846; }
 
 .dots .is-habit {
   border-radius: 1px;
@@ -108,16 +179,8 @@
   transform: rotate(45deg) scale(0.85);
 }
 
-/* claro o bastante para o papel e para o dia escolhido */
-.dots .is-commitment {
-  border-radius: 1px;
-  background: #6a3fa0;
-}
-
-.dots .is-due {
-  border-radius: 1px;
-  background: #46545c;
-}
+.dots .is-commitment { border-radius: 2px; background: #6f42a6; }
+.dots .is-due { border-radius: 2px; background: #495d69; }
 
 .ph-seal.is-due {
   background: #46545c;
@@ -158,29 +221,112 @@
   background: #9cc3f0;
 }
 
+.day-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 15px 0 9px;
+}
+
 .day-title {
-  margin: 14px 0 8px;
-  font-size: 1rem;
-  font-weight: 600;
+  margin: 0;
+  color: #fae6bc;
+  font: 400 1.06rem/1.15 var(--font-guild-title);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 4px rgba(10, 4, 1, 0.9);
+}
+
+.day-heading-scroll {
+  flex: none;
+  color: #d8a654;
+}
+
+.day-heading-rule {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 166, 84, 0.56), transparent);
+}
+
+.agenda-card {
+  gap: 10px;
+  padding: 8px 11px 8px 10px;
+  border: 1.5px solid #9d7440;
+  border-radius: 6px;
+}
+
+.agenda-card::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(146, 104, 48, 0.24);
+  border-radius: 3.5px;
+  pointer-events: none;
+}
+
+.agenda-card-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #8f6230;
+}
+
+.ph-empty {
+  margin: 0 0 10px;
+  padding: 13px 14px;
+  border: 1px solid rgba(201, 151, 72, 0.42);
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(58, 30, 13, 0.62), rgba(28, 14, 6, 0.78)),
+    url(/imagens/phone/plank.webp) center / 280px auto;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 184, 0.16);
+  color: #e6cca0;
+  font: 500 0.88rem/1.3 var(--font-guild-body);
+  text-align: center;
 }
 
 /* prazo de projeto, começo e fim de onda: só avisam, não abrem nada */
 .day-mark {
   margin-bottom: 8px;
   padding: 10px 12px;
+  border: 1px solid rgba(201, 151, 72, 0.3);
   border-left: 4px solid;
-  border-radius: 4px;
-  background: #ffffff0d;
+  border-radius: 5px;
+  background: rgba(24, 12, 5, 0.56);
+  color: #f3e2be;
   font-size: 0.88rem;
 }
 
 .add {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .calendar-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
+}
+
+.agenda-wood-btn {
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+}
+
+.agenda-wood-btn::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(232, 188, 108, 0.32);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.wood-btn-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #f5d896;
 }

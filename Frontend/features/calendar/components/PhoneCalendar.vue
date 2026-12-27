@@ -3,10 +3,14 @@
   de Campanhas pintada (`CalendarRoom.vue`).
 -->
 <template>
-  <PhoneRoom :title="title" art="calendar" planks>
+  <PhoneRoom :title="title" eyebrow="Sala de Campanhas" art="calendar" art-pos="center 22%" planks>
     <template #status><CalendarFilters inline /></template>
 
     <section class="ph-paper month" role="grid" :aria-label="`Calendário de ${title}`">
+      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-tl" />
+      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-tr" />
+      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-bl" />
+      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-br" />
       <div class="month-nav">
         <button
           type="button"
@@ -20,7 +24,7 @@
           {{ around.after }} ›
         </button>
       </div>
-      <div class="week" role="row">
+      <div class="week is-weekdays" role="row">
         <span v-for="name in WEEKDAYS" :key="name" role="columnheader">{{ name }}</span>
       </div>
       <div v-for="week in weeks" :key="week[0]!.key" class="week" role="row">
@@ -54,32 +58,78 @@
       </div>
     </section>
 
-    <h2 class="day-title" aria-live="polite">{{ dayTitle }}</h2>
+    <div class="day-heading-row">
+      <h2 class="day-title" aria-live="polite">{{ dayTitle }}</h2>
+      <PhoneHallFiligree kind="section-scroll" class="day-heading-scroll" />
+      <span class="day-heading-rule" aria-hidden="true" />
+    </div>
     <template v-for="item in calendar.selectedItems.value" :key="item.id">
-      <button v-if="isMission(item)" type="button" class="ph-card" @click="emit('open', item)">
-        <span class="ph-seal" :class="sealClass(item)" aria-hidden="true">
-          {{ item.done ? '✓' : `P${Number(item.task?.priority) || 1}` }}
-        </span>
+      <button
+        v-if="isMission(item)"
+        type="button"
+        class="ph-card agenda-card"
+        @click="emit('open', item)"
+      >
+        <PhoneTaskSeal
+          :label="item.done ? '✓' : `P${Number(item.task?.priority) || 1}`"
+          :seal-class="sealClass(item)"
+          :tone="missionTone(item)"
+        />
         <span class="ph-card-text">
           <span class="ph-card-title">{{ item.title }}</span>
           <span class="ph-card-meta">
             <span v-if="isLate(item)" class="is-late">Atrasada · </span>{{ details(item) }}
           </span>
         </span>
+        <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="m6 3.5 4.5 4.5L6 12.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
-      <button v-else-if="item.commitment" type="button" class="ph-card" @click="emit('open', item)">
-        <span class="ph-seal is-commitment" aria-hidden="true">◷</span>
+      <button
+        v-else-if="item.commitment"
+        type="button"
+        class="ph-card agenda-card"
+        @click="emit('open', item)"
+      >
+        <PhoneTaskSeal label="◷" seal-class="is-commitment" tone="commitment" />
         <span class="ph-card-text">
           <span class="ph-card-title">{{ item.commitment.name }}</span>
           <span class="ph-card-meta">Compromisso · {{ commitmentHours(item.commitment) }}</span>
         </span>
+        <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="m6 3.5 4.5 4.5L6 12.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
-      <button v-else-if="item.due" type="button" class="ph-card" @click="emit('open', item)">
-        <span class="ph-seal is-due" aria-hidden="true">{{ DUE_KINDS[item.due.kind].icon }}</span>
+      <button v-else-if="item.due" type="button" class="ph-card agenda-card" @click="emit('open', item)">
+        <PhoneTaskSeal :label="DUE_KINDS[item.due.kind].icon" seal-class="is-due" tone="due" />
         <span class="ph-card-text">
           <span class="ph-card-title">{{ item.due.name }}</span>
           <span class="ph-card-meta">Vencimento · {{ DUE_KINDS[item.due.kind].title }}</span>
         </span>
+        <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="m6 3.5 4.5 4.5L6 12.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
       <p v-else class="day-mark" :style="{ borderLeftColor: item.color || '#ffd98a' }">
         {{ item.title }}
@@ -87,17 +137,54 @@
     </template>
     <p v-if="!calendar.selectedItems.value.length" class="ph-empty">Nada marcado para este dia.</p>
 
-    <button type="button" class="ph-btn add" @click="emit('add')">+ Compromisso</button>
+    <PhoneHeroButton class="add" @click="emit('add')">+ Compromisso</PhoneHeroButton>
     <div class="calendar-actions">
-      <button type="button" class="ph-btn is-wood" @click="openDueItems()">Vencimentos</button>
-      <button type="button" class="ph-btn is-wood" @click="openWeeklyReview">Revisão da semana</button>
+      <button type="button" class="ph-btn is-wood agenda-wood-btn" @click="openDueItems()">
+        <svg class="wood-btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M5 3.5h8.2L16 6.3v10.2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z"
+            fill="rgba(245, 216, 150, 0.16)"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M7.2 8.2h5.6M7.2 11h3.2"
+            stroke="currentColor"
+            stroke-width="1.3"
+            stroke-linecap="round"
+          />
+          <circle cx="13.2" cy="13.8" r="2.3" fill="#b52a1c" stroke="#f5d896" stroke-width="1" />
+        </svg>
+        Vencimentos
+      </button>
+      <button type="button" class="ph-btn is-wood agenda-wood-btn" @click="openWeeklyReview">
+        <svg class="wood-btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <circle
+            cx="10"
+            cy="10"
+            r="6.8"
+            fill="rgba(245, 216, 150, 0.14)"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+          <path
+            d="M10 4.6 11.4 8.6 15.4 10 11.4 11.4 10 15.4 8.6 11.4 4.6 10 8.6 8.6Z"
+            fill="currentColor"
+          />
+        </svg>
+        Revisão da semana
+      </button>
     </div>
   </PhoneRoom>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import PhoneHeroButton from '~/components/phone/PhoneHeroButton.vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
+import PhoneTaskSeal from '~/features/tasks/components/phone/PhoneTaskSeal.vue';
 import { openDueItems } from '~/composables/useDueItems';
 import { DUE_KINDS } from '~/composables/utils/dueItems';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
@@ -194,6 +281,14 @@ function sealClass(item: CalendarItem) {
   if (item.done) return 'is-green';
   return item.priority === 'high' ? 'is-red' : '';
 }
+const missionTone = (item: CalendarItem): 'done' | 'late' | 'soon' | 'future' =>
+  item.done
+    ? 'done'
+    : isLate(item) || item.priority === 'high'
+      ? 'late'
+      : item.priority === 'medium'
+        ? 'soon'
+        : 'future';
 
 const isLate = (item: CalendarItem) =>
   !item.done && !isWaiting(item.task) && dueAfterAbsence(item.day) < props.calendar.todayKey.value;
