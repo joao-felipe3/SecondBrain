@@ -1,0 +1,2 @@
+/** Nome da fila dos avisos de âncora: quem avisa e quem responde "Mais 10 min" põem nela. */
+export const ANCHOR_JOB = 'anchor-notice';

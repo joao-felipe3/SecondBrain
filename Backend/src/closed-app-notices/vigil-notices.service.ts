@@ -6,6 +6,7 @@ import { PushService, mayArriveLater, type PushPayload } from '../notifications-
 import { SettingsService } from '../settings/settings.service';
 import { DomainEvents, OnDomainEvent, type InterventionOpenedEvent } from '../shared/events';
 import { JobQueue } from '../shared/jobs/job-queue.service';
+import { NoticeActionsService, type NoticeAbout } from './notice-actions.service';
 
 export const VIGIL_JOB = 'vigil-notice';
 /** Se o servidor estava desligado na hora, o aviso ainda serve por este tempo. */
@@ -30,6 +31,7 @@ export class VigilNoticesService implements OnModuleInit {
     private readonly settings: SettingsService,
     private readonly push: PushService,
     private readonly queue: JobQueue,
+    private readonly actions: NoticeActionsService,
   ) {}
 
   onModuleInit(): void {
@@ -60,12 +62,36 @@ export class VigilNoticesService implements OnModuleInit {
     if (!item || (item.status !== 'pending' && item.triggerType !== 'dopamine-quota')) return;
     if (!(await this.isWanted(userId, item.triggerType))) return;
 
-    const result = await this.push.sendPush(userId, this.payloadOf(item), now, {
+    const payload = this.payloadOf(item);
+    // o da cota já nasce respondido: não há o que responder
+    if (item.status === 'pending') {
+      const about = { subject: 'intervention' as const, refId: id };
+      Object.assign(payload.data!, await this.buttonsOf(userId, item.triggerType, about, now));
+    }
+    const result = await this.push.sendPush(userId, payload, now, {
       chosenTime,
       urgent: true,
       ttlSeconds: (HAPPENING_NOW.has(item.triggerType) ? 10 : 60) * 60,
     });
     if (mayArriveLater(result)) throw new Error(`O aviso não saiu: ${result.reason}`);
+  }
+
+  /** A pausa do foco para o relógio, que vive no app: esse botão o abre. Os outros respondem por fora. */
+  private async buttonsOf(
+    userId: string,
+    triggerType: InterventionTriggerType,
+    about: NoticeAbout,
+    now: Date,
+  ) {
+    const first =
+      triggerType === 'ultradian-break'
+        ? { action: 'pause', title: 'Pausar' }
+        : { action: 'done', title: 'Concluí' };
+    return {
+      buttons: [first, { action: 'later', title: 'Mais 10 min' }],
+      actionKey: await this.actions.issue(userId, about, now),
+      at: now.getTime(),
+    };
   }
 
   /** A pausa do foco vai com o fim dele, e não depende da Vigília. */

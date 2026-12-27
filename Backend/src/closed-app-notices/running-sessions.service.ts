@@ -2,10 +2,16 @@ import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@ne
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { runsBackgroundWork } from '../config/env';
-import { PushService, mayArriveLater } from '../notifications-push/push.service';
-import type { SessionKind } from '../pomodoro/pomodoro-session.schema';
+import {
+  PushService,
+  mayArriveLater,
+  type PushPayload,
+  type SendPushOptions,
+} from '../notifications-push/push.service';
 import { RecoveryService } from '../recovery/recovery.service';
 import { SettingsService } from '../settings/settings.service';
+import { TaskRepository } from '../tasks/repositories/task.repository';
+import { NoticeActionsService } from './notice-actions.service';
 import { RunningSession } from './running-session.schema';
 import { END_NOTICES, TOO_LATE_MS, advance, dueAtOf, type Clock } from './running-session.util';
 import type { AnnounceClockDto } from './running-sessions.dto';
@@ -41,6 +47,8 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
     private readonly push: PushService,
     private readonly settings: SettingsService,
     private readonly recovery: RecoveryService,
+    private readonly tasks: TaskRepository,
+    private readonly actions: NoticeActionsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -61,9 +69,9 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
     now: Date = new Date(),
   ): Promise<void> {
     const mine = { userId: String(userId), device: String(device) };
-    let before: Pick<RunningSession, 'kind'> | null;
+    let before: Pick<RunningSession, 'kind' | 'taskId' | 'endpoint'> | null;
     if (running) {
-      const { kind, secondsLeft, next, ultradian } = running;
+      const { kind, secondsLeft, next, ultradian, taskId = null, endpoint = null } = running;
       const after = (seconds: number) => new Date(now.getTime() + seconds * 1000);
       const fields = fieldsOf({
         kind,
@@ -71,13 +79,15 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
         next: next ? { kind: next.kind, seconds: next.seconds } : null,
         ultradian: ultradian ? { stretch: ultradian.stretch, at: after(ultradian.seconds) } : null,
       });
-      before = await this.model.findOneAndUpdate(mine, { $set: fields }, { upsert: true }).lean();
+      before = await this.model
+        .findOneAndUpdate(mine, { $set: { ...fields, taskId, endpoint } }, { upsert: true })
+        .lean();
       this.wakeAt(fields.dueAt.getTime());
     } else {
       before = await this.model.findOneAndDelete(mine).lean();
     }
     // sem o registro de antes, o servidor já tinha avisado sozinho
-    if (ended && before?.kind === ended.kind) await this.tell(userId, ended.kind, ended.shownOn, now);
+    if (ended && before?.kind === ended.kind) await this.tell(userId, before, ended.shownOn, now);
   }
 
   /** Avisa o que acabou sem a tela contar: app fechado, celular dormindo ou aba parada pelo navegador. */
@@ -97,13 +107,13 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
         await this.recovery.breakDue(userId, stretch).catch((error: unknown) => this.warn(error));
       }
       if (!ended || now.getTime() - ended.at.getTime() > TOO_LATE_MS) continue;
-      await this.tell(userId, ended.kind, null, now);
+      await this.tell(userId, { ...session, kind: ended.kind }, null, now);
     }
   }
 
   private async tell(
     userId: string,
-    kind: SessionKind,
+    clock: Pick<RunningSession, 'kind' | 'taskId' | 'endpoint'>,
     shownOn: string | null | undefined,
     now: Date,
     attempt = 0,
@@ -111,27 +121,63 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
     try {
       const { notifySessionEnd } = await this.settings.getSettings(userId);
       if (notifySessionEnd === false) return;
+      const { payload, onDevice } = await this.noticeOf(userId, clock, now);
       const result = await this.push.sendPush(
         userId,
-        {
-          ...END_NOTICES[kind],
-          tag: 'pomodoro',
-          renotify: true,
-          // o cronômetro aparece em qualquer sala: tocar no aviso só traz o app para a frente
-          data: { url: '/', stay: true },
-        },
+        payload,
         now,
         // foi a pessoa que ligou o cronômetro: o fim dele vale também no horário de silêncio e na ausência
-        { chosenTime: true, ttlSeconds: NOTICE_TTL_SECONDS, except: shownOn ?? undefined },
+        { chosenTime: true, ttlSeconds: NOTICE_TTL_SECONDS, except: shownOn ?? undefined, onDevice },
       );
       const wait = RETRY_MS[attempt];
       if (!wait || !mayArriveLater(result)) return;
       setTimeout(() => {
-        if (this.isOn) void this.tell(userId, kind, shownOn, new Date(), attempt + 1);
+        if (this.isOn) void this.tell(userId, clock, shownOn, new Date(), attempt + 1);
       }, wait).unref();
     } catch (error) {
       this.warn(error);
     }
+  }
+
+  /**
+   * O aviso do fim com os botões dele. "Concluí" responde de qualquer aparelho. "Mais 10 min" mexe no relógio, que vive
+   * num navegador só, e vai apenas para ele. O Bloco Maker fica sem: tem o esfriamento na tela.
+   */
+  private async noticeOf(
+    userId: string,
+    { kind, taskId, endpoint }: Pick<RunningSession, 'kind' | 'taskId' | 'endpoint'>,
+    now: Date,
+  ): Promise<{ payload: PushPayload; onDevice?: SendPushOptions['onDevice'] }> {
+    const isFocus = kind === 'focus' || kind === 'sprint';
+    const task = isFocus && taskId ? await this.tasks.findById(taskId) : null;
+    const open = task && !task.isConcluded ? task : null;
+    const done = { action: 'done', title: 'Concluí' };
+    const data: Record<string, unknown> = {
+      url: '/',
+      // o cronômetro aparece em qualquer sala: tocar no aviso só traz o app para a frente
+      stay: true,
+      ...(open
+        ? {
+            buttons: [done],
+            actionKey: await this.actions.issue(userId, { subject: 'task', refId: open.id }, now),
+          }
+        : {}),
+    };
+    const { title, body } = END_NOTICES[kind];
+    const payload: PushPayload = {
+      title,
+      body,
+      tag: 'pomodoro',
+      renotify: true,
+      data,
+      // o "Concluí" precisa dizer qual missão
+      ...(open ? { body: `${body} Missão: ${open.name}`, discreet: { body } } : {}),
+    };
+    if (!endpoint || kind === 'maker') return { payload };
+    const more = { action: 'more10', title: 'Mais 10 min' };
+    const timer = { kind: isFocus ? 'focus' : 'break', taskId: open?.id ?? null };
+    const buttons = open ? [done, more] : [more];
+    return { payload, onDevice: { endpoint, data: { buttons, timer, at: now.getTime() } } };
   }
 
   /** Marca a próxima conferência. Uma que já esteja marcada para antes continua valendo. */

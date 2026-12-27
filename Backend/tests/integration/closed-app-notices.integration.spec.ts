@@ -81,6 +81,12 @@ describe('Avisos com o app fechado', () => {
       .updateOne({ userId: USER }, { $set: { tzOffsetMinutes: 180 } }, { upsert: true });
   const titles = () => send.mock.calls.map(([, payload]) => (payload as { title: string }).title);
   const setting = (body: object) => http.patch(`/settings/${USER}`).send(body).expect(200);
+  /** O `data` do aviso que saiu por último. */
+  const lastData = () =>
+    (send.mock.calls.at(-1)![1] as { data: Record<string, unknown> & { actionKey: string } }).data;
+  /** Um toque num botão do aviso, sem sessão. */
+  const tap = (action: string, key = lastData().actionKey) =>
+    http.post('/notice-actions').send({ key, action });
 
   describe('fim do foco e da pausa', () => {
     const focus = { kind: 'focus', secondsLeft: 1500, next: { kind: 'short-break', seconds: 300 } };
@@ -170,6 +176,68 @@ describe('Avisos com o app fechado', () => {
       expect(send).not.toHaveBeenCalled();
     });
 
+    describe('botões do aviso', () => {
+      const newTask = async (name: string) =>
+        (await http.post('/tasks').send({ name, pomodorosPlanned: 1 }).expect(201)).body._id as string;
+      const isConcluded = async (id: string) =>
+        (await http.get(`/tasks/${id}`).expect(200)).body.isConcluded;
+      const DONE = { action: 'done', title: 'Concluí' };
+      const MORE = { action: 'more10', title: 'Mais 10 min' };
+
+      it('"Concluí" conclui a missão do foco, uma vez; "Mais 10 min" vai só ao navegador do relógio', async () => {
+        const taskId = await newTask('Ler o capítulo 2');
+        await announce({ running: { ...focus, taskId, endpoint: PC_ENDPOINT } });
+        await sweepAfter(25.2);
+        const [, payload, , options] = send.mock.calls[0];
+        expect(payload).toMatchObject({
+          body: 'Hora da pausa. Missão: Ler o capítulo 2',
+          discreet: { body: 'Hora da pausa.' },
+          data: { buttons: [DONE] },
+        });
+        expect(options.onDevice).toMatchObject({
+          endpoint: PC_ENDPOINT,
+          data: { buttons: [DONE, MORE], timer: { kind: 'focus', taskId } },
+        });
+        const key = lastData().actionKey;
+        await tap('done', key).expect(204);
+        expect(await isConcluded(taskId)).toBe(true);
+        await tap('done', key).expect(410);
+      });
+
+      it('com a tela acordada, a missão é a do foco que acabou, e não a pausa que começou', async () => {
+        const taskId = await newTask('Lavar a louça');
+        await announce({ running: { ...focus, secondsLeft: 0, taskId, endpoint: PC_ENDPOINT } });
+        const running = { kind: 'short-break', secondsLeft: 300, endpoint: PC_ENDPOINT };
+        await announce({ running, ended: { kind: 'focus' } });
+        await tap('done').expect(204);
+        expect(await isConcluded(taskId)).toBe(true);
+      });
+
+      it('o fim da pausa só oferece mais tempo, e no navegador do relógio', async () => {
+        await announce({ running: { kind: 'short-break', secondsLeft: 60, endpoint: PC_ENDPOINT } });
+        await sweepAfter(1.2);
+        expect(lastData().buttons).toBeUndefined();
+        expect(send.mock.calls[0][3].onDevice.data).toMatchObject({
+          buttons: [MORE],
+          timer: { kind: 'break', taskId: null },
+        });
+      });
+
+      it('missão já concluída não ganha "Concluí"', async () => {
+        const taskId = await newTask('Responder a Ana');
+        await announce({ running: { ...focus, taskId } });
+        await conn.collection('tasks').updateMany({}, { $set: { isConcluded: true } });
+        await sweepAfter(25.2);
+        expect(lastData().buttons).toBeUndefined();
+        expect(send.mock.calls[0][3].onDevice).toBeUndefined();
+      });
+
+      it('recusa chave que não existe e ação que não é botão', async () => {
+        await tap('done', 'x'.repeat(43)).expect(410);
+        await tap('delete', 'x'.repeat(43)).expect(400);
+      });
+    });
+
     it('recusa navegador, tipo ou tempo que não valem', async () => {
       await http.put('/running-sessions/x').send({ running: focus }).expect(400);
       const refused = [{ kind: 'nap' }, { secondsLeft: -1 }, { next: { kind: 'focus' } }];
@@ -227,13 +295,46 @@ describe('Avisos com o app fechado', () => {
             title: 'Almoço · 12:30',
             body: 'Depois: Ler o capítulo 2 · Responder a Ana',
             tag: `anchor-${blockId}`,
-            data: { url: `/day?anchor=${blockId}` },
+            renotify: true,
+            data: {
+              url: `/day?anchor=${blockId}`,
+              buttons: [
+                { action: 'done', title: 'Concluí' },
+                { action: 'later', title: 'Mais 10 min' },
+              ],
+              actionKey: expect.any(String),
+            },
             discreet: { body: '2 tarefas esperam por ela.' },
           },
           local('12:31'),
           { chosenTime: true, ttlSeconds: 59 * 60 },
         ],
       ]);
+    });
+
+    const lunchStatus = async () => {
+      const day = await app.get(AnchorService, { strict: false }).day(USER, DAY, 180, new Date());
+      return day.anchors.find((one) => one.blockId === blockId)?.status;
+    };
+
+    it('"Concluí" no aviso marca a âncora', async () => {
+      await attach('Ler o capítulo 2');
+      await at('12:31');
+      await tap('done').expect(204);
+      expect(await lunchStatus()).toBe('done');
+    });
+
+    it('"Mais 10 min" avisa de novo, mesmo passado o atraso tolerado', async () => {
+      await attach('Ler o capítulo 2');
+      await at('12:39');
+      await tap('later').expect(204);
+      clockAt('12:48');
+      await deliver();
+      expect(send).toHaveBeenCalledTimes(1);
+      clockAt('12:50');
+      await deliver();
+      expect(titles()).toEqual(['Almoço · 12:30', 'Almoço · 12:30']);
+      expect(await lunchStatus()).toBe('due');
     });
 
     it('sem tarefa presa, só avisa quem pediu todas', async () => {
@@ -338,7 +439,17 @@ describe('Avisos com o app fechado', () => {
             body: 'Arrumar a mochila, com calma.',
             tag: `vigil-${body._id}`,
             renotify: true,
-            data: { url: '/', stay: true, card: true },
+            data: {
+              url: '/',
+              stay: true,
+              card: true,
+              buttons: [
+                { action: 'done', title: 'Concluí' },
+                { action: 'later', title: 'Mais 10 min' },
+              ],
+              actionKey: expect.any(String),
+              at: local('14:01').getTime(),
+            },
             discreet: { title: 'Vigília', body: 'Toque para ver no app.' },
           },
           local('14:01'),
@@ -461,6 +572,33 @@ describe('Avisos com o app fechado', () => {
       expect(send).toHaveBeenCalledTimes(2);
     });
 
+    it('"Concluí" no aviso da regra fecha o cartão, e o segundo toque não vale', async () => {
+      await atHour('Arrumar a mochila', '14:00');
+      await at('14:01');
+      const key = lastData().actionKey;
+      await tap('done', key).expect(204);
+      expect(await logs()).toMatchObject([{ status: 'accepted' }]);
+      await tap('later', key).expect(410);
+    });
+
+    it('"Mais 10 min" adia a regra, e ela volta a avisar', async () => {
+      await atHour('Arrumar a mochila', '14:00');
+      await at('14:01');
+      await tap('later').expect(204);
+      expect(await logs()).toMatchObject([{ status: 'snoozed' }]);
+      await at('14:10');
+      expect(send).toHaveBeenCalledTimes(1);
+      await at('14:12');
+      expect(titles()).toEqual(['Arrumar a mochila', 'Arrumar a mochila']);
+    });
+
+    it('respondida no app antes, o botão do aviso não vale mais', async () => {
+      await atHour('Arrumar a mochila', '14:00');
+      await at('14:01');
+      await answer('dismiss');
+      await tap('done').expect(410);
+    });
+
     describe('pausa do foco', () => {
       const stretch = local('12:00').toISOString();
       /** Falta uma hora de foco, e a pausa é daqui a `seconds`. */
@@ -486,6 +624,13 @@ describe('Avisos com o app fechado', () => {
           .send({ stretch, ...body })
           .expect(200);
 
+      it('"Mais 10 min" no aviso adia a pausa', async () => {
+        await announce(1200);
+        await sweepAt('13:21');
+        await tap('later').expect(204);
+        expect(await logs()).toMatchObject([{ status: 'snoozed' }]);
+      });
+
       it('com o app fechado, o servidor avisa na hora dela, mesmo sem a Vigília', async () => {
         await setting({ monitoringEnabled: false, notifyVigil: false });
         await announce(1200);
@@ -501,7 +646,17 @@ describe('Avisos com o app fechado', () => {
               body: expect.stringContaining('Bom momento para respirar'),
               tag: 'vigil-ultradian-break',
               renotify: true,
-              data: { url: '/', stay: true, card: false },
+              data: {
+                url: '/',
+                stay: true,
+                card: false,
+                buttons: [
+                  { action: 'pause', title: 'Pausar' },
+                  { action: 'later', title: 'Mais 10 min' },
+                ],
+                actionKey: expect.any(String),
+                at: local('13:21').getTime(),
+              },
             },
             local('13:21'),
             { chosenTime: true, urgent: true, ttlSeconds: 600 },

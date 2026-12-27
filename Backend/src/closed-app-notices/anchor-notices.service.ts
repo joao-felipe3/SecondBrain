@@ -9,8 +9,9 @@ import { RoutineService } from '../routine/routine.service';
 import { clockOf, segmentsAround } from '../routine/routine.util';
 import { SettingsService } from '../settings/settings.service';
 import { JobQueue } from '../shared/jobs/job-queue.service';
+import { NoticeActionsService } from './notice-actions.service';
+import { ANCHOR_JOB } from './notice-jobs';
 
-export const ANCHOR_JOB = 'anchor-notice';
 const CHECK_EVERY_MS = 30_000;
 /** Se o servidor estava desligado na hora, o aviso ainda serve por este tempo. */
 const LATE_MINUTES = 10;
@@ -31,11 +32,12 @@ export class AnchorNoticesService implements OnModuleInit, OnModuleDestroy {
     private readonly settings: SettingsService,
     private readonly push: PushService,
     private readonly queue: JobQueue,
+    private readonly actions: NoticeActionsService,
   ) {}
 
   onModuleInit(): void {
-    this.queue.register(ANCHOR_JOB, ({ userId, day, blockId }) =>
-      this.deliver(String(userId), String(day), String(blockId)),
+    this.queue.register(ANCHOR_JOB, ({ userId, day, blockId, again }) =>
+      this.deliver(String(userId), String(day), String(blockId), new Date(), again === true),
     );
     if (!runsBackgroundWork()) return;
     this.timer = setInterval(() => {
@@ -68,16 +70,32 @@ export class AnchorNoticesService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async deliver(userId: string, day: string, blockId: string, now: Date = new Date()): Promise<void> {
+  /** `again`: a pessoa pediu "Mais 10 min", e o atraso é dela. */
+  async deliver(
+    userId: string,
+    day: string,
+    blockId: string,
+    now: Date = new Date(),
+    again = false,
+  ): Promise<void> {
     const { notifyAnchors } = await this.settings.getSettings(userId);
     const { tz, minute } = await this.localTime(userId, now, day);
     const { anchors } = await this.anchors.day(userId, day, tz, now);
     const anchor = anchors.find((one) => one.blockId === blockId);
-    if (anchor?.status !== 'due' || minute >= anchor.start + LATE_MINUTES) return;
+    if (anchor?.status !== 'due' || (!again && minute >= anchor.start + LATE_MINUTES)) return;
     const open = anchor.stack.filter((task) => !task.concluded).map(({ name }) => name);
     if (notifyAnchors === 'off' || (notifyAnchors === 'with-tasks' && !open.length)) return;
 
-    const result = await this.push.sendPush(userId, this.payloadOf(anchor, open), now, {
+    const payload = this.payloadOf(anchor, open);
+    const about = { subject: 'anchor' as const, refId: blockId, day };
+    Object.assign(payload.data!, {
+      buttons: [
+        { action: 'done', title: 'Concluí' },
+        { action: 'later', title: 'Mais 10 min' },
+      ],
+      actionKey: await this.actions.issue(userId, about, now),
+    });
+    const result = await this.push.sendPush(userId, payload, now, {
       // a hora é da rotina que a pessoa montou: vale também dentro do horário de silêncio
       chosenTime: true,
       ttlSeconds: (anchor.end - minute) * 60,
@@ -93,7 +111,8 @@ export class AnchorNoticesService implements OnModuleInit, OnModuleDestroy {
 
   private payloadOf({ blockId, name, start }: AnchorView, open: string[]): PushPayload {
     const title = `${name} · ${clockOf(start)}`;
-    const about = { tag: `anchor-${blockId}`, data: { url: `/day?anchor=${blockId}` } };
+    const data: Record<string, unknown> = { url: `/day?anchor=${blockId}` };
+    const about = { tag: `anchor-${blockId}`, renotify: true, data };
     if (!open.length) return { title, body: 'Toque para marcar quando acontecer.', ...about };
     return {
       title,

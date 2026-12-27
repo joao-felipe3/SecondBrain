@@ -47,7 +47,10 @@ describe('RunningSessionsService: a hora de acordar', () => {
     const settings = { getSettings: () => Promise.resolve({ notifySessionEnd: true }) };
     recovery = { breakDue: jest.fn().mockResolvedValue({ show: true }) };
     service = new RunningSessionsService(
-      ...([fakeModel(), push, settings, recovery] as never[] as [never, never, never, never]),
+      // o Bloco Maker não tem botões: a missão e as chaves ficam de fora
+      ...([fakeModel(), push, settings, recovery, {}, {}] as unknown as ConstructorParameters<
+        typeof RunningSessionsService
+      >),
     );
     service.onApplicationBootstrap();
   };

@@ -24,6 +24,7 @@ const PUBLIC = [
   'post /auth/login',
   'post /auth/logout',
   'post /reminders/actions', // vale a chave de uso único do aviso
+  'post /notice-actions', // idem
   'post /webhooks/github', // confere a própria assinatura
 ];
 

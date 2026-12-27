@@ -91,6 +91,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   outside_keys: 'chaves de acesso de fora',
   push_subscriptions: 'chaves de aviso do navegador',
   reminder_keys: 'chaves dos botões dos lembretes',
+  notice_keys: 'chaves dos botões dos outros avisos',
   memory_items: 'cópia das tarefas e da Descarga, preparada para a busca',
   memory_state: 'só diz se a busca acima está ligada',
   bard_songs: 'áudio, não texto; a letra está em `diarioECronicas`',

@@ -6,7 +6,11 @@ import { NotificationsPushModule } from '../notifications-push/notifications-pus
 import { RecoveryModule } from '../recovery/recovery.module';
 import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
+import { TasksModule } from '../tasks/tasks.module';
 import { AnchorNoticesService } from './anchor-notices.service';
+import { NoticeActionsController } from './notice-actions.controller';
+import { NoticeActionsService } from './notice-actions.service';
+import { NoticeKey, NoticeKeySchema } from './notice-key.schema';
 import { RunningSession, RunningSessionSchema } from './running-session.schema';
 import { RunningSessionsController } from './running-sessions.controller';
 import { RunningSessionsService } from './running-sessions.service';
@@ -21,9 +25,13 @@ import { VigilNoticesService } from './vigil-notices.service';
     RecoveryModule,
     RoutineModule,
     SettingsModule,
-    MongooseModule.forFeature([{ name: RunningSession.name, schema: RunningSessionSchema }]),
+    TasksModule,
+    MongooseModule.forFeature([
+      { name: RunningSession.name, schema: RunningSessionSchema },
+      { name: NoticeKey.name, schema: NoticeKeySchema },
+    ]),
   ],
-  controllers: [RunningSessionsController],
-  providers: [AnchorNoticesService, RunningSessionsService, VigilNoticesService],
+  controllers: [RunningSessionsController, NoticeActionsController],
+  providers: [AnchorNoticesService, NoticeActionsService, RunningSessionsService, VigilNoticesService],
 })
 export class ClosedAppNoticesModule {}
