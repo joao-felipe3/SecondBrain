@@ -226,6 +226,7 @@
       v-else-if="layoutMode === 'phone'"
       :day="day"
       :title="shortTitle"
+      :now="day.isToday.value ? minute : null"
       :selected="selected"
       :sortable="sortable"
       :tray-sortable="traySortable"

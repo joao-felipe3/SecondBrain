@@ -6,6 +6,14 @@ import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
 export const ANCHOR_STACK_MAX = 3;
 
+export const ANCHOR_STATUS_LABEL: Record<AnchorDayItem['status'], string> = {
+  upcoming: 'em breve',
+  due: 'agora',
+  done: 'feita',
+  skipped: 'pulada',
+  unregistered: 'não registrada',
+};
+
 /** Antes do evento acontecer, as tarefas presas ficam bloqueadas. "Não registrada" e "pulada" liberam, sem bônus. */
 export const isLockedAnchor = (anchor: AnchorDayItem): boolean =>
   anchor.status === 'upcoming' || anchor.status === 'due';
