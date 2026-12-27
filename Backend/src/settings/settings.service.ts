@@ -6,12 +6,14 @@ import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import {
+  ANCHOR_NOTICES,
   COGNITIVE_MODULE_KEYS,
   DEFAULT_LEARNED_PREFERENCES,
   DEFAULT_TASKS_VIEWS,
   EMA_QUESTION_KEYS,
   GAME_BOOLEAN_KEYS,
   MONITORING_BOOLEAN_KEYS,
+  NOTICE_BOOLEAN_KEYS,
   PRODUCTIVITY_LIMITS,
   VARIABLE_REWARD_TIERS,
   SAVED_VIEWS_LIMITS,
@@ -255,14 +257,8 @@ export class SettingsService {
     if (typeof updateDto?.dayPlanAiEnabled === 'boolean') {
       sanitizedUpdate.dayPlanAiEnabled = updateDto.dayPlanAiEnabled;
     }
-    if (typeof updateDto?.notifyDeadline === 'boolean') {
-      sanitizedUpdate.notifyDeadline = updateDto.notifyDeadline;
-    }
-    if (typeof updateDto?.notifyIdle === 'boolean') {
-      sanitizedUpdate.notifyIdle = updateDto.notifyIdle;
-    }
-    if (typeof updateDto?.notifyShutdown === 'boolean') {
-      sanitizedUpdate.notifyShutdown = updateDto.notifyShutdown;
+    for (const key of NOTICE_BOOLEAN_KEYS) {
+      if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];
     }
     for (const key of GAME_BOOLEAN_KEYS) {
       if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];
@@ -284,6 +280,8 @@ export class SettingsService {
       const sources = mergeProgressSources(updateDto.progressSources, current?.progressSources);
       if (sources) sanitizedUpdate.progressSources = sources;
     }
+    const notifyAnchors = ANCHOR_NOTICES.find((v) => v === updateDto?.notifyAnchors);
+    if (notifyAnchors) sanitizedUpdate.notifyAnchors = notifyAnchors;
     const defaultView = DEFAULT_TASKS_VIEWS.find((v) => v === updateDto?.defaultTasksView);
     if (defaultView) sanitizedUpdate.defaultTasksView = defaultView;
     if (typeof updateDto?.microCelebrationEnabled === 'boolean') {

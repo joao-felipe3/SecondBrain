@@ -71,12 +71,15 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     const pomodoro = usePomodoro();
 
+    // o foco que terminou com o app fechado entra na fila agora, ao abrir: esse não esperou por internet
+    const waiting = () => pomodoro.queue.value.filter((session) => session.waited).length;
+
     async function deliver() {
       if (sessionLocked.value) return;
-      const sessions = pomodoro.queue.value.length;
+      const sessions = waiting();
       await pomodoro.flushQueue();
       const sent = await sendOutbox();
-      const total = sessions - pomodoro.queue.value.length + sent.filter(isOwnRecord).length;
+      const total = sessions - waiting() + sent.filter(isOwnRecord).length;
       if (total === 1) notify('O que você fez sem internet já está no servidor.', 'success');
       else if (total > 1)
         notify(`${total} registros feitos sem internet já estão no servidor.`, 'success');

@@ -22,7 +22,7 @@ Itens 42 a 47 de [REQUISITOS.md](REQUISITOS.md).
   vale a última gravação. A energia foi junto porque é o mesmo registro. Peso e exercício são dados de saúde: nenhuma outra
   parte do servidor os lê, e eles não vão para a IA. "Apagar registros" apaga em todos os aparelhos.
 - **45, push que dá para conferir.** `npm run push:keys`, no `Backend`, cria as chaves e grava no `.env` sem mostrar a privada.
-  Em Configurações, Jogo, a tela diz se **este aparelho** recebe os avisos, por que a ativação falhou e o que fazer. "Enviar
+  Em Configurações, Avisos, a tela diz se **este aparelho** recebe os avisos, por que a ativação falhou e o que fazer. "Enviar
   teste" manda um aviso só para ele e confirma a chegada, mesmo no horário de silêncio. A inscrição é por aparelho: cada um é
   ativado uma vez. No celular, só depois da hospedagem, por causa do https.
 

@@ -82,6 +82,9 @@ export class InterventionLog {
 
   @Prop({ type: Date, default: () => new Date(), index: true })
   occurredAt!: Date;
+
+  /** Do `timestamps`: a última vez que ele se abriu, foi adiado ou respondido. */
+  updatedAt!: Date;
 }
 
 export const InterventionLogSchema = SchemaFactory.createForClass(InterventionLog);

@@ -155,6 +155,8 @@ export function finish(
   if (state.status === 'idle' || state.startedAt === null) return { record: null, next: state };
 
   const left = remaining(state, now);
+  // o relógio pode ter sido olhado tarde (página fechada, celular dormindo): vale a hora em que o tempo acabou
+  const at = completed && !early && state.endsAt !== null ? Math.min(now, state.endsAt) : now;
   const actual =
     completed && !early
       ? state.plannedSeconds
@@ -168,7 +170,7 @@ export function finish(
     switchReason:
       state.kind === 'focus' || state.kind === 'sprint' || state.kind === 'maker' ? switchReason : null,
     startedAt: new Date(state.startedAt).toISOString(),
-    endedAt: new Date(now).toISOString(),
+    endedAt: new Date(at).toISOString(),
   };
 
   const idle = { ...initialState(), focusDone: state.focusDone };
@@ -177,7 +179,7 @@ export function finish(
     const breakKind = breakAfterFocus(focusDone, config);
     return {
       record,
-      next: { ...start({ ...idle, focusDone }, now, breakKind, null, config), focusDone },
+      next: { ...start({ ...idle, focusDone }, at, breakKind, null, config), focusDone },
     };
   }
   // pausa longa terminada: o ciclo recomeça

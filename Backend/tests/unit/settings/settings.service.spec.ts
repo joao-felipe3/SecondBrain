@@ -217,6 +217,7 @@ describe('SettingsService', () => {
         notifyDeadline: true,
         notifyIdle: false,
         notifyShutdown: true,
+        notifySessionEnd: true,
         lastWeeklyReviewAt: null,
       });
     });

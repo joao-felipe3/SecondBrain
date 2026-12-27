@@ -1,9 +1,11 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import {
+  ANCHOR_NOTICES,
   DEFAULT_LEARNED_PREFERENCES,
   SETTINGS_DEFAULTS,
   VARIABLE_REWARD_TIERS,
   DEFAULT_TASKS_VIEWS,
+  type AnchorNotices,
   type DefaultTasksView,
   type DismissedSuggestionEntry,
   type EmaQuestionKey,
@@ -63,6 +65,17 @@ export class Settings extends Document {
 
   @Prop({ default: SETTINGS_DEFAULTS.notifyShutdown })
   notifyShutdown: boolean;
+
+  /** Fim do foco e da pausa no celular, com o app fechado. */
+  @Prop({ default: SETTINGS_DEFAULTS.notifySessionEnd })
+  notifySessionEnd: boolean;
+
+  @Prop({ type: String, enum: ANCHOR_NOTICES, default: SETTINGS_DEFAULTS.notifyAnchors })
+  notifyAnchors: AnchorNotices;
+
+  /** Avisos da Vigília e do Guardião no celular, com o app fechado. */
+  @Prop({ default: SETTINGS_DEFAULTS.notifyVigil })
+  notifyVigil: boolean;
 
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
   deadlineReminderLeadDays: number;

@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
+import { reactive } from 'vue';
+import PushSettingsSection from '~/features/settings/components/PushSettingsSection.vue';
 import { resetPushNotificationsState, usePushNotifications } from '~/composables/usePushNotifications';
 import { useSettings } from '~/composables/useSettings';
 import { ApiError } from '~/composables/api/http';
@@ -47,30 +48,42 @@ const registration = {
     },
   },
 };
-const shown = () => listeners.forEach((listen) => listen({ data: { type: 'push-test-shown' } }));
+const shown = (tag = 'push-test') =>
+  listeners.forEach((listen) => listen({ data: { type: 'push-shown', tag } }));
 
 let wrapper: VueWrapper | null = null;
 const VCheckbox = {
-  props: ['modelValue', 'label'],
+  props: ['modelValue', 'label', 'hint', 'disabled'],
   emits: ['update:modelValue'],
-  template: `<label><input type="checkbox" :checked="modelValue" @change="$emit('update:modelValue', $event.target.checked)" />{{ label }}</label>`,
+  template: `<label><input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit('update:modelValue', $event.target.checked)" />{{ label }} {{ hint }}</label>`,
 };
-async function open(enabled: boolean) {
-  wrapper = mount(RpgPushSettingsSection, {
-    props: {
-      gamificationEnabled: true,
-      gentleMode: false,
-      accent: '#d4a537',
-      pushNotificationsEnabled: enabled,
-      'onUpdate:pushNotificationsEnabled': (value: boolean) =>
-        wrapper!.setProps({ pushNotificationsEnabled: value }),
-    } as any,
+/** O rascunho que o diálogo salva. */
+let draft: any;
+async function open(enabled: boolean, over: object = {}) {
+  draft = reactive({
+    silenceNotifications: false,
+    pushNotificationsEnabled: enabled,
+    notifySessionEnd: true,
+    notifyAnchors: 'with-tasks',
+    notifyVigil: true,
+    monitoringEnabled: true,
+    quietHoursUseRoutineSleep: true,
+    quietHoursStart: 1320,
+    quietHoursEnd: 420,
+    ...over,
+  });
+  wrapper = mount(PushSettingsSection, {
+    props: { accent: '#d4a537', settings: draft },
     global: { stubs: { 'v-checkbox': VCheckbox } },
   });
   await flushPromises();
   return wrapper;
 }
-const option = () => wrapper!.findAll('input[type=checkbox]')[1]!;
+const option = (label = 'Avisar também com o app fechado') =>
+  wrapper!
+    .findAll('label')
+    .find((one) => one.text().startsWith(label))!
+    .find<HTMLInputElement | HTMLSelectElement>('input, select');
 const toggle = async (on: boolean) => {
   await option().setValue(on);
   await flushPromises();
@@ -213,6 +226,9 @@ describe('enviar teste', () => {
       body: { endpoint: 'https://push.test/1' },
     });
     expect(text()).toContain('Esperando');
+    shown('pomodoro');
+    await flushPromises();
+    expect(text()).toContain('Esperando');
     shown();
     await flushPromises();
     expect(text()).toContain('O teste chegou');
@@ -235,13 +251,38 @@ describe('enviar teste', () => {
   });
 });
 
+describe('o que chega com o app fechado', () => {
+  const labels = () =>
+    wrapper!.findAll('label').map((label) => label.text().split(' ').slice(0, 2).join(' '));
+
+  it('as escolhas aparecem com os avisos ligados e ficam no rascunho', async () => {
+    await open(false);
+    expect(wrapper!.findAll('label')).toHaveLength(1);
+    await toggle(true);
+    expect(labels()).toEqual(['Avisar também', 'Fim do', 'Começo das', 'Vigília e', 'Silêncio durante']);
+    await option('Fim do foco').setValue(false);
+    await option('Começo das âncoras').setValue('all');
+    await option('Vigília e Guardião').setValue(false);
+    expect(draft).toMatchObject({ notifySessionEnd: false, notifyAnchors: 'all', notifyVigil: false });
+  });
+
+  it('sem a Vigília, diz que é preciso ligá-la; com tudo silenciado, nada responde', async () => {
+    await open(true, { monitoringEnabled: false });
+    expect(option('Vigília e Guardião').element.disabled).toBe(true);
+    expect(wrapper!.text()).toContain('Ligue a Vigília para receber estes avisos.');
+    draft.silenceNotifications = true;
+    await flushPromises();
+    expect(wrapper!.findAll('input, select').every((one) => (one.element as any).disabled)).toBe(true);
+  });
+});
+
 describe('service worker', () => {
   function load() {
     const on: Record<string, (event: any) => void> = {};
-    const page = { postMessage: vi.fn(), focus: vi.fn(), navigate: vi.fn() };
+    const page = { postMessage: vi.fn(), focus: vi.fn(), navigate: vi.fn(), focused: false };
     const self = {
       addEventListener: (type: string, listen: any) => (on[type] = listen),
-      registration: { showNotification: vi.fn(async () => undefined) },
+      registration: { showNotification: vi.fn(async (..._: any[]) => undefined) },
       clients: { matchAll: async () => [page], openWindow: vi.fn() },
     };
     const code = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
@@ -254,27 +295,43 @@ describe('service worker', () => {
     return { on, page, self, push };
   }
 
-  it('conta às telas abertas que mostrou o teste, e só o teste', async () => {
+  it('conta às telas abertas o que mostrou, e só toca de novo quando o aviso pede', async () => {
     const { page, push, self } = load();
     await push({ title: 'Prazo', tag: 'threat' });
-    expect(page.postMessage).not.toHaveBeenCalled();
-    await push({ title: 'Teste', tag: 'push-test' });
-    expect(self.registration.showNotification).toHaveBeenCalledTimes(2);
-    expect(page.postMessage).toHaveBeenCalledWith({ type: 'push-test-shown' });
+    expect(page.postMessage).toHaveBeenLastCalledWith({ type: 'push-shown', tag: 'threat' });
+    await push({ title: 'Teste', tag: 'push-test', renotify: true });
+    expect(page.postMessage).toHaveBeenLastCalledWith({ type: 'push-shown', tag: 'push-test' });
+    const options = self.registration.showNotification.mock.calls.map((call: any[]) => call[1]);
+    expect(options.map((o) => o.renotify)).toEqual([false, true]);
   });
 
-  it('tocar no teste não tira a pessoa da tela', async () => {
+  it('com o app na frente, o aviso que já tem cartão na tela não se repete', async () => {
+    const { page, push, self } = load();
+    page.focused = true;
+    await push({ title: 'Beber água', tag: 'vigil-1', data: { card: true } });
+    expect(self.registration.showNotification).not.toHaveBeenCalled();
+    await push({ title: 'Pomodoro completo', tag: 'pomodoro', data: { stay: true } });
+    page.focused = false;
+    await push({ title: 'Beber água', tag: 'vigil-1', data: { card: true } });
+    const shown = self.registration.showNotification.mock.calls.map(([title]: any[]) => title);
+    expect(shown).toEqual(['Pomodoro completo', 'Beber água']);
+  });
+
+  it('tocar no teste ou no fim do foco não tira a pessoa da sala em que ela está', async () => {
     const { on, page } = load();
-    const click = (tag: string) =>
+    const click = async (tag: string, data = {}) => {
       on.notificationclick!({
-        notification: { tag, data: {}, close: () => undefined },
+        notification: { tag, data, close: () => undefined },
         waitUntil: () => undefined,
       });
-    click('push-test');
-    await flushPromises();
+      await flushPromises();
+    };
+    await click('push-test');
+    expect(page.focus).not.toHaveBeenCalled();
+    await click('pomodoro', { url: '/', stay: true });
+    expect(page.focus).toHaveBeenCalledTimes(1);
     expect(page.navigate).not.toHaveBeenCalled();
-    click('threat');
-    await flushPromises();
+    await click('threat');
     expect(page.navigate).toHaveBeenCalledWith('/');
   });
 });

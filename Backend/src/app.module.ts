@@ -15,6 +15,7 @@ import { GamificationModule } from './gamification/gamification.module';
 import { RpgModule } from './rpg/rpg.module';
 import { CombatModule } from './combat/combat.module';
 import { NotificationsPushModule } from './notifications-push/notifications-push.module';
+import { ClosedAppNoticesModule } from './closed-app-notices/closed-app-notices.module';
 import { ChroniclesModule } from './chronicles/chronicles.module';
 import { AdventureModule } from './adventure/adventure.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
@@ -139,6 +140,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     HeartbeatModule,
     DataExportModule,
     RemindersModule,
+    ClosedAppNoticesModule,
     AbsenceModule,
     WeekPrioritiesModule,
     LifeAreasModule,

@@ -193,6 +193,8 @@ const guardian = ref<GuardianConfigView | null>(null);
 /** Segundos de hoje por categoria; `null` enquanto ninguém pediu. */
 const guardianUsage = ref<Partial<Record<DopamineCategoryId, number>> | null>(null);
 const loaded = ref(false);
+/** Os cartões já foram pedidos: eles aparecem em qualquer sala, mesmo com a torre nunca aberta. */
+let cardsLoaded = false;
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
@@ -211,6 +213,7 @@ export function resetMonitoringState() {
   guardian.value = null;
   guardianUsage.value = null;
   loaded.value = false;
+  cardsLoaded = false;
   rulesLoaded.value = false;
   promptDue.value = false;
   lastPromptAt.value = 0;
@@ -264,10 +267,11 @@ export function isClientInQuietHours(
 }
 
 export function refreshMonitoringIfLoaded() {
-  if (!loaded.value) return;
+  if (!loaded.value && !cardsLoaded) return;
   const m = useMonitoring();
-  void m.loadSignals();
   void m.loadInterventions();
+  if (!loaded.value) return;
+  void m.loadSignals();
   if (guardianUsage.value) void m.loadGuardianUsage();
 }
 
@@ -542,6 +546,7 @@ export function useMonitoring() {
       const userId = encodeURIComponent(getUserId());
       const res = await get<InterventionLogView[]>(`/monitoring/${userId}/interventions`);
       interventions.value = Array.isArray(res) ? res : [];
+      cardsLoaded = true;
     } catch {
       // sem servidor em testes unitários
     }

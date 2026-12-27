@@ -218,4 +218,22 @@ describe('Monitoring Fatia 3 Frontend (GentleInterventionCard, IfThenRulesTab, S
     await flushPromises();
     expect(apiMocks.get).toHaveBeenCalledWith('/monitoring/default-user/interventions');
   });
+
+  it('um aviso novo aparece na sala aberta, mesmo com a torre nunca aberta', async () => {
+    let open: object[] = [];
+    apiMocks.get.mockImplementation(async () => open);
+    refreshMonitoringIfLoaded();
+    expect(apiMocks.get).not.toHaveBeenCalled();
+    useSettings().settings.value = { monitoringEnabled: true, monitoringPaused: false } as never;
+    const wrapper = mount(GentleInterventionCard);
+    await flushPromises();
+    expect(wrapper.find('.gentle-card').exists()).toBe(false);
+    open = [{ _id: 'i1', title: 'Beber água', message: 'Com calma.', actionType: 'custom-message' }];
+    refreshMonitoringIfLoaded();
+    await flushPromises();
+    expect(wrapper.text()).toContain('Beber água');
+    expect(apiMocks.get.mock.calls.every(([path]) => String(path).endsWith('/interventions'))).toBe(
+      true,
+    );
+  });
 });

@@ -155,6 +155,18 @@ export function observeFocus(
 
 export const trackMinutes = (track: FocusTrack) => (track.lastActiveAt - track.startedAt) / 60_000;
 
+/** A hora (ms) em que a pausa vai ser sugerida, se o relógio seguir. Nulo: já foi, ou a sequência ainda não o viu. */
+export function breakAt(
+  track: FocusTrack | null,
+  state: PomodoroState,
+  limitMinutes: number,
+): number | null {
+  if (!track || !isFocusRunning(state) || track.segment !== segmentOf(state)) return null;
+  const limit = track.startedAt + limitMinutes * 60_000;
+  if (track.phase === 'snoozed') return Math.max(limit, track.snoozeUntil);
+  return track.phase === 'none' ? limit : null;
+}
+
 /** Hora de sugerir a pausa: passou do limite e ainda não houve aviso (ou o adiamento venceu). */
 export const breakIsDue = (track: FocusTrack, limitMinutes: number, now: number): boolean =>
   trackMinutes(track) >= limitMinutes &&

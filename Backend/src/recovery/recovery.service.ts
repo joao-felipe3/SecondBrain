@@ -130,8 +130,15 @@ export class RecoveryService {
       : learned;
   }
 
-  /** O foco chegou ao limite: cria o aviso, uma vez por sequência. Devolve se há o que mostrar. */
-  async breakDue(userId: string, stretch: string): Promise<{ show: boolean }> {
+  /**
+   * O foco chegou ao limite: cria o aviso, uma vez por sequência. Devolve se há o que mostrar. A tela e o servidor
+   * podem perceber na mesma hora, então cada um espera a sua vez.
+   */
+  breakDue(userId: string, stretch: string): Promise<{ show: boolean }> {
+    return this.ledger.enqueue(userId, () => this.askBreak(userId, stretch));
+  }
+
+  private async askBreak(userId: string, stretch: string): Promise<{ show: boolean }> {
     const settings = await this.character.settingsOf(userId);
     if (
       gameStatus(settings) !== 'active' ||
@@ -149,10 +156,11 @@ export class RecoveryService {
       actionType: 'suggest-break',
       title: 'O portal fecha em 5 minutos',
       message: 'Você está em foco há um bom tempo. Bom momento para respirar: o bloco continua depois.',
+      chosenAt: new Date(),
     });
     // o adiamento venceu: volta para a tela
     if (open.triggerType === 'ultradian-break' && open.status === 'snoozed') {
-      await this.closeBreak(userId, { status: 'pending', snoozedUntil: null });
+      await this.interventions.reopen(open);
     }
     if (!stored) await this.ledger.setExtra(userId, { ultradian: { stretch, status: 'asked' } });
     return { show: true };

@@ -109,10 +109,16 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-/** "Enviar teste", nas configurações, espera esta resposta. */
-async function tellTestShown() {
+/** As telas abertas ficam sabendo do que apareceu: o "Enviar teste" espera por isto, e o cronômetro se acerta. */
+async function tellPages(tag) {
   const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  for (const page of pages) page.postMessage({ type: 'push-test-shown' });
+  for (const page of pages) page.postMessage({ type: 'push-shown', tag });
+}
+
+/** Com o app na frente da pessoa, o cartão da Vigília já aparece ali, e o aviso do sistema diria o mesmo. */
+async function isInFront() {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return pages.some((page) => page.focused);
 }
 
 const REMINDER_ACTIONS = [
@@ -157,22 +163,25 @@ self.addEventListener('push', (event) => {
     payload.body = event.data.text();
   }
 
-  const isTest = payload.tag === 'push-test';
+  event.waitUntil(show(payload));
+});
+
+async function show(payload) {
+  const data = payload.data || {};
+  if (data.card && (await isInFront())) return;
   // lembrete com hora marcada: os dois botões, e fica na tela até a pessoa responder
-  const isReminder = Boolean(payload.data && payload.data.reminderKey);
-  const shown = self.registration.showNotification(payload.title, {
+  const isReminder = Boolean(data.reminderKey);
+  await self.registration.showNotification(payload.title, {
     body: payload.body,
     tag: payload.tag || 'secondbrain',
     icon: '/icons/icon-192.png',
-    data: payload.data || {},
-    // o segundo teste também precisa aparecer, e não só trocar o texto do primeiro
-    renotify: isTest || isReminder,
-    ...(isReminder
-      ? { actions: REMINDER_ACTIONS, requireInteraction: true, timestamp: payload.data.at }
-      : {}),
+    data,
+    // sem isto, um aviso novo só trocaria em silêncio o texto do anterior da mesma `tag`
+    renotify: Boolean(payload.renotify) || isReminder,
+    ...(isReminder ? { actions: REMINDER_ACTIONS, requireInteraction: true, timestamp: data.at } : {}),
   });
-  event.waitUntil(isTest ? shown.then(tellTestShown) : shown);
-});
+  await tellPages(payload.tag);
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
@@ -182,12 +191,14 @@ self.addEventListener('notificationclick', (event) => {
     event.waitUntil(answerReminder(event.action, event.notification.data));
     return;
   }
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  const { url, stay } = event.notification.data ?? {};
+  const targetUrl = url || '/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if ('focus' in client) {
-          client.navigate?.(targetUrl);
+          // com `stay`, o assunto está em qualquer sala: basta trazer o app para a frente
+          if (!stay) client.navigate?.(targetUrl);
           return client.focus();
         }
       }

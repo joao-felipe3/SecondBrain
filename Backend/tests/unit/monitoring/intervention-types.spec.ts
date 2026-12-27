@@ -17,6 +17,7 @@ function engine(open: unknown[] = [], recentSame: unknown = null) {
     find: jest.fn(() => chain(open)),
     findOne: jest.fn().mockImplementation(() => chain(recentSame)),
     create: jest.fn(async (doc: object) => ({ toObject: () => doc })),
+    updateMany: jest.fn(() => chain({ modifiedCount: 0 })),
   };
   const service = new InterventionEngineService(
     logs as never,

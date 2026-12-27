@@ -440,6 +440,17 @@ const routine = useRoutineEditor();
 watch(routine.version, () => void day.load());
 const anchorPanel = useAnchorPanel();
 watch(anchorPanel.version, () => void day.load());
+// o aviso de que a hora da âncora chegou traz aqui: o painel dela abre com as âncoras do dia
+watch(
+  () => route?.query?.anchor,
+  (blockId) => {
+    if (typeof blockId !== 'string' || !blockId) return;
+    anchorPanel.show(blockId);
+    // sem isto, recarregar a página traria o painel de volta
+    void router.replace({ query: { ...route.query, anchor: undefined } });
+  },
+  { immediate: true },
+);
 const taskStore = useTaskStore();
 /** O que se pode prender a uma âncora: tarefas abertas, fora da estante e que não são o modelo de um hábito. */
 const openTasks = computed(() =>

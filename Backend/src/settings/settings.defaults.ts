@@ -73,6 +73,19 @@ export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
 export const VARIABLE_REWARD_TIERS = ['off', 'light', 'medium', 'high'] as const;
 export type VariableRewardTier = (typeof VARIABLE_REWARD_TIERS)[number];
 
+/** Avisos que a pessoa liga e desliga um a um. */
+export const NOTICE_BOOLEAN_KEYS = [
+  'notifyDeadline',
+  'notifyIdle',
+  'notifyShutdown',
+  'notifySessionEnd',
+  'notifyVigil',
+] as const;
+
+/** Quais âncoras avisam no celular quando começam. */
+export const ANCHOR_NOTICES = ['off', 'with-tasks', 'all'] as const;
+export type AnchorNotices = (typeof ANCHOR_NOTICES)[number];
+
 /** Liga/desliga da gamificação, aceitos como booleanos no PATCH. */
 export const GAME_BOOLEAN_KEYS = [
   'gamificationEnabled',
@@ -172,6 +185,11 @@ export const SETTINGS_DEFAULTS = {
   notifyDeadline: true,
   notifyIdle: false,
   notifyShutdown: true,
+  /** Fase 17 (item 30): o fim do foco e da pausa no celular, com o app fechado. */
+  notifySessionEnd: true,
+  notifyAnchors: 'with-tasks' as AnchorNotices,
+  /** Os avisos da Vigília e do Guardião no celular. Sem efeito com a Vigília desligada ou em pausa. */
+  notifyVigil: true,
   lastWeeklyReviewAt: null as Date | null,
   savedViews: [] as SavedView[],
   // Fase 6: gamificação ligada por padrão (opt-out e pausa a qualquer hora, item 1).

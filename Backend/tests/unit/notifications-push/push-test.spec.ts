@@ -5,20 +5,28 @@ import { absencesOf } from '../helpers/absences';
 import type { DaySpan } from '@src/shared/absence/absence.util';
 
 const ENDPOINT = 'https://push.test/1';
+const OTHER = 'https://push.test/2';
 const NOON = new Date('2026-12-10T12:00:00Z');
 const NIGHT = new Date('2026-12-10T02:00:00Z');
 const send = jest.mocked(webPush.sendNotification);
 
 function setup(
-  options: { keys?: boolean; settings?: object; subscribed?: boolean; away?: DaySpan[] } = {},
+  options: {
+    keys?: boolean;
+    settings?: object;
+    subscribed?: boolean;
+    away?: DaySpan[];
+    second?: boolean;
+  } = {},
 ) {
-  const { keys = true, settings = {}, subscribed = true, away = [] } = options;
+  const { keys = true, settings = {}, subscribed = true, away = [], second = false } = options;
   process.env.VAPID_PUBLIC_KEY = keys ? 'pub' : '';
   process.env.VAPID_PRIVATE_KEY = keys ? 'priv' : '';
   const sub = { _id: 's1', endpoint: ENDPOINT, keys: { p256dh: 'a', auth: 'b' } };
+  const subs = second ? [sub, { ...sub, _id: 's2', endpoint: OTHER }] : [sub];
   const lean = (value: unknown) => ({ lean: () => ({ exec: () => Promise.resolve(value) }) });
   const model = {
-    find: jest.fn(() => lean(subscribed ? [sub] : [])),
+    find: jest.fn(() => lean(subscribed ? subs : [])),
     findOne: jest.fn(() => lean(subscribed ? sub : null)),
     deleteOne: jest.fn(() => ({ exec: () => Promise.resolve() })),
   };
@@ -123,5 +131,26 @@ describe('PushService.sendTest', () => {
     expect(await mute.service.sendPush('u', payload, NIGHT, { chosenTime: true })).toMatchObject({
       reason: 'silenced',
     });
+  });
+
+  it('pula o aparelho que já mostrou e diz por quanto tempo o aviso serve', async () => {
+    const payload = { title: 'Oi', body: 'x' };
+    const settings = { pushNotificationsEnabled: true };
+    const options = { except: ENDPOINT, ttlSeconds: 300 };
+    const { service } = setup({ settings, second: true });
+    expect(await service.sendPush('u', payload, NOON, options)).toMatchObject({ sent: 1 });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].endpoint).toBe(OTHER);
+    expect(send.mock.calls[0][2]).toMatchObject({ TTL: 300 });
+
+    const alone = await setup({ settings }).service.sendPush('u', payload, NOON, options);
+    expect(alone).toMatchObject({ sent: 0, reason: 'no-subscriptions' });
+  });
+
+  it('no modo privado, o texto discreto troca também o título', async () => {
+    const { service } = setup({ settings: { pushNotificationsEnabled: true, privateMode: true } });
+    const discreet = { title: 'Vencimento', body: 'Um registro seu está para vencer.' };
+    await service.sendPush('u', { title: 'Aluguel vence hoje', body: 'x', discreet }, NOON);
+    expect(JSON.parse(String(send.mock.calls[0][1]))).toEqual(discreet);
   });
 });

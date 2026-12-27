@@ -307,6 +307,15 @@ describe('Áreas da vida e vencimentos', () => {
         expect(payload.discreet?.body).not.toMatch(/Aluguel|Passaporte/);
       });
 
+      it('sozinho no dia, o nome vai no título, e o modo privado o tira de lá também', async () => {
+        await add({ ...rent, dueOn: '2027-01-05' });
+        const push = spy();
+        await sweep('2027-01-04T15:00:00.000Z');
+        const { discreet, ...open } = push.mock.calls[0][1];
+        expect(open.title).toBe('Aluguel vence amanhã');
+        expect(JSON.stringify({ ...open, ...discreet })).not.toContain('Aluguel');
+      });
+
       it('de madrugada espera, e sem o aparelho responder tenta de novo', async () => {
         await add({ ...rent, dueOn: '2027-01-05' });
         const push = spy({ sent: 0, deferred: false, reason: 'unreachable' });

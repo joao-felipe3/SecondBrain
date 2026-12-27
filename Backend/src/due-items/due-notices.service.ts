@@ -105,9 +105,9 @@ export class DueNoticesService implements OnApplicationBootstrap, OnModuleDestro
       body: single ? (first.note ?? 'Abra para ver ou marcar como resolvido.') : lines.join(' · '),
       tag: 'due-items',
       data: { url: '/calendar?vencimentos=1' },
-      discreet: {
-        body: single ? 'Um registro seu está para vencer.' : 'Você tem vencimentos chegando.',
-      },
+      discreet: single
+        ? { title: 'Vencimento', body: 'Um registro seu está para vencer.' }
+        : { body: 'Você tem vencimentos chegando.' },
     };
   }
 }

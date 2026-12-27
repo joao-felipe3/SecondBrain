@@ -90,7 +90,7 @@ Os comandos são do PowerShell, na raiz do repositório.
   _Actions_, usar _Re-run failed jobs_ na que falhou e, quando ela passar, no _Build & Bundle Check_.
 - **Ver o que houve:** `wsl -d Ubuntu-22.04 -u root --exec docker logs --tail 100 secondbrain-app-1`.
 - **Avisos com o app fechado:** `npm run push:keys` no `Backend`, uma vez só, e repetir os passos 3 e 4. Depois, em cada aparelho,
-  _Configurações → Jogo → Ativar neste aparelho_ e _Enviar teste_. O aviso chega mesmo com o Tailscale desligado; abrir o app e os botões
+  _Configurações → Avisos → Ativar neste aparelho_ e _Enviar teste_. O aviso chega mesmo com o Tailscale desligado; abrir o app e os botões
   _Concluir_ e _Adiar_ precisam dele ligado.
 - **Editar o `.env`:** `wsl -d Ubuntu-22.04 -u root --exec nano /opt/secondbrain/.env`.
 - **Desligar:** `wsl -d Ubuntu-22.04 -u root --cd /opt/secondbrain --exec docker compose down`. O passo 4 liga de novo.
