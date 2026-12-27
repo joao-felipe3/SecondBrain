@@ -143,7 +143,7 @@ const causeOf = ({ delta, label }: { delta: number | null; label: string }) =>
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .cards {
   display: grid;

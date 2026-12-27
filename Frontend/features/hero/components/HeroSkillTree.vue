@@ -134,9 +134,9 @@ const requirement = computed(() => {
   const have = tree.value?.evidence;
   if (!need || !have) return '';
   const rows: [string, number, number | undefined][] = [
-    ['Quests profundas', have.deepQuests, need.minDeepQuests],
+    ['Tarefas difíceis ou longas', have.deepQuests, need.minDeepQuests],
     ['Blocos Maker', have.makerBlocks, need.minMakerBlocks],
-    ['Dias ativos', have.activeDays, need.minActiveDays],
+    ['Dias com ação', have.activeDays, need.minActiveDays],
   ];
   return rows
     .filter(([, , min]) => min)
@@ -173,7 +173,7 @@ onMounted(() => {
 });
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .branches {
   break-inside: avoid;

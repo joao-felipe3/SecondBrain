@@ -99,24 +99,25 @@ describe('cartão do bloqueio suave', () => {
     const w = mountCard();
     await w.findAll('input[type="checkbox"]')[1]!.trigger('change');
     expect(w.emitted('change')?.at(-1)).toEqual([{ breaks: false }]);
-    expect(mountCard({ focus: true, breaks: false }).find('.soft-add').exists()).toBe(false);
+    expect(mountCard({ focus: true, breaks: false }).find('.add-pattern').exists()).toBe(false);
   });
 
   it('acrescenta e tira sites da pausa, e recusa o que não é site', async () => {
     setSettings({ breakBlockedDomains: ['x.com'] });
     http.patch.mockImplementation(async (_url: string, body: Partial<Settings>) => body);
     const w = mountCard();
-    const input = w.find('.soft-add input');
+    const input = w.find('.add-pattern input');
     await input.setValue('youtube');
-    await w.find('.soft-add').trigger('submit');
+    await w.find('.add-pattern').trigger('submit');
+    await flushPromises();
     expect(w.find('[role="alert"]').text()).toContain('youtube.com');
     expect(http.patch).not.toHaveBeenCalled();
 
     await input.setValue('https://www.YouTube.com/watch?v=1');
-    await w.find('.soft-add').trigger('submit');
+    await w.find('.add-pattern').trigger('submit');
     await flushPromises();
     expect(http.patch.mock.calls[0]?.[1]).toEqual({ breakBlockedDomains: ['x.com', 'youtube.com'] });
-    await w.find('[aria-label="Tirar x.com"]').trigger('click');
+    await w.find('[aria-label="Remover x.com"]').trigger('click');
     await flushPromises();
     expect(http.patch.mock.calls[1]?.[1]).toEqual({ breakBlockedDomains: ['youtube.com'] });
   });

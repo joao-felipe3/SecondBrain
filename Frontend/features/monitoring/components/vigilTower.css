@@ -1,0 +1,113 @@
+/* O que os assuntos da Torre de Vigília têm em comum, além de `sheet-parts.css`: subtítulo, campo, caixa de marcar, linhas e
+   erro. Com escopo, `html.is-phone :is(.a, .b)` nunca vale (o Vue marca o <html>): aqui se escreve por extenso. */
+.sub-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  break-after: avoid;
+}
+
+.field {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.1rem;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--slip);
+  border: 1px solid rgba(92, 58, 30, 0.5);
+  border-radius: 8px;
+}
+
+.field::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+
+.field:focus-visible {
+  outline: 2px solid hsl(38, 80%, 32%);
+  outline-offset: 1px;
+}
+
+/* controles lado a lado, que descem de linha quando falta espaço */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  break-inside: avoid;
+}
+
+.line > .grow {
+  flex: 1 1 11rem;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: fit-content;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  cursor: pointer;
+  break-inside: avoid;
+}
+
+.check input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.12rem 0 0;
+  accent-color: #8e1408;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  border-top: 1px solid rgba(92, 58, 30, 0.18);
+}
+
+.block {
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(92, 58, 30, 0.18);
+}
+
+.block > * + * {
+  margin-top: 0.5rem;
+}
+
+/* a saída de emergência fica sempre no fim, com a tinta vermelha */
+.btn.is-emergency {
+  color: #8e1408;
+  border-color: #8e1408;
+}
+
+.lead {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.problem {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #8e1408;
+}
+
+html.is-phone .check {
+  min-height: 44px;
+  align-items: center;
+}
+
+html.is-phone .check input {
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0;
+}

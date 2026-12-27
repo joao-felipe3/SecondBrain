@@ -27,18 +27,21 @@ export function useColumnPages(frame: Ref<HTMLElement | null>) {
     goTo(page.value);
   }
 
-  /** O foco do teclado chegou a outra página: ela se abre. */
-  function follow(event: FocusEvent) {
+  /** Vai para a página onde o elemento está. */
+  function show(element: Element) {
     const main = sheet();
     if (!main?.clientWidth) return;
     // o que acabou de chegar pode ter criado a página
     measure();
     // as duas medidas andam juntas com a página, mesmo no meio da virada
     const from = main.getBoundingClientRect().left;
-    const { left } = (event.target as Element).getBoundingClientRect();
+    const { left } = element.getBoundingClientRect();
     const gap = gapOf(main);
     goTo(Math.floor((left - from + gap / 2) / (main.clientWidth + gap)));
   }
+
+  /** O foco do teclado chegou a outra página: ela se abre. */
+  const follow = (event: FocusEvent) => show(event.target as Element);
 
   let lastWheel = 0;
   function roll(event: WheelEvent) {
@@ -73,5 +76,5 @@ export function useColumnPages(frame: Ref<HTMLElement | null>) {
     changes?.disconnect();
   });
 
-  return { page, count, turn, measure, follow, roll };
+  return { page, count, turn, measure, show, follow, roll };
 }

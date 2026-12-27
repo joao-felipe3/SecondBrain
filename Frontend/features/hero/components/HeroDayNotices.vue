@@ -86,7 +86,7 @@ function startSuggestion() {
 }
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .callout + .callout {
   margin-top: 0.5rem;

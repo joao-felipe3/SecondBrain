@@ -42,7 +42,7 @@ const achievements = computed(() => currentCharacter.value?.achievements ?? []);
 const unlocked = computed(() => achievements.value.filter((a) => a.unlocked).length);
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .achievements {
   display: grid;

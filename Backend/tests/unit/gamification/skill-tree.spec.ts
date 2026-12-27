@@ -5,11 +5,20 @@ import {
 import { ADVENTURER_CLASS } from '../../../src/gamification/rules/character-classes';
 import { activeModifiers } from '../../../src/gamification/rules/active-modifiers';
 import { applyModifiers } from '../../../src/gamification/rules/reward-modifiers';
-import { computeSkillEvidence } from '../../../src/gamification/rules/skill-tree.catalog';
+import {
+  computeSkillEvidence,
+  SKILL_TREE_CATALOG,
+} from '../../../src/gamification/rules/skill-tree.catalog';
 import { SkillTreeService } from '../../../src/gamification/services/skill-tree.service';
 import { scoreTask } from '../../../src/projects/services/planning/day-plan.util';
 
 describe('Skill Tree por Evidência (Fase 10, Fatia 5)', () => {
+  it('describes every skill in plain words, without the names used in the code', () => {
+    for (const { description } of SKILL_TREE_CATALOG) {
+      expect(description).not.toMatch(/_|\b(?:CHARGING|INTERRUPTED|DPS|Boss|Quests?|streak)\b/);
+    }
+  });
+
   it('enforces anti-grind: trivial micro-tasks and upkeeps do not count as deepQuests', () => {
     const evidence = computeSkillEvidence([
       // Micro-tarefa trivial (dificuldade 1, pomodoros 1) -> NÃO conta

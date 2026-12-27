@@ -45,6 +45,8 @@ beforeEach(() => {
 });
 
 const mountTab = async () => {
+  await useMonitoring().loadGuardian();
+  await useMonitoring().loadGuardianUsage();
   const wrapper = mount(DopamineSourcesTab);
   await flushPromises();
   return wrapper;
@@ -53,9 +55,14 @@ const mountTab = async () => {
 describe('contador da cota (Fase 13, item 10)', () => {
   it('mostra o tempo de hoje, com barra só para quem tem cota', async () => {
     const w = await mountTab();
-    const rows = w.findAll('.dopamine-usage');
-    expect(rows.map((r) => r.text())).toEqual(['24 de 30 min hoje', 'menos de 1 min hoje']);
-    expect(rows.map((r) => r.find('progress').exists())).toEqual([true, false]);
+    const rows = w.findAll('.usage');
+    expect(rows.map((r) => r.text())).toEqual([
+      '24 de 30 min hoje',
+      'menos de 1 min hoje',
+      '',
+      'Desligada',
+    ]);
+    expect(rows.map((r) => r.find('progress').exists())).toEqual([true, false, false, false]);
   });
 
   it('se atualiza quando chega um sinal novo', async () => {
@@ -64,13 +71,15 @@ describe('contador da cota (Fase 13, item 10)', () => {
     usage = { social: 1_860 };
     refreshMonitoringIfLoaded();
     await flushPromises();
-    expect(w.find('.dopamine-usage').text()).toBe('31 de 30 min hoje');
+    expect(w.find('.usage').text()).toBe('31 de 30 min hoje');
   });
 
   it('sem o contador, as cotas continuam editáveis', async () => {
     usage = null;
     const w = await mountTab();
-    expect(w.find('.dopamine-usage').exists()).toBe(false);
-    expect(w.findAll('.dopamine-quota input')).toHaveLength(4);
+    expect(w.find('progress').exists()).toBe(false);
+    expect(w.findAll('.usage').map((r) => r.text())).toEqual(['', '', '', 'Desligada']);
+    await w.find('.row-toggle').trigger('click');
+    expect(w.find('.quota input').attributes('disabled')).toBeUndefined();
   });
 });

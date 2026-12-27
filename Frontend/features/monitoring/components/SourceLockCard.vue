@@ -1,21 +1,20 @@
+<!-- Trava das fontes (extensão da Fase 6): desligada até a pessoa ligar, sempre com prazo e com emergência. -->
 <template>
-  <!-- Trava das fontes (extensão da Fase 6): desligada até a pessoa ligar, sempre com prazo e com emergência. -->
-  <section v-if="lock" class="contract-card lock-card" aria-label="Trava das fontes">
-    <strong>Trava das fontes</strong>
-
+  <div v-if="lock" class="lock">
     <template v-if="on">
-      <p class="contract-hint" role="status">{{ status }}</p>
-      <p v-if="gap" class="contract-hint" role="status">{{ gap }}</p>
-      <p v-if="lock.pending" class="contract-hint">{{ pendingText }}</p>
+      <p class="lead" role="status">{{ status }}</p>
+      <p v-if="gap" class="callout" role="status">{{ gap }}</p>
+      <p v-if="lock.sources.length" class="note">
+        Fecha {{ sourcesText(lock.sources) }}. A lista vem das recompensas da Taverna.
+      </p>
+      <p v-if="lock.pending" class="note">{{ pendingText }}</p>
 
-      <div v-if="lock.canRest" class="contract-form" role="status">
-        <p class="contract-hint">Hoje está pesado. Quer deixar as fontes abertas até amanhã?</p>
-        <button type="button" class="contract-btn is-main" :disabled="busy" @click="rest()">
-          Abrir mão hoje
-        </button>
+      <div v-if="lock.canRest" class="callout" role="status">
+        <p>Hoje está pesado. Quer deixar as fontes abertas até amanhã?</p>
+        <button type="button" class="btn" :disabled="busy" @click="rest()">Abrir mão hoje</button>
       </div>
 
-      <label class="lock-row">
+      <label class="check">
         <input
           type="checkbox"
           :checked="lock.includeOffDays"
@@ -24,9 +23,10 @@
         />
         Trancar também nos dias sem trabalho nem aula
       </label>
-      <label class="lock-row">
-        Limite de passes por dia, em minutos
+      <label class="line limit">
+        Limite de passes por dia
         <input
+          class="field"
           type="number"
           min="5"
           max="480"
@@ -35,43 +35,51 @@
           :disabled="busy"
           @change="onLimit(Number(($event.target as HTMLInputElement).value))"
         />
+        minutos
       </label>
       <button
         type="button"
-        class="contract-btn"
+        class="btn"
         :disabled="busy"
         @click="turnsOff ? turnOn() : update({ enabled: false })"
       >
         {{ turnsOff ? 'Manter a trava ligada' : 'Desligar a partir de amanhã' }}
       </button>
 
-      <form v-if="lock.current" class="contract-emergency" @submit.prevent="onEmergency">
-        <label>
-          <span>Emergência abre tudo até o fim do dia. Motivo, se quiser contar:</span>
-          <input v-model="reason" type="text" maxlength="200" />
-        </label>
-        <button type="submit" class="contract-btn is-emergency" :disabled="busy">
-          Emergência: abrir as fontes agora
-        </button>
+      <form v-if="lock.current" class="block emergency" @submit.prevent="onEmergency">
+        <p class="note">Emergência abre tudo até o fim do dia. Contar o motivo é opcional.</p>
+        <div class="line">
+          <input
+            v-model="reason"
+            class="field grow"
+            type="text"
+            maxlength="200"
+            aria-label="Motivo da emergência"
+            placeholder="Motivo, se quiser contar"
+          />
+          <button type="submit" class="btn is-emergency" :disabled="busy">
+            Emergência: abrir as fontes agora
+          </button>
+        </div>
       </form>
     </template>
 
     <template v-else>
-      <p v-if="lock.expired" class="contract-hint" role="status">
+      <p v-if="lock.expired" class="callout" role="status">
         Os 30 dias acabaram e a trava desligou. Quer renovar?
       </p>
-      <p v-else class="contract-hint">
+      <p v-else class="lead">
         As fontes das suas recompensas ficam fechadas durante o dia, e resgatar na Taverna abre por um
         tempo contado.
       </p>
-      <p v-if="!lock.sources.length" class="contract-hint">
+      <p v-if="!lock.sources.length" class="note">
         Para começar, cadastre na Taverna uma recompensa que abra um site ou app.
       </p>
-      <button v-else-if="!asking" type="button" class="contract-btn is-main" @click="asking = true">
+      <button v-else-if="!asking" type="button" class="btn" @click="asking = true">
         {{ lock.expired ? 'Renovar' : 'Ligar a trava' }}
       </button>
-      <div v-else class="contract-form" role="group" aria-label="Confirmar a trava">
-        <ul class="lock-summary">
+      <div v-else class="block" role="group" aria-label="Confirmar a trava">
+        <ul class="summary">
           <li>
             Fecha <b>{{ sourcesText(lock.sources) }}</b
             >, da hora de acordar da sua rotina até você encerrar o dia.
@@ -82,16 +90,17 @@
           <li>Desligar ou afrouxar só vale no dia seguinte.</li>
           <li>Vale por 30 dias e depois pergunta se continua.</li>
         </ul>
-        <div class="contract-actions">
-          <button type="button" class="contract-btn is-main" :disabled="busy" @click="turnOn()">
-            Entendi, ligar
-          </button>
-          <button type="button" class="contract-btn" @click="asking = false">Agora não</button>
+        <div class="line">
+          <button type="button" class="btn" :disabled="busy" @click="turnOn()">Entendi, ligar</button>
+          <button type="button" class="btn is-quiet" @click="asking = false">Agora não</button>
         </div>
       </div>
     </template>
-    <p v-if="error" class="contract-problem" role="alert">{{ error }}</p>
-  </section>
+    <p v-if="error" class="problem" role="alert">{{ error }}</p>
+  </div>
+  <p v-else class="note" role="status">
+    {{ failed ? 'Não consegui ler a trava agora.' : 'Carregando a trava…' }}
+  </p>
 </template>
 
 <script setup lang="ts">
@@ -100,7 +109,7 @@ import { useLockClock } from '~/composables/useLockClock';
 import { useSourceLock } from '~/composables/useSourceLock';
 import { guardianGap, shortDay, sourcesText } from '~/composables/utils/lockSources';
 
-const { lock, busy, error, update, emergency, rest } = useSourceLock();
+const { lock, failed, busy, error, update, emergency, rest } = useSourceLock();
 useLockClock();
 
 const asking = ref(false);
@@ -150,34 +159,31 @@ async function onEmergency() {
 }
 </script>
 
-<style scoped src="./FocusContract.css" />
+<style scoped src="~/assets/css/sheet-parts.css"></style>
+<style scoped src="./vigilTower.css"></style>
 <style scoped>
-.lock-card {
-  color: #35190a;
-  font-size: 12px;
+.lock > * + * {
+  margin-top: 0.7rem;
 }
 
-.lock-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.limit {
+  font-size: 0.9rem;
 }
 
-.lock-row input[type='number'] {
-  width: 5rem;
-  padding: 5px 8px;
-  background: rgba(255, 252, 242, 0.85);
-  border: 1px solid rgba(106, 69, 32, 0.45);
-  border-radius: 6px;
-  color: #35190a;
+.limit .field {
+  width: 4.5rem;
 }
 
-.lock-summary {
+.summary {
   display: grid;
-  gap: 4px;
+  gap: 0.35rem;
   margin: 0;
   padding-left: 1.1rem;
+  font-size: 0.9rem;
   line-height: 1.45;
+}
+
+.emergency {
+  break-inside: avoid;
 }
 </style>

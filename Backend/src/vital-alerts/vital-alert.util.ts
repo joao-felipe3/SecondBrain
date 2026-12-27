@@ -12,7 +12,7 @@ export function crossedCritical(vital: AlertVital, before: number, after: number
 
 /** Com um contrato de foco valendo, o aviso lembra que dá para voltar ao modo Guardião (Fase 13, item 19). */
 export const CONTRACT_HINT =
-  ' Seu contrato de foco pode acabar agora: na Torre de Vigília, aba Contrato, dá para voltar ao modo Guardião.';
+  ' Seu contrato de foco pode acabar agora: na Torre de Vigília, em Contrato de foco, dá para voltar ao modo Guardião.';
 
 export const VITAL_ALERT_TEXT: Record<AlertVital, { title: string; message: string }> = {
   hp: {

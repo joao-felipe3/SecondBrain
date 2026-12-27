@@ -58,7 +58,7 @@ async function pick(id: CharacterClassId) {
 }
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 /* duas linhas reservadas: comparar as classes não empurra o resto da aba */
 .class-text {

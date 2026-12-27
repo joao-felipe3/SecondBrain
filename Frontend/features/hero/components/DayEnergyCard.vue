@@ -203,7 +203,7 @@ async function choose(choice: DayChoice) {
 }
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .summary {
   margin: 0;

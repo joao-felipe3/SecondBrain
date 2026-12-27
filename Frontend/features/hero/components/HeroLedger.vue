@@ -84,7 +84,7 @@ const rows = computed(() => {
 });
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .ledger {
   margin: 0;

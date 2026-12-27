@@ -1,19 +1,19 @@
 <template>
-  <form v-if="!draft" class="contract-form" @submit.prevent="review">
-    <label>
+  <form v-if="!draft" class="contract-form questions" @submit.prevent="review">
+    <label class="pick">
       <span>Começa</span>
-      <select v-model="start">
+      <select v-model="start" class="field">
         <option value="now">Agora</option>
         <option value="later">Em outro momento</option>
       </select>
     </label>
-    <label v-if="start === 'later'">
+    <label v-if="start === 'later'" class="pick">
       <span>Dia e hora</span>
-      <input v-model="startsAt" type="datetime-local" required />
+      <input v-model="startsAt" class="field" type="datetime-local" required />
     </label>
-    <label>
+    <label class="pick">
       <span>Vale por</span>
-      <select v-model="length">
+      <select v-model="length" class="field">
         <option v-for="minutes in SESSIONS" :key="minutes" :value="String(minutes)">
           {{ minutes }} minutos
         </option>
@@ -21,40 +21,40 @@
         <option value="day">Até o fim do dia</option>
       </select>
     </label>
-    <label v-if="length === 'until'">
+    <label v-if="length === 'until'" class="pick">
       <span>Até as</span>
-      <input v-model="until" type="time" required />
+      <input v-model="until" class="field" type="time" required />
     </label>
-    <fieldset>
+    <fieldset class="wide">
       <legend>O que fica coberto</legend>
-      <label v-for="(label, id) in LABELS" :key="id" class="contract-check">
+      <label v-for="(label, id) in LABELS" :key="id" class="check">
         <input v-model="categories" type="checkbox" :value="id" />
         <span>{{ label }}</span>
       </label>
     </fieldset>
-    <label>
+    <label class="pick">
       <span>Para sair antes, esperar</span>
-      <select v-model.number="waitMinutes">
+      <select v-model.number="waitMinutes" class="field">
         <option v-for="minutes in WAITS" :key="minutes" :value="minutes">{{ minutes }} minutos</option>
       </select>
     </label>
-    <label>
+    <label class="pick">
       <span>Saídas antecipadas em 7 dias</span>
-      <select v-model.number="weeklyExitLimit">
+      <select v-model.number="weeklyExitLimit" class="field">
         <option :value="0">Nenhuma, só emergência</option>
         <option v-for="n in 3" :key="n" :value="n">Até {{ n }}</option>
       </select>
     </label>
-    <p v-if="problem" class="contract-problem" role="alert">{{ problem }}</p>
-    <div class="contract-actions">
-      <button type="submit" class="contract-btn is-main">Ver o que muda</button>
-      <button type="button" class="contract-btn" @click="emit('close')">Desistir</button>
+    <p v-if="problem" class="problem wide" role="alert">{{ problem }}</p>
+    <div class="line wide">
+      <button type="submit" class="btn">Ver o que muda</button>
+      <button type="button" class="btn is-quiet" @click="emit('close')">Desistir</button>
     </div>
   </form>
 
   <div v-else class="contract-form" role="group" aria-label="Resumo do contrato">
-    <strong>Antes de confirmar, o que muda</strong>
-    <ul class="contract-summary">
+    <h4 class="sub-title">Antes de confirmar, o que muda</h4>
+    <ul class="summary">
       <li>
         Vale de <b>{{ when(draft.startsAt) }}</b> até <b>{{ when(draft.endsAt) }}</b
         >.
@@ -84,16 +84,11 @@
       <li>As suas listas ficam como estão: o que você mudar nelas só vale quando o contrato acabar.</li>
       <li>Só funciona com o Guardião aberto no computador, que fica sabendo em até 30 segundos.</li>
     </ul>
-    <div class="contract-actions">
-      <button
-        type="button"
-        class="contract-btn is-main"
-        :disabled="busy"
-        @click="emit('confirm', draft)"
-      >
+    <div class="line">
+      <button type="button" class="btn" :disabled="busy" @click="emit('confirm', draft)">
         {{ busy ? 'Confirmando…' : 'Confirmo este contrato' }}
       </button>
-      <button type="button" class="contract-btn" @click="draft = null">Mudar algo</button>
+      <button type="button" class="btn is-quiet" @click="draft = null">Mudar algo</button>
     </div>
   </div>
 </template>
@@ -168,4 +163,51 @@ function review() {
 }
 </script>
 
-<style scoped src="./FocusContract.css" />
+<style scoped src="~/assets/css/sheet-parts.css"></style>
+<style scoped src="./vigilTower.css"></style>
+<style scoped>
+.questions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+}
+
+.pick {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.summary {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+html.is-phone .questions {
+  grid-template-columns: minmax(0, 1fr);
+}
+</style>

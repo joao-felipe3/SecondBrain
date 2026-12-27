@@ -6,9 +6,10 @@ import { useCharacter } from '~/composables/useCharacter';
 import { resetMonitoringState } from '~/composables/useMonitoring';
 import type { CharacterSnapshot } from '~/composables/utils/character';
 import FocusContractTab from '~/features/monitoring/components/FocusContractTab.vue';
-import type {
-  FocusContractsView,
-  FocusContractView,
+import {
+  resetFocusContracts,
+  type FocusContractsView,
+  type FocusContractView,
 } from '~/features/monitoring/composables/useFocusContracts';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
@@ -50,6 +51,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
   setActivePinia(createPinia());
   resetMonitoringState();
+  resetFocusContracts();
   useCharacter().snapshot.value = null;
   current = view();
   for (const mock of Object.values(http)) mock.mockReset();

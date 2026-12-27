@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMonitoringState, useMonitoring } from '../../composables/useMonitoring';
 import { resetSettingsState } from '../../composables/useSettings';
@@ -21,6 +21,8 @@ vi.mock('~/composables/useApiFetch', () => ({
     remove: apiMocks.remove,
   }),
 }));
+
+enableAutoUnmount(afterEach);
 
 describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
   beforeEach(() => {
@@ -52,7 +54,9 @@ describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
       occurredAt: '2026-12-12T14:00:00.000Z',
     };
 
-    apiMocks.get.mockResolvedValue([sampleSignal]);
+    apiMocks.get.mockImplementation(async (url: string) =>
+      url.includes('/signals') ? [sampleSignal] : [],
+    );
     apiMocks.patch.mockResolvedValue({
       signal: {
         ...sampleSignal,
@@ -71,12 +75,11 @@ describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
     });
 
     const monitoring = useMonitoring();
-    monitoring.openDrawer();
-    await flushPromises();
-
+    monitoring.openDrawer('signals');
     const wrapper = mount(VigilTowerDrawer, {
-      global: { stubs: { Teleport: true } },
+      global: { stubs: { Teleport: true, NuxtLink: true } },
     });
+    await flushPromises();
 
     expect(wrapper.text()).toContain('Torre de Vigília');
     expect(wrapper.text()).toContain('Confiança: 84%');
@@ -100,25 +103,5 @@ describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
     expect(monitoring.signals.value[0]?.classificationSource).toBe('user-corrected');
     expect(monitoring.rules.value).toHaveLength(1);
     expect(monitoring.rules.value[0]?.pattern).toBe('youtube.com');
-  });
-
-  it('a Torre só tem o que protege: os sinais ficam no Guardião, e os relatórios, na Evolução', async () => {
-    apiMocks.get.mockResolvedValue([]);
-    const monitoring = useMonitoring();
-    monitoring.openDrawer();
-    const wrapper = mount(VigilTowerDrawer, {
-      global: { stubs: { Teleport: true, NuxtLink: { template: '<a><slot /></a>' } } },
-    });
-    await flushPromises();
-    const tabs = wrapper.findAll('.vigil-tab');
-    expect(tabs.map((tab) => tab.text())).toEqual(['Guardião', 'Regras Se-Então', 'Contrato']);
-    expect(tabs[0]!.attributes('aria-pressed')).toBe('true');
-    expect(wrapper.find('details.vigil-signals').text()).toContain('O que o Guardião viu');
-
-    await tabs[2]!.trigger('click');
-    expect(wrapper.find('details.vigil-signals').exists()).toBe(false);
-    await tabs[0]!.trigger('click');
-    await wrapper.find('.vigil-elsewhere a').trigger('click');
-    expect(monitoring.drawerOpen.value).toBe(false);
   });
 });

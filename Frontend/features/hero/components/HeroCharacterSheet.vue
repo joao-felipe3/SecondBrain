@@ -5,10 +5,10 @@
 -->
 <template>
   <Teleport to="body">
-    <Transition name="hero-sheet">
-      <div v-if="player.isSheetOpen" class="hero-sheet-overlay" @click.self="player.closeSheet()">
+    <Transition name="paper-sheet">
+      <div v-if="player.isSheetOpen" class="sheet-overlay" @click.self="player.closeSheet()">
         <div
-          class="hero-sheet"
+          class="paper-sheet hero-sheet"
           :class="{ 'is-simple': !gameOn }"
           role="dialog"
           aria-modal="true"
@@ -16,7 +16,7 @@
         >
           <button
             type="button"
-            class="settings-btn"
+            class="sheet-corner settings-btn"
             title="Configurações: avisos, foco, planejamento e jogo"
             aria-label="Abrir as configurações"
             @click="openSettings()"
@@ -26,7 +26,7 @@
           <button
             ref="closeBtn"
             type="button"
-            class="close-seal-btn"
+            class="sheet-corner sheet-close"
             title="Fechar a ficha"
             aria-label="Fechar a ficha"
             @click="player.closeSheet()"
@@ -118,46 +118,18 @@ watch(
 );
 </script>
 
+<style scoped src="~/assets/css/sheet-frame.css"></style>
 <style scoped>
-.hero-sheet-overlay {
-  --ink: hsl(25, 45%, 16%);
-  --ink-soft: hsl(25, 32%, 28%);
-  --line: rgba(92, 58, 30, 0.38);
-  --slip: rgba(255, 249, 232, 0.62);
+.sheet-overlay {
+  z-index: 9999;
+}
+
+.hero-sheet {
   /* medidas contra o papel: contraste de 3:1 e vizinhas que não se confundem no daltonismo */
   --vital-hp: #a51d34;
   --vital-energy: #9a6804;
   --vital-sanity: #5c3f8d;
   --vital-durability: #0e76aa;
-
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  background: radial-gradient(ellipse at 50% 45%, rgba(60, 35, 15, 0.55) 0%, rgba(10, 6, 3, 0.9) 75%);
-  backdrop-filter: blur(5px);
-}
-
-.hero-sheet {
-  position: relative;
-  display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: 1.75rem;
-  box-sizing: border-box;
-  width: min(66.5rem, 100%);
-  height: min(49rem, 100%);
-  padding: 1.5rem;
-  color: var(--ink);
-  font-family: var(--font-guild-body, sans-serif);
-  border: 4px solid var(--guild-wood-mid, #5c3a1e);
-  border-radius: 12px;
-  /* o mesmo papel liso e claro da revisão semanal */
-  background: radial-gradient(120% 90% at 50% 40%, #fbf1d8 0%, #f6e7c4 60%, #ead3a2 100%);
-  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.7);
 }
 
 .hero-sheet.is-simple {
@@ -176,22 +148,6 @@ watch(
   line-height: 1.1;
 }
 
-.settings-btn,
-.close-seal-btn {
-  position: absolute;
-  top: 1.3rem;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
 .settings-btn {
   right: 3.85rem;
   font-size: 1.15rem;
@@ -202,84 +158,13 @@ watch(
   background: hsla(35, 60%, 65%, 0.5);
 }
 
-.close-seal-btn {
-  right: 1.3rem;
-}
-
-:is(.settings-btn, .close-seal-btn):focus-visible {
-  outline: 2px solid hsl(38, 80%, 32%);
-  outline-offset: 2px;
-}
-
-.hero-sheet-enter-active,
-.hero-sheet-leave-active {
-  transition: opacity 0.22s ease;
-}
-.hero-sheet-enter-active .hero-sheet,
-.hero-sheet-leave-active .hero-sheet {
-  transition: transform 0.22s ease;
-}
-.hero-sheet-enter-from,
-.hero-sheet-leave-to {
-  opacity: 0;
-}
-.hero-sheet-enter-from .hero-sheet,
-.hero-sheet-leave-to .hero-sheet {
-  transform: translateY(24px);
-}
-
-/* celular: a tela inteira, que rola */
-html.is-phone .hero-sheet-overlay {
-  padding: 0;
-  background: #f6e7c4;
-}
-
-html.is-phone .hero-sheet {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  scroll-behavior: smooth;
-  overscroll-behavior: contain;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
 html.is-phone .simple-title {
   margin: 0 100px 12px 0;
   font-size: 1.5rem;
   line-height: 44px;
 }
 
-html.is-phone .settings-btn,
-html.is-phone .close-seal-btn {
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-}
-
 html.is-phone .settings-btn {
   right: 60px;
-}
-
-html.is-phone .close-seal-btn {
-  right: 12px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.is-phone .hero-sheet {
-    scroll-behavior: auto;
-  }
-
-  .hero-sheet-enter-active,
-  .hero-sheet-leave-active,
-  .hero-sheet-enter-active .hero-sheet,
-  .hero-sheet-leave-active .hero-sheet {
-    transition: none;
-  }
 }
 </style>

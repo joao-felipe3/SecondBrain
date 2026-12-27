@@ -1,5 +1,6 @@
-/* O que as abas da ficha do herói têm em comum: título com fio, pergunta em linha, opção, botão, aviso e texto de apoio.
-   As cores (`--ink`, `--ink-soft`, `--line`, `--slip`) nascem em `HeroCharacterSheet.vue`.
+/* O que a ficha do herói e a Torre de Vigília têm em comum: título com fio, pergunta em linha, opção, botão, aviso e texto de
+   apoio.
+   As cores (`--ink`, `--ink-soft`, `--line`, `--slip`) nascem em `sheet-frame.css`.
    Com escopo, `html.is-phone :is(.a, .b)` nunca vale (o Vue marca o <html>, e não o elemento): aqui se escreve por extenso. */
 .section-head {
   display: flex;
