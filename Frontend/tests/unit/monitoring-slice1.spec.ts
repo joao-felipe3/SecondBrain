@@ -88,8 +88,10 @@ describe('Monitoring Fatia 1 Frontend (useMonitoring, SentinelPill, Settings)', 
 
     const visible = mount(SentinelPill);
     expect(visible.find('.sentinel-pill').exists()).toBe(true);
+    expect(visible.find('.sentinel-pill').classes()).not.toContain('is-open');
 
     await visible.find('.sentinel-status-btn').trigger('click');
+    expect(visible.find('.sentinel-pill').classes()).toContain('is-open');
     await visible.find('input[aria-label="Contexto atual"]').setValue('Codando testes');
     await visible.find('form').trigger('submit');
     expect(apiMocks.post).toHaveBeenCalledWith(

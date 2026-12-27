@@ -20,7 +20,7 @@
       title="Começar foco"
       @click.stop="playTask(task)"
     >
-      <PhoneIcon name="play" :size="16" />
+      <PhoneIcon name="play" :size="16" tone="light" />
     </button>
     <div v-if="habit && !done" class="row-actions">
       <button v-if="paused" type="button" class="row-btn" :disabled="isLoading" @click="resume">

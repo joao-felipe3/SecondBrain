@@ -1,10 +1,17 @@
 <!--
-  Ícones vetoriais da interface mobile (lucide-vue-next): substituem emojis crus do sistema operacional para manter a
-  mesma silhueta e peso em Android, iOS e desktop. A raiz é o próprio <svg> (sem <span>), preservando a contagem de
-  <span> dentro de cada item da PhoneBar.
+  Ícones vetoriais da interface mobile (lucide-vue-next) com acabamento duotone quente (preenchimento âmbar suave e
+  traço encorpado), harmonizando com a arte pintada da guilda em Android, iOS e desktop. A raiz é o próprio <svg>
+  (sem <span>), preservando a contagem de <span> dentro de cada item da PhoneBar.
 -->
 <template>
-  <component :is="ICON_MAP[name]" class="ph-svg" :size="size" :stroke-width="1.9" aria-hidden="true" />
+  <component
+    :is="ICON_MAP[name]"
+    class="ph-svg"
+    :class="`is-${tone}`"
+    :size="size"
+    :stroke-width="2.15"
+    aria-hidden="true"
+  />
 </template>
 
 <script setup lang="ts">
@@ -27,6 +34,7 @@ import {
   LayoutGrid,
   PhoneOff,
   Play,
+  Plus,
   ScrollText,
   Search,
   Settings,
@@ -62,6 +70,7 @@ const ICON_MAP = {
   'vibrate-on': Smartphone,
   'vibrate-off': PhoneOff,
   play: Play,
+  plus: Plus,
   coin: Coins,
   flame: Flame,
   heart: Heart,
@@ -71,12 +80,29 @@ const ICON_MAP = {
 
 export type PhoneIconName = keyof typeof ICON_MAP;
 
-withDefaults(defineProps<{ name: PhoneIconName; size?: number }>(), { size: 20 });
+withDefaults(defineProps<{ name: PhoneIconName; size?: number; tone?: 'amber' | 'light' | 'ink' }>(), {
+  size: 20,
+  tone: 'amber',
+});
 </script>
 
 <style scoped>
 .ph-svg {
   display: block;
   flex: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+.ph-svg.is-amber {
+  fill: rgba(242, 198, 108, 0.24);
+}
+
+.ph-svg.is-light {
+  fill: rgba(255, 236, 196, 0.24);
+}
+
+.ph-svg.is-ink {
+  fill: rgba(146, 94, 38, 0.18);
+  filter: none;
 }
 </style>

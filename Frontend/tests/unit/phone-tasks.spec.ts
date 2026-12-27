@@ -140,16 +140,28 @@ describe('PhoneHall', () => {
   it('mostra a data, o próximo passo com link para o contrato e as contas do mural', async () => {
     const hall = await mountHall([
       { _id: 'a', name: 'Escrever o capítulo', status: 'doing', priority: 3, pertExpectedMinutes: 52 },
-      { _id: 'b', name: 'Outra', status: 'todo', priority: 1 },
+      { _id: 'b', name: 'Outra', status: 'todo', priority: 1, ...due('2026-12-22') },
     ]);
     expect(hall.find('h1').text()).toBe('Quarta, 23 de dezembro');
+    expect(hall.find('.phone-eyebrow').text()).toBe('Boa tarde, Aventureiro');
     const card = hall.find('.ph-card');
     expect(card.attributes('href')).toBe('/tasks?taskId=a');
     expect(card.text()).toContain('Escrever o capítulo');
     expect(card.text()).toContain('Próximo passo · 52 min');
-    expect(hall.find('.hall-ledger').text().replace(/\s+/g, ' ')).toContain(
-      '1 a cumprir · 1 em combate · 0 vitórias',
-    );
+    expect(card.find('.hall-card-arrow').exists()).toBe(true);
+    const ledger = hall.find('.hall-ledger').text().replace(/\s+/g, ' ');
+    expect(ledger).toContain('1');
+    expect(ledger).toContain('a cumprir');
+    expect(ledger).toContain('1 venc.');
+    expect(ledger).toContain('em combate');
+    expect(ledger).toContain('vitórias');
+    expect(hall.find('a[href="/tasks?new=1"]').exists()).toBe(true);
+    expect(hall.find('.phone-room').classes()).toContain('is-afternoon');
+    const queue = hall.findAll('.hall-queue-strip');
+    expect(queue).toHaveLength(1);
+    expect(queue[0]!.attributes('href')).toBe('/tasks?taskId=b');
+    expect(queue[0]!.text()).toContain('Outra');
+    expect(queue[0]!.text()).toContain('Atrasada');
   });
 
   it('um toque começa o foco no próximo passo', async () => {

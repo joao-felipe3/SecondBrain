@@ -42,6 +42,14 @@
             <IfThenRulesTab v-if="activeTab === 'ifthen'" />
             <FocusContractTab v-else-if="activeTab === 'contract'" />
             <template v-else>
+              <button
+                v-if="isEnabled && !isPaused"
+                type="button"
+                class="vigil-log-btn"
+                @click="logContextNow"
+              >
+                Registrar contexto agora
+              </button>
               <DopamineSourcesTab />
               <GuardianSignals />
               <p class="vigil-elsewhere">
@@ -64,7 +72,12 @@ import GuardianSignals from '~/features/monitoring/components/GuardianSignals.vu
 import IfThenRulesTab from '~/features/monitoring/components/IfThenRulesTab.vue';
 import { useMonitoring, type MonitoringDrawerTab } from '~/composables/useMonitoring';
 
-const { drawerOpen, drawerTab: activeTab, closeDrawer } = useMonitoring();
+const { drawerOpen, drawerTab: activeTab, isEnabled, isPaused, askNow, closeDrawer } = useMonitoring();
+
+function logContextNow() {
+  closeDrawer();
+  askNow();
+}
 
 /** Só o que protege o foco. Como a semana foi e os check-ins ficam na Evolução (ADR-038). */
 const TABS: Array<{ value: MonitoringDrawerTab; label: string }> = [

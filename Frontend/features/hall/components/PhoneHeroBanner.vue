@@ -64,17 +64,21 @@
     </button>
 
     <div class="hero-quick-actions">
+      <NuxtLink to="/tasks?new=1" class="hero-quick-btn is-new">
+        <PhoneIcon name="plus" :size="15" tone="light" />
+        <span>Missão</span>
+      </NuxtLink>
       <button
         v-if="brainDump.isEnabled.value"
         type="button"
         class="hero-quick-btn"
         @click="brainDump.toggleOpen(true)"
       >
-        <PhoneIcon name="brain" :size="16" />
+        <PhoneIcon name="brain" :size="15" />
         <span>Capturar</span>
       </button>
       <button type="button" class="hero-quick-btn" @click="openSearch()">
-        <PhoneIcon name="search" :size="16" />
+        <PhoneIcon name="search" :size="15" />
         <span>Buscar</span>
       </button>
       <button
@@ -82,10 +86,12 @@
         type="button"
         class="hero-quick-btn"
         :class="{ 'is-paused': monitoring.isPaused.value }"
+        :aria-label="vigilAriaLabel"
         @click="monitoring.openDrawer()"
       >
-        <PhoneIcon name="vigil" :size="16" />
-        <span>{{ monitoring.isPaused.value ? 'Vigília off' : 'Vigília' }}</span>
+        <span class="vigil-dot" :class="vigilDotClass" aria-hidden="true" />
+        <PhoneIcon name="vigil" :size="15" />
+        <span>Vigília</span>
       </button>
     </div>
   </section>
@@ -111,6 +117,16 @@ const brainDump = useBrainDump();
 const monitoring = useMonitoring();
 
 const alerts = computed(() => alertsStore.unreadCount);
+const vigilDotClass = computed(() => {
+  if (monitoring.isPaused.value) return 'is-paused';
+  if (monitoring.promptDue.value) return 'is-due';
+  return 'is-active';
+});
+const vigilAriaLabel = computed(() => {
+  if (monitoring.isPaused.value) return 'Vigília pausada — abrir configurações';
+  if (monitoring.promptDue.value) return 'Vigília aguardando check-in';
+  return 'Vigília ativa — abrir configurações';
+});
 const heroLevel = computed(() => snapshot.value?.level ?? player.level ?? 1);
 const heroClass = computed(() => snapshot.value?.class?.name ?? 'Aventureiro');
 const coins = computed(() => snapshot.value?.coins ?? 0);
@@ -130,216 +146,4 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
-.hall-hero {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.hero-strip {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 76px;
-  padding: 10px 12px;
-  border: 1.5px solid rgba(204, 156, 84, 0.52);
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(64, 39, 23, 0.94) 0%, rgba(36, 21, 12, 0.96) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 228, 176, 0.18),
-    0 5px 14px rgba(0, 0, 0, 0.42);
-  color: #f6e7c8;
-  text-align: left;
-  transition:
-    transform 0.1s ease,
-    border-color 0.15s ease;
-}
-
-.hero-strip:active {
-  transform: translateY(1px);
-  border-color: rgba(244, 206, 130, 0.8);
-}
-
-.hero-strip.is-simple {
-  min-height: 52px;
-}
-
-.hero-simple-icon {
-  color: #f2c97d;
-}
-
-.hero-crest {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 54px;
-  border: 1.5px solid #e2b468;
-  border-radius: 10px 10px 22px 22px;
-  background: radial-gradient(circle at 35% 25%, #9f3220, #5e1309);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 232, 185, 0.3),
-    0 3px 8px rgba(0, 0, 0, 0.45);
-  color: #fff2d4;
-  line-height: 1;
-}
-
-.hero-crest small {
-  font: 600 0.62rem/1 var(--font-guild-body);
-  letter-spacing: 0.04em;
-  opacity: 0.86;
-}
-
-.hero-crest strong {
-  font: 700 1.2rem/1.1 var(--font-guild-title);
-}
-
-.hero-bars {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-}
-
-.hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.hero-class {
-  overflow: hidden;
-  color: #ffe3a3;
-  font: 600 0.94rem/1.15 var(--font-guild-title);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hero-stats {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.hero-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(15, 8, 4, 0.55);
-  font: 600 0.74rem/1.2 var(--font-guild-body);
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-pill.is-coin {
-  color: #ffd97d;
-}
-
-.hero-pill.is-streak {
-  color: #ffab6e;
-}
-
-.hero-meter-row {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 46px;
-  align-items: center;
-  gap: 6px;
-}
-
-.hero-meter-label {
-  color: #d6bc8e;
-  font: 700 0.68rem/1 var(--font-guild-body);
-  letter-spacing: 0.04em;
-}
-
-.hero-meter {
-  height: 7px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(12, 6, 3, 0.72);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65);
-}
-
-.hero-meter-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-}
-
-.hero-meter-fill.is-hp {
-  background: linear-gradient(90deg, #b82c1d, #e05e4d);
-}
-
-.hero-meter-fill.is-xp {
-  background: linear-gradient(90deg, #c79332, #f2d079);
-}
-
-.hero-meter-val {
-  color: #ead7b4;
-  font: 500 0.72rem/1 var(--font-guild-body);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.hero-badge {
-  position: absolute;
-  top: -5px;
-  right: -4px;
-  min-width: 20px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #a52828;
-  box-shadow: 0 0 0 2px #24140b;
-  color: #fff6da;
-  font: 700 0.72rem/20px var(--font-guild-body);
-  text-align: center;
-}
-
-.hero-quick-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.hero-quick-btn {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid rgba(198, 150, 82, 0.38);
-  border-radius: 9px;
-  background: rgba(45, 27, 16, 0.88);
-  color: #f3e2be;
-  font: 600 0.82rem/1.1 var(--font-guild-body);
-  transition: border-color 0.14s ease;
-}
-
-.hero-quick-btn :deep(svg) {
-  color: #f2c97d;
-}
-
-.hero-quick-btn.is-paused {
-  border-style: dashed;
-  color: #cbd5e1;
-}
-
-.hero-quick-btn.is-paused :deep(svg) {
-  color: #94a3b8;
-}
-
-.hero-strip:focus-visible,
-.hero-quick-btn:focus-visible {
-  outline: 2px solid #ffd98a;
-  outline-offset: 2px;
-}
-</style>
+<style scoped src="./PhoneHeroBanner.css"></style>

@@ -89,6 +89,19 @@
   scrollbar-color: rgba(106, 69, 32, 0.55) transparent;
 }
 
+.vigil-log-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border: 1.5px solid #6a4520;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #f3d79b 0%, #dfba72 100%);
+  color: #2f1507;
+  font: 700 0.88rem/1.2 var(--font-guild-body);
+  cursor: pointer;
+}
+
 .vigil-elsewhere {
   margin: 14px 0 0;
   text-align: center;

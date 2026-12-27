@@ -74,7 +74,9 @@
         :aria-expanded="focusPanel.isOpen.value"
         @click="onFocus"
       >
-        <span class="bar-icon" aria-hidden="true"><PhoneIcon name="focus" :size="23" /></span>
+        <span class="bar-icon" aria-hidden="true">
+          <PhoneIcon name="focus" :size="24" tone="light" />
+        </span>
         <span>{{ isIdle ? 'Foco' : display }}</span>
       </button>
 
