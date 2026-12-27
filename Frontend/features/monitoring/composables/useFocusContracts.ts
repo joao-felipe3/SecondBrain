@@ -1,6 +1,8 @@
-// Contratos de foco do modo Carrasco (Fase 13, itens 12, 14, 17 e 18). Só a aba "Contrato" usa isto.
-import { ref } from 'vue';
+// Contratos de foco do modo Carrasco (Fase 13, itens 12, 14, 17 e 18). Estado único: a lista da Torre de Vigília e o assunto
+// "Contrato de foco" mostram a mesma coisa.
+import { computed, ref } from 'vue';
 import { toApiError } from '~/composables/api/http';
+import { sharedClock } from '~/composables/live/sharedClock';
 import { useApiFetch } from '~/composables/useApiFetch';
 import type { DopamineCategoryId } from '~/composables/useMonitoring';
 import { getUserId } from '~/composables/utils/userId';
@@ -43,12 +45,23 @@ export interface NewFocusContract {
   weeklyExitLimit: number;
 }
 
+const contracts = ref<FocusContractsView | null>(null);
+const failed = ref(false);
+const busy = ref(false);
+const error = ref('');
+const active = computed(() => contracts.value?.open.find((c) => c.state === 'active') ?? null);
+const scheduled = computed(() => contracts.value?.open.filter((c) => c.state === 'scheduled') ?? []);
+
+/** Volta ao estado de antes de carregar (usado nos testes). */
+export function resetFocusContracts() {
+  contracts.value = null;
+  failed.value = false;
+  busy.value = false;
+  error.value = '';
+}
+
 export function useFocusContracts() {
   const { get, post, remove } = useApiFetch();
-  const contracts = ref<FocusContractsView | null>(null);
-  const failed = ref(false);
-  const busy = ref(false);
-  const error = ref('');
 
   const base = () => `/monitoring/${encodeURIComponent(getUserId())}/guardian/contracts`;
   const one = (id: string) => `${base()}/${encodeURIComponent(id)}`;
@@ -81,6 +94,8 @@ export function useFocusContracts() {
 
   return {
     contracts,
+    active,
+    scheduled,
     failed,
     busy,
     error,
@@ -98,3 +113,13 @@ export function useFocusContracts() {
       ),
   };
 }
+
+/** Algo começou, acabou ou venceu? */
+const isStale = (now: number) =>
+  (contracts.value?.open ?? []).some(({ state, startsAt, endsAt, exit }) =>
+    [state === 'active' ? endsAt : startsAt, exit?.expiresAt].some(
+      (at) => at !== undefined && new Date(at).getTime() <= now,
+    ),
+  );
+
+export const useContractClock = sharedClock(() => useFocusContracts().load(), isStale);

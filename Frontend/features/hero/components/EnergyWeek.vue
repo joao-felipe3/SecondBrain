@@ -44,7 +44,7 @@ const days = computed<WeekDay[]>(() =>
 );
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .chart {
   --vital: var(--vital-energy);

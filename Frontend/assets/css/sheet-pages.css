@@ -1,0 +1,35 @@
+/* Páginas no lugar da rolagem, com `useColumnPages`: o conteúdo em colunas da altura da folha, uma à vista por vez. */
+
+/* `clip`, e não `hidden`: nem o foco do teclado desloca a folha por conta própria. A margem é para o contorno do foco */
+.sheet-window {
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 5px;
+}
+
+/* uma coluna por página; a seguinte fica à direita, fora da folha */
+.sheet-pages {
+  height: 100%;
+  columns: 1;
+  column-gap: 40px;
+  column-fill: auto;
+  translate: calc(var(--page) * (-100% - 40px));
+  transition: translate 0.35s ease;
+}
+
+html.is-phone .sheet-window {
+  overflow: visible;
+}
+
+html.is-phone .sheet-pages {
+  height: auto;
+  columns: auto;
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-pages {
+    transition: none;
+  }
+}

@@ -188,11 +188,11 @@ describe('trava na aba do Guardião', () => {
   it('a emergência não exige motivo e mostra a recusa do servidor', async () => {
     const card = await open(SourceLockCard);
     http.post.mockRejectedValueOnce({ data: { message: 'Sem conexão com o banco.' } });
-    await card.get('.contract-emergency').trigger('submit');
+    await card.get('.emergency').trigger('submit');
     await flushPromises();
     expect(card.get('[role="alert"]').text()).toBeTruthy();
     http.post.mockResolvedValue(view({ current: null, released: 'emergency' }));
-    await card.get('.contract-emergency').trigger('submit');
+    await card.get('.emergency').trigger('submit');
     await flushPromises();
     expect(http.post).toHaveBeenLastCalledWith(expect.stringMatching(/emergency$/), {});
     expect(card.text()).toContain('Fontes abertas pelo resto do dia.');

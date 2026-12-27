@@ -28,26 +28,11 @@
           >
         </button>
       </div>
-      <div v-if="count > 1" class="pager" role="group" aria-label="Páginas desta aba">
-        <button type="button" aria-label="Página anterior" :disabled="!page" @click="turn(-1)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" /></svg>
-        </button>
-        <span role="status" :aria-label="`Página ${page + 1} de ${count}`">
-          {{ page + 1 }} de {{ count }}
-        </span>
-        <button
-          type="button"
-          aria-label="Próxima página"
-          :disabled="page === count - 1"
-          @click="turn(1)"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L17 12L9 20" /></svg>
-        </button>
-      </div>
+      <SheetPager :page="page" :count="count" @turn="turn" />
     </div>
 
-    <div ref="frame" class="tab-frame" :style="{ '--page': page }" @focusin="follow" @wheel="roll">
-      <div class="tab-pages">
+    <div ref="frame" class="sheet-window" :style="{ '--page': page }" @focusin="follow" @wheel="roll">
+      <div class="sheet-pages">
         <!-- só a aba aberta existe, menos Hoje: uma pergunta respondida pela metade não se perde ao trocar de aba -->
         <div
           v-for="t in tabs"
@@ -87,6 +72,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import SheetPager from '~/components/shared/SheetPager.vue';
 import EnergyWeek from '~/features/hero/components/EnergyWeek.vue';
 import HeroAchievements from '~/features/hero/components/HeroAchievements.vue';
 import HeroAlertsPanel from '~/features/hero/components/HeroAlertsPanel.vue';
@@ -158,6 +144,7 @@ watch(tab, async () => {
 });
 </script>
 
+<style scoped src="~/assets/css/sheet-pages.css"></style>
 <style scoped>
 .sheet-body {
   display: flex;
@@ -240,70 +227,6 @@ watch(tab, async () => {
   border-radius: 999px;
 }
 
-.pager {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  align-self: center;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  color: var(--ink-soft);
-}
-
-.pager button {
-  display: grid;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  padding: 0;
-  color: var(--ink);
-  background: var(--slip);
-  border: 1px solid rgba(92, 58, 30, 0.5);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.pager button:hover:enabled {
-  background: hsl(45, 90%, 88%);
-}
-
-.pager button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.pager button:focus-visible {
-  outline: 2px solid hsl(38, 80%, 32%);
-  outline-offset: 2px;
-}
-
-.pager svg {
-  width: 0.9rem;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* `clip`, e não `hidden`: nem o foco do teclado desloca a folha por conta própria. A margem é para o contorno do foco */
-.tab-frame {
-  flex: 1;
-  min-height: 0;
-  overflow: clip;
-  overflow-clip-margin: 5px;
-}
-
-/* uma coluna por página; a seguinte fica à direita, fora da folha */
-.tab-pages {
-  height: 100%;
-  columns: 1;
-  column-gap: 40px;
-  column-fill: auto;
-  translate: calc(var(--page) * (-100% - 40px));
-  transition: translate 0.35s ease;
-}
-
 .sheet-panel > :deep(* + *) {
   margin-top: 1.2rem;
 }
@@ -337,23 +260,7 @@ html.is-phone .sheet-tab {
   font-size: 0.94rem;
 }
 
-html.is-phone .tab-frame {
-  overflow: visible;
-}
-
-html.is-phone .tab-pages {
-  height: auto;
-  columns: auto;
-  translate: none;
-}
-
 html.is-phone .sheet-panel > :deep(* + *) {
   margin-top: 1.6rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab-pages {
-    transition: none;
-  }
 }
 </style>

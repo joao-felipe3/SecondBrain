@@ -98,6 +98,21 @@ Se-Então e Contrato. A pessoa aprovou em 25/12/2026.
 - No Gabinete ficou uma entrada só, a placa. A gaveta pintada na mesa só mostrava o que era ao passar o mouse.
 - "Fazer check-in", no aviso de uma regra, abria as médias, sem ter onde responder. Agora abre a pergunta da Vigília.
 
+Em 27/12/2026 a pessoa achou a Torre sobrecarregada: a aba do Guardião juntava cinco assuntos numa gaveta estreita, com 86
+controles e mais de 1.100 px escondidos pela rolagem. A gaveta virou uma folha como a ficha do herói. À esquerda ficam o estado
+do Guardião, com a pausa, e seis assuntos, cada um dizendo como está; à direita, um assunto por vez.
+
+| Assunto              | O que se faz nele                                                              |
+| -------------------- | ------------------------------------------------------------------------------ |
+| **Distrações**       | As cinco listas, a cota do dia e "Nunca é distração"; uma linha aberta por vez |
+| **Quando ele age**   | O horário e o que o Guardião cobre com o cronômetro rodando                    |
+| **Trava das fontes** | A trava das fontes das recompensas                                             |
+| **Contrato de foco** | Fazer, acompanhar e encerrar um contrato                                       |
+| **Regras Se-Então**  | As regras que existem, e depois uma nova: por frase, por modelo ou à mão       |
+| **O que ele viu**    | As visitas e anotações, para corrigir, e se o nome do site de cada visita fica |
+
+No computador o que não cabe vira página; no celular a lista vem primeiro, o assunto abre no lugar dela e a folha rola.
+
 ### A ficha do herói
 
 A ficha tinha 9 abas em duas fileiras, três delas com rolagem longa, e mudava de altura a cada aba. A pessoa pediu a mudança em

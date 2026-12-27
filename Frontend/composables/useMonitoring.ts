@@ -198,11 +198,14 @@ let cardsLoaded = false;
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
-export type MonitoringDrawerTab = 'guardian' | 'ifthen' | 'contract';
+
+/** Os assuntos da Torre de Vigília (ADR-038). */
+export type MonitoringTopic = 'sources' | 'schedule' | 'lock' | 'contract' | 'ifthen' | 'signals';
 
 const busy = ref(false);
 const drawerOpen = ref(false);
-const drawerTab = ref<MonitoringDrawerTab>('guardian');
+/** Nulo: ninguém escolheu ainda. No computador vale o primeiro assunto; no celular, a lista. */
+const drawerTopic = ref<MonitoringTopic | null>(null);
 
 export function resetMonitoringState() {
   signals.value = [];
@@ -219,7 +222,7 @@ export function resetMonitoringState() {
   lastPromptAt.value = 0;
   busy.value = false;
   drawerOpen.value = false;
-  drawerTab.value = 'guardian';
+  drawerTopic.value = null;
 }
 
 export interface RoutineSleepBlock {
@@ -427,10 +430,10 @@ export function useMonitoring() {
     rules.value = rules.value.filter((r) => r._id !== ruleId);
   }
 
-  function openDrawer(tab: MonitoringDrawerTab = 'guardian') {
-    drawerTab.value = tab;
+  /** Abre a Torre de Vigília. Quem carrega o que ela mostra é a própria Torre, ao abrir. */
+  function openDrawer(topic: MonitoringTopic | null = null) {
+    drawerTopic.value = topic;
     drawerOpen.value = true;
-    void loadSignals();
   }
 
   function closeDrawer() {
@@ -621,7 +624,7 @@ export function useMonitoring() {
     lastPromptAt,
     busy,
     drawerOpen,
-    drawerTab,
+    drawerTopic,
     isEnabled,
     isPaused,
     checkPromptDue,

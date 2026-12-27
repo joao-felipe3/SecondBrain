@@ -173,7 +173,7 @@ onMounted(() => {
 });
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .branches {
   break-inside: avoid;

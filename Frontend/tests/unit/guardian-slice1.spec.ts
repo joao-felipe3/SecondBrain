@@ -2,7 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '~/composables/api/http';
-import { resetMonitoringState, type GuardianConfigView } from '~/composables/useMonitoring';
+import {
+  resetMonitoringState,
+  useMonitoring,
+  type GuardianConfigView,
+} from '~/composables/useMonitoring';
 import DopamineSourcesTab from '~/features/monitoring/components/DopamineSourcesTab.vue';
 import IfThenRulesTab from '~/features/monitoring/components/IfThenRulesTab.vue';
 
@@ -33,16 +37,17 @@ describe('Guardião: fontes e cotas (Fase 13, Fatia 1)', () => {
   const mountTab = async () => {
     http.get.mockImplementation(async (url: string) => (url.endsWith('/guardian') ? config() : []));
     http.patch.mockImplementation(async () => config());
+    await useMonitoring().loadGuardian();
     const wrapper = mount(DopamineSourcesTab);
-    await flushPromises();
+    await wrapper.find('.row-toggle').trigger('click');
     return wrapper;
   };
   const sent = () => http.patch.mock.calls.at(-1)?.[1];
 
   it('acrescenta e remove fontes mandando só a categoria mexida', async () => {
     const w = await mountTab();
-    await w.find('.dopamine-add input').setValue('youtube.com');
-    await w.find('.dopamine-add').trigger('submit');
+    await w.find('.add-pattern input').setValue('youtube.com');
+    await w.find('.add-pattern').trigger('submit');
     await flushPromises();
     expect(sent()).toEqual({
       categories: [
@@ -62,13 +67,14 @@ describe('Guardião: fontes e cotas (Fase 13, Fatia 1)', () => {
 
   it('cota em branco tira a cota, e fora da faixa não é enviada', async () => {
     const w = await mountTab();
-    const quota = w.find('.dopamine-quota input');
-    await quota.setValue('3');
+    const quota = () => w.find('.quota input');
+    await quota().setValue('3');
     expect(http.patch).not.toHaveBeenCalled();
     expect(w.find('[role="alert"]').text()).toContain('5 a 720');
-    await quota.setValue('30');
+    await quota().setValue('30');
+    await flushPromises();
     expect(sent()).toEqual({ categories: [{ id: 'social', dailyQuotaMinutes: 30 }] });
-    await quota.setValue('');
+    await quota().setValue('');
     expect(sent()).toEqual({ categories: [{ id: 'social', dailyQuotaMinutes: null }] });
   });
 
@@ -77,12 +83,11 @@ describe('Guardião: fontes e cotas (Fase 13, Fatia 1)', () => {
     http.patch.mockRejectedValueOnce(
       new ApiError('400', 400, null, false, '"abc" não é um domínio válido.'),
     );
-    const input = w.find('.dopamine-add input');
-    await input.setValue('abc');
-    await w.find('.dopamine-add').trigger('submit');
+    await w.find('.add-pattern input').setValue('abc');
+    await w.find('.add-pattern').trigger('submit');
     await flushPromises();
     expect(w.find('[role="alert"]').text()).toContain('abc');
-    expect((w.find('.dopamine-add input').element as HTMLInputElement).value).toBe('abc');
+    expect((w.find('.add-pattern input').element as HTMLInputElement).value).toBe('abc');
   });
 });
 
@@ -119,6 +124,10 @@ describe('Guardião: regra escrita com as próprias palavras', () => {
   it('trocar para um gatilho comum tira a ação que só vale para dopamina', async () => {
     http.get.mockResolvedValue([]);
     const w = mount(IfThenRulesTab);
+    await w
+      .findAll('button')
+      .find((b) => b.text() === 'Preencher à mão')!
+      .trigger('click');
     await w.find('[aria-label="Gatilho Se"]').setValue('dopamine-source');
     await w.find('[aria-label="Ação Então"]').setValue('soft-block');
     await w.find('[aria-label="Gatilho Se"]').setValue('low-checkin');

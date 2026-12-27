@@ -48,7 +48,7 @@ function choose(value: number) {
 }
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 /* a "bateria" em cima do nome, uma barra a mais por nível: ao lado, os nomes compridos quebrariam a linha */
 .level {

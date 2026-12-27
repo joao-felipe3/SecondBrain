@@ -1,0 +1,120 @@
+/* A folha que abre por cima da sala: a ficha do herói e a Torre de Vigília. Papel liso e claro, uma coluna à esquerda e o
+   assunto à direita, sempre do mesmo tamanho: trocar de assunto não faz a folha pular. No celular, ela é a tela inteira. */
+.sheet-overlay {
+  --ink: hsl(25, 45%, 16%);
+  --ink-soft: hsl(25, 32%, 28%);
+  --line: rgba(92, 58, 30, 0.38);
+  --slip: rgba(255, 249, 232, 0.62);
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(ellipse at 50% 45%, rgba(60, 35, 15, 0.55) 0%, rgba(10, 6, 3, 0.9) 75%);
+  backdrop-filter: blur(5px);
+}
+
+.paper-sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.75rem;
+  box-sizing: border-box;
+  width: min(66.5rem, 100%);
+  height: min(49rem, 100%);
+  padding: 1.5rem;
+  color: var(--ink);
+  font-family: var(--font-guild-body, sans-serif);
+  border: 4px solid var(--guild-wood-mid, #5c3a1e);
+  border-radius: 12px;
+  /* o mesmo papel liso e claro da revisão semanal */
+  background: radial-gradient(120% 90% at 50% 40%, #fbf1d8 0%, #f6e7c4 60%, #ead3a2 100%);
+  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.7);
+}
+
+/* os botões redondos do canto de cima; o último é o de fechar */
+.sheet-corner {
+  position: absolute;
+  top: 1.3rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.sheet-close {
+  right: 1.3rem;
+}
+
+.sheet-corner:focus-visible {
+  outline: 2px solid hsl(38, 80%, 32%);
+  outline-offset: 2px;
+}
+
+.paper-sheet-enter-active,
+.paper-sheet-leave-active {
+  transition: opacity 0.22s ease;
+}
+.paper-sheet-enter-active .paper-sheet,
+.paper-sheet-leave-active .paper-sheet {
+  transition: transform 0.22s ease;
+}
+.paper-sheet-enter-from,
+.paper-sheet-leave-to {
+  opacity: 0;
+}
+.paper-sheet-enter-from .paper-sheet,
+.paper-sheet-leave-to .paper-sheet {
+  transform: translateY(24px);
+}
+
+/* celular: a tela inteira, que rola */
+html.is-phone .sheet-overlay {
+  padding: 0;
+  background: #f6e7c4;
+}
+
+html.is-phone .paper-sheet {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html.is-phone .sheet-corner {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  width: 44px;
+  height: 44px;
+}
+
+html.is-phone .sheet-close {
+  right: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-phone .paper-sheet {
+    scroll-behavior: auto;
+  }
+
+  .paper-sheet-enter-active,
+  .paper-sheet-leave-active,
+  .paper-sheet-enter-active .paper-sheet,
+  .paper-sheet-leave-active .paper-sheet {
+    transition: none;
+  }
+}

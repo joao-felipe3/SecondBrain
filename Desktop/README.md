@@ -103,7 +103,7 @@ e, no que mudou, conta as palavras.
 ## Bloqueio suave
 
 - Enquanto o cronômetro do SecondBrain roda, a tela da intenção cobre as fontes das listas. Nas pausas, também os sites da
-  Pausa Limpa. Cada parte se desliga na aba Guardião.
+  Pausa Limpa. Cada parte se desliga na Torre de Vigília, em "Quando ele age".
 - Num app, a janela ocupa a tela toda. Num site, a [extensão](../Extension/README.md) troca a página da aba.
 - **Deixar passar** libera aquela fonte até o fim da sessão. **5 minutos e volto** libera por 5 minutos.
 - Vale em qualquer horário, porque foi a pessoa que começou a sessão, e não precisa de regra. A frase é a da regra da
@@ -113,7 +113,7 @@ e, no que mudou, conta as palavras.
 
 ## Contrato de foco
 
-- A pessoa faz o contrato na aba "Contrato" da Torre de Vigília. Aqui, ele chega na sincronização, já com o próximo
+- A pessoa faz o contrato na Torre de Vigília, em "Contrato de foco". Aqui, ele chega na sincronização, já com o próximo
   agendado, então começa e termina na hora mesmo sem rede.
 - Enquanto vale, a tela da intenção cobre as categorias dele em qualquer horário. **Deixar passar** libera a fonte por 15
   minutos e fica contado. Ainda não há bloqueio duro.
@@ -147,7 +147,7 @@ O combinado está na [ADR-027](../Project/adr/027-source-lock-opened-by-rewards.
 
 ## Cota do dia
 
-- O contador soma o que o backend já tem, a fila e a visita aberta. Aparece na janela, na dica da bandeja e na aba Guardião.
+- O contador soma o que o backend já tem, a fila e a visita aberta. Aparece na janela, na dica da bandeja e na Torre de Vigília.
 - Perto do limite, um cartão no canto da tela avisa por 12 s, sem tomar o foco. O ponto é 80% ou o da regra de cota da
   pessoa, e o texto também é o dela, se houver.
 - Quem decide o aviso é o backend, na resposta do sinal. Ao passar do ponto, a visita aberta sai na hora, sem esperar os
@@ -161,7 +161,7 @@ fez, com o motivo. É tudo conta local do backend, sem IA.
 
 ## Pausa e silêncio
 
-- **Pausa:** pela bandeja, pela janela ou na aba Guardião da Torre de Vigília. "Por 1 hora" volta sozinha.
+- **Pausa:** pela bandeja, pela janela ou na Torre de Vigília. "Por 1 hora" volta sozinha.
 - **Silêncio:** fora do horário o tempo continua contando, mas a tela da intenção e os avisos não aparecem. O padrão são os
   blocos de trabalho e aula da rotina; sem eles, o dia todo menos o sono. Também dá para escolher um horário ou "a
   qualquer hora".

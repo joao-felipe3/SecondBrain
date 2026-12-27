@@ -34,7 +34,7 @@ const gameOn = useGameOn();
 const { open: openRecovery } = useRecovery();
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .today > :deep(* + *) {
   margin-top: 1.2rem;

@@ -67,7 +67,7 @@ onMounted(() => {
 });
 </script>
 
-<style scoped src="./heroSheet.css"></style>
+<style scoped src="~/assets/css/sheet-parts.css"></style>
 <style scoped>
 .alerts-list {
   margin: 0;
