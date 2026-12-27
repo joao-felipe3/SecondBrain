@@ -23,6 +23,8 @@ export interface Settings {
   /** Hora em que o app aberto lembra de encerrar o dia (ritual do `/day`). */
   shutdownHour: number;
   notifyShutdown: boolean;
+  /** O fim do foco e da pausa, com o app fechado e nos outros aparelhos. */
+  notifySessionEnd: boolean;
   /** 0 = no dia do prazo; 1 = na véspera. */
   deadlineReminderLeadDays: number;
   /** Quanto cada fator pesa no plano do dia, em % (100 = padrão; 0 ignora o fator). */
@@ -141,6 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
   deadlineReminderHour: 9,
   shutdownHour: 22,
   notifyShutdown: true,
+  notifySessionEnd: true,
   deadlineReminderLeadDays: 0,
   planWeightDeadline: 100,
   planWeightPriority: 100,

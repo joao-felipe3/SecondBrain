@@ -67,6 +67,10 @@ export class UpdateSettingsDto {
   notifyShutdown?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  notifySessionEnd?: boolean;
+
+  @IsOptional()
   @IsInt()
   deadlineReminderLeadDays?: number;
 

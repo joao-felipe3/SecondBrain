@@ -95,6 +95,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   memory_state: 'só diz se a busca acima está ligada',
   bard_songs: 'áudio, não texto; a letra está em `diarioECronicas`',
   guardian_focus: 'estado do momento',
+  running_sessions: 'estado do momento',
   ai_spend_days: 'controle interno do gasto com IA',
   project_agent_runs: 'rascunhos da IA; o que foi aceito está nos projetos',
   rpg_generation_jobs: 'fila interna',

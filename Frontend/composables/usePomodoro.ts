@@ -11,6 +11,7 @@ import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
 import { usePlayerStore } from '~/stores/player';
 import { notifyUser } from '~/composables/ui/browserNotify';
+import { ending, toldByServer } from '~/composables/live/runningSession';
 import {
   playBreakEndSound,
   playFocusEndSound,
@@ -66,7 +67,8 @@ const writeJson = (key: string, value: unknown) => {
 };
 
 const state = ref<PomodoroState>(initialState());
-const queue = ref<Array<{ userId: string; record: SessionRecord }>>([]);
+/** `waited`: o servidor não respondeu, e a sessão ficou à espera da conexão. */
+const queue = ref<Array<{ userId: string; record: SessionRecord; waited?: boolean }>>([]);
 const pendingMakerRecord = ref<SessionRecord | null>(null);
 let makerResumeAtMs = 0;
 /** Desde quando o combate está interrompido com o relógio andando. */
@@ -110,6 +112,16 @@ const saveMaker = () =>
 export const formatClock = (totalSeconds: number): string => {
   const s = Math.max(0, Math.floor(totalSeconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+const BREAK_OVER = { title: 'Pausa terminada', body: 'Volte ao foco quando estiver pronto.' };
+/** Os mesmos textos do aviso com o app fechado (`Backend/src/closed-app-notices/running-session.util.ts`). */
+const END_TEXTS: Record<PomodoroKind, { title: string; body: string }> = {
+  focus: { title: 'Pomodoro completo', body: 'Hora da pausa.' },
+  sprint: { title: 'Sprint feito', body: 'Que tal um pomodoro inteiro?' },
+  maker: { title: 'Bloco Maker concluído', body: 'Hora do esfriamento de 45 s.' },
+  'short-break': BREAK_OVER,
+  'long-break': BREAK_OVER,
 };
 
 const COMBAT_TICK_MS = 15_000;
@@ -166,7 +178,11 @@ export function usePomodoro() {
         } catch (error) {
           // 400 e 422: o servidor nunca vai aceitar este registro. O resto (rede, 5xx...) fica para a próxima vez
           const { status } = toApiError(error);
-          if (status !== 400 && status !== 422) return;
+          if (status !== 400 && status !== 422) {
+            item.waited = true;
+            saveQueue();
+            return;
+          }
           // outro envio ao mesmo tempo pode já ter tirado o item
           if (!queue.value.includes(item)) continue;
           writeJson(
@@ -263,6 +279,35 @@ export function usePomodoro() {
     }
   }
 
+  /** Uma sessão chegou ao fim: som, vibração e aviso. */
+  function tellEnd(kind: PomodoroKind, early: boolean, endsAt: number | null) {
+    const { silenceNotifications: silenced, soundEnabled } = effective.value;
+    if (silenced) return;
+    const now = Date.now();
+    const ranOut = !early && endsAt !== null;
+    const told = ranOut ? toldByServer(endsAt, now) : 'no';
+    const { title, body } = END_TEXTS[kind];
+    const fallbackType = isFocusKind(kind) ? 'success' : 'info';
+    if (told === 'before') {
+      notify(`${title}: ${body}`, fallbackType);
+      return;
+    }
+    // quem termina antes da hora está com o celular na mão, e concluir a missão já vibra
+    if (!early && isFocusKind(kind)) vibrate('bell');
+    if (soundEnabled) {
+      if (kind === 'focus' || kind === 'maker') playFocusEndSound();
+      else if (kind === 'sprint') playSprintEndSound();
+      else playBreakEndSound();
+    }
+    if (told === 'now') {
+      notify(`${title}: ${body}`, fallbackType);
+      return;
+    }
+    const channel = notifyUser({ title, body, tag: 'pomodoro', fallbackType });
+    const isVisible = typeof document !== 'undefined' && document.visibilityState === 'visible';
+    if (ranOut) ending.value = { kind, at: now, seen: isVisible || channel === 'browser' };
+  }
+
   /** Encerra a sessão atual, grava o registro e (foco completo) soma um pomodoro à tarefa. */
   async function end(
     completed: boolean,
@@ -271,6 +316,7 @@ export function usePomodoro() {
     debrief: MakerDebrief | null = null,
   ) {
     const now = Date.now();
+    const { endsAt } = state.value;
     const endingFocus = isFocusKind(state.value.kind) && state.value.status !== 'idle';
     const { record: ended, next } = finish(
       state.value,
@@ -306,59 +352,16 @@ export function usePomodoro() {
         const units = Math.max(1, Math.round(record.actualSeconds / config.value.focusSeconds));
         for (let i = 0; i < units; i += 1) void taskStore.incrementPomodoro(record.taskId);
       }
-      if (completed) {
-        const silenced = effective.value.silenceNotifications;
-        if (effective.value.soundEnabled && !silenced) playFocusEndSound();
-        if (!early && !silenced) vibrate('bell');
-        notifyUser({
-          title: 'Bloco Maker concluído',
-          body: 'Hora do esfriamento de 45 s.',
-          tag: 'pomodoro',
-          silenced,
-          fallbackType: 'success',
-        });
-        return;
-      }
-      await logSession(enriched);
+      if (completed) tellEnd('maker', early, endsAt);
+      else await logSession(enriched);
       return;
     }
 
     // o som do fim não espera a rede
     const logged = logSession(record);
-
-    const silenced = effective.value.silenceNotifications;
-    // quem termina antes da hora está com o celular na mão, e concluir a missão já vibra
-    if (completed && !early && endingFocus && !silenced) vibrate('bell');
-    // o som segue as configurações: some com "silenciar" e com "habilitar som" desligado
-    if (completed && effective.value.soundEnabled && !silenced) {
-      if (record.kind === 'focus') playFocusEndSound();
-      else if (record.kind === 'sprint') playSprintEndSound();
-      else playBreakEndSound();
-    }
-    if (completed && record.kind === 'focus') {
-      notifyUser({
-        title: 'Pomodoro completo',
-        body: 'Hora da pausa.',
-        tag: 'pomodoro',
-        silenced,
-        fallbackType: 'success',
-      });
-    } else if (completed && (record.kind === 'short-break' || record.kind === 'long-break')) {
-      notifyUser({
-        title: 'Pausa terminada',
-        body: 'Volte ao foco quando estiver pronto.',
-        tag: 'pomodoro',
-        silenced,
-      });
-    } else if (completed && record.kind === 'sprint') {
-      notifyUser({
-        title: 'Sprint de 2 minutos feito',
-        body: 'Que tal um pomodoro inteiro?',
-        tag: 'pomodoro',
-        silenced,
-        fallbackType: 'success',
-      });
-    }
+    // a pausa também já passou, com a página fechada ou o celular dormindo: só o último fim avisa
+    if (isFinished(next, now)) void end(true);
+    else if (completed) tellEnd(record.kind, early, endsAt);
     await logged;
   }
 

@@ -410,6 +410,8 @@ describe('usePomodoro: sessões que não chegam ao servidor', () => {
     ];
     await p.flushQueue();
     expect(p.queue.value.map((i) => i.record.taskId)).toEqual(['b', 'c']);
+    // só a que tentou e não conseguiu esperou pela conexão
+    expect(p.queue.value.map((i) => Boolean(i.waited))).toEqual([true, false]);
   });
 });
 
@@ -454,7 +456,7 @@ describe('usePomodoro: trocar de tarefa e sprint', () => {
     expect(sessions()[0]).toMatchObject({ kind: 'sprint', plannedSeconds: 120, completed: true });
     expect(increment).not.toHaveBeenCalled();
     expect(p.isIdle.value).toBe(true);
-    expect(notices()).toEqual(['Sprint de 2 minutos feito: Que tal um pomodoro inteiro?']);
+    expect(notices()).toEqual(['Sprint feito: Que tal um pomodoro inteiro?']);
   });
 
   it('começar uma pausa à mão só vale parado', () => {

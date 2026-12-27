@@ -12,6 +12,7 @@ import {
   EMA_QUESTION_KEYS,
   GAME_BOOLEAN_KEYS,
   MONITORING_BOOLEAN_KEYS,
+  NOTICE_BOOLEAN_KEYS,
   PRODUCTIVITY_LIMITS,
   VARIABLE_REWARD_TIERS,
   SAVED_VIEWS_LIMITS,
@@ -255,14 +256,8 @@ export class SettingsService {
     if (typeof updateDto?.dayPlanAiEnabled === 'boolean') {
       sanitizedUpdate.dayPlanAiEnabled = updateDto.dayPlanAiEnabled;
     }
-    if (typeof updateDto?.notifyDeadline === 'boolean') {
-      sanitizedUpdate.notifyDeadline = updateDto.notifyDeadline;
-    }
-    if (typeof updateDto?.notifyIdle === 'boolean') {
-      sanitizedUpdate.notifyIdle = updateDto.notifyIdle;
-    }
-    if (typeof updateDto?.notifyShutdown === 'boolean') {
-      sanitizedUpdate.notifyShutdown = updateDto.notifyShutdown;
+    for (const key of NOTICE_BOOLEAN_KEYS) {
+      if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];
     }
     for (const key of GAME_BOOLEAN_KEYS) {
       if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];

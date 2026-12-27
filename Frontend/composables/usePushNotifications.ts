@@ -49,7 +49,9 @@ function waitForTest(): { promise: Promise<boolean>; stop: () => void } {
   let settle: (arrived: boolean) => void = () => undefined;
   const promise = new Promise<boolean>((resolve) => (settle = resolve));
   const onMessage = (event: MessageEvent) => {
-    if (event.data?.type === 'push-test-shown') settle(true);
+    const { type, tag } = event.data ?? {};
+    // `push-test-shown` é o nome no `sw.js` antigo, que atende esta página até todas as abas fecharem
+    if (type === 'push-test-shown' || (type === 'push-shown' && tag === 'push-test')) settle(true);
   };
   const timer = setTimeout(() => settle(false), TEST_WAIT_MS);
   navigator.serviceWorker.addEventListener('message', onMessage);
@@ -87,6 +89,12 @@ export function usePushNotifications() {
   async function subscriptionHere(): Promise<PushSubscription | null> {
     const reg = await navigator.serviceWorker.getRegistration('/sw.js');
     return (await reg?.pushManager.getSubscription()) ?? null;
+  }
+
+  /** O endereço de push deste navegador, quando os avisos do servidor chegam nele. */
+  async function endpointHere(): Promise<string | null> {
+    if (!supported.value || Notification.permission !== 'granted') return null;
+    return (await subscriptionHere())?.endpoint ?? null;
   }
 
   /** A opção vale para a conta, e a inscrição para o aparelho: a tela precisa saber das duas. */
@@ -214,6 +222,7 @@ export function usePushNotifications() {
     enablePushNotifications,
     disablePushNotifications,
     checkThisDevice,
+    endpointHere,
     sendPushTest,
     notifyWithFallback,
   };

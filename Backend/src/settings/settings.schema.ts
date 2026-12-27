@@ -64,6 +64,10 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.notifyShutdown })
   notifyShutdown: boolean;
 
+  /** Fim do foco e da pausa no celular, com o app fechado. */
+  @Prop({ default: SETTINGS_DEFAULTS.notifySessionEnd })
+  notifySessionEnd: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
   deadlineReminderLeadDays: number;
 

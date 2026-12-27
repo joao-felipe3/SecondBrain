@@ -47,7 +47,8 @@ const registration = {
     },
   },
 };
-const shown = () => listeners.forEach((listen) => listen({ data: { type: 'push-test-shown' } }));
+const shown = (tag = 'push-test') =>
+  listeners.forEach((listen) => listen({ data: { type: 'push-shown', tag } }));
 
 let wrapper: VueWrapper | null = null;
 const VCheckbox = {
@@ -213,6 +214,9 @@ describe('enviar teste', () => {
       body: { endpoint: 'https://push.test/1' },
     });
     expect(text()).toContain('Esperando');
+    shown('pomodoro');
+    await flushPromises();
+    expect(text()).toContain('Esperando');
     shown();
     await flushPromises();
     expect(text()).toContain('O teste chegou');
@@ -241,7 +245,7 @@ describe('service worker', () => {
     const page = { postMessage: vi.fn(), focus: vi.fn(), navigate: vi.fn() };
     const self = {
       addEventListener: (type: string, listen: any) => (on[type] = listen),
-      registration: { showNotification: vi.fn(async () => undefined) },
+      registration: { showNotification: vi.fn(async (..._: any[]) => undefined) },
       clients: { matchAll: async () => [page], openWindow: vi.fn() },
     };
     const code = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
@@ -254,27 +258,31 @@ describe('service worker', () => {
     return { on, page, self, push };
   }
 
-  it('conta às telas abertas que mostrou o teste, e só o teste', async () => {
+  it('conta às telas abertas o que mostrou, e só toca de novo quando o aviso pede', async () => {
     const { page, push, self } = load();
     await push({ title: 'Prazo', tag: 'threat' });
-    expect(page.postMessage).not.toHaveBeenCalled();
-    await push({ title: 'Teste', tag: 'push-test' });
-    expect(self.registration.showNotification).toHaveBeenCalledTimes(2);
-    expect(page.postMessage).toHaveBeenCalledWith({ type: 'push-test-shown' });
+    expect(page.postMessage).toHaveBeenLastCalledWith({ type: 'push-shown', tag: 'threat' });
+    await push({ title: 'Teste', tag: 'push-test', renotify: true });
+    expect(page.postMessage).toHaveBeenLastCalledWith({ type: 'push-shown', tag: 'push-test' });
+    const options = self.registration.showNotification.mock.calls.map((call: any[]) => call[1]);
+    expect(options.map((o) => o.renotify)).toEqual([false, true]);
   });
 
-  it('tocar no teste não tira a pessoa da tela', async () => {
+  it('tocar no teste ou no fim do foco não tira a pessoa da sala em que ela está', async () => {
     const { on, page } = load();
-    const click = (tag: string) =>
+    const click = async (tag: string, data = {}) => {
       on.notificationclick!({
-        notification: { tag, data: {}, close: () => undefined },
+        notification: { tag, data, close: () => undefined },
         waitUntil: () => undefined,
       });
-    click('push-test');
-    await flushPromises();
+      await flushPromises();
+    };
+    await click('push-test');
+    expect(page.focus).not.toHaveBeenCalled();
+    await click('pomodoro', { url: '/', stay: true });
+    expect(page.focus).toHaveBeenCalledTimes(1);
     expect(page.navigate).not.toHaveBeenCalled();
-    click('threat');
-    await flushPromises();
+    await click('threat');
     expect(page.navigate).toHaveBeenCalledWith('/');
   });
 });

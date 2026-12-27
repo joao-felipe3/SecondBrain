@@ -73,6 +73,14 @@ export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
 export const VARIABLE_REWARD_TIERS = ['off', 'light', 'medium', 'high'] as const;
 export type VariableRewardTier = (typeof VARIABLE_REWARD_TIERS)[number];
 
+/** Avisos que a pessoa liga e desliga um a um. */
+export const NOTICE_BOOLEAN_KEYS = [
+  'notifyDeadline',
+  'notifyIdle',
+  'notifyShutdown',
+  'notifySessionEnd',
+] as const;
+
 /** Liga/desliga da gamificação, aceitos como booleanos no PATCH. */
 export const GAME_BOOLEAN_KEYS = [
   'gamificationEnabled',
@@ -172,6 +180,8 @@ export const SETTINGS_DEFAULTS = {
   notifyDeadline: true,
   notifyIdle: false,
   notifyShutdown: true,
+  /** Fase 17 (item 30): o fim do foco e da pausa no celular, com o app fechado. */
+  notifySessionEnd: true,
   lastWeeklyReviewAt: null as Date | null,
   savedViews: [] as SavedView[],
   // Fase 6: gamificação ligada por padrão (opt-out e pausa a qualquer hora, item 1).

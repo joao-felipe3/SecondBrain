@@ -17,6 +17,8 @@ export interface PushPayload {
   body: string;
   tag?: string;
   data?: Record<string, unknown>;
+  /** Toca de novo mesmo quando troca um aviso da mesma `tag` que ainda está na tela. */
+  renotify?: boolean;
   /** O que sai no lugar disto no modo privado. Obrigatório quando o texto cita algo que a pessoa escreveu. */
   discreet?: Pick<PushPayload, 'body' | 'tag'> & Partial<Pick<PushPayload, 'title'>>;
 }
@@ -46,6 +48,10 @@ export interface SendPushOptions {
    * depois.
    */
   chosenTime?: boolean;
+  /** Por quanto tempo o aviso ainda serve. Depois disso, o aparelho que estava sem internet não o recebe mais. */
+  ttlSeconds?: number;
+  /** A inscrição do aparelho que já mostrou isto por conta própria. */
+  except?: string;
 }
 
 export interface SendPushResult {
@@ -131,7 +137,7 @@ export class PushService {
     userId: string = DEFAULT_USER_ID,
     payload: PushPayload,
     now: Date = new Date(),
-    { chosenTime = false }: SendPushOptions = {},
+    { chosenTime = false, ttlSeconds, except }: SendPushOptions = {},
   ): Promise<SendPushResult> {
     const settings = await this.settingsService.getSettings(userId).catch(() => null);
     if (!settings?.pushNotificationsEnabled) {
@@ -152,7 +158,8 @@ export class PushService {
       return { sent: 0, deferred: false, reason: 'vapid-not-configured' };
     }
 
-    const subs = await this.subModel.find({ userId }).lean().exec();
+    const all = await this.subModel.find({ userId }).lean().exec();
+    const subs = all.filter(({ endpoint }) => endpoint !== except);
     if (subs.length === 0) {
       return { sent: 0, deferred: false, reason: 'no-subscriptions' };
     }
@@ -164,10 +171,14 @@ export class PushService {
 
     const { discreet, ...open } = payload;
     const body = JSON.stringify(settings.privateMode ? { ...open, ...discreet } : open);
+    const options: WebPushType.RequestOptions = {
+      ...(chosenTime ? { urgency: 'high' } : {}),
+      ...(ttlSeconds === undefined ? {} : { TTL: ttlSeconds }),
+    };
     let sent = 0;
     let failure: PushFailure | undefined;
     for (const sub of subs) {
-      const problem = await this.deliver(webPush, sub, body, chosenTime ? { urgency: 'high' } : {});
+      const problem = await this.deliver(webPush, sub, body, options);
       if (problem) failure ??= problem;
       else sent += 1;
     }
@@ -194,6 +205,8 @@ export class PushService {
         title: 'Teste de aviso',
         body: 'Os avisos do SecondBrain chegam neste aparelho.',
         tag: PUSH_TEST_TAG,
+        // o segundo teste também precisa aparecer
+        renotify: true,
       }),
       // um teste que chegasse amanhã não diria nada
       { TTL: 60 },
