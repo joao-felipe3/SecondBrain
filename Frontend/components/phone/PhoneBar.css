@@ -7,17 +7,57 @@
   box-sizing: border-box;
   height: var(--phone-bar);
   padding: 0 max(4px, calc(50% - 360px)) env(safe-area-inset-bottom, 0px);
-  border-top: 2px solid #c99748;
+  border-top: 2px solid #cfa052;
+  border-bottom: 1.5px solid rgba(168, 122, 58, 0.56);
   background:
-    linear-gradient(180deg, rgba(255, 224, 168, 0.12) 0%, transparent 28%),
-    linear-gradient(180deg, rgba(58, 34, 20, 0.94) 0%, rgba(26, 14, 8, 0.97) 100%),
-    url(/imagens/phone/plank.webp) 0 0 / 320px;
+    linear-gradient(
+      180deg,
+      rgba(255, 232, 178, 0.22) 0%,
+      rgba(255, 224, 168, 0.05) 14%,
+      transparent 34%,
+      rgba(12, 5, 2, 0.36) 100%
+    ),
+    linear-gradient(180deg, rgba(44, 21, 9, 0.44) 0%, rgba(22, 10, 4, 0.64) 100%),
+    url(/imagens/phone/plank.webp) center / 340px auto;
   box-shadow:
-    inset 0 2px 0 rgba(255, 234, 186, 0.28),
-    inset 0 -2px 8px rgba(0, 0, 0, 0.55),
-    0 -8px 22px rgba(0, 0, 0, 0.65);
-  color: #e4cca2;
-  font: 500 0.74rem/1.2 var(--font-guild-body);
+    inset 0 1px 0 rgba(255, 240, 198, 0.42),
+    inset 0 2.5px 0 rgba(24, 10, 4, 0.72),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.58),
+    0 -6px 20px rgba(0, 0, 0, 0.65);
+  color: #cdb085;
+  font: 600 0.73rem/1.15 var(--font-guild-body);
+}
+
+/* 4 cantoneiras barrocas em latão presas nos cantos da barra de madeira */
+.bar-corner {
+  position: absolute;
+  z-index: 4;
+  opacity: 0.94;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+.bar-corner.is-tl {
+  top: -1px;
+  left: 0;
+}
+
+.bar-corner.is-tr {
+  top: -1px;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.bar-corner.is-bl {
+  bottom: calc(env(safe-area-inset-bottom, 0px) - 1px);
+  left: 0;
+  transform: scaleY(-1);
+}
+
+.bar-corner.is-br {
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) - 1px);
+  transform: scale(-1);
 }
 
 .bar-item {
@@ -28,15 +68,65 @@
   justify-content: center;
   gap: 3px;
   min-width: 0;
+  padding-bottom: 2px;
   color: inherit;
   text-decoration: none;
+  text-shadow: 0 1px 2px rgba(10, 4, 1, 0.88);
   -webkit-tap-highlight-color: transparent;
 }
 
+/* sulco vertical entalhado entre Saguão|Mural e Agenda|Mais */
+.bar-item:not(.bar-focus):has(+ .bar-item:not(.bar-focus))::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 0;
+  bottom: 7px;
+  width: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 5, 2, 0.62) 0 1px,
+    rgba(232, 188, 112, 0.16) 1px 2px
+  );
+  pointer-events: none;
+}
+
+.bar-item:not(.bar-focus) .bar-icon :deep(svg) {
+  fill: rgba(214, 174, 114, 0.34);
+  filter: drop-shadow(0 1.5px 1.5px rgba(10, 4, 1, 0.86));
+}
+
+/* aba ativa com brilho quente de lareira subindo da base e ícone em ouro polido */
 .bar-item.is-current {
-  color: #ffe29e;
-  font-weight: 600;
-  box-shadow: inset 0 3px #e6b865;
+  background: radial-gradient(
+    ellipse 86% 72% at 50% 100%,
+    rgba(255, 204, 102, 0.36) 0%,
+    rgba(210, 128, 36, 0.14) 56%,
+    transparent 84%
+  );
+  color: #ffe9ae;
+  font-weight: 700;
+}
+
+.bar-item.is-current .bar-icon :deep(svg) {
+  color: #fff0b8;
+  fill: rgba(255, 224, 128, 0.56);
+  filter:
+    drop-shadow(0 0 6px rgba(255, 206, 94, 0.78))
+    drop-shadow(0 1.5px 1.5px rgba(14, 5, 1, 0.92));
+}
+
+.bar-item.is-current::before {
+  content: '';
+  position: absolute;
+  right: 14%;
+  bottom: 0;
+  left: 14%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #fff2be 50%, transparent 100%);
+  box-shadow: 0 0 10px 1.5px rgba(255, 206, 104, 0.82);
+  pointer-events: none;
 }
 
 .bar-item:focus-visible,
@@ -53,41 +143,102 @@
   line-height: 1;
 }
 
-.bar-focus .bar-icon {
-  position: relative;
-  width: 54px;
-  height: 54px;
-  margin-top: -24px;
-  border: 2.5px solid #ecc06f;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 26%, rgba(255, 226, 178, 0.35), transparent 44%),
-    radial-gradient(circle at 35% 28%, #df4f40 0%, #9b1a10 56%, #590a04 100%);
-  color: #fff5df;
-  box-shadow:
-    inset 0 2px 3px rgba(255, 232, 185, 0.42),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.48),
-    0 0 0 3px #1f1108,
-    0 0 0 4.5px rgba(201, 151, 72, 0.6),
-    0 7px 16px rgba(0, 0, 0, 0.72);
+.bar-focus {
+  padding-bottom: 0;
+  overflow: visible;
 }
 
-.bar-focus .bar-icon::before {
-  content: '';
+.bar-cradle {
   position: absolute;
-  inset: 3px;
-  border: 1px solid rgba(255, 226, 156, 0.4);
-  border-radius: 50%;
+  top: -11px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 7px rgba(0, 0, 0, 0.72));
   pointer-events: none;
 }
 
-.bar-focus.is-running .bar-icon {
-  border-color: #ffe8a8;
+.bar-focus.is-active-timer .bar-cradle {
+  top: -17px;
+}
+
+/* gema rubi cabochão polida engastada no aro dourado 360° */
+.bar-focus .bar-icon {
+  position: relative;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #d9a44a;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 38% 26% at 35% 23%,
+      rgba(255, 248, 236, 0.86) 0%,
+      rgba(255, 206, 182, 0.34) 55%,
+      transparent 100%
+    ),
+    radial-gradient(circle at 64% 80%, rgba(255, 118, 52, 0.56) 0%, transparent 50%),
+    radial-gradient(circle at 42% 38%, #d83628 0%, #98150d 56%, #4d0603 100%);
+  color: #ffefc4;
   box-shadow:
-    inset 0 2px 3px rgba(255, 232, 185, 0.48),
-    0 0 0 3px #1f1108,
-    0 0 0 4.5px rgba(255, 218, 128, 0.85),
-    0 0 18px rgba(255, 212, 118, 0.62);
+    inset 0 2px 4px rgba(255, 236, 204, 0.45),
+    inset 0 -4px 8px rgba(38, 3, 1, 0.72),
+    0 0 0 1.5px #451c08,
+    0 5px 12px rgba(0, 0, 0, 0.78);
+  transform: translateY(-5px);
+  transition: transform 0.12s ease;
+}
+
+.bar-focus:active .bar-icon {
+  transform: translateY(-3.5px) scale(0.96);
+}
+
+.bar-focus.is-active-timer .bar-icon {
+  width: 46px;
+  height: 46px;
+  transform: translateY(-11px);
+}
+
+.bar-focus .bar-icon :deep(svg) {
+  stroke-width: 2.9;
+  color: #fff1c6;
+  fill: none;
+  filter: drop-shadow(0 1.5px 2px rgba(42, 4, 2, 0.92));
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.bar-timer-label {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  z-index: 3;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(20, 9, 4, 0.82);
+  color: #ffe29e;
+  font: 700 0.66rem/1.3 var(--font-guild-body);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.bar-focus.is-running .bar-icon {
+  border-color: #ffe49c;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 240, 210, 0.52),
+    inset 0 -4px 8px rgba(38, 3, 1, 0.7),
+    0 0 18px rgba(255, 206, 108, 0.74);
   animation: focus-pulse 2s ease-in-out infinite;
 }
 
@@ -216,6 +367,65 @@
   text-align: center;
 }
 
+.create-sheet {
+  padding-bottom: 18px;
+}
+
+.create-list {
+  display: grid;
+  gap: 8px;
+}
+
+.create-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 12px;
+  border: 1px solid rgba(198, 150, 82, 0.38);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(66, 41, 24, 0.88), rgba(37, 22, 13, 0.94));
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.create-row:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: -3px;
+}
+
+.create-row-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(230, 184, 101, 0.42);
+  border-radius: 10px;
+  background: rgba(230, 184, 101, 0.14);
+  color: #f2c97d;
+}
+
+.create-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.create-row-body strong {
+  color: #ffe8b5;
+  font: 600 0.9rem/1.2 var(--font-guild-body);
+}
+
+.create-row-body small {
+  color: #cbb086;
+  font: 400 0.74rem/1.2 var(--font-guild-body);
+}
+
 .more-switches {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -259,10 +469,15 @@
     left: calc(50% - 22px);
   }
 
+  .bar-cradle,
+  .bar-corner {
+    display: none;
+  }
+
   .bar-focus .bar-icon {
     width: 38px;
     height: 38px;
-    margin-top: -6px;
+    transform: translateY(-2px);
   }
 
   .more-grid {

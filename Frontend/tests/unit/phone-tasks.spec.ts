@@ -3,13 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import PhoneHall from '~/features/hall/components/PhoneHall.vue';
+import PhoneHallStage from '~/features/hall/components/PhoneHallStage.vue';
 import PhoneTaskRow from '~/features/tasks/components/phone/PhoneTaskRow.vue';
 import { boardCounts } from '~/features/tasks/composables/kanbanRules';
-import { dueText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
+import {
+  dueText,
+  estimateTaskReward,
+  minutesText,
+  projectName,
+} from '~/features/tasks/composables/taskRow';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import { resetPomodoroState } from '~/composables/usePomodoro';
 import { usePlayerStore } from '~/stores/player';
 import { useTaskStore } from '~/stores/task';
+import { useUiGuildStore } from '~/stores/uiGuild';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -88,6 +95,11 @@ describe('uma missão em uma linha', () => {
     expect(wrapper.findAll('.row-btn').map((b) => b.text())).toEqual(['✓ Feito', 'Pular']);
   });
 
+  it('estima XP e moedas pela regra do jogo e ignora manutenção (upkeep)', () => {
+    expect(estimateTaskReward({ priority: 3, difficulty: 3 } as never)).toEqual({ xp: 43, coins: 9 });
+    expect(estimateTaskReward({ priority: 2, taskKind: 'upkeep' } as never)).toBeNull();
+  });
+
   it('o botão rápido de foco inicia o foco na missão aberta sem disparar open e some em missão concluída', async () => {
     wrapper = mount(PhoneTaskRow, {
       props: { task: { _id: 't1', name: 'Revisar notas', status: 'doing' }, projects: [] },
@@ -130,6 +142,7 @@ describe('PhoneHall', () => {
         stubs: {
           NuxtLink: { template: '<a :href="to"><slot /></a>', props: ['to'] },
           GuildReceptionDesk: true,
+          PhoneHallStage: true,
         },
       },
     });
@@ -137,40 +150,83 @@ describe('PhoneHall', () => {
     return wrapper;
   };
 
-  it('mostra a data, o próximo passo com link para o contrato e as contas do mural', async () => {
+  it('mostra a data, a missão em destaque enxuta, a fila por urgência e o balão da Agda sob toque', async () => {
     const hall = await mountHall([
-      { _id: 'a', name: 'Escrever o capítulo', status: 'doing', priority: 3, pertExpectedMinutes: 52 },
-      { _id: 'b', name: 'Outra', status: 'todo', priority: 1, ...due('2026-12-22') },
+      {
+        _id: 'a',
+        name: 'Escrever o capítulo',
+        status: 'doing',
+        priority: 3,
+        difficulty: 3,
+        pertExpectedMinutes: 52,
+      },
+      { _id: 'b', name: 'Outra', status: 'todo', priority: 3, ...due('2026-12-22') },
+      { _id: 'c', name: 'Terceira', status: 'todo', priority: 2, ...due('2026-12-24') },
+      { _id: 'd', name: 'Quarta', status: 'todo', priority: 1, pertExpectedMinutes: 30 },
+      { _id: 'e', name: 'Quinta', status: 'todo', priority: 1 },
     ]);
     expect(hall.find('h1').text()).toBe('Quarta, 23 de dezembro');
-    expect(hall.find('.phone-eyebrow').text()).toBe('Boa tarde, Aventureiro');
+    expect(hall.find('.hall-greeting').text()).toBe('Boa tarde, Aventureiro');
     const card = hall.find('.ph-card');
     expect(card.attributes('href')).toBe('/tasks?taskId=a');
+    expect(card.find('.hall-pill.is-priority').text()).toBe('P3');
     expect(card.text()).toContain('Escrever o capítulo');
-    expect(card.text()).toContain('Próximo passo · 52 min');
-    expect(card.find('.hall-card-arrow').exists()).toBe(true);
-    const ledger = hall.find('.hall-ledger').text().replace(/\s+/g, ' ');
-    expect(ledger).toContain('1');
-    expect(ledger).toContain('a cumprir');
-    expect(ledger).toContain('1 venc.');
-    expect(ledger).toContain('em combate');
-    expect(ledger).toContain('vitórias');
-    expect(hall.find('a[href="/tasks?new=1"]').exists()).toBe(true);
+    expect(card.text()).toContain('52 min');
+    expect(card.find('.hall-reward-text').text()).toContain('+43 XP');
+    const seeAll = hall.find('.hall-see-all');
+    expect(seeAll.attributes('href')).toBe('/tasks');
+    expect(seeAll.text()).toContain('Ver tudo (5)');
+    expect(hall.find('.hall-tiles').exists()).toBe(false);
+    expect(hall.find('.hall-capture-strip').text()).toContain('Anotação rápida');
+
+    // balão da Mestra Agda só aparece ao tocar nela e leva ao Registro
+    expect(hall.find('.hall-agda-bubble').exists()).toBe(false);
+    await hall.find('.hall-desk-hit').trigger('click');
+    expect(hall.find('.hall-agda-bubble').exists()).toBe(true);
+    const uiGuild = useUiGuildStore();
+    uiGuild.closeReceptionModal();
+    await hall.find('.hall-agda-bubble').trigger('click');
+    expect(uiGuild.isReceptionOpen).toBe(true);
+    expect(hall.find('.hall-agda-bubble').exists()).toBe(false);
+    uiGuild.closeReceptionModal();
+
     expect(hall.find('.phone-room').classes()).toContain('is-afternoon');
     const queue = hall.findAll('.hall-queue-strip');
-    expect(queue).toHaveLength(1);
+    expect(queue).toHaveLength(3);
     expect(queue[0]!.attributes('href')).toBe('/tasks?taskId=b');
-    expect(queue[0]!.text()).toContain('Outra');
-    expect(queue[0]!.text()).toContain('Atrasada');
+    expect(queue[0]!.find('.queue-bar').classes()).toContain('is-late');
+    expect(queue[0]!.find('.queue-meta').text()).toBe('Venceu ontem');
+    expect(queue[0]!.find('.queue-meta').classes()).toContain('is-late');
+    expect(queue[1]!.find('.queue-bar').classes()).toContain('is-soon');
+    expect(queue[1]!.find('.queue-meta').text()).toBe('Amanhã');
+    expect(queue[2]!.find('.queue-bar').classes()).toContain('is-future');
+    expect(queue[2]!.find('.queue-meta').text()).toBe('30 min');
   });
 
   it('um toque começa o foco no próximo passo', async () => {
     const hall = await mountHall([{ _id: 'a', name: 'Escrever', status: 'doing' }]);
-    expect(hall.find('.hall-focus').text()).toBe('Começar foco de 25 min');
+    expect(hall.find('.hall-focus').text()).toBe('Iniciar Foco · 25 min');
     await hall.find('.hall-focus').trigger('click');
     expect(useFocusMode().isFocusMode.value).toBe(true);
     await flushPromises();
     expect(hall.find('.hall-focus').text()).toContain('Voltar ao foco');
+  });
+
+  it('o fecho do grimório alterna o modo contemplação mantendo o botão de foco acessível', async () => {
+    const hall = await mountHall([{ _id: 'a', name: 'Escrever', status: 'doing' }]);
+    const toggle = hall.find('.grimoire-toggle');
+    expect(toggle.exists()).toBe(true);
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(hall.find('.phone-room').classes()).not.toContain('is-scene-expanded');
+
+    await toggle.trigger('click');
+    expect(hall.find('.phone-room').classes()).toContain('is-scene-expanded');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(hall.find('.hall-focus').exists()).toBe(true);
+
+    await toggle.trigger('click');
+    expect(hall.find('.phone-room').classes()).not.toContain('is-scene-expanded');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
   });
 
   it('sem missão aberta, diz isso e não oferece um cartão vazio', async () => {
@@ -190,5 +246,36 @@ describe('PhoneHall', () => {
     await banner.find('.hero-strip').trigger('click');
     expect(player.isSheetOpen).toBe(true);
     player.closeSheet();
+  });
+
+  it('monta o palco animado do Saguão com tochas, partículas e NPCs sem áudio', () => {
+    wrapper = mount(PhoneHallStage, {
+      global: {
+        stubs: {
+          GuildParticlesCanvas: true,
+          GuildVfxLayer: {
+            props: ['part'],
+            template: '<div class="stub-vfx" :data-part="part || \'effects\'" />',
+          },
+          GuildNpcLayer: {
+            props: ['layer', 'armAudio'],
+            template:
+              '<div class="stub-npc" :data-layer="layer || \'base\'" :data-audio="String(armAudio)" />',
+          },
+        },
+      },
+    });
+    expect(wrapper.find('img.master-bg').attributes('src')).toBe('/imagens/Entrada-expandida.webp');
+    expect(wrapper.findAll('.stub-vfx').map((n) => n.attributes('data-part'))).toEqual([
+      'effects',
+      'hearth-glow',
+    ]);
+    expect(
+      wrapper.findAll('.stub-npc').map((n) => [n.attributes('data-layer'), n.attributes('data-audio')]),
+    ).toEqual([
+      ['foreground', 'false'],
+      ['base', 'false'],
+    ]);
+    expect(wrapper.attributes('aria-hidden')).toBe('true');
   });
 });

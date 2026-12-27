@@ -53,7 +53,54 @@
       </div>
     </Transition>
 
+    <Transition name="more">
+      <div v-if="createOpen" class="more-scrim" @click.self="createOpen = false">
+        <div id="phone-create" class="more-sheet create-sheet" role="dialog" aria-label="Criação rápida">
+          <div class="more-grabber" aria-hidden="true" />
+          <h2 class="more-heading">Criação Rápida</h2>
+          <div class="create-list">
+            <NuxtLink to="/tasks?new=1" class="create-row" @click="createOpen = false">
+              <span class="create-row-icon" aria-hidden="true"
+                ><PhoneIcon name="mural" :size="20"
+              /></span>
+              <span class="create-row-body">
+                <strong>Nova Missão</strong>
+                <small>Registrar contrato no mural</small>
+              </span>
+            </NuxtLink>
+
+            <button type="button" class="create-row" @click="onQuickNote">
+              <span class="create-row-icon" aria-hidden="true"
+                ><PhoneIcon name="pencil" :size="20"
+              /></span>
+              <span class="create-row-body">
+                <strong>Anotação rápida</strong>
+                <small>Guardar ideia sem perder o foco</small>
+              </span>
+            </button>
+
+            <button type="button" class="create-row" @click="onOpenClock">
+              <span class="create-row-icon" aria-hidden="true"
+                ><PhoneIcon name="focus" :size="20"
+              /></span>
+              <span class="create-row-body">
+                <strong>Relógio de Foco</strong>
+                <small>Abrir timer livre sem missão</small>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
     <nav class="phone-bar" aria-label="Salas da guilda">
+      <PhoneHallChromeOrn
+        v-for="corner in BAR_CORNERS"
+        :key="corner"
+        kind="bar-corner"
+        class="bar-corner"
+        :class="corner"
+      />
       <NuxtLink
         v-for="link in LEFT"
         :key="link.to"
@@ -70,14 +117,18 @@
       <button
         type="button"
         class="bar-item bar-focus"
-        :class="{ 'is-running': isRunning }"
-        :aria-expanded="focusPanel.isOpen.value"
-        @click="onFocus"
+        :class="{ 'is-running': isRunning, 'is-active-timer': !isIdle }"
+        :aria-expanded="isIdle ? createOpen : focusPanel.isOpen.value"
+        :aria-controls="isIdle ? 'phone-create' : undefined"
+        @click="onCenter"
       >
+        <PhoneHallChromeOrn kind="bar-cradle" class="bar-cradle" />
         <span class="bar-icon" aria-hidden="true">
-          <PhoneIcon name="focus" :size="24" tone="light" />
+          <PhoneIcon :name="isIdle ? 'plus' : 'focus'" :size="isIdle ? 25 : 22" tone="light" />
         </span>
-        <span>{{ isIdle ? 'Foco' : display }}</span>
+        <span :class="{ 'sr-only': isIdle, 'bar-timer-label': !isIdle }">{{
+          isIdle ? 'Criar' : display
+        }}</span>
       </button>
 
       <NuxtLink
@@ -112,6 +163,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, resolveComponent, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import PhoneIcon, { type PhoneIconName } from '~/components/phone/PhoneIcon.vue';
+import PhoneHallChromeOrn from '~/features/hall/components/PhoneHallChromeOrn.vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { guildPathOf } from '~/composables/ui/useRoomNav';
@@ -136,6 +188,7 @@ interface MoreItem {
 }
 
 const NuxtLink = resolveComponent('NuxtLink');
+const BAR_CORNERS = ['is-tl', 'is-tr', 'is-bl', 'is-br'] as const;
 const LEFT = [
   { to: '/', icon: 'hall', label: 'Saguão' },
   { to: '/tasks', icon: 'mural', label: 'Mural' },
@@ -159,7 +212,7 @@ const moreGroups = computed<Array<{ title: string; items: MoreItem[] }>>(() => [
     items: [
       { icon: 'search', label: 'Buscar', run: openSearch },
       ...(brainDump.isEnabled.value
-        ? [{ icon: 'brain' as const, label: 'Descarga', run: () => brainDump.toggleOpen(true) }]
+        ? [{ icon: 'pencil' as const, label: 'Anotação rápida', run: () => brainDump.toggleOpen(true) }]
         : []),
       { icon: 'note', label: 'Nova nota', run: newNote },
     ],
@@ -195,29 +248,49 @@ const moreItems = computed(() => moreGroups.value.flatMap((g) => g.items));
 const inMore = computed(() => moreItems.value.some((item) => item.to && item.to === here.value));
 
 const moreOpen = ref(false);
+const createOpen = ref(false);
 watch(
   () => route.path,
   () => {
     moreOpen.value = false;
+    createOpen.value = false;
     focusPanel.isOpen.value = false;
   },
 );
 function onMore(item: MoreItem) {
   moreOpen.value = false;
+  createOpen.value = false;
   item.run?.();
 }
 function onToggleMore() {
   focusPanel.isOpen.value = false;
+  createOpen.value = false;
   moreOpen.value = !moreOpen.value;
 }
-function onFocus() {
+function onQuickNote() {
+  createOpen.value = false;
+  if (brainDump.isEnabled.value) brainDump.toggleOpen(true);
+  else newNote();
+}
+function onOpenClock() {
+  createOpen.value = false;
+  focusPanel.isOpen.value = true;
+}
+function onCenter() {
   moreOpen.value = false;
-  focusPanel.isOpen.value = !focusPanel.isOpen.value;
+  if (isIdle.value) {
+    focusPanel.isOpen.value = false;
+    createOpen.value = !createOpen.value;
+  } else {
+    createOpen.value = false;
+    focusPanel.isOpen.value = !focusPanel.isOpen.value;
+  }
 }
 function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || event.defaultPrevented || !moreOpen.value) return;
+  if (event.key !== 'Escape' || event.defaultPrevented || (!moreOpen.value && !createOpen.value)) return;
   event.preventDefault();
   moreOpen.value = false;
+  createOpen.value = false;
 }
 onMounted(() => document.addEventListener('keydown', onKeydown));
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));

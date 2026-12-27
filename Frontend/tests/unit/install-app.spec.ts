@@ -55,12 +55,15 @@ describe('faixa de conexão', () => {
     await checkConnection();
     await nextTick();
     expect(wrapper.text()).toBe('Sem conexão');
+    expect(document.documentElement.classList.contains('has-connection-pill')).toBe(true);
     keepForLater({ kind: 'mood', method: 'POST', path: '/x', body: {} });
     await nextTick();
     expect(wrapper.text()).toBe('Sem conexão · 1 registro guardado');
     watchConnection(null);
     await nextTick();
     expect(wrapper.text()).toBe('Enviando 1 registro guardado');
+    wrapper.unmount();
+    expect(document.documentElement.classList.contains('has-connection-pill')).toBe(false);
     window.localStorage.clear();
     openOutbox();
   });
