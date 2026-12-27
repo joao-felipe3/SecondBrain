@@ -169,7 +169,8 @@ describe('Gabinete do Dia (/day)', () => {
     try {
       const w = await mountRoom();
       expect(w.find('.stage').exists()).toBe(false);
-      expect(w.find('.budget-head').text()).toContain('Nada de 8h livres · folgado');
+      expect(w.find('.budget-head').text()).toContain('8h livres');
+      expect(w.find('.budget-head').text()).toContain('nada planejado ainda');
       expect(w.findAll('.quest')).toHaveLength(2);
       expect(w.find('.window-head').attributes('disabled')).toBeDefined();
 
@@ -178,6 +179,72 @@ describe('Gabinete do Dia (/day)', () => {
       await w.find('.window-head').trigger('click');
       expect(w.find('.placed').attributes('data-chip')).toBe('b');
       expect(w.findAll('.quest')).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+      resetPhoneLayout();
+    }
+  });
+
+  it('no celular, o dia segue o relógio: janela, âncora e o respiro depois dela', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    resetPhoneLayout();
+    try {
+      const w = await mountRoom();
+      expect(w.findAll('.slot-time').map((t) => t.text())).toEqual(['09:00', '12:00', '13:00']);
+      expect(w.find('.anchor').text()).toContain('Almoço');
+      // às 6h, o fio do agora fica antes de tudo
+      expect(w.find('.agenda > li').text()).toBe('agora · 06:00');
+      expect(w.find('.anchor').text()).toContain('agora');
+      // o bloco da âncora na rotina não entra duas vezes
+      expect(w.find('.routine-block').exists()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+      resetPhoneLayout();
+    }
+  });
+
+  it('no celular, a janela que já passou não acende como destino', async () => {
+    vi.setSystemTime(new Date(`${TODAY}T12:30:00`));
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    resetPhoneLayout();
+    try {
+      const w = await mountRoom();
+      await w.find('.quest[data-chip="b"]').trigger('click');
+      expect(w.find('.slot.is-window').classes()).toContain('is-past');
+      expect(w.find('.window').classes()).not.toContain('is-target');
+    } finally {
+      vi.unstubAllGlobals();
+      resetPhoneLayout();
+    }
+  });
+
+  it('no celular, sem rotina não há resumo de tempo livre, e sim o convite para montá-la', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    resetPhoneLayout();
+    api.get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data: path.startsWith('/anchors')
+          ? { anchors: [] }
+          : budget({ hasRoutine: false, windows: [], fixed: [] }),
+        error: null,
+      }),
+    );
+    try {
+      const w = await mountRoom();
+      expect(w.find('.budget').exists()).toBe(false);
+      expect(w.find('.no-routine').text()).toContain('Montar rotina');
     } finally {
       vi.unstubAllGlobals();
       resetPhoneLayout();

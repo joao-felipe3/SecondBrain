@@ -47,7 +47,7 @@ const form = (task: Record<string, unknown>) => {
 describe('sem prazo, na ficha', () => {
   it('dá para salvar sem prazo e tirar o que já havia', async () => {
     const { task, wrapper, button } = form({ deadline: '2027-01-10T15:00:00.000Z' });
-    await button('Deixar sem prazo')!.trigger('click');
+    await button('Limpar')!.trigger('click');
     expect(task.deadline).toBeNull();
     expect(wrapper.text()).toContain('Sem prazo');
     expect(wrapper.emitted('valid')!.at(-1)).toEqual([true]);
@@ -59,7 +59,7 @@ describe('sem prazo, na ficha', () => {
       microTaskType: 'habit',
       recurringRule: { frequency: 'daily', interval: 1 },
     });
-    expect(button('Deixar sem prazo')).toBeUndefined();
+    expect(button('Limpar')).toBeUndefined();
   });
 });
 

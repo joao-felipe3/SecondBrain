@@ -40,23 +40,68 @@
   text-align: left;
 }
 
+/* o resumo do dia: quanto há de livre e quanto já tem dono */
 .budget {
-  padding: 0 14px;
+  position: relative;
+  padding: 0 18px;
+}
+
+.corner {
+  position: absolute;
+  color: rgba(140, 96, 44, 0.55);
+  pointer-events: none;
+}
+
+.corner.is-tl {
+  top: 4px;
+  left: 4px;
+}
+
+.corner.is-tr {
+  top: 4px;
+  right: 4px;
+  transform: scaleX(-1);
+}
+
+.corner.is-bl {
+  bottom: 4px;
+  left: 4px;
+  transform: scaleY(-1);
+}
+
+.corner.is-br {
+  right: 4px;
+  bottom: 4px;
+  transform: scale(-1);
 }
 
 .budget-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 48px;
-  font-size: 0.94rem;
-  font-weight: 600;
+  gap: 0 10px;
+  padding: 9px 0 11px;
   list-style: none;
 }
 
 .budget-head::-webkit-details-marker {
   display: none;
+}
+
+.budget-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+.budget-text strong {
+  font: 400 1.3rem/1.3 var(--font-guild-title);
+}
+
+.budget-text span {
+  color: #5b3d22;
+  font-size: 0.85rem;
 }
 
 .budget-more {
@@ -65,6 +110,36 @@
 
 .budget[open] .budget-more {
   transform: rotate(90deg);
+}
+
+/* trilho de latão com o fundo escavado */
+.budget-meter {
+  grid-column: 1 / -1;
+  height: 10px;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 1.5px solid #a67e48;
+  border-radius: 999px;
+  background: #4a2e18;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 252, 242, 0.8);
+}
+
+.budget-meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #287f4f, #4cae77);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: width 0.2s ease;
+}
+
+.budget-meter .is-tight {
+  background: linear-gradient(90deg, #b87a1c, #dca038);
+}
+
+.budget-meter .is-over {
+  background: linear-gradient(90deg, #962216, #cf4638);
 }
 
 .budget-rows {
@@ -98,199 +173,189 @@
   box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.65);
 }
 
+.tray.is-empty {
+  position: static;
+}
+
 .heading {
   margin: 0;
-  padding: 14px 0 8px;
+  padding: 11px 0 7px;
   color: #ffd98a;
-  font-size: 0.94rem;
-  font-weight: 600;
+  font: 400 1.15rem/1.2 var(--font-guild-title);
 }
 
 .note {
+  margin: 0;
   color: #dcc6a0;
   font-size: 0.88rem;
 }
 
-.quest {
+.agenda-head,
+.heading-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  max-width: 210px;
-  padding: 6px 14px;
-  border-color: #6d4a30;
-  border-radius: 8px;
-  background: linear-gradient(#f7e9c9, #ead3a3);
-  color: #2d1a0c;
-  text-align: left;
-}
-
-.quest-name {
-  overflow: hidden;
-  max-width: 100%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quest-min {
-  font-size: 0.8rem;
-  opacity: 0.85;
-}
-
-.list {
-  display: grid;
+  align-items: center;
   gap: 8px;
+}
+
+.agenda-head .heading,
+.heading-row .heading {
+  flex: none;
+  max-width: 80%;
+}
+
+.heading-scroll {
+  flex: none;
+  margin-top: 4px;
+  color: #d8a654;
+}
+
+.heading-rule {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  margin-top: 4px;
+  background: linear-gradient(90deg, rgba(216, 166, 84, 0.56), transparent);
+}
+
+/* a arte do topo com o mesmo recorte do fundo (cover, centralizado), para a chama cair dentro da lanterna */
+.head-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.head-art :deep(.scene-flames) {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: max(100%, calc(var(--head-h) * 2.4));
+  aspect-ratio: 1080 / 450;
+  transform: translate(-50%, -50%);
+}
+
+.routine-link {
+  min-height: 44px;
+  padding: 0 4px;
+  color: #f1dcb4;
+  font: 600 0.88rem var(--font-guild-body);
+}
+
+/* a linha do dia: a hora à esquerda, um veio de latão e o que há naquela hora */
+.agenda {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.window {
-  padding: 4px 12px 10px;
+.no-routine {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.window.is-target {
-  outline: 3px solid #ffd98a;
+.slot {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
 }
 
-.window-head {
+.slot-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding-top: 8px;
+  background: linear-gradient(rgba(201, 151, 72, 0.36), rgba(201, 151, 72, 0.36)) center / 2px 100%
+    no-repeat;
+  color: #ffd98a;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a hora interrompe o veio, em vez de ser riscada por ele */
+.slot-time::first-line {
+  text-shadow:
+    0 0 4px #1d100a,
+    0 0 4px #1d100a;
+}
+
+.slot.is-past > * {
+  opacity: 0.58;
+}
+
+/* o fio aceso de onde o dia está */
+.now-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+  color: #ffd98a;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.now-line::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffb347, rgba(255, 140, 40, 0.15));
+  box-shadow: 0 0 8px rgba(255, 160, 60, 0.75);
+}
+
+/* o respiro entre um horário e outro fica dentro de cada linha, para o veio não se partir */
+.slot > :not(.slot-time) {
+  margin: 4px 0;
+}
+
+.routine-block {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 2px 10px;
-  width: 100%;
-  min-height: 44px;
-  color: inherit;
-  font-size: 0.94rem;
-  text-align: left;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  color: #dcc6a0;
+  font-size: 0.88rem;
 }
 
-.window-head > span {
-  color: #5b3d22;
-  font-size: 0.85rem;
-}
-
-.window-meter {
-  height: 6px;
-  margin: 0 0 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(110, 74, 38, 0.2);
-}
-
-.window-meter-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #287f4f, #4cae77);
-  transition: width 0.2s ease;
-}
-
-.window-meter-fill.is-tight {
-  background: linear-gradient(90deg, #b87a1c, #dca038);
-}
-
-.window-meter-fill.is-over {
-  background: linear-gradient(90deg, #962216, #cf4638);
-}
-
-.queue {
-  display: grid;
-  gap: 6px;
-  min-height: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.placed {
-  display: flex;
-  align-items: center;
-  padding-left: 10px;
-  border-radius: 6px;
-  background: #d9b67a;
-}
-
-.placed.is-selected {
-  outline: 2px solid #6b1a10;
-}
-
-.placed-name {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 6px 0;
-  color: inherit;
-  font-size: 0.9rem;
-  text-align: left;
+.routine-block strong {
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-.tool {
-  flex: none;
-  width: 40px;
-  min-height: 44px;
-  color: #3b220f;
-  font-size: 1rem;
+.routine-block span {
+  font-size: 0.8rem;
 }
 
-.tool:disabled {
-  opacity: 0.3;
+.slot.is-commitment .routine-block {
+  min-height: 48px;
+  border: 1.5px solid #c2934c;
+  background:
+    linear-gradient(180deg, rgba(56, 28, 12, 0.52), rgba(28, 13, 5, 0.72)),
+    url(/imagens/phone/plank.webp) center / 320px auto;
+  color: #fff2d8;
 }
 
-.commitment {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  padding: 10px 12px;
-  font-size: 0.94rem;
-  overflow-wrap: anywhere;
-}
-
-.anchor {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 10px 12px;
-}
-
-.anchor.has-skip {
-  grid-template-columns: 1.2fr 0.8fr 1.1fr;
-}
-
-.anchor.has-skip .ph-btn {
-  padding-inline: 6px;
-}
-
-.anchor-name {
-  grid-column: 1 / -1;
-  font-size: 0.94rem;
+.slot.is-commitment .routine-block strong {
   font-weight: 600;
 }
 
-.anchor.is-done,
-.anchor.is-skipped {
-  opacity: 0.75;
-}
-
-.more {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 18px;
-}
-
 .late-btn {
-  grid-column: 1 / -1;
+  margin-top: 14px;
 }
 
 .dock {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: center;
   gap: 10px;
 }
 
-.drag-ghost {
-  opacity: 0.5;
+.distribute {
+  max-width: none;
 }

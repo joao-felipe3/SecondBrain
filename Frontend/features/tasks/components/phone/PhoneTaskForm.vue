@@ -1,117 +1,221 @@
 <!--
-  O contrato em tela cheia, no celular: uma coluna, campos nativos (o teclado e o calendário do aparelho) e, em
-  "Mais detalhes", o que se usa menos. A lógica é a mesma da folha do computador (`useTaskForm`).
+  O contrato em tela cheia, no celular: campos rebaixados no pergaminho com estética próxima à folha de desktop
+  (tipo segmentado com ícones, dificuldade/prioridade 1–4 visíveis, projeto e tipo de trabalho em pares).
 -->
 <template>
   <form class="phone-form" @submit.prevent>
-    <div class="label-row">
-      <label class="ph-label" for="contract-name">Título</label>
-      <button
-        v-if="canEnrichWithAi"
-        type="button"
-        class="ai-btn"
-        :disabled="enriching"
-        title="Preencher os outros campos com IA, a partir do título"
-        @click="enrichWithAi"
-      >
-        {{ enriching ? 'Preenchendo…' : '✨ Preencher com IA' }}
-      </button>
+    <div v-if="rewardPreview" class="reward-banner" aria-label="Recompensa estimada">
+      <svg class="reward-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          d="M8 1.5 9.8 5.4l4.2.5-3.1 2.9.8 4.2L8 11l-3.7 2 .8-4.2L2 5.9l4.2-.5Z"
+          fill="#e6a930"
+          stroke="#6c410a"
+          stroke-width="0.9"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span>+{{ rewardPreview.xp }} XP</span>
+      <span class="reward-sep" aria-hidden="true">·</span>
+      <svg class="reward-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.8" fill="#f0c14b" stroke="#75490b" stroke-width="1" />
+        <circle cx="8" cy="8" r="3.4" fill="none" stroke="#fff3c4" stroke-width="0.8" />
+      </svg>
+      <span>+{{ rewardPreview.coins }} moedas</span>
     </div>
-    <textarea
-      id="contract-name"
-      v-model="name"
-      class="ph-input is-title"
-      rows="2"
-      enterkeyhint="done"
-      @keydown.enter.prevent="($event.target as HTMLElement).blur()"
-    ></textarea>
-    <p v-if="enrichNotice" class="form-note" role="status">{{ enrichNotice }}</p>
 
-    <label class="ph-label" for="contract-description">Descrição</label>
-    <textarea id="contract-description" v-model="description" class="ph-input" rows="3"></textarea>
+    <div class="folio-field">
+      <div class="label-row">
+        <label class="folio-label" for="contract-name">Título *</label>
+        <button
+          v-if="canEnrichWithAi"
+          type="button"
+          class="ai-btn"
+          :disabled="enriching"
+          title="Preencher os outros campos com IA, a partir do título"
+          @click="enrichWithAi"
+        >
+          {{ enriching ? 'Preenchendo…' : '✨ Preencher com IA' }}
+        </button>
+      </div>
+      <textarea
+        id="contract-name"
+        v-model="name"
+        class="folio-input is-title"
+        rows="2"
+        enterkeyhint="done"
+        placeholder="Qual é o contrato?"
+        @keydown.enter.prevent="($event.target as HTMLElement).blur()"
+      ></textarea>
+      <p v-if="enrichNotice" class="form-note" role="status">{{ enrichNotice }}</p>
+    </div>
 
-    <label class="ph-label" for="contract-criteria">Critério de sucesso</label>
-    <input
-      id="contract-criteria"
-      ref="criteria"
-      v-model="successCriteria"
-      class="ph-input"
-      type="text"
-      placeholder="Como saber que deu certo?"
-    />
+    <div class="folio-field">
+      <label class="folio-label" for="contract-description">Descrição</label>
+      <textarea
+        id="contract-description"
+        v-model="description"
+        class="folio-input"
+        rows="2"
+        placeholder="Detalhes ou contexto rápido"
+      ></textarea>
+    </div>
+
+    <div class="folio-field">
+      <label class="folio-label" for="contract-criteria">Critério de sucesso</label>
+      <input
+        id="contract-criteria"
+        ref="criteria"
+        v-model="successCriteria"
+        class="folio-input"
+        type="text"
+        placeholder="Como saber que deu certo?"
+      />
+    </div>
     <VagueTaskNotice v-if="create" :task="task" @write="criteria?.focus()" />
 
-    <span class="ph-label">Tipo</span>
-    <div class="ph-chips is-wrap" role="group" aria-label="Tipo de missão">
+    <div class="folio-divider" aria-hidden="true">
+      <span class="divider-line" />
+      <PhoneHallFiligree kind="section-scroll" class="divider-scroll" />
+      <span class="divider-line is-flip" />
+    </div>
+
+    <div class="kind-segmented" role="group" aria-label="Tipo de missão">
       <button
-        v-for="kind in KINDS"
-        :key="kind.value"
         type="button"
-        class="ph-chip"
-        :aria-pressed="taskKind === kind.value"
-        @click="taskKind = kind.value"
+        class="kind-seg-btn"
+        :aria-pressed="taskKind === 'quest' && !isHabitLocal"
+        @click="chooseQuestKind('quest')"
       >
-        {{ kind.label }}
+        <svg class="kind-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M4.5 15.5 15.5 4.5M15.5 15.5 4.5 4.5M3.5 12.2l4.3 4.3M12.2 16.5l4.3-4.3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          />
+        </svg>
+        Missão
+      </button>
+      <button
+        type="button"
+        class="kind-seg-btn"
+        :aria-pressed="taskKind === 'upkeep' && !isHabitLocal"
+        @click="chooseQuestKind('upkeep')"
+      >
+        <svg class="kind-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M4 16 12.5 7.5M10 5l5 5M11.5 3.5l5 5-2 2-5-5Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Manutenção
       </button>
       <button
         v-if="!isSeries"
         type="button"
-        class="ph-chip"
+        class="kind-seg-btn"
         :aria-pressed="isHabitLocal"
         @click="toggleHabit"
       >
+        <svg class="kind-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M14.5 3.5v3.2h-3.2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
         Hábito
       </button>
     </div>
 
-    <template v-if="taskKind === 'upkeep'">
-      <label class="ph-label" for="contract-pillar">Cuida de</label>
-      <select id="contract-pillar" v-model="taskPillar" class="ph-input">
+    <div v-if="taskKind === 'upkeep'" class="folio-field">
+      <label class="folio-label" for="contract-pillar">Cuida de</label>
+      <select id="contract-pillar" v-model="taskPillar" class="folio-input">
         <option v-for="option in pillarOptions" :key="option.value" :value="option.value">
           {{ option.title }}
         </option>
       </select>
-    </template>
+    </div>
 
     <template v-if="isHabitLocal && task.recurringRule">
-      <label class="ph-label" for="contract-frequency">Repete</label>
-      <select
-        id="contract-frequency"
-        v-model="frequency"
-        class="ph-input"
-        :disabled="isSeries && task.seriesScope !== 'series'"
-      >
-        <option v-for="option in HABIT_FREQUENCIES" :key="option.value" :value="option.value">
-          {{ option.title }}
-        </option>
-      </select>
+      <div class="folio-field">
+        <label class="folio-label" for="contract-frequency">Repete</label>
+        <select
+          id="contract-frequency"
+          v-model="frequency"
+          class="folio-input"
+          :disabled="isSeries && task.seriesScope !== 'series'"
+        >
+          <option v-for="option in HABIT_FREQUENCIES" :key="option.value" :value="option.value">
+            {{ option.title }}
+          </option>
+        </select>
+      </div>
       <HabitSeriesControls v-if="isSeries" :task="task" @changed="emit('close')" />
       <HabitRuleFields :task="task" :is-series="isSeries" />
     </template>
 
     <div class="field-pair">
-      <div>
-        <label class="ph-label" for="contract-deadline">{{ startsGoal ? 'Começa em' : 'Prazo' }}</label>
+      <div v-for="level in LEVELS" :key="level.field" class="folio-field">
+        <span class="folio-label">{{ level.label }}</span>
+        <div class="level-row" role="group" :aria-label="level.aria">
+          <button
+            v-for="n in 4"
+            :key="n"
+            type="button"
+            class="level-node"
+            :data-level="n"
+            :aria-pressed="Number(task[level.field]) === n"
+            @click="edit({ [level.field]: n })"
+          >
+            {{ n }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="folio-divider" aria-hidden="true">
+      <span class="divider-line" />
+      <PhoneHallFiligree kind="section-scroll" class="divider-scroll" />
+      <span class="divider-line is-flip" />
+    </div>
+
+    <div class="field-pair">
+      <div class="folio-field">
+        <div class="label-row is-tight">
+          <label class="folio-label" for="contract-deadline">{{
+            startsGoal ? 'Começa em' : 'Prazo'
+          }}</label>
+          <button
+            v-if="localDeadline && !isHabitLocal"
+            type="button"
+            class="form-note-btn"
+            aria-label="Deixar sem prazo"
+            @click="localDeadline = null"
+          >
+            Limpar
+          </button>
+          <span v-else-if="!localDeadline && !isHabitLocal" class="form-note-inline">Sem prazo</span>
+        </div>
         <input
           id="contract-deadline"
-          class="ph-input"
+          class="folio-input"
           type="date"
           :value="dayOf(localDeadline)"
           @change="localDeadline = dateOf(($event.target as HTMLInputElement).value)"
         />
-        <button
-          v-if="localDeadline && !isHabitLocal"
-          type="button"
-          class="ai-btn"
-          @click="localDeadline = null"
-        >
-          Deixar sem prazo
-        </button>
-        <p v-else-if="!localDeadline && !isHabitLocal" class="form-note">Sem prazo</p>
       </div>
-      <div>
-        <label class="ph-label" for="contract-effort">Esforço</label>
-        <select id="contract-effort" v-model.number="pomodorosPlanned" class="ph-input">
+      <div class="folio-field">
+        <label class="folio-label" for="contract-effort">Esforço</label>
+        <select id="contract-effort" v-model.number="pomodorosPlanned" class="folio-input">
           <option v-for="n in effortOptions" :key="n" :value="n">
             {{ n }} {{ n === 1 ? 'pomodoro' : 'pomodoros' }}
           </option>
@@ -119,13 +223,33 @@
       </div>
     </div>
 
+    <div class="field-pair">
+      <div class="folio-field">
+        <label class="folio-label" for="contract-project">Projeto</label>
+        <select id="contract-project" v-model="project" class="folio-input">
+          <option :value="null">Sem projeto</option>
+          <option v-for="option in projectNames" :key="option" :value="option">{{ option }}</option>
+        </select>
+      </div>
+      <div class="folio-field">
+        <label class="folio-label" for="contract-work-type">Trabalho</label>
+        <select id="contract-work-type" v-model="workType" class="folio-input">
+          <option v-for="option in workTypeOptions" :key="option.title" :value="option.value">
+            {{ option.title }}
+          </option>
+        </select>
+      </div>
+    </div>
+
     <template v-if="!isHabitLocal">
-      <label class="ph-label" for="contract-repeat">Repetição</label>
-      <select id="contract-repeat" v-model="repeatMode" class="ph-input">
-        <option v-for="option in REPEAT_OPTIONS" :key="option.title" :value="option.value">
-          {{ option.title }}
-        </option>
-      </select>
+      <div class="folio-field">
+        <label class="folio-label" for="contract-repeat">Repetição</label>
+        <select id="contract-repeat" v-model="repeatMode" class="folio-input">
+          <option v-for="option in REPEAT_OPTIONS" :key="option.title" :value="option.value">
+            {{ option.title }}
+          </option>
+        </select>
+      </div>
       <RepeatDays v-if="repeatMode === 'after-done'" v-model="repeatDays" />
       <TaskReminderField :task="task" class="contract-reminder" @close="emit('close')" />
     </template>
@@ -138,47 +262,26 @@
       @click="more = !more"
     >
       <span>Mais detalhes</span>
-      <span class="more-arrow" :class="{ 'is-open': more }" aria-hidden="true">›</span>
+      <svg class="more-arrow" :class="{ 'is-open': more }" viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          d="M6 3.2 10.8 8 6 12.8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </button>
-    <div v-show="more" id="contract-more">
-      <label class="ph-label" for="contract-project">Projeto</label>
-      <select id="contract-project" v-model="project" class="ph-input">
-        <option :value="null">Sem projeto</option>
-        <option v-for="option in projectNames" :key="option" :value="option">{{ option }}</option>
-      </select>
-
-      <!-- a área é do hábito, não de um dia dele -->
-      <template v-if="isHabitLocal && (!isSeries || task.seriesScope === 'series')">
-        <label class="ph-label" for="contract-area">Área da vida</label>
-        <select id="contract-area" v-model="areaId" class="ph-input">
+    <div v-show="more" id="contract-more" class="more-body">
+      <div v-if="isHabitLocal && (!isSeries || task.seriesScope === 'series')" class="folio-field">
+        <label class="folio-label" for="contract-area">Área da vida</label>
+        <select id="contract-area" v-model="areaId" class="folio-input">
           <option v-for="option in areaOptions" :key="option.value ?? ''" :value="option.value">
             {{ option.title }}
           </option>
         </select>
-      </template>
-
-      <label class="ph-label" for="contract-work-type">Tipo de trabalho</label>
-      <select id="contract-work-type" v-model="workType" class="ph-input">
-        <option v-for="option in workTypeOptions" :key="option.title" :value="option.value">
-          {{ option.title }}
-        </option>
-      </select>
-
-      <template v-for="level in LEVELS" :key="level.field">
-        <span class="ph-label">{{ level.label }}</span>
-        <div class="levels" role="group" :aria-label="level.label">
-          <button
-            v-for="n in 4"
-            :key="n"
-            type="button"
-            class="ph-chip"
-            :aria-pressed="Number(task[level.field]) === n"
-            @click="edit({ [level.field]: n })"
-          >
-            {{ n }}
-          </button>
-        </div>
-      </template>
+      </div>
 
       <TaskFormKit v-model="kit" :visible="isDeepQuest" />
       <TaskFormTemplates :task="task" :projects="projects" :is-create="create" />
@@ -190,6 +293,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import VagueTaskNotice from '~/features/mirror/components/VagueTaskNotice.vue';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
 import RepeatDays from '~/features/tasks/components/forms/RepeatDays.vue';
 import TaskReminderField from '~/features/tasks/components/forms/TaskReminderField.vue';
@@ -197,6 +301,7 @@ import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesCo
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
+import { estimateTaskReward } from '~/features/tasks/composables/taskRow';
 import { useTaskForm } from '~/features/tasks/composables/useTaskForm';
 import { HABIT_FREQUENCIES } from '~/composables/utils/habitRule';
 import { REPEAT_OPTIONS } from '~/composables/utils/repeat';
@@ -207,18 +312,13 @@ import type { Project } from '~/models/Project';
 const props = defineProps<{ task: TaskLike; projects: Project[]; create: boolean }>();
 const emit = defineEmits<{ valid: [valid: boolean]; close: [] }>();
 
-const KINDS = [
-  { value: 'quest', label: 'Missão' },
-  { value: 'upkeep', label: 'Manutenção' },
-] as const;
 const LEVELS = [
-  { field: 'priority', label: 'Prioridade (4 é a mais alta)' },
-  { field: 'difficult', label: 'Dificuldade (4 é a mais alta)' },
+  { field: 'difficult', label: 'Dificuldade', aria: 'Dificuldade (4 é a mais alta)' },
+  { field: 'priority', label: 'Prioridade', aria: 'Prioridade (4 é a mais alta)' },
 ] as const;
 
 const more = ref(false);
 const criteria = ref<HTMLInputElement | null>(null);
-/** um projeto pode planejar mais que 6 pomodoros: o valor da missão nunca some da lista */
 const effortOptions = computed(() => {
   const planned = Math.round(Number(props.task.pomodorosPlanned)) || 1;
   return Array.from({ length: Math.max(6, planned) }, (_, i) => i + 1);
@@ -259,7 +359,21 @@ const {
   saveLabel: () => (props.create ? 'Criar contrato' : 'Salvar'),
 });
 
-/** o campo de data nativo fala em AAAA-MM-DD, no fuso da pessoa */
+const rewardPreview = computed(() => {
+  if (taskKind.value === 'upkeep') return null;
+  return estimateTaskReward({
+    ...props.task,
+    taskKind: taskKind.value,
+    difficulty: Number(props.task.difficult) || 1,
+    priority: Number(props.task.priority) || 1,
+  } as TaskLike);
+});
+
+function chooseQuestKind(kind: 'quest' | 'upkeep') {
+  if (isHabitLocal.value && !isSeries.value) toggleHabit();
+  taskKind.value = kind;
+}
+
 function dayOf(value: unknown): string {
   if (!value) return '';
   const date = new Date(value as string);
@@ -270,111 +384,4 @@ function dateOf(day: string): Date | null {
 }
 </script>
 
-<style scoped>
-.contract-reminder {
-  margin-top: 12px;
-  font-size: 0.95rem;
-}
-
-.label-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-.ai-btn {
-  min-height: 44px;
-  padding: 0 4px;
-  color: #6b1a10;
-  font: 600 0.82rem var(--font-guild-body);
-}
-
-.ph-input.is-title {
-  font-weight: 600;
-  resize: none;
-}
-
-.form-note {
-  margin: 6px 2px 0;
-  color: #5b3d22;
-  font-size: 0.82rem;
-}
-
-.field-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.levels {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.more-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 46px;
-  margin-top: 16px;
-  padding: 0 14px;
-  border: 1.5px solid #9f753e;
-  border-radius: 7px;
-  background: linear-gradient(180deg, rgba(255, 248, 232, 0.56), rgba(226, 200, 152, 0.44));
-  box-shadow: inset 0 1px 0 rgba(255, 252, 242, 0.65);
-  color: #2f1809;
-  font: 600 0.92rem var(--font-guild-body);
-}
-
-.more-arrow {
-  font-size: 1.4rem;
-  line-height: 1;
-  transition: transform 0.16s ease;
-}
-
-.more-arrow.is-open {
-  transform: rotate(90deg);
-}
-
-/* peças que nasceram para a folha do computador: letra e alvo do tamanho do dedo */
-.phone-form :deep(:is(.tft-input, .rule-input, .kit-add input)) {
-  box-sizing: border-box;
-  min-height: 46px;
-  padding: 8px 12px;
-  border: 1.5px solid #a98457;
-  border-radius: 7px;
-  background: #fff8e6;
-  color: #2d1a0c;
-  font: 400 1rem/1.4 var(--font-guild-body);
-}
-
-.phone-form
-  :deep(
-    :is(
-      .tft-btn,
-      .rule-btn,
-      .series-btn,
-      .scope-pill,
-      .day-chip,
-      .kit-add-btn,
-      .kit-remove,
-      .exceptions button
-    )
-  ) {
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 0.88rem;
-}
-
-.phone-form :deep(:is(.tft, .repeat-days, .habit-rule, .series-controls, .kit-editor)) {
-  margin-top: 14px;
-  font-family: var(--font-guild-body);
-  font-size: 0.9rem;
-}
-
-.phone-form :deep(:is(.rule-line, .days, .tft-save, .kit-add, .scope)) {
-  flex-wrap: wrap;
-}
-</style>
+<style scoped src="./PhoneTaskForm.css"></style>

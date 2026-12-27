@@ -1,98 +1,105 @@
 <!--
-  Contrato aberto (ou novo) em tela cheia, no celular. O formulário vem primeiro; as outras folhas do contrato
-  (checklist, tempo, contexto, histórico) são linhas em "Mais detalhes" que abrem por cima dele.
+  Contrato aberto (ou novo) em tela cheia, no celular. A barra de abas no topo (Geral, Checklist, PERT, Contexto,
+  WOOP e abas de hábito) espelha a versão web tanto na criação quanto na edição.
 -->
 <template>
-  <PhoneSheet
-    ref="sheet"
-    :title="tab ? tab.label : create ? 'Novo contrato' : 'Contrato'"
-    @close="onBack"
-  >
+  <PhoneSheet ref="sheet" :title="create ? 'Novo contrato' : 'Contrato'" @close="onBack">
     <template #side>
-      <span class="ph-seal contract-seal" :class="{ 'is-red': high }"
-        >P{{ Number(task.priority) || 1 }}</span
+      <button
+        type="button"
+        class="ph-seal contract-seal"
+        :class="{ 'is-red': high }"
+        :aria-label="`Prioridade ${priority}. Toque para mudar`"
+        @click="cyclePriority"
       >
+        P{{ priority }}
+      </button>
     </template>
 
-    <component
-      :is="tab.component"
-      v-if="tab"
-      class="contract-tab"
-      :task="task"
-      :tasks="tasks"
-      :projects="projects"
-      create-or-edit="Edit"
-      @navigate-task="emit('navigate-task', $event)"
-      @navigate-context="emit('navigate-context', $event)"
-      @close="emit('close')"
-    />
-
-    <div v-show="!tab">
-      <div v-if="!create" class="contract-status">
-        <div class="status-row" role="group" aria-label="Situação da missão">
-          <button
-            v-for="option in STATUSES"
-            :key="option.value"
-            type="button"
-            class="ph-chip status-chip"
-            :aria-pressed="status === option.value"
-            :disabled="moving || status === 'done'"
-            @click="onMove(option.value)"
-          >
-            {{ option.label }}
-          </button>
-        </div>
-        <TaskWaitingBox :task="task" />
+    <template #top>
+      <nav class="contract-tabbar" role="tablist" aria-label="Seções do contrato">
         <button
-          v-if="status === 'doing' && !isWaiting(task)"
+          v-for="item in tabs"
+          :key="item.id"
           type="button"
-          class="ph-btn is-wood"
-          @click="playTask(task)"
+          role="tab"
+          class="contract-tab-btn"
+          :class="{ 'is-active': activeTabId === item.id }"
+          :aria-selected="activeTabId === item.id"
+          @click="selectTab(item.id)"
         >
-          <PhoneIcon name="play" :size="15" tone="light" />
-          <span>Começar foco nesta missão</span>
+          <span class="tab-btn-label">{{ item.label }}</span>
+          <span v-if="item.badge" class="tab-btn-badge">{{ item.badge }}</span>
         </button>
-      </div>
+      </nav>
+    </template>
 
-      <PhoneTaskForm
-        :task="task"
-        :projects="projects"
-        :create="create"
-        @valid="valid = $event"
-        @close="emit('close')"
-      >
-        <template v-if="!create" #more>
-          <div class="tab-rows">
+    <div class="contract-folio">
+      <PhoneHallFiligree kind="page-corner" class="folio-corner is-tl" />
+      <PhoneHallFiligree kind="page-corner" class="folio-corner is-tr" />
+      <PhoneHallFiligree kind="page-corner" class="folio-corner is-bl" />
+      <PhoneHallFiligree kind="page-corner" class="folio-corner is-br" />
+
+      <div v-show="activeTabId === 'geral'">
+        <div v-if="!create" class="contract-status">
+          <div class="status-row" role="group" aria-label="Situação da missão">
             <button
-              v-for="item in tabs"
-              :key="item.id"
+              v-for="option in STATUSES"
+              :key="option.value"
               type="button"
-              class="tab-row"
-              @click="openTab(item)"
+              class="ph-chip status-chip"
+              :aria-pressed="status === option.value"
+              :disabled="moving || status === 'done'"
+              @click="onMove(option.value)"
             >
-              <span>{{ item.label }}</span>
-              <svg class="tab-chevron" viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  d="M6 3.2 10.8 8 6 12.8"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              {{ option.label }}
             </button>
           </div>
-        </template>
-      </PhoneTaskForm>
+          <TaskWaitingBox :task="task" />
+          <button
+            v-if="status === 'doing' && !isWaiting(task)"
+            type="button"
+            class="ph-btn is-wood"
+            @click="playTask(task)"
+          >
+            <PhoneIcon name="play" :size="15" tone="light" />
+            <span>Começar foco nesta missão</span>
+          </button>
+        </div>
+
+        <PhoneTaskForm
+          :task="task"
+          :projects="projects"
+          :create="create"
+          @valid="valid = $event"
+          @close="emit('close')"
+        />
+      </div>
+
+      <component
+        :is="activeTab.component"
+        v-if="activeTab?.component"
+        class="contract-tab"
+        :task="task"
+        :tasks="tasks"
+        :projects="projects"
+        :create-or-edit="create ? 'Create' : 'Edit'"
+        @navigate-task="emit('navigate-task', $event)"
+        @navigate-context="emit('navigate-context', $event)"
+        @close="emit('close')"
+      />
     </div>
 
-    <template v-if="!tab" #footer>
+    <template #footer>
       <div class="contract-actions">
-        <button type="button" class="ph-btn is-wood" @click="create ? emit('close') : emit('delete')">
+        <button
+          type="button"
+          class="ph-btn is-wood contract-cancel"
+          @click="create ? emit('close') : emit('delete')"
+        >
           {{ create ? 'Cancelar' : 'Excluir' }}
         </button>
-        <PhoneHeroButton :disabled="!valid" @click="emit('save')">
+        <PhoneHeroButton class="contract-hero-cta" :disabled="!valid" @click="emit('save')">
           {{ create ? 'Criar contrato' : 'Salvar' }}
         </PhoneHeroButton>
       </div>
@@ -101,10 +108,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, type Component } from 'vue';
+import { computed, nextTick, ref, type Component } from 'vue';
 import PhoneHeroButton from '~/components/phone/PhoneHeroButton.vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import PhoneSheet from '~/components/phone/PhoneSheet.vue';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
@@ -115,6 +123,7 @@ import HabitStatsTab from '~/features/tasks/components/tabs/HabitStatsTab.vue';
 import HabitTimelineTab from '~/features/tasks/components/tabs/HabitTimelineTab.vue';
 import HistoryFocusTab from '~/features/tasks/components/tabs/HistoryFocusTab.vue';
 import PertTab from '~/features/tasks/components/tabs/PertTab.vue';
+import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import {
   getEffectiveStatus,
   isHabitTask,
@@ -145,7 +154,8 @@ const emit = defineEmits<{
 interface ContractTab {
   id: string;
   label: string;
-  component: Component;
+  badge?: string;
+  component?: Component;
 }
 
 const STATUSES: ReadonlyArray<{ value: KanbanColumnStatus; label: string }> = [
@@ -154,37 +164,50 @@ const STATUSES: ReadonlyArray<{ value: KanbanColumnStatus; label: string }> = [
   { value: 'done', label: 'Cumprida' },
 ];
 
-const START_TAB: ContractTab = { id: 'start', label: 'Começar', component: StartHelpTab };
+const { edit } = useTaskDraft(() => props.task);
 const { helpOf, takeRequest } = useStartHelps();
+const checklistCount = computed(() =>
+  Array.isArray(props.task.checklist) ? props.task.checklist.length : 0,
+);
 
 const tabs = computed<ContractTab[]>(() => [
-  ...(helpOf(props.task) ? [START_TAB] : []),
-  { id: 'checklist', label: 'Checklist', component: ChecklistTab },
-  { id: 'pert', label: 'Tempo estimado', component: PertTab },
-  ...(isHabitTask(props.task)
+  { id: 'geral', label: 'Geral' },
+  ...(helpOf(props.task) ? [{ id: 'start', label: 'Começar', component: StartHelpTab }] : []),
+  {
+    id: 'checklist',
+    label: 'Checklist',
+    badge: checklistCount.value ? String(checklistCount.value) : undefined,
+    component: ChecklistTab,
+  },
+  { id: 'pert', label: 'PERT', component: PertTab },
+  { id: 'context', label: 'Contexto', component: ContextTab },
+  ...(!props.create && isHabitTask(props.task)
     ? [
-        { id: 'timeline', label: 'Linha do tempo', component: HabitTimelineTab },
-        { id: 'stats', label: 'Estatísticas', component: HabitStatsTab },
+        { id: 'timeline', label: 'Linha', component: HabitTimelineTab },
+        { id: 'stats', label: 'Stats', component: HabitStatsTab },
       ]
-    : [{ id: 'context', label: 'Contexto', component: ContextTab }]),
-  { id: 'history', label: 'Feedback e WOOP', component: HistoryFocusTab },
+    : []),
+  { id: 'history', label: 'WOOP', component: HistoryFocusTab },
 ]);
 
 const sheet = ref<InstanceType<typeof PhoneSheet> | null>(null);
-// pelo botão da linha, o contrato já abre na folha "Começar"
-const tab = shallowRef<ContractTab | null>(
-  takeRequest(props.task) && helpOf(props.task) ? START_TAB : null,
-);
+const activeTabId = ref<string>(takeRequest(props.task) && helpOf(props.task) ? 'start' : 'geral');
+const activeTab = computed(() => tabs.value.find((item) => item.id === activeTabId.value) ?? null);
 const valid = ref(true);
-const high = computed(() => priorityBucket(props.task.priority) === 'high');
+const priority = computed(() => Math.min(4, Math.max(1, Math.round(Number(props.task.priority) || 1))));
+const high = computed(() => priorityBucket(priority.value) === 'high');
 
-function openTab(next: ContractTab) {
-  tab.value = next;
+function cyclePriority() {
+  edit({ priority: priority.value >= 4 ? 1 : priority.value + 1 });
+}
+
+function selectTab(id: string) {
+  activeTabId.value = id;
   void nextTick(() => sheet.value?.scrollToTop());
 }
-/** voltar sai primeiro da folha de dentro */
+/** voltar sai primeiro da aba secundária para Geral */
 function onBack() {
-  if (tab.value) tab.value = null;
+  if (activeTabId.value !== 'geral') activeTabId.value = 'geral';
   else emit('close');
 }
 
@@ -198,97 +221,4 @@ async function onMove(next: KanbanColumnStatus) {
 }
 </script>
 
-<style scoped>
-.contract-seal {
-  width: 40px;
-  height: 40px;
-  margin-right: 4px;
-}
-
-.contract-status {
-  display: grid;
-  gap: 8px;
-  padding-top: 4px;
-}
-
-.status-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.status-chip {
-  padding: 0 4px;
-}
-
-.tab-rows {
-  margin-top: 16px;
-}
-
-.tab-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 6px;
-  border-top: 1px solid rgba(138, 98, 48, 0.36);
-  color: #2b1608;
-  font: 600 0.92rem var(--font-guild-body);
-}
-
-.tab-chevron {
-  width: 15px;
-  height: 15px;
-  color: #6b4620;
-}
-
-.contract-actions {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  align-items: center;
-  gap: 10px;
-  max-width: 690px;
-  margin: 0 auto;
-}
-
-.contract-status :deep(.waiting-box button) {
-  min-height: 44px;
-}
-
-/* as folhas do computador rolavam por dentro do papel; aqui quem rola é a tela */
-.contract-tab,
-.contract-tab :deep(:is(.checklist-container, .pert-container, .subtab-body)) {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-
-.contract-tab {
-  padding: 0;
-}
-
-/* a letra de placa cansa em texto corrido */
-.contract-tab,
-.contract-tab :deep(*) {
-  font-family: var(--font-guild-body) !important;
-}
-
-.contract-tab :deep(.checklist-title-row) {
-  justify-content: flex-end;
-}
-
-.contract-tab :deep(.ai-gen-btn) {
-  position: static;
-  transform: none;
-}
-
-/* o título já está no alto da tela */
-.contract-tab :deep(:is(.checklist-title, .pert-title, .context-title, .start-title)) {
-  display: none;
-}
-
-.contract-tab :deep(:is(button, .quick-add-input)) {
-  min-height: 44px;
-}
-</style>
+<style scoped src="./PhoneContractSheet.css"></style>

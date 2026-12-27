@@ -28,7 +28,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const back = ref<HTMLButtonElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
-defineExpose({ scrollToTop: () => scroller.value?.scrollTo({ top: 0 }) });
+defineExpose({ scrollToTop: () => scroller.value?.scrollTo?.({ top: 0 }) });
 
 useBackButton(() => emit('close'));
 
