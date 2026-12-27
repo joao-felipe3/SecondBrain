@@ -94,68 +94,46 @@
         </header>
       </div>
 
-      <!-- ======== CELULAR: a sala vira a faixa do topo e as missões, linhas sobre a madeira do quadro ======== -->
-      <PhoneRoom v-else-if="layoutMode === 'phone'" art="mural" title="Mural" planks>
-        <template #status>
-          <button
-            type="button"
-            class="ph-icon-btn phone-filter"
-            aria-label="Buscar e filtrar os contratos"
-            :aria-expanded="filtersOpen"
-            @click="filtersOpen = true"
-          >
-            <span class="phone-count">
-              {{ allTasks.length }} {{ allTasks.length === 1 ? 'missão' : 'missões' }}
-            </span>
-            <span aria-hidden="true">🔎</span>
-            <span v-if="activeFilterCount" class="phone-filter-count">{{ activeFilterCount }}</span>
-          </button>
-        </template>
-        <div class="phone-search-row">
-          <input
-            v-model="extraFilterState.searchQuery"
-            type="search"
-            class="ph-input phone-search-input"
-            placeholder="Buscar missão no mural…"
-            aria-label="Buscar missão no mural"
+      <!-- ======== CELULAR: Mural em carvalho entalhado, placas suspensas, swipe e CTA flutuante ======== -->
+      <div v-else-if="layoutMode === 'phone'" class="phone-room is-mural-room has-dock">
+        <div class="mural-phone-scroll">
+          <PhoneMuralHeader
+            :pending-count="ledger.pending.count"
+            :pending-time="ledger.pending.time"
+            :search-query="extraFilterState.searchQuery"
+            :active-filter-count="activeFilterCount"
+            :filters-open="filtersOpen"
+            :active-filter-labels="activeFilterLabels"
+            @update:search-query="extraFilterState.searchQuery = $event"
+            @open-filters="filtersOpen = true"
+            @clear-filters="clearFilters"
           />
-          <button
-            v-if="extraFilterState.searchQuery"
-            type="button"
-            class="phone-search-clear"
-            aria-label="Limpar busca"
-            @click="extraFilterState.searchQuery = ''"
-          >
-            ✕
-          </button>
+          <main class="mural-phone-body">
+            <TaskMain
+              layout="phone"
+              :tasks="tasks"
+              :allTasks="allTasks"
+              :projects="projects"
+              :project-filter="selectedProjectFilter"
+              :type-filter="selectedTypeFilter"
+              :priority-filter="selectedPriorityFilter"
+              :view-mode="viewMode"
+              :zoomed="zoomed"
+              :initialZoomedTask="newlyCreatedTask ?? undefined"
+              @zoom-in="onZoomStart"
+              @zoom-out="onZoomEnd"
+              @remove-last-task="removeLastTask"
+              @task-moved="handleTaskMoved"
+              @task-created="handleTaskCreated"
+            />
+          </main>
         </div>
-        <MuralFilterSummary
-          v-if="activeFilterLabels.length"
-          class="phone-summary"
-          :labels="activeFilterLabels"
-          @clear="clearFilters"
-        />
-        <TaskMain
-          layout="phone"
-          :tasks="tasks"
-          :allTasks="allTasks"
-          :projects="projects"
-          :project-filter="selectedProjectFilter"
-          :type-filter="selectedTypeFilter"
-          :priority-filter="selectedPriorityFilter"
-          :view-mode="viewMode"
-          :zoomed="zoomed"
-          :initialZoomedTask="newlyCreatedTask ?? undefined"
-          @zoom-in="onZoomStart"
-          @zoom-out="onZoomEnd"
-          @remove-last-task="removeLastTask"
-          @task-moved="handleTaskMoved"
-          @task-created="handleTaskCreated"
-        />
-        <template #dock>
-          <button type="button" class="ph-btn" @click="handleTaskCreated()">Novo contrato</button>
-        </template>
-      </PhoneRoom>
+        <div class="mural-float-cta">
+          <PhoneHeroButton icon="plus" class="mural-float-btn" @click="handleTaskCreated()">
+            Novo Contrato
+          </PhoneHeroButton>
+        </div>
+      </div>
 
       <!-- gaveta de filtros -->
       <transition name="drawer">
@@ -164,7 +142,9 @@
             <div class="guild-filter-panel">
               <header class="guild-filter-header">
                 <div class="guild-filter-title-group">
-                  <span class="guild-filter-icon" aria-hidden="true">🔎</span>
+                  <span class="guild-filter-icon" aria-hidden="true">
+                    <PhoneIcon name="search" :size="20" />
+                  </span>
                   <div>
                     <h2 class="guild-filter-title">Filtros &amp; Busca</h2>
                     <p class="guild-filter-sub">Mural de Contratos</p>
@@ -207,7 +187,9 @@ import { useProjectStore } from '~/stores/project';
 import useTaskHelpers, { pickDefaultProject } from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
-import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import PhoneHeroButton from '~/components/phone/PhoneHeroButton.vue';
+import PhoneIcon from '~/components/phone/PhoneIcon.vue';
+import PhoneMuralHeader from '~/features/tasks/components/phone/PhoneMuralHeader.vue';
 import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
 import MuralFilterSummary from '~/features/tasks/components/page/MuralFilterSummary.vue';
 import MuralProps from '~/features/tasks/components/page/MuralProps.vue';

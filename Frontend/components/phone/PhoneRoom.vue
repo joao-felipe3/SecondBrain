@@ -87,19 +87,19 @@ withDefaults(
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* textura contínua de madeira escura com brilho de tocha no topo e vinheta nas bordas */
+  /* textura contínua de tábuas de carvalho com brilho de tocha no topo e vinheta nas bordas */
   background:
-    radial-gradient(ellipse 92% 38% at 50% 0%, rgba(255, 178, 72, 0.14), transparent 72%) local,
-    radial-gradient(ellipse at 50% 50%, transparent 42%, rgba(8, 4, 1, 0.62) 100%) fixed,
-    linear-gradient(rgba(22, 12, 7, 0.85), rgba(16, 9, 5, 0.91)) local,
+    radial-gradient(ellipse 92% 34% at 50% 0%, rgba(255, 186, 86, 0.16), transparent 68%) local,
+    radial-gradient(ellipse at 50% 50%, transparent 44%, rgba(8, 4, 1, 0.54) 100%) fixed,
+    linear-gradient(rgba(26, 12, 5, 0.66), rgba(16, 8, 3, 0.76)) local,
     url(/imagens/phone/plank.webp) local 0 0 / 320px;
 }
 
 .phone-room.is-planks .phone-scroll {
   background:
-    radial-gradient(ellipse 90% 34% at 50% 0%, rgba(255, 178, 72, 0.1), transparent 70%) local,
-    radial-gradient(ellipse at 50% 50%, transparent 44%, rgba(8, 4, 1, 0.56) 100%) fixed,
-    linear-gradient(rgba(28, 16, 9, 0.78), rgba(22, 12, 7, 0.86)) local,
+    radial-gradient(ellipse 90% 34% at 50% 0%, rgba(255, 192, 92, 0.15), transparent 66%) local,
+    radial-gradient(ellipse at 50% 50%, transparent 46%, rgba(8, 4, 1, 0.48) 100%) fixed,
+    linear-gradient(rgba(32, 15, 6, 0.52), rgba(20, 9, 4, 0.66)) local,
     url(/imagens/phone/plank.webp) local 0 0 / 340px;
 }
 
@@ -115,14 +115,15 @@ withDefaults(
   background-color: #24160e;
   background-position: center;
   background-size: cover;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.56);
 }
 
+/* véu leve concentrado só atrás da linha do título, mantendo a arte pintada do topo luminosa */
 .phone-head::before {
   content: '';
   position: absolute;
-  inset: 28% 0 10px;
-  background: linear-gradient(transparent, rgba(24, 14, 8, 0.72) 66%, rgba(18, 10, 5, 0.9));
+  inset: 42% 0 10px;
+  background: linear-gradient(transparent, rgba(22, 11, 5, 0.52) 56%, rgba(16, 8, 3, 0.78));
 }
 
 .phone-head::after {
@@ -241,19 +242,25 @@ withDefaults(
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 6px 14px 24px;
+  padding: 10px 14px 28px;
 }
 
+/* rodapé em carvalho entalhado com folga inferior para não colidir com a coroa do medalhão + */
 .phone-dock {
   flex: none;
   box-sizing: border-box;
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 9px 14px 11px;
-  border-top: 1px solid rgba(196, 148, 80, 0.3);
-  background: linear-gradient(180deg, rgba(40, 24, 15, 0.96), #1f120b);
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.4);
+  padding: 9px 14px 18px;
+  border-top: 1.5px solid #c99748;
+  background:
+    linear-gradient(180deg, rgba(255, 224, 168, 0.14) 0%, transparent 28%),
+    linear-gradient(180deg, rgba(42, 20, 8, 0.62) 0%, rgba(20, 9, 4, 0.84) 100%),
+    url(/imagens/phone/plank.webp) center / 340px auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 192, 0.28),
+    0 -8px 20px rgba(0, 0, 0, 0.54);
 }
 
 /* celular deitado: quase não há altura */

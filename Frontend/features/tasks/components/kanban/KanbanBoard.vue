@@ -1,25 +1,16 @@
 <template>
   <div class="kanban-root" :class="[`layout-${layout}`, { locked: isLocked }]">
-    <!-- celular: abas e uma missão por linha; o contrato abre em tela cheia -->
+    <!-- celular: placas suspensas, deslize horizontal e botões rápidos; o contrato abre em tela cheia -->
     <template v-if="layout === 'phone'">
-      <div class="ph-tabs" role="tablist" aria-label="Situação das missões">
-        <button
-          v-for="tab in PHONE_TABS"
-          :key="tab.status"
-          type="button"
-          role="tab"
-          class="ph-tab"
-          :aria-selected="activeColumn === tab.status"
-          @click="selectColumn(tab.status)"
-        >
-          {{ tab.label }}
-          {{
-            tab.status === 'doing'
-              ? wipCounterLabel(doingCount, wipLimit)
-              : tasksByStatus[tab.status].length
-          }}
-        </button>
-      </div>
+      <PhoneKanbanTabs
+        :active-column="activeColumn"
+        :todo-count="tasksByStatus.todo.length"
+        :doing-label="wipCounterLabel(doingCount, wipLimit)"
+        :doing-count="doingCount"
+        :done-count="tasksByStatus.done.length"
+        :highlight-column="swipeTargetColumn"
+        @select="selectColumn"
+      />
       <CognitiveNextStepBar
         v-show="!isLocked"
         :scene-dock="false"
@@ -37,11 +28,14 @@
         {{ columns.find((c) => c.status === activeColumn)?.empty }}
       </p>
       <PhoneTaskRow
-        v-for="task in visibleTasksByStatus[activeColumn]"
+        v-for="(task, idx) in visibleTasksByStatus[activeColumn]"
         :key="getTaskId(task) ?? undefined"
         :task="task"
         :projects="projects"
+        :show-hint="idx === 0 && activeColumn !== 'done'"
         @open="openSheet(task)"
+        @move="(to) => moveTask(task, to)"
+        @swipe-target="swipeTargetColumn = $event"
         @habit-complete="handleHabitComplete"
         @habit-skip="handleHabitSkip"
       />
@@ -240,6 +234,7 @@ import TaskPaper from '~/features/tasks/components/board/Paper.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
 import { lastUndone } from '~/stores/task.held';
 import PhoneContractSheet from '~/features/tasks/components/phone/PhoneContractSheet.vue';
+import PhoneKanbanTabs from '~/features/tasks/components/phone/PhoneKanbanTabs.vue';
 import PhoneTaskRow from '~/features/tasks/components/phone/PhoneTaskRow.vue';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
 import CognitiveNextStepBar from '~/features/tasks/components/kanban/CognitiveNextStepBar.vue';
@@ -310,14 +305,10 @@ const columns: Array<{ status: KanbanColumnStatus; label: string; empty: string 
   { status: 'done', label: 'Missões Cumpridas', empty: 'Nenhuma vitória nas últimas 24 h.' },
 ];
 
-const PHONE_TABS: ReadonlyArray<{ status: KanbanColumnStatus; label: string }> = [
-  { status: 'todo', label: 'Contratos' },
-  { status: 'doing', label: 'Em combate' },
-  { status: 'done', label: 'Vitórias' },
-];
 // Celular: a aba ativa vive na store para sobreviver ao remount do board (`:key` no Main).
 const uiGuild = useUiGuildStore();
 const activeColumn = computed<KanbanColumnStatus>(() => uiGuild.mobileTaskTab);
+const swipeTargetColumn = ref<KanbanColumnStatus | null>(null);
 function selectColumn(tab: KanbanColumnStatus) {
   uiGuild.setMobileTaskTab(tab);
 }

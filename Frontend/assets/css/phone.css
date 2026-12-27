@@ -16,34 +16,30 @@ html.is-phone {
   }
 }
 
-/* cartão de uma linha, sobre pergaminho envelhecido pousado na madeira */
+/* cartão de uma linha, tira de pergaminho iluminado pousada sobre a madeira entalhada */
 .ph-card {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 68px;
-  margin-bottom: 10px;
-  padding: 11px 13px;
-  border: 1.5px solid #8a5e32;
-  border-radius: 5px 8px 6px 7px;
+  min-height: 66px;
+  margin-bottom: 9px;
+  padding: 10px 12px;
+  border: 1.25px solid #a67e48;
+  border-radius: 6px;
   background:
-    radial-gradient(ellipse at 18% 12%, rgba(255, 250, 230, 0.65), transparent 55%),
-    radial-gradient(ellipse at 85% 92%, rgba(162, 108, 48, 0.2), transparent 52%),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 11px,
-      rgba(130, 86, 36, 0.03) 11px 12px
-    ),
-    linear-gradient(180deg, #faf0d2 0%, #efd8a2 58%, #e1c182 100%);
+    radial-gradient(ellipse at 18% 8%, rgba(255, 250, 232, 0.56), transparent 56%),
+    radial-gradient(ellipse at 85% 94%, rgba(144, 96, 40, 0.22), transparent 52%),
+    linear-gradient(180deg, #f1e4c6 0%, #e4d0a4 100%);
   box-shadow:
-    inset 0 0 18px rgba(132, 82, 32, 0.22),
-    inset 0 1px 0 rgba(255, 251, 240, 0.88),
-    0 3px 0 rgba(28, 14, 6, 0.72),
-    0 7px 16px rgba(0, 0, 0, 0.52);
-  color: #2d1a0c;
+    inset 0 1px 0 rgba(255, 251, 240, 0.85),
+    inset 0 0 0 2px rgba(176, 138, 84, 0.16),
+    inset 0 0 16px rgba(124, 78, 28, 0.16),
+    0 3px 0 rgba(22, 10, 3, 0.68),
+    0 6px 14px rgba(0, 0, 0, 0.44);
+  color: #1f1005;
   text-align: left;
   text-decoration: none;
   transition:
@@ -89,45 +85,51 @@ html.is-phone {
   font-weight: 600;
 }
 
-/* selo de cera orgânico com relevo e anel estampado */
+/* selo de cera orgânico em relevo (bronze martelado padrão, rubi para alta/atrasada, âmbar para hoje, esmeralda cumprida) */
 .ph-seal {
   position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(16, 28, 52, 0.45);
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(58, 32, 12, 0.62);
   border-radius: 52% 48% 54% 46% / 47% 53% 47% 53%;
-  background: radial-gradient(circle at 32% 28%, #6aa4de 0%, #20528e 58%, #102a52 100%);
+  background: radial-gradient(circle at 32% 28%, #cfa066 0%, #8f5c30 56%, #523014 100%);
   box-shadow:
-    inset 0 2px 3px rgba(255, 244, 224, 0.38),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.48),
+    inset 0 2px 3px rgba(255, 240, 206, 0.42),
+    inset 0 -3px 5px rgba(22, 10, 2, 0.55),
     0 3px 6px rgba(24, 10, 2, 0.48);
   color: #fff6e4;
-  font: 700 0.9rem/1 var(--font-guild-body);
+  font: 700 0.86rem/1 Georgia, 'Times New Roman', serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 2px rgba(20, 8, 2, 0.68);
 }
 
 .ph-seal::before {
   content: '';
   position: absolute;
   inset: 4px;
-  border: 1.5px dashed rgba(255, 238, 204, 0.45);
+  border: 1px solid rgba(255, 236, 194, 0.48);
   border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(42, 18, 4, 0.35);
   pointer-events: none;
 }
 
+.ph-seal.is-amber {
+  border-color: rgba(82, 46, 6, 0.65);
+  background: radial-gradient(circle at 32% 28%, #f0ba54 0%, #b87418 56%, #6e4107 100%);
+}
+
 .ph-seal.is-red {
-  border-color: rgba(58, 8, 4, 0.55);
-  background: radial-gradient(circle at 32% 28%, #e05e52 0%, #9b1a10 58%, #520904 100%);
+  border-color: rgba(62, 8, 4, 0.65);
+  background: radial-gradient(circle at 32% 28%, #e44e3f 0%, #9f1b13 56%, #540904 100%);
 }
 
 .ph-seal.is-green {
-  border-color: rgba(6, 42, 22, 0.52);
-  background: radial-gradient(circle at 32% 28%, #5dc289 0%, #1d6e40 58%, #0a341c 100%);
+  border-color: rgba(6, 42, 22, 0.58);
+  background: radial-gradient(circle at 32% 28%, #57be84 0%, #1c6b3d 56%, #0a341c 100%);
 }
 
 /* botão físico da guilda (mesma linguagem chanfrada do Novo Contrato da web) */
@@ -200,15 +202,16 @@ html.is-phone {
 }
 
 .ph-btn.is-wood {
-  border: 2px solid #9f733e;
+  border: 1.5px solid #c2934c;
   background:
-    linear-gradient(180deg, rgba(255, 224, 172, 0.12) 0%, transparent 32%),
-    linear-gradient(180deg, #744828 0%, #523018 60%, #3b200e 100%);
+    linear-gradient(180deg, rgba(255, 224, 172, 0.14) 0%, transparent 32%),
+    linear-gradient(180deg, rgba(56, 28, 12, 0.52) 0%, rgba(28, 13, 5, 0.72) 100%),
+    url(/imagens/phone/plank.webp) center / 320px auto;
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 172, 0.28),
-    inset 0 -2px 0 rgba(18, 9, 4, 0.45),
+    inset 0 1px 0 rgba(255, 232, 186, 0.3),
+    inset 0 -2px 0 rgba(18, 9, 4, 0.48),
     0 4px 0 #1e0e06,
-    0 7px 14px rgba(0, 0, 0, 0.45);
+    0 7px 14px rgba(0, 0, 0, 0.46);
 }
 
 .ph-btn.is-wood:active:not(:disabled) {
@@ -254,30 +257,72 @@ html.is-phone {
   text-shadow: 0 2px 5px #000;
 }
 
+/* barra de abas em madeira entalhada com brilho âmbar na aba ativa (mesma linguagem da PhoneBar) */
 .ph-tabs {
   display: grid;
-  grid-auto-columns: auto;
+  grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  margin-bottom: 12px;
-  border-bottom: 1.5px solid rgba(185, 138, 85, 0.35);
-  border-radius: 10px 10px 0 0;
-  background: rgba(20, 11, 6, 0.38);
+  margin-bottom: 11px;
+  border: 1.25px solid rgba(212, 166, 86, 0.64);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 228, 176, 0.12) 0%, transparent 28%),
+    linear-gradient(180deg, rgba(44, 21, 9, 0.54) 0%, rgba(22, 10, 4, 0.76) 100%),
+    url(/imagens/phone/plank.webp) center / 340px auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 192, 0.28),
+    0 4px 12px rgba(0, 0, 0, 0.42);
   overflow: hidden;
 }
 
 .ph-tab {
-  min-height: 46px;
+  position: relative;
+  min-height: 44px;
   padding: 0 6px;
-  color: #dcc6a0;
-  font: 500 0.88rem var(--font-guild-body);
+  color: #cfb48a;
+  font: 600 0.82rem/1.15 var(--font-guild-body);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(10, 4, 1, 0.88);
   white-space: nowrap;
 }
 
+.ph-tab + .ph-tab::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 5, 2, 0.62) 0 1px,
+    rgba(232, 188, 112, 0.16) 1px 2px
+  );
+  pointer-events: none;
+}
+
 .ph-tab[aria-selected='true'] {
-  background: rgba(255, 217, 138, 0.08);
-  color: #ffe3a3;
-  font-weight: 600;
-  box-shadow: inset 0 -3px #e6b865;
+  background: radial-gradient(
+    ellipse 88% 76% at 50% 100%,
+    rgba(255, 204, 102, 0.34) 0%,
+    rgba(210, 128, 36, 0.12) 58%,
+    transparent 86%
+  );
+  color: #ffecba;
+  font-weight: 700;
+}
+
+.ph-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 12%;
+  bottom: 0;
+  left: 12%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #fff2be 50%, transparent 100%);
+  box-shadow: 0 0 10px 1.5px rgba(255, 206, 104, 0.82);
+  pointer-events: none;
 }
 
 /* fita de opções que desliza de lado */
@@ -298,29 +343,36 @@ html.is-phone {
   min-height: 44px;
   padding: 0 14px;
   border: 1.5px solid #a98457;
-  border-radius: 22px;
-  font: 500 0.88rem var(--font-guild-body);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 248, 232, 0.52), rgba(226, 202, 156, 0.42));
+  box-shadow: inset 0 1px 0 rgba(255, 252, 242, 0.65);
+  color: #361d0b;
+  font: 600 0.86rem var(--font-guild-body);
 }
 
 .ph-chip.is-active,
 .ph-chip[aria-pressed='true'],
 .ph-chip[aria-selected='true'] {
-  border-color: #6b1a10;
-  background: #6b1a10;
-  color: #ffeccd;
+  border-color: #d4a454;
+  background: linear-gradient(180deg, #9e271b 0%, #68130b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 188, 0.34),
+    0 2px 6px rgba(34, 8, 3, 0.38);
+  color: #fff3da;
 }
 
 .ph-paper {
   padding: 14px 16px;
-  border: 1.5px solid #8a5e32;
-  border-radius: 5px 8px 6px 7px;
+  border: 1.25px solid #a67e48;
+  border-radius: 6px;
   background:
-    radial-gradient(ellipse at 20% 10%, rgba(255, 250, 230, 0.6), transparent 55%),
-    linear-gradient(180deg, #faf0d2 0%, #ecd49d 100%);
+    radial-gradient(ellipse at 20% 10%, rgba(255, 250, 232, 0.56), transparent 55%),
+    linear-gradient(180deg, #f1e4c6 0%, #e4d0a4 100%);
   box-shadow:
-    inset 0 0 16px rgba(132, 82, 32, 0.18),
+    inset 0 0 16px rgba(124, 78, 28, 0.16),
     inset 0 1px 0 rgba(255, 252, 242, 0.85),
-    0 3px 0 rgba(28, 14, 6, 0.65),
+    inset 0 0 0 2px rgba(176, 138, 84, 0.16),
+    0 3px 0 rgba(22, 10, 3, 0.65),
     0 6px 14px rgba(0, 0, 0, 0.42);
   color: #2d1a0c;
 }
@@ -386,21 +438,32 @@ html.is-phone {
   font-weight: 600;
 }
 
+/* bandeja de entrada em pergaminho envelhecido com moldura em madeira entalhada (16px evita zoom do iPhone) */
 .ph-input {
   box-sizing: border-box;
   width: 100%;
   min-height: 46px;
-  padding: 10px 12px;
-  border: 1.5px solid #a98457;
+  padding: 9px 12px;
+  border: 3.5px solid #563218;
   border-radius: 7px;
-  background: #fff8e6;
-  color: #2d1a0c;
-  font: 400 1rem/1.4 var(--font-guild-body);
+  background: linear-gradient(180deg, #efe2c4 0%, #e3ce9f 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(54, 28, 8, 0.22),
+    inset 0 0 0 1px rgba(126, 84, 38, 0.5),
+    0 0 0 1px #2b1508,
+    0 2px 6px rgba(24, 10, 2, 0.34);
+  color: #241307;
+  font: 500 1rem/1.4 var(--font-guild-body);
+}
+
+.ph-input::placeholder {
+  color: #70502c;
 }
 
 .ph-input:focus {
-  border-color: #6b1a10;
-  outline: 2px solid #6b1a1055;
+  border-color: #8c5222;
+  outline: 2px solid rgba(232, 186, 102, 0.55);
+  outline-offset: 1px;
 }
 
 /* com uma janela aberta, a barra e o painel de foco saem da frente (as do Vuetify já cobrem tudo) */

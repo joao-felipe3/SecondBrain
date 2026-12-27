@@ -8,7 +8,16 @@
       :aria-expanded="open"
       @click="open = !open"
     >
-      🔍 Filtros<span v-if="activeCount" class="cf-dot">{{ activeCount }}</span>
+      <svg class="cf-icon" viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M3 4.2h14l-5.3 6.2v4.9l-3.4-1.7v-3.2L3 4.2Z"
+          fill="#edd29a"
+          stroke="#fff3d6"
+          stroke-width="1.3"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span>Filtros</span><span v-if="activeCount" class="cf-dot">{{ activeCount }}</span>
     </button>
 
     <div v-if="inline && open" class="cf-scrim" @click="open = false" />
@@ -117,6 +126,12 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
   border-color: hsl(42, 80%, 58%);
 }
 
+.cf-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
 .cf-dot {
   display: inline-grid;
   place-items: center;
@@ -194,15 +209,37 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
 }
 
 .cf-root.is-inline .cf-toggle {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: #f1dcb4;
-  font: 500 0.88rem var(--font-guild-body);
-  text-shadow: 0 2px 5px #000;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1.5px solid #c99748;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 226, 172, 0.16) 0%, transparent 36%),
+    linear-gradient(180deg, #7e5229 0%, #442410 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 180, 0.4),
+    inset 0 0 0 2px rgba(24, 10, 3, 0.45),
+    0 2.5px 0 #170902,
+    0 5px 10px rgba(0, 0, 0, 0.48);
+  color: #fae7be;
+  font: 700 0.8rem/1 var(--font-guild-body);
+  text-shadow: 0 1px 2px rgba(14, 5, 1, 0.88);
+}
+
+.cf-root.is-inline .cf-toggle:active {
+  transform: translateY(1.5px);
+}
+
+.cf-root.is-inline .cf-toggle.has-active {
+  border-color: #ffe29a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.46),
+    inset 0 0 0 2px rgba(24, 10, 3, 0.42),
+    0 0 12px rgba(240, 198, 108, 0.4);
 }
 
 .cf-root.is-inline .cf-panel {
@@ -214,6 +251,15 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
   max-height: calc(100dvh - var(--head-h) - var(--phone-bar) - 14px);
   box-sizing: border-box;
   overflow-y: auto;
+  border: 1.5px solid #9e733e;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 20% 8%, rgba(255, 250, 234, 0.72), transparent 56%),
+    linear-gradient(180deg, #f6ead0 0%, #e4cfa3 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 242, 0.86),
+    inset 0 0 0 2px rgba(166, 124, 68, 0.18),
+    0 12px 28px rgba(0, 0, 0, 0.62);
   text-align: left;
   text-shadow: none;
 }
@@ -231,13 +277,31 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
 }
 
 .cf-root.is-inline .cf-field {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #4b2b10;
+}
+
+.cf-root.is-inline .cf-input {
+  border: 1.5px solid #9c723e;
+  border-radius: 6px;
+  background: rgba(255, 250, 236, 0.86);
+  box-shadow: inset 0 1px 3px rgba(58, 30, 8, 0.16);
+  font-size: 0.96rem;
 }
 
 .cf-root.is-inline .cf-clear {
-  min-height: 48px;
-  border-radius: 8px;
+  min-height: 44px;
+  border: 1.5px solid #cfa052;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(255, 224, 172, 0.18) 0%, transparent 40%),
+    linear-gradient(180deg, #9f2d1e 0%, #64140a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 196, 0.4),
+    0 2px 0 #2e0a04;
   clip-path: none;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
+  font-weight: 700;
 }
 </style>

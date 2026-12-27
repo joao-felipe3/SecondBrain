@@ -5,16 +5,29 @@
     :class="{ 'is-collapsed': collapsed, 'is-scene-dock': sceneDock }"
     aria-label="Próximo passo e pendências em aberto"
   >
-    <div class="cog-header">
-      <span class="cog-header-title">🧭 Guia Cognitivo</span>
+    <div class="cog-header" @click="collapsed = !collapsed">
+      <span class="cog-header-title">
+        <PhoneIcon name="review" :size="15" tone="amber" />
+        <span>Guia Cognitivo</span>
+      </span>
       <button
         type="button"
         class="cog-toggle"
+        :class="{ 'is-open': !collapsed }"
         :aria-expanded="!collapsed"
         :title="collapsed ? 'Expandir guia cognitivo' : 'Recolher guia cognitivo'"
-        @click="collapsed = !collapsed"
+        @click.stop="collapsed = !collapsed"
       >
-        {{ collapsed ? '▾' : '▴' }}
+        <svg class="cog-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M3.5 6 8 10.5 12.5 6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
     </div>
 
@@ -77,6 +90,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import type { Task } from '~/models/Task';
 import type {
@@ -107,15 +121,23 @@ const collapsed = ref(Boolean(props.sceneDock || props.startCollapsed));
 .cog-bar {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.65rem 0.85rem;
-  margin-bottom: 0.4rem;
-  border-radius: 10px;
-  border: 1px solid rgba(212, 175, 55, 0.38);
-  background: rgba(24, 14, 8, 0.92);
+  gap: 0.5rem;
+  padding: 0.52rem 0.78rem;
+  margin-bottom: 0.65rem;
+  border-radius: 7px;
+  border: 1.25px solid rgba(212, 166, 86, 0.62);
+  background:
+    radial-gradient(circle at 7px 7px, #e8c272 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #e8c272 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 7px calc(100% - 7px), #e8c272 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #e8c272 0 1.2px, transparent 1.6px),
+    linear-gradient(180deg, rgba(44, 21, 9, 0.64) 0%, rgba(20, 9, 4, 0.82) 100%),
+    url(/imagens/phone/plank.webp) center / 340px auto;
   color: #f4e4bc;
   font-size: 0.84rem;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 192, 0.26),
+    0 4px 12px rgba(0, 0, 0, 0.45);
 }
 .cog-bar.is-scene-dock {
   position: fixed;
@@ -131,23 +153,39 @@ const collapsed = ref(Boolean(props.sceneDock || props.startCollapsed));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.4rem;
+  gap: 0.5rem;
+  cursor: pointer;
 }
 .cog-header-title {
-  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
   font-weight: 700;
-  color: #ffd66b;
-  letter-spacing: 0.02em;
+  color: #f9dc94;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
 }
 .cog-toggle {
-  border: 1px solid rgba(212, 175, 55, 0.3);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4e4bc;
-  font-size: 0.72rem;
-  line-height: 1;
-  padding: 0.14rem 0.38rem;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(212, 166, 86, 0.55);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(84, 48, 22, 0.72), rgba(38, 19, 8, 0.88));
+  box-shadow: inset 0 1px 0 rgba(255, 234, 186, 0.24);
+  color: #f9dc94;
   cursor: pointer;
+}
+.cog-chevron {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s ease;
+}
+.cog-toggle.is-open .cog-chevron {
+  transform: rotate(180deg);
 }
 .cog-next {
   display: flex;

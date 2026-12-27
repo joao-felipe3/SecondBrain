@@ -475,6 +475,30 @@ describe('KanbanBoard: celular', () => {
     expect(setStatus).toHaveBeenCalledWith('a', 'doing');
     expect(chips()[1]!.attributes('aria-pressed')).toBe('true');
   });
+
+  it('permite mover e concluir direto na linha respeitando limite WIP e feedback de conclusão', async () => {
+    const setStatus = vi
+      .spyOn(useTaskStore(), 'setTaskStatus')
+      .mockResolvedValue({ success: true } as any);
+    wip.limit.value = 1;
+    useUiGuildStore().setMobileTaskTab('todo');
+    const w = phone([task('a'), task('b', { status: 'doing' })]);
+
+    await w.find('.task-row[data-task-id="a"] .row-more-btn').trigger('click');
+    confirm.askConfirm.mockResolvedValueOnce(false);
+    await w.find('.task-row[data-task-id="a"] [data-move-to="doing"]').trigger('click');
+    await flushPromises();
+    expect(setStatus).not.toHaveBeenCalled();
+
+    await w.find('.task-row[data-task-id="a"] .row-more-btn').trigger('click');
+    await w.find('.task-row[data-task-id="a"] [data-move-to="doing"]').trigger('click');
+    await flushPromises();
+    expect(setStatus).toHaveBeenCalledWith('a', 'doing');
+
+    await w.find('.task-row[data-task-id="a"] .row-cta.is-complete').trigger('click');
+    await flushPromises();
+    expect(setStatus).toHaveBeenCalledWith('a', 'done');
+  });
 });
 
 describe('KanbanBoard: renderização preguiçosa e tamanho das folhas', () => {

@@ -49,7 +49,8 @@
           class="ph-btn is-wood"
           @click="playTask(task)"
         >
-          ▶ Começar foco nesta missão
+          <PhoneIcon name="play" :size="15" tone="light" />
+          <span>Começar foco nesta missão</span>
         </button>
       </div>
 
@@ -70,7 +71,16 @@
               @click="openTab(item)"
             >
               <span>{{ item.label }}</span>
-              <span aria-hidden="true">›</span>
+              <svg class="tab-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M6 3.2 10.8 8 6 12.8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
             </button>
           </div>
         </template>
@@ -79,12 +89,12 @@
 
     <template v-if="!tab" #footer>
       <div class="contract-actions">
-        <button type="button" class="ph-btn is-outline" @click="create ? emit('close') : emit('delete')">
+        <button type="button" class="ph-btn is-wood" @click="create ? emit('close') : emit('delete')">
           {{ create ? 'Cancelar' : 'Excluir' }}
         </button>
-        <button type="button" class="ph-btn" :disabled="!valid" @click="emit('save')">
+        <PhoneHeroButton :disabled="!valid" @click="emit('save')">
           {{ create ? 'Criar contrato' : 'Salvar' }}
-        </button>
+        </PhoneHeroButton>
       </div>
     </template>
   </PhoneSheet>
@@ -92,6 +102,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, type Component } from 'vue';
+import PhoneHeroButton from '~/components/phone/PhoneHeroButton.vue';
+import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import PhoneSheet from '~/components/phone/PhoneSheet.vue';
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
@@ -219,14 +231,22 @@ async function onMove(next: KanbanColumnStatus) {
   justify-content: space-between;
   width: 100%;
   min-height: 48px;
-  padding: 0 4px;
-  border-top: 1px solid #c2a06c;
-  font: 500 0.94rem var(--font-guild-body);
+  padding: 0 6px;
+  border-top: 1px solid rgba(138, 98, 48, 0.36);
+  color: #2b1608;
+  font: 600 0.92rem var(--font-guild-body);
+}
+
+.tab-chevron {
+  width: 15px;
+  height: 15px;
+  color: #6b4620;
 }
 
 .contract-actions {
   display: grid;
   grid-template-columns: 1fr 2fr;
+  align-items: center;
   gap: 10px;
   max-width: 690px;
   margin: 0 auto;

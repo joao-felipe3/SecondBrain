@@ -257,51 +257,53 @@
   font-size: 0.8em;
 }
 
-/* ============ CELULAR ============ */
-.phone-filter {
-  position: relative;
-  font-size: 1.1rem;
-}
-
-.phone-filter-count {
-  position: absolute;
-  top: 3px;
-  right: -2px;
-  min-width: 18px;
-  border-radius: 9px;
-  background: #a52828;
-  color: #fff6da;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
-}
-
-.phone-summary {
-  margin-bottom: 8px;
-}
-
-.phone-search-row {
-  position: relative;
+/* ============ CELULAR: MURAL EM MADEIRA ENTALHADA & BOTÃO FLUTUANTE ============ */
+.phone-room.is-mural-room {
+  position: fixed;
+  inset: 0 0 var(--phone-bar);
   display: flex;
-  align-items: center;
-  margin-bottom: 10px;
+  flex-direction: column;
+  background: #1f1007;
+  color: #f3e6cc;
+  font-family: var(--font-guild-body);
 }
 
-.phone-search-input {
-  padding-right: 48px;
+.mural-phone-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse 92% 30% at 50% 0%, rgba(255, 190, 90, 0.16), transparent 66%) local,
+    radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(8, 3, 1, 0.56) 100%) fixed,
+    linear-gradient(rgba(44, 21, 9, 0.48), rgba(22, 10, 4, 0.64)) local,
+    url(/imagens/phone/plank.webp) local 0 0 / 340px auto;
 }
 
-.phone-search-clear {
+.mural-phone-body {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 12px 92px;
+}
+
+.mural-float-cta {
   position: absolute;
-  right: 2px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: #5b3d22;
-  font-size: 1rem;
-  font-weight: 700;
+  right: 0;
+  bottom: 22px;
+  left: 0;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px;
+  pointer-events: none;
+}
+
+.mural-float-btn {
+  max-width: 236px;
+  pointer-events: auto;
 }
 
 /* ============ GAVETA DE FILTROS ============ */
@@ -326,8 +328,10 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: linear-gradient(180deg, #331908 0%, #1d0f05 100%);
-  border-left: 2.5px solid #b8893a;
+  background:
+    linear-gradient(180deg, rgba(44, 21, 9, 0.72) 0%, rgba(22, 10, 4, 0.86) 100%),
+    url(/imagens/phone/plank.webp) 0 0 / 320px auto;
+  border-left: 2px solid #c99748;
   box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
   color: #fdf2d8;
   font-family: 'Irish Grover', cursive;
