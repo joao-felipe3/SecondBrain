@@ -1,0 +1,215 @@
+/* O que as abas da ficha do herói têm em comum: título com fio, pergunta em linha, opção, botão, aviso e texto de apoio.
+   As cores (`--ink`, `--ink-soft`, `--line`, `--slip`) nascem em `HeroCharacterSheet.vue`.
+   Com escopo, `html.is-phone :is(.a, .b)` nunca vale (o Vue marca o <html>, e não o elemento): aqui se escreve por extenso. */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 2rem;
+  margin-bottom: 0.5rem;
+  break-after: avoid;
+}
+
+.section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line), transparent);
+}
+
+/* o que vem depois do título fica do outro lado do fio */
+.section-head > :not(.section-title) {
+  order: 1;
+}
+
+.section-title {
+  flex: none;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-guild-title, serif);
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+/* pergunta em linha: o nome à esquerda, as respostas à direita, todas na mesma coluna */
+.ask {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0 1rem;
+  break-inside: avoid;
+}
+
+.ask + .ask {
+  margin-top: 0.45rem;
+}
+
+.ask-label {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ask-status {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem 0.45rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.4rem;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--slip);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.option:hover:not(:disabled) {
+  background: hsl(45, 90%, 88%);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option:disabled:not(.is-current) {
+  opacity: 0.6;
+}
+
+.option.is-current {
+  font-weight: 600;
+  background: linear-gradient(180deg, hsl(45, 85%, 74%), hsl(41, 78%, 62%));
+  border-color: hsl(38, 70%, 35%);
+}
+
+.btn {
+  flex: none;
+  min-height: 2.1rem;
+  padding: 0.2rem 0.85rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--slip);
+  border: 1px solid rgba(92, 58, 30, 0.5);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: hsl(45, 90%, 88%);
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.btn.is-quiet {
+  font-weight: 400;
+  background: none;
+  border-color: transparent;
+}
+
+.link {
+  padding: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+/* aviso ou oferta: o texto de um lado e os botões do outro */
+.callout {
+  --tone: 38, 70%, 35%;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  background: hsla(var(--tone), 0.1);
+  border-left: 3px solid hsl(var(--tone));
+  border-radius: 0 8px 8px 0;
+  break-inside: avoid;
+}
+
+.callout > p {
+  flex: 1 1 15rem;
+  margin: 0;
+}
+
+.callout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+:is(.option, .btn, .link):focus-visible {
+  outline: 2px solid hsl(38, 80%, 32%);
+  outline-offset: 2px;
+}
+
+html.is-phone .ask {
+  display: block;
+}
+
+html.is-phone .ask + .ask {
+  margin-top: 1rem;
+}
+
+html.is-phone .ask .options {
+  margin-top: 0.35rem;
+}
+
+html.is-phone .section-head {
+  flex-wrap: wrap;
+  row-gap: 0.3rem;
+}
+
+html.is-phone .section-title {
+  font-size: 1.25rem;
+}
+
+html.is-phone .ask-status,
+html.is-phone .note,
+html.is-phone .link {
+  font-size: 0.85rem;
+}

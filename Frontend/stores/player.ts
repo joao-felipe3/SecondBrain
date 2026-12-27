@@ -42,6 +42,9 @@ export interface PlayerAvatar {
   equipped: HeroEquipped;
 }
 
+/** As abas da ficha. `corpo` só existe no modo simples, com o jogo desligado. */
+export type SheetTab = 'hoje' | 'vitais' | 'jornada' | 'heroi' | 'corpo' | 'alertas';
+
 type DebugQuery = Record<string, unknown>;
 
 const first = (v: unknown): string | undefined =>
@@ -88,8 +91,8 @@ export const usePlayerStore = defineStore('player', {
     /** já leu o servidor ao menos uma vez: a partir daí as mudanças são salvas lá */
     synced: false,
     isSheetOpen: false,
-    /** aba em que a ficha abre */
-    sheetTab: 'hoje' as 'hoje' | 'vitais' | 'alertas',
+    /** a aba aberta na ficha */
+    sheetTab: 'hoje' as SheetTab,
     /** nível do último level up, para a animação tocar uma vez */
     leveledUpTo: null as number | null,
   }),
@@ -247,7 +250,7 @@ export const usePlayerStore = defineStore('player', {
       }
     },
 
-    openSheet(tab: 'hoje' | 'vitais' | 'alertas' = 'hoje') {
+    openSheet(tab: SheetTab = 'hoje') {
       this.sheetTab = tab;
       this.isSheetOpen = true;
     },

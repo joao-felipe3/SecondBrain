@@ -185,6 +185,10 @@ export interface LedgerEntryView {
   deltas: { xp: number; coins: number; hp: number };
   explanation: string[];
   modifiers?: string[];
+  /** De onde veio: o id da tarefa, da missão ou da conquista. */
+  source?: { event?: string; refId?: string };
+  /** O foco e o trabalho sem cronômetro guardam aqui a tarefa. */
+  meta?: { taskId?: string | null };
   dayKey: string;
   occurredAt: string;
   createdAt?: string;

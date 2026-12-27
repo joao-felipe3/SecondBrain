@@ -39,17 +39,20 @@ beforeEach(() => {
 });
 
 describe('HeroClassSelector & character class API (Fase 10, Fatia 1)', () => {
-  it('renders sanity, energy, and the 4 methodological classes', () => {
+  it('renders the 4 methodological classes and explains the current or the hovered one', async () => {
     useCharacter().snapshot.value = { ...baseSnapshot };
     const w = mount(HeroClassSelector);
-    expect(w.text()).toContain('Sanidade 100/100');
-    expect(w.text()).toContain('Energia 60/100');
-    expect(w.findAll('.class-grid button').map((b) => b.text())).toEqual([
-      'Aventureiro',
-      'Mago',
-      'Ladino',
-      'Guardião',
-    ]);
+    const buttons = w.findAll('.class-grid button');
+    expect(buttons.map((b) => b.text())).toEqual(['Aventureiro', 'Mago', 'Ladino', 'Guardião']);
+    expect(buttons[0]!.attributes('aria-pressed')).toBe('true');
+
+    const text = () => w.find('.class-text').text();
+    const [adventurer, mage] = CHARACTER_CLASS_CATALOG;
+    expect(text()).toBe(`${adventurer!.title}. ${adventurer!.description}`);
+    await buttons[1]!.trigger('pointerenter');
+    expect(text()).toBe(`${mage!.title}. ${mage!.description}`);
+    await buttons[1]!.trigger('pointerleave');
+    expect(text()).toContain(adventurer!.title);
   });
 
   it('calls POST /character/:userId/class and disables switching when canSwitchToday is false', async () => {
@@ -64,8 +67,8 @@ describe('HeroClassSelector & character class API (Fase 10, Fatia 1)', () => {
     await flushPromises();
 
     expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/\/class$/), { classId: 'mage' });
-    expect(w.text()).toContain('Classe: Mago');
-    expect(w.text()).toContain('Troca de classe disponível 1× por dia');
+    expect(w.find('.class-grid [aria-pressed="true"]').text()).toBe('Mago');
+    expect(w.text()).toContain('troca de hoje já usada');
     const rogueBtn = w.findAll('.class-grid button')[2]!;
     expect(rogueBtn.attributes('disabled')).toBeDefined();
   });

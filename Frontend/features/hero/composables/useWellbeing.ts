@@ -152,12 +152,6 @@ export function energyWeek(entries: WellbeingEntry[], now: number, days = 7): En
   return out;
 }
 
-/** Parte do dia de um instante, para a Fase 14 cruzar energia com horário (cronotipo). */
-export function dayPart(at: number): 'madrugada' | 'manhã' | 'tarde' | 'noite' {
-  const h = new Date(at).getHours();
-  return h < 6 ? 'madrugada' : h < 12 ? 'manhã' : h < 18 ? 'tarde' : 'noite';
-}
-
 /** Minutos de exercício nos últimos 7 dias. */
 export function exerciseMinutes7d(entries: WellbeingEntry[], now: number): number {
   return ofKind(entries, 'exercise')

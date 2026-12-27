@@ -2,7 +2,7 @@
   <section
     v-if="state && state.enabled"
     class="durability-panel"
-    :class="{ 'is-compact': compact, 'is-damaged': state.damaged }"
+    :class="{ 'is-damaged': state.damaged }"
     aria-label="Durabilidade da base"
   >
     <div class="durability-header">
@@ -66,7 +66,7 @@
       </div>
     </div>
 
-    <div v-if="state.debt && !hideDebt" class="callout is-debt" role="status">
+    <div v-if="state.debt" class="callout is-debt" role="status">
       <p class="callout-title">Dívida de manutenção: hora de reforçar a base</p>
       <ul class="debt-list">
         <li v-for="(item, idx) in state.debt.suggestions" :key="idx">
@@ -87,10 +87,7 @@ import type { DurabilityPillar, DurabilityState, SleepAnswer } from '~/composabl
 
 const props = defineProps<{
   state: DurabilityState | null;
-  compact?: boolean;
   busy?: boolean;
-  /** Outra ajuda está na vez (`useHelpOffer`). */
-  hideDebt?: boolean;
 }>();
 
 const emit = defineEmits<{

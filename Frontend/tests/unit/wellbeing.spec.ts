@@ -6,7 +6,6 @@ import {
   animoFrom,
   baselineKg,
   cansacoFrom,
-  dayPart,
   ENERGY_LEVELS,
   energiaNow,
   energyLevelOf,
@@ -229,15 +228,5 @@ describe('energia por níveis (base da Fase 14)', () => {
     expect(week[5]!.value).toBeNull();
     expect(week[5]!.level).toBeNull();
     expect(week[0]!.start).toBeLessThan(week[6]!.start);
-  });
-
-  it('a parte do dia segue a hora local', () => {
-    const at = (h: number) => new Date(2026, 11, 4, h).getTime();
-    expect([at(3), at(9), at(15), at(21)].map(dayPart)).toEqual([
-      'madrugada',
-      'manhã',
-      'tarde',
-      'noite',
-    ]);
   });
 });

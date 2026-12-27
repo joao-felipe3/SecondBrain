@@ -364,65 +364,8 @@ html.is-phone .cfg-save {
   font: 600 1rem var(--font-guild-body);
 }
 
-/* ---- ficha do herói ---- */
-html.is-phone .hero-sheet :is(.section-title, .alerts-title) {
-  font-size: 1.15rem;
-}
-
-html.is-phone .hero-sheet .row-label {
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-}
-
-html.is-phone
-  .hero-sheet
-  :is(
-    .level,
-    .level *,
-    .skill-header *,
-    .wd,
-    .mission small,
-    .achievement small,
-    .slot-tag,
-    .rarity,
-    .lore,
-    .requirement,
-    .node-status,
-    .effect,
-    .why,
-    .alert-type,
-    .alert-time
-  ) {
-  font-size: 0.8rem;
-}
-
-html.is-phone .hero-sheet .levels {
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-}
-
-html.is-phone .hero-sheet :is(.shop-link, .mini-btn, .action, .link, .why summary, .loot-btn) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-html.is-phone .hero-sheet .body-toggle {
-  min-height: 44px;
-}
-
-html.is-phone .hero-sheet input[type='checkbox'] {
-  width: 22px;
-  height: 22px;
-}
-
-html.is-phone .hero-sheet .achievements[open] ul {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* o desenho do item vazava da moldura e cobria o nome */
-html.is-phone :is(.hero-sheet .art, .ll-vault .lc-art) img {
+html.is-phone .ll-vault .lc-art img {
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -438,10 +381,6 @@ html.is-phone .scrim > .card .facts dt {
 html.is-phone .scrim > .card .btn {
   min-height: 48px;
   font: 600 0.94rem/1.2 var(--font-guild-body);
-}
-
-html.is-phone .hero-sheet .skill-header * {
-  font-family: var(--font-guild-body);
 }
 
 /* ---- planejamento com IA ---- */

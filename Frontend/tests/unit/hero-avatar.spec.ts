@@ -236,7 +236,7 @@ describe('componentes', () => {
   it('a ficha abre, equipa pelo botão do slot e fecha com Esc', async () => {
     wrapper = mount(HeroCharacterSheet, { attachTo: document.body });
     const p = usePlayerStore();
-    p.openSheet();
+    p.openSheet('heroi');
     await nextTick();
     await nextTick();
     const dialog = document.body.querySelector('.hero-sheet');
@@ -336,9 +336,8 @@ describe('componentes', () => {
     expect(p.mood).toBe('distracao');
     expect(p.checkedInToday).toBe(true);
     expect(buttons[2]!.getAttribute('aria-pressed')).toBe('true');
-    expect(
-      document.body.querySelector('#hero-sheet-title')!.closest('.hero-sheet')!.textContent,
-    ).toContain('Check-in de hoje feito');
+    expect(buttons[2]!.closest('.ask')!.textContent).toMatch(/anotado às \d{2}:\d{2}/);
+    expect(document.body.querySelector('.sheet-level')!.textContent).toContain('Disperso');
   });
 
   it('o medalhão não cobra o check-in: a pergunta fica só na ficha', async () => {

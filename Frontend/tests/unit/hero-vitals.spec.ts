@@ -63,9 +63,12 @@ describe('Barras dos vitais no cabeçalho', () => {
 });
 
 describe('Painel dos vitais', () => {
-  it('mostra valor, faixa, efeito e por que mudou', async () => {
+  const detail = (w: ReturnType<typeof mount>) => w.find('#hero-vital-detail');
+
+  it('abre no que está pior, com valor, faixa, efeito e por que mudou', async () => {
     http.get.mockResolvedValue(
       answer([
+        vital({}),
         vital({
           vital: 'energy',
           value: 20,
@@ -86,11 +89,62 @@ describe('Painel dos vitais', () => {
     await flushPromises();
     const energy = w.find('[data-vital="energy"]');
     expect(energy.text()).toContain('crítica');
+    expect(energy.text()).toContain('20/100');
     expect(energy.text()).toContain('▼ 40 desde 20/12');
-    expect(energy.text()).toContain('Névoa Mental');
-    expect(energy.find('.why').text()).toContain('−40');
-    expect(energy.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('20');
+    expect(energy.attributes('aria-pressed')).toBe('true');
+    expect(energy.find('[role="img"]').attributes('aria-label')).toBe(
+      'Últimos 7 dias: dom 20/12: 60, seg 21/12: 20',
+    );
+    expect(detail(w).attributes('data-detail')).toBe('energy');
+    expect(detail(w).text()).toContain('Névoa Mental');
+    expect(detail(w).find('.why').text()).toContain('−40');
     expect(w.find('[data-vital="durability"]').text()).toContain('Desligada');
+  });
+
+  it('o clique num vital abre a explicação dele, e o ganho não repete os motivos do XP', async () => {
+    const at = '2026-12-20T12:00:00Z';
+    http.get.mockResolvedValue(
+      answer([
+        vital({
+          reasons: [
+            { at, delta: 5, label: 'Tarefa concluída · Tarefa difícil', source: 'app' },
+            { at, delta: -5, label: 'Dia sem nenhuma ação · 2 tarefas vencidas', source: 'app' },
+          ],
+        }),
+        vital({ vital: 'energy', level: 'low' }),
+      ]),
+    );
+    const w = mount(HeroVitalsPanel);
+    await flushPromises();
+    expect(detail(w).attributes('data-detail')).toBe('energy');
+    await w.find('[data-vital="hp"]').trigger('click');
+    expect(detail(w).attributes('data-detail')).toBe('hp');
+    expect(w.emitted('update:vital')).toEqual([['hp']]);
+    expect(w.findAll('.why li').map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
+      expect.stringMatching(/^\+5 ?Tarefa concluída ?ontem, automático$/),
+      expect.stringMatching(/^−5 ?Dia sem nenhuma ação · 2 tarefas vencidas ?ontem, automático$/),
+    ]);
+  });
+
+  it('o dia sob o mouse aparece no lugar da tendência', async () => {
+    http.get.mockResolvedValue(
+      answer([
+        vital({
+          trend: [
+            { day: '2026-12-20', value: null },
+            { day: '2026-12-21', value: 80 },
+          ],
+        }),
+      ]),
+    );
+    const w = mount(HeroVitalsPanel);
+    await flushPromises();
+    const trend = () => w.find('.trend').text();
+    const before = trend();
+    await w.find('.week .day').trigger('pointerenter');
+    expect(trend()).toBe('dom 20/12: sem registro');
+    await w.find('.week').trigger('pointerleave');
+    expect(trend()).toBe(before);
   });
 
   it('avisa a falha e deixa tentar de novo', async () => {
