@@ -94,7 +94,7 @@
           :disabled="!!validationError"
           @click="savePertEstimates"
         >
-          📜 Salvar Estimativas
+          {{ taskId ? '📜 Salvar Estimativas' : '📜 Aplicar no contrato' }}
         </button>
 
         <button
@@ -133,6 +133,7 @@ import { toApiError } from '~/composables/api/http';
 import { ref, computed, watch, toRefs } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { useTaskDraft } from '~/features/tasks/composables/useTaskDraft';
 import { notify } from '~/composables/ui/useNotice';
 import type { TaskLike } from '~/models/Task';
 import type { Project } from '~/models/Project';
@@ -157,6 +158,7 @@ const { task, projects } = toRefs(props);
 
 const taskStore = useTaskStore();
 const { fetch } = useApiFetch();
+const { edit: editDraft } = useTaskDraft(() => task.value);
 
 const taskId = computed(() => task.value?._id ?? task.value?.id);
 
@@ -192,6 +194,15 @@ watch(
 watch([optimistic, likely, pessimistic], () => {
   // Mantém a validação responsiva enquanto digita
   validateAndRecalculate();
+  // Em criação (sem id), mantém o rascunho em sincronia para salvar junto com o contrato
+  if (!taskId.value && !validationError.value) {
+    editDraft({
+      pertOptimisticMinutes: optimistic.value,
+      pertMostLikelyMinutes: likely.value,
+      pertPessimisticMinutes: pessimistic.value,
+      pertExpectedMinutes: pertExpected.value,
+    });
+  }
   // Limpa status de sucesso ao editar
   if (suggestionSuccess.value) {
     suggestionSuccess.value = false;
@@ -255,8 +266,18 @@ const validateAndRecalculate = () => {
 
 const savePertEstimates = async () => {
   validateAndRecalculate();
+  if (validationError.value) return;
   const id = taskId.value;
-  if (validationError.value || !id) return;
+  if (!id) {
+    editDraft({
+      pertOptimisticMinutes: optimistic.value,
+      pertMostLikelyMinutes: likely.value,
+      pertPessimisticMinutes: pessimistic.value,
+      pertExpectedMinutes: pertExpected.value,
+    });
+    notify('Estimativa PERT incluída no contrato.', 'success');
+    return;
+  }
 
   const saved = await taskStore.updateTask(id, {
     pertOptimisticMinutes: optimistic.value,
