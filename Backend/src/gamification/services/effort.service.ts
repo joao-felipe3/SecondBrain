@@ -48,8 +48,11 @@ export interface DayEffortView {
 }
 
 export interface LightDay {
-  /** `debt`: a dívida de manutenção (Fase 9, item 27), só quando o dia já não pede leveza por outro motivo. */
-  reason: LightDayReason | 'debt';
+  /**
+   * `debt`: dívida de manutenção (Fase 9, item 27);
+   * `recovery`: dia de recuperação deliberada do plano de ciclo (Fase 15B, item 22).
+   */
+  reason: LightDayReason | 'debt' | 'recovery';
   heavy: Set<string>;
   light: Set<string>;
 }
@@ -283,27 +286,36 @@ export class EffortService {
     };
   }
 
-  /** Num dia que pede leveza, separa as tarefas pesadas das leves; `null` num dia comum. Só vale para hoje. */
+  /**
+   * Num dia que pede leveza, separa as tarefas pesadas das leves; `null` num dia comum.
+   * Vitais e dívida valem só para hoje; um dia de recuperação deliberada vale para qualquer dia marcado.
+   */
   async lightDay(
     userId: string,
     date: string,
     settings: GameSettings,
     items: ReadonlyArray<{ id: string; facts: EffortFacts; minutes: number }>,
     now: Date = new Date(),
+    options?: { recoveryDay?: boolean },
   ): Promise<LightDay | null> {
-    if (gameStatus(settings) !== 'active') return null;
-    const state = await this.ledger.getState(userId);
-    const tz = normalizeTzOffset(state.tzOffsetMinutes);
-    if (localDayKey(now, tz) !== date) return null;
-    const view = await this.dayEnergy.view(userId, settings, now, state);
-    const inDebt = async () =>
-      settings.durabilityEnabled === true &&
-      (await this.durability.state(userId, settings, now, state)).holdsHeavy;
-    const reason =
-      lightDayReason(view, clampSanity(state.extra?.sanity)) ?? ((await inDebt()) ? 'debt' : null);
+    let reason: LightDay['reason'] | null = null;
+    let period = 1;
+    if (gameStatus(settings) === 'active') {
+      const state = await this.ledger.getState(userId);
+      const tz = normalizeTzOffset(state.tzOffsetMinutes);
+      if (localDayKey(now, tz) === date) {
+        period = periodOfMinute(minuteOf(now, tz));
+        const view = await this.dayEnergy.view(userId, settings, now, state);
+        const inDebt = async () =>
+          settings.durabilityEnabled === true &&
+          (await this.durability.state(userId, settings, now, state)).holdsHeavy;
+        reason =
+          lightDayReason(view, clampSanity(state.extra?.sanity)) ?? ((await inDebt()) ? 'debt' : null);
+      }
+    }
+    if (!reason && options?.recoveryDay) reason = 'recovery';
     if (!reason) return null;
     const answers = await this.answers(userId);
-    const period = periodOfMinute(minuteOf(now, tz));
     const heavy = new Set<string>();
     const light = new Set<string>();
     for (const { id, facts, minutes } of items) {

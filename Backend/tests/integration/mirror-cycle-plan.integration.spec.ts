@@ -249,4 +249,80 @@ describe('Plano de algumas semanas (Fase 15B)', () => {
     await work(reading._id, 60);
     expect(await top()).toEqual([]);
   });
+
+  it('periodização (item 22): semanas pesadas/médias/leves, Blocos Maker e dia de recuperação no Plano do dia', async () => {
+    const tcc = await project({ workType: 'writing' });
+    const heavyTask = await task({
+      name: 'Escrever revisão bibliográfica',
+      project: tcc._id,
+      difficult: 4,
+      pomodorosPlanned: 4,
+      deadline: new Date(Date.now() + 2 * DAY).toISOString(),
+    });
+    // validações de periodização
+    await save({ weeks: 4, mainId: tcc._id, mainGoal: 300, weekKinds: ['heavy', 'light'] }, 400);
+    await save({ weeks: 4, mainId: tcc._id, mainGoal: 300, recoveryWeekdays: [0, 1, 2, 3] }, 400);
+
+    // semana 1 pesada (+20% na meta = 360 min; Bloco Maker sugerido = 120 min)
+    await save({
+      weeks: 4,
+      mainId: tcc._id,
+      mainGoal: 300,
+      weekKinds: ['heavy', 'medium', 'heavy', 'light'],
+      recoveryWeekdays: [],
+    });
+    // registra 1 Bloco Maker no projeto do plano
+    const startedAt = new Date(Date.now() - 5000);
+    await conn.collection('pomodoro_sessions').insertOne({
+      userId: USER,
+      taskId: heavyTask._id,
+      kind: 'maker',
+      plannedSeconds: 7200,
+      actualSeconds: 3600,
+      completed: true,
+      startedAt,
+      endedAt: startedAt,
+    });
+    const heavyView = (await plan())!;
+    expect(heavyView).toMatchObject({
+      currentIntensity: 'heavy',
+      makerMinutes: 120,
+      makerBlocks: 1,
+      recoveryToday: false,
+      main: { goal: 300, weekGoal: 360 },
+    });
+
+    // marca hoje como dia de recuperação deliberada: capacidade cai para 50%, maker sugere 60 min e pesada sai do top
+    const today = new Date().toISOString().slice(0, 10);
+    const { body: toggled } = await http
+      .post('/mirror/plan/recovery-day')
+      .send({ active: true, day: today })
+      .expect(201);
+    expect(toggled.plan).toMatchObject({ recoveryToday: true, makerMinutes: 60 });
+
+    const { body: dayPlan } = await http
+      .get(`/day-plan?date=${today}&capacityMinutes=240&tzOffsetMinutes=0&userId=${USER}`)
+      .expect(200);
+    expect(dayPlan.capacityMinutes).toBe(120);
+    expect(dayPlan.cycleDay).toMatchObject({
+      intensity: 'heavy',
+      recoveryDay: true,
+      capacityFactor: 0.5,
+      makerMinutes: 60,
+      workType: 'writing',
+    });
+    expect(dayPlan.lightDay).toMatchObject({
+      reason: 'recovery',
+      heldBack: 1,
+      heldIds: [heavyTask._id],
+    });
+
+    // desmarcar devolve a capacidade normal
+    await http.post('/mirror/plan/recovery-day').send({ active: false, day: today }).expect(201);
+    const { body: normalPlan } = await http
+      .get(`/day-plan?date=${today}&capacityMinutes=240&tzOffsetMinutes=0&userId=${USER}`)
+      .expect(200);
+    expect(normalPlan.capacityMinutes).toBe(240);
+    expect(normalPlan.cycleDay).toMatchObject({ recoveryDay: false, makerMinutes: 120 });
+  });
 });

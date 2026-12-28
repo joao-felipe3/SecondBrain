@@ -33,7 +33,7 @@
       </div>
     </dl>
     <p class="state" role="status">{{ stateText }}</p>
-    <p v-if="modeNote" class="note" :title="capacityNote(dayFactor ?? 1, false, lightWeek)">
+    <p v-if="modeNote" class="note" :title="capacityNote(dayFactor ?? 1, false, lightWeek, recoveryDay)">
       {{ modeNote }}
     </p>
     <p v-if="overcommit.state === 'over'" class="note">
@@ -57,13 +57,17 @@ const props = defineProps<{
   dayFactor?: number;
   /** A mudança vem da semana leve, e não do modo do dia. */
   lightWeek?: boolean;
+  /** Hoje é dia de recuperação deliberada do plano de ciclo (50%). */
+  recoveryDay?: boolean;
   /** Energia reservada pelas missões com janela e pela rotina. */
   energy?: EnergyFit | null;
   /** Fora da placa pintada há altura para todas as linhas. */
   roomy?: boolean;
 }>();
 
-const modeNote = computed(() => capacityNote(props.dayFactor ?? 1, true, props.lightWeek));
+const modeNote = computed(() =>
+  capacityNote(props.dayFactor ?? 1, true, props.lightWeek, props.recoveryDay),
+);
 
 const hasCommitment = computed(() => props.budget?.fixed?.some((block) => block.isCommitment));
 

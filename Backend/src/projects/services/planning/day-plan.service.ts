@@ -19,12 +19,13 @@ import type { GameSettings } from '../../../gamification/game-settings.types';
 import type { Settings } from '../../../settings/settings.schema';
 import { SettingsService } from '../../../settings/settings.service';
 import { RoutineService } from '../../../routine/routine.service';
+import { inLightWeek, type LightWeekPeriod } from '../../../mirror/rules/light-week.util';
 import {
-  inLightWeek,
-  lightWeekFactor,
-  type LightWeekPeriod,
-} from '../../../mirror/rules/light-week.util';
-import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
+  combineCapacityFactor,
+  cycleDayOn,
+  type CyclePeriodSchedule,
+  type PlanRole,
+} from '../../../mirror/rules/cycle-plan.util';
 import { CyclePlanService } from '../../../mirror/services/cycle-plan.service';
 import { LightWeekService } from '../../../mirror/services/light-week.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
@@ -183,22 +184,27 @@ export class DayPlanService {
   }
 
   /**
-   * Modo do dia (Fase 14): Survival encolhe a capacidade de hoje e o Berserk aceito a aumenta. A semana leve (Fase 15B)
-   * também a encolhe.
+   * Modo do dia (Fase 14): Survival encolhe a capacidade de hoje e o Berserk aceito a aumenta. A semana leve (ADR-028),
+   * a semana leve planejada e o dia de recuperação deliberada (Fase 15B, item 22) também a encolhem.
    */
   private async dayFactor(
     userId: string,
     date: string,
     reading: Promise<Settings | null>,
-  ): Promise<{ factor: number; week: LightWeekPeriod | null }> {
-    const [mode, accepted] = await Promise.all([
+    schedulePromise?: Promise<CyclePeriodSchedule | null>,
+  ): Promise<{ factor: number; week: LightWeekPeriod | null; schedule: CyclePeriodSchedule | null }> {
+    const [mode, accepted, schedule] = await Promise.all([
       reading.then((settings) =>
         this.dayEnergy ? this.dayEnergy.factorFor(userId, date, gameSettingsOf(settings)) : 1,
       ),
       this.lightWeeks?.accepted(userId),
+      schedulePromise ?? this.cyclePlans?.scheduleOf(userId) ?? Promise.resolve(null),
     ]);
     const week = accepted ?? null;
-    return { factor: week && inLightWeek(week, date) ? lightWeekFactor(mode, week) : mode, week };
+    const lightFactor = week && inLightWeek(week, date) ? week.factor : 1;
+    const cycleFactor = cycleDayOn(schedule, date)?.capacityFactor ?? 1;
+    const reduction = Math.min(lightFactor, cycleFactor);
+    return { factor: combineCapacityFactor(mode, reduction), week, schedule };
   }
 
   /** Quanto da capacidade vale nesse dia, com o que se sabe agora. */
@@ -211,12 +217,13 @@ export class DayPlanService {
     return this.settings.getSettings(userId).catch(() => null);
   }
 
-  /** Survival ou Sanidade crítica: quais tarefas são pesadas e quais são leves hoje (Fase 14, item 12). */
+  /** Survival, Sanidade crítica, dívida ou dia de recuperação: quais tarefas são pesadas e quais são leves. */
   private async lightDay(
     query: DayPlanQueryDto,
     rows: TaskRow[],
     tasks: PlanTask[],
     reading: Promise<Settings | null>,
+    recoveryDay: boolean,
   ): Promise<LightDay | null> {
     if (!this.effort) return null;
     const userId = userIdOr(query.userId);
@@ -225,7 +232,9 @@ export class DayPlanService {
       facts: effortFacts(rows[i] as unknown as Record<string, unknown>),
       minutes: remainingPomodoros(task) * MINUTES_PER_POMODORO,
     }));
-    return this.effort.lightDay(userId, query.date, gameSettingsOf(await reading), items);
+    return this.effort.lightDay(userId, query.date, gameSettingsOf(await reading), items, undefined, {
+      recoveryDay,
+    });
   }
 
   /**
@@ -237,21 +246,29 @@ export class DayPlanService {
   ): Promise<{ tasks: PlanTask[]; context: PlanContext; capacitySource: CapacitySource }> {
     const userId = userIdOr(query.userId);
     const reading = this.settingsOf(userId);
-    const [away, capacity, { factor, week }, cycleFocus, threatRadar, { tasks, ...fromTasks }] =
-      await Promise.all([
-        this.absences.away(userId),
-        this.capacityOf(query),
-        this.dayFactor(userId, query.date, reading),
-        this.cycleFocus(query, reading),
-        this.hasThreatRadar(userId),
-        this.loadTasks(query, reading),
-      ]);
+    const schedulePromise = this.cyclePlans?.scheduleOf(userId) ?? Promise.resolve(null);
+    const [
+      away,
+      capacity,
+      { factor, week, schedule },
+      cycleFocus,
+      threatRadar,
+      { tasks, ...fromTasks },
+    ] = await Promise.all([
+      this.absences.away(userId),
+      this.capacityOf(query),
+      this.dayFactor(userId, query.date, reading, schedulePromise),
+      this.cycleFocus(query, reading),
+      this.hasThreatRadar(userId),
+      this.loadTasks(query, reading, schedulePromise),
+    ]);
     const context: PlanContext = {
       today: query.date,
       tzOffsetMinutes: query.tzOffsetMinutes ?? 0,
       capacityMinutes: capacity.minutes,
       todayCapacityMinutes: Math.round(capacity.minutes * factor),
       lightWeek: week,
+      cycleSchedule: schedule,
       cycleFocus,
       weightPercent: {
         deadline: query.weightDeadline,
@@ -268,8 +285,16 @@ export class DayPlanService {
   }
 
   /** As tarefas abertas e o que só se sabe a partir delas. */
-  private async loadTasks(query: DayPlanQueryDto, reading: Promise<Settings | null>) {
-    const rows: TaskRow[] = await this.tasks.find({ concluded: false, done: false, shelved: false });
+  private async loadTasks(
+    query: DayPlanQueryDto,
+    reading: Promise<Settings | null>,
+    schedulePromise: Promise<CyclePeriodSchedule | null>,
+  ) {
+    const [rows, schedule]: [TaskRow[], CyclePeriodSchedule | null] = await Promise.all([
+      this.tasks.find({ concluded: false, done: false, shelved: false }),
+      schedulePromise,
+    ]);
+    const recoveryDay = cycleDayOn(schedule, query.date)?.recoveryDay ?? false;
 
     const tasks: PlanTask[] = rows.map((row) => ({
       id: String(row._id),
@@ -290,7 +315,7 @@ export class DayPlanService {
     }));
 
     const [lightDay, dependencies, waveRole, projectDeadlineDays] = await Promise.all([
-      this.lightDay(query, rows, tasks, reading),
+      this.lightDay(query, rows, tasks, reading, recoveryDay),
       this.loadDependencies(tasks),
       this.loadWaveRoles(tasks),
       this.loadProjectDeadlines(tasks, query.date, query.tzOffsetMinutes ?? 0),

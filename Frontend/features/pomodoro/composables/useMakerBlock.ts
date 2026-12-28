@@ -19,12 +19,19 @@ export interface MakerKitItem {
   ready: boolean;
 }
 
+export interface MakerPeriodContext {
+  rhythmNote?: string;
+  recoveryDay?: boolean;
+}
+
 const phase = ref<MakerPhase>('idle');
 const taskId = ref<string>('');
 const durationMin = ref<MakerDurationMin>(90);
 const kitItems = ref<MakerKitItem[]>([]);
 const intention = ref('');
 const firstTouch = ref('');
+const rhythmNote = ref('');
+const isRecoveryDay = ref(false);
 const warmupRemaining = ref(WARMUP_SECONDS);
 const cooldownRemaining = ref(COOLDOWN_SECONDS);
 const cooldownSuggestionMinutes = ref<number | null>(null);
@@ -60,12 +67,15 @@ export function openMakerBlock(
   targetTaskId: string,
   kit: MakerKitItem[] = [],
   defaultDuration: MakerDurationMin = 90,
+  context?: MakerPeriodContext,
 ) {
   taskId.value = targetTaskId;
   durationMin.value = defaultDuration;
   kitItems.value = kit.map((item) => ({ ...item }));
   intention.value = '';
   firstTouch.value = '';
+  rhythmNote.value = context?.rhythmNote ?? '';
+  isRecoveryDay.value = Boolean(context?.recoveryDay);
   cooldownSuggestionMinutes.value = null;
 
   if (hasIncompleteKit.value) {
@@ -81,6 +91,8 @@ export function resetMakerBlock() {
   phase.value = 'idle';
   taskId.value = '';
   kitItems.value = [];
+  rhythmNote.value = '';
+  isRecoveryDay.value = false;
   cooldownSuggestionMinutes.value = null;
 }
 
@@ -167,6 +179,8 @@ export function useMakerBlock() {
     hasIncompleteKit,
     intention,
     firstTouch,
+    rhythmNote,
+    isRecoveryDay,
     warmupRemaining,
     cooldownRemaining,
     cooldownSuggestionMinutes,
