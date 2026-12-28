@@ -56,7 +56,7 @@ jobs:
         run: |
           npx cap sync android
           cd android
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
 
       # o APK não leva endereço nem chave: o servidor é escrito no aparelho
       - name: 📤 Keep the APK

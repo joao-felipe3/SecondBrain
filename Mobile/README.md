@@ -28,3 +28,8 @@ Chegam pelo Firebase ([ADR-044](../Project/adr/044-android-notices.md)). Para is
 
 Ative em **Configurações → Avisos → Avisar também com o app fechado**. Se o app do Chrome também estiver inscrito, o aviso
 chega duas vezes: desligue lá.
+
+## Guardião
+
+Em **Configurações → Vigília → Guardião neste celular**: dê as duas permissões e ligue ([ADR-045](../Project/adr/045-guardian-on-android.md)).
+Se ele parar depois de um tempo, tire o SecondBrain da economia de bateria.
