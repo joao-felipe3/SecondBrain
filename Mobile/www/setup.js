@@ -9,12 +9,28 @@ function show(part, message) {
   $('offline').hidden = part !== 'offline';
 }
 
+/**
+ * O servidor responde? Quem pergunta é a parte nativa do app: a página não pode, porque o servidor só deixa o próprio
+ * site ler o que ele manda (`Cross-Origin-Resource-Policy`), e a proteção fica.
+ */
+async function answers(origin) {
+  const http = window.Capacitor?.Plugins?.CapacitorHttp;
+  if (!http) return true; // sem como perguntar, tenta abrir
+  try {
+    const { status } = await http.get({
+      url: `${origin}/api/health`,
+      connectTimeout: TIMEOUT_MS,
+      readTimeout: TIMEOUT_MS,
+    });
+    return status < 500;
+  } catch {
+    return false;
+  }
+}
+
 async function open(origin) {
   show(null, 'Abrindo…');
-  try {
-    // `no-cors`: basta saber que respondeu
-    await fetch(`${origin}/api/health`, { mode: 'no-cors', signal: AbortSignal.timeout(TIMEOUT_MS) });
-  } catch {
+  if (!(await answers(origin))) {
     show('offline', 'O servidor não respondeu. O Tailscale está ligado e o computador de casa, aceso?');
     return;
   }

@@ -24,6 +24,8 @@ Assim o app muda junto com o servidor, sem instalar outro APK, e o login continu
 
 - Só `https` num endereço `*.ts.net` (`allowNavigation`). O endereço não está no código nem no APK.
 - `allowBackup="false"`: o login não vai para o backup do Android.
+- Antes de abrir, a tela pergunta ao servidor se ele está no ar **pela parte nativa** (`CapacitorHttp`). O `fetch` da página é barrado pelo
+  `Cross-Origin-Resource-Policy: same-site` do servidor, que continua como está (achado no primeiro teste no aparelho, 28/12/2026).
 - A documentação do Capacitor recomenda levar o site dentro do app. Aqui isso pediria CORS, outro tipo de sessão e um APK a cada mudança.
   Fica registrado o risco: uma versão futura do Capacitor pode mudar como trata páginas de fora.
 
