@@ -14,6 +14,8 @@ export interface AttentionItem {
   text: string;
   chapter: ChapterId;
   action: string;
+  /** no celular, qual das duas folhas da etapa abrir (a chave do topo) */
+  half?: number;
 }
 
 /** Quantos riscos disparados e alertas da jornada aparecem por extenso na capa */
@@ -62,6 +64,7 @@ export function buildAttention(input: {
         tone: 'info',
         text: 'Não há onda em andamento: planeje as próximas ondas.',
         chapter: 'eap',
+        half: 1,
         action: 'Planejar ondas',
       });
     } else if (wave && openTasks === 0) {
@@ -71,6 +74,7 @@ export function buildAttention(input: {
         tone: 'warn',
         text: `Não há tarefas abertas: detalhe a próxima onda (a atual é a ${wave.waveNumber}) ou conclua-a.`,
         chapter: 'eap',
+        half: 1,
         action: 'Ver ondas',
       });
     }
@@ -81,6 +85,7 @@ export function buildAttention(input: {
         tone: 'warn',
         text: `A Onda ${wave.waveNumber} está atrasada há ${plural(wave.delayDays, 'dia', 'dias')}.`,
         chapter: 'eap',
+        half: 1,
         action: 'Ver ondas',
       });
     }

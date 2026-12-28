@@ -13,6 +13,7 @@
 }
 
 .is-phone-book .container {
+  position: relative;
   gap: 0;
   max-width: none;
   padding: 0;
@@ -237,6 +238,10 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: 2px solid #6d4a30;
   background: #2b1a10;
+}
+
+.is-phone-book .book-foot.is-pair {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .is-phone-book .book-foot button {

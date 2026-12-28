@@ -154,7 +154,7 @@ describe('Capa do livro (como estou hoje)', () => {
     const w = await open();
     await w.findAll('.attention-action')[2]!.trigger('click');
     await w.find('.go-pace').trigger('click');
-    expect(w.emitted('go-to')).toEqual([['rtm'], ['caminho-critico']]);
+    expect(w.emitted('go-to')).toEqual([['rtm', undefined], ['caminho-critico']]);
   });
 
   it('editando, mostra os campos do projeto e não consulta nada', async () => {

@@ -1,14 +1,14 @@
 <!--
-  Biblioteca no celular: um tomo por linha, os abertos primeiro, pelo prazo. Tocar abre o livro (BookModal), que lê e
+  Biblioteca no celular: um tomo por linha, os abertos pelo prazo e os encerrados recolhidos. Tocar abre o livro (BookModal), que lê e
   edita na mesma folha. No computador os tomos ficam nas baias da sala (GrimoireBayShelf).
 -->
 <template>
   <PhoneRoom title="Projetos" art="library" planks>
-    <template #status>{{ countText }}</template>
-
-    <button type="button" class="ph-btn is-wood library-notes" @click="openNotes">
-      <PhoneIcon name="note" :size="18" /> Notas
-    </button>
+    <template #status>
+      <button type="button" class="ph-icon-btn library-notes" @click="openNotes">
+        <PhoneIcon name="note" :size="20" /> Notas
+      </button>
+    </template>
 
     <input
       v-if="projects.length >= SEARCH_FROM"
@@ -21,36 +21,35 @@
 
     <AreaPicker v-model="area" :items="projects" class="library-area" />
 
-    <button
-      v-for="item in items"
-      :key="item.id"
-      type="button"
-      class="ph-card library-row"
-      :class="{ 'is-closed': item.closed }"
-      @click="emit('select-project', item.project)"
-    >
-      <UiGrimoireBook
-        class="library-tome"
-        :title="item.name"
-        :color="item.color"
-        :interactive="false"
-        aria-hidden="true"
+    <section v-if="open.length" class="library-shelf">
+      <div class="heading-row">
+        <h2 class="heading">Tomos abertos · {{ open.length }}</h2>
+        <PhoneHallFiligree kind="section-scroll" />
+        <span class="heading-rule" aria-hidden="true" />
+      </div>
+      <PhoneProjectCard
+        v-for="item in open"
+        :key="item.id"
+        :item="item"
+        :area="areaName(areas, item.project.areaId)"
+        @open="emit('select-project', item.project)"
       />
-      <span class="ph-card-text">
-        <span class="ph-card-title">{{ item.name }}</span>
-        <span class="ph-card-meta">
-          {{ item.status }} ·
-          <template v-if="areaName(areas, item.project.areaId)"
-            >{{ areaName(areas, item.project.areaId) }} ·
-          </template>
-          <span :class="{ 'is-late': item.overdue }">{{ deadlineText(item) }}</span>
-        </span>
-        <span class="library-progress">
-          <span class="library-bar"><span :style="{ width: `${item.progress}%` }" /></span>
-          {{ progressText(item.progress) }}
-        </span>
-      </span>
-    </button>
+    </section>
+
+    <details v-if="closed.length" class="library-closed" :open="!!query || !open.length">
+      <summary class="heading-row">
+        <h2 class="heading">Encerrados · {{ closed.length }}</h2>
+        <span class="heading-rule" aria-hidden="true" />
+        <span class="chevron" aria-hidden="true">›</span>
+      </summary>
+      <PhoneProjectCard
+        v-for="item in closed"
+        :key="item.id"
+        :item="item"
+        :area="areaName(areas, item.project.areaId)"
+        @open="emit('select-project', item.project)"
+      />
+    </details>
 
     <p v-if="!items.length" class="ph-empty">
       {{ projects.length ? 'Nenhum projeto com esse filtro.' : 'Nenhum projeto na estante ainda.' }}
@@ -66,12 +65,9 @@
 import { computed, ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
-import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
-import {
-  buildProjectList,
-  progressText,
-  type ProjectListItem,
-} from '~/features/projects/composables/useProjectList';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
+import PhoneProjectCard from '~/features/projects/components/PhoneProjectCard.vue';
+import { buildProjectList } from '~/features/projects/composables/useProjectList';
 import AreaPicker from '~/features/areas/components/AreaPicker.vue';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { openNotes } from '~/composables/useNotes';
@@ -88,65 +84,50 @@ const query = ref('');
 const area = ref('');
 const { areas } = useLifeAreas();
 const items = computed(() => buildProjectList(props.projects, query.value, new Date(), area.value));
-const countText = computed(() =>
-  props.projects.length === 1 ? '1 projeto' : `${props.projects.length} projetos`,
-);
-
-function deadlineText(item: ProjectListItem) {
-  if (!item.deadline) return 'sem prazo';
-  return `${item.overdue ? 'prazo vencido' : 'prazo'} ${item.deadline}`;
-}
+const open = computed(() => items.value.filter((item) => !item.closed));
+const closed = computed(() => items.value.filter((item) => item.closed));
 </script>
 
 <style scoped>
-.library-notes,
 .library-search {
   margin-bottom: 10px;
 }
 
-.library-row {
-  min-height: 104px;
-  gap: 14px;
-}
-
-.library-row.is-closed {
-  opacity: 0.72;
-}
-
-.library-tome {
-  --book-w: 60px;
-  --book-h: 83px;
-  flex: none;
-}
-
-/* na capa pequena o nome não se lê: ele está ao lado */
-.library-tome :deep(.tome-label-text),
-.library-tome :deep(.cover-meta) {
-  display: none;
-}
-
-.library-progress {
+.heading-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 6px;
-  color: #5b3d22;
-  font-size: 0.82rem;
-  font-weight: 600;
+  min-height: 44px;
+  color: #e2bd72;
 }
 
-.library-bar {
+.heading {
+  color: #ffe9bd;
+  font: 400 1.15rem var(--font-guild-title);
+  text-shadow: 0 2px 5px #000;
+}
+
+.heading-rule {
   flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #c9ab78;
+  height: 1px;
+  background: linear-gradient(90deg, #b58a45aa, #b58a4500);
 }
 
-.library-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: #1f6b40;
+summary.heading-row {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary.heading-row::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  font-size: 1.4rem;
+  transition: transform 0.2s ease;
+}
+
+details[open] .chevron {
+  transform: rotate(90deg);
 }
 </style>

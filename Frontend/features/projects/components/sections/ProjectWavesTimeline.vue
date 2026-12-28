@@ -131,12 +131,12 @@
 
                   <div class="wave-label">
                     <p class="wave-title">Onda {{ entry.wave.waveNumber }}</p>
-                    <p v-if="!isWaveCompact(entry.wave)" class="wave-subtitle">
+                    <p v-if="isPhone || !isWaveCompact(entry.wave)" class="wave-subtitle">
                       {{ formatDate(entry.wave.startDate) }} - {{ formatDate(entry.wave.endDate) }}
                     </p>
                   </div>
 
-                  <div v-if="!isWaveCompact(entry.wave)" class="wave-footer">
+                  <div v-if="isPhone || !isWaveCompact(entry.wave)" class="wave-footer">
                     <v-chip
                       size="x-small"
                       label
@@ -355,6 +355,7 @@ import type { Ref } from 'vue';
 import InteractiveConversionDialog from '~/features/projects/components/dialogs/InteractiveConversionDialog.vue';
 import { notify } from '~/composables/ui/useNotice';
 import { askConfirm } from '~/composables/ui/useConfirm';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   canDetailWave as canDetailWaveIn,
   horizonWaveIds as computeHorizonWaveIds,
@@ -427,6 +428,8 @@ const props = defineProps<{
   planDisabledReason?: string;
 }>();
 
+/** no celular as ondas são uma lista: todas mostram datas e horas */
+const { isPhone } = usePhoneLayout();
 const waves: Ref<ProjectWave[]> = ref([]);
 const selectedWave: Ref<ProjectWave | null> = ref(null);
 const projectTasks: Ref<ProjectTask[]> = ref([]);

@@ -13,6 +13,7 @@ import {
 const api = { get: vi.fn() };
 vi.mock('~/composables/api', () => ({ useApi: (url: string) => ({ get: () => api.get(url) }) }));
 
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import DependencyMapPage from '~/features/projects/components/pages/DependencyMapPage.vue';
 
 const node = (id: string, over: Partial<MapNode> = {}): MapNode => ({
@@ -125,6 +126,32 @@ describe('Mapa de Dependências (página)', () => {
     const detail = wrapper.find('.depmap-detail');
     expect(detail.text()).toContain('Ditado de tons');
     expect(detail.text()).toContain('Espera: Tons básicos');
+  });
+
+  it('no celular troca o mapa por uma lista em passos, com o que cada tarefa espera', async () => {
+    resetPhoneLayout();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    api.get.mockResolvedValue({
+      data: {
+        waves: [{ waveNumber: 1, label: 'Onda 1', status: 'active', isCurrent: true, map }],
+        defaultWave: 1,
+      },
+    });
+    const wrapper = mount(DependencyMapPage, { props: { project: { _id: 'p1' } } });
+    await flushPromises();
+
+    expect(wrapper.find('.depmap-board').exists()).toBe(false);
+    expect(wrapper.findAll('.step-title').map((t) => t.text())).toEqual([
+      'Primeiro',
+      'Depois · passo 2',
+    ]);
+    expect(wrapper.find('.task-waits').text()).toBe('Espera: Tons básicos');
+    vi.unstubAllGlobals();
+    resetPhoneLayout();
   });
 
   it('sem micro-tarefas, orienta a detalhar uma onda', async () => {
