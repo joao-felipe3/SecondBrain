@@ -210,7 +210,7 @@
 .scroll-search-input {
   box-sizing: border-box;
   width: calc(100% - 9px);
-  min-height: 40px;
+  min-height: 44px;
   margin-left: 9px;
   padding: 7px 38px 7px 36px;
   border: 1.5px solid #734c22;
@@ -238,8 +238,8 @@
   right: 2px;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   color: #5b3d22;
   font-size: 0.9rem;
   font-weight: 700;
@@ -250,8 +250,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1.5px solid #b48446;
   border-radius: 8px;

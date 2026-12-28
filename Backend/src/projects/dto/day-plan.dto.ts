@@ -24,7 +24,8 @@ export class DayPlanQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(30)
-  @Max(720)
+  /** O dia inteiro: com rotina, o tempo livre que o próprio plano devolve pode passar de 12 h. */
+  @Max(1440)
   capacityMinutes?: number;
 
   /** `Date#getTimezoneOffset()` do cliente (Brasil: 180); serve para achar o dia local de cada prazo. */

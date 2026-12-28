@@ -18,7 +18,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid transparent;
   border-radius: 6px;
   color: #e4cca2;
@@ -60,7 +60,7 @@
 
 .filters button {
   flex: 1 1 auto;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid rgba(196, 148, 72, 0.42);
   border-radius: 999px;

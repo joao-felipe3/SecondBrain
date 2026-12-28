@@ -55,7 +55,7 @@
 
 .month-nav button {
   justify-self: start;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 11px;
   border: 1px solid rgba(138, 94, 42, 0.36);
   border-radius: 999px;
@@ -78,7 +78,7 @@
 
 .month-nav .is-today {
   justify-self: center;
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 15px;
   border: 1.5px solid #cfa052;
   background:

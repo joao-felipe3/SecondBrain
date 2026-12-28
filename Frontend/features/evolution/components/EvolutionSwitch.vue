@@ -40,7 +40,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 }
 
 .evo-switch button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 13px;
   font: 600 0.88rem var(--font-guild-body);
   white-space: nowrap;
