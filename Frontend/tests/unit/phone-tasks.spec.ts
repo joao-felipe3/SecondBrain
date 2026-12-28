@@ -64,7 +64,7 @@ describe('uma missão em uma linha', () => {
     expect(projectName({ project: 'sumiu' }, projects)).toBe('');
   });
 
-  it('a linha traz selo, prazo, minutos, passos e projeto, e avisa a atrasada', async () => {
+  it('a linha traz selo, prazo, minutos e passos, avisa a atrasada e deixa o projeto para a folha', async () => {
     wrapper = mount(PhoneTaskRow, {
       props: {
         task: {
@@ -81,7 +81,7 @@ describe('uma missão em uma linha', () => {
     });
     expect(wrapper.find('.ph-seal').text()).toBe('P3');
     expect(wrapper.find('.ph-seal').classes()).toContain('is-red');
-    expect(wrapper.find('.ph-card-meta').text()).toBe('Venceu ontem · 52 min · 1/2 passos · Cozinha');
+    expect(wrapper.find('.ph-card-meta').text()).toBe('Venceu ontem · 52 min · 1/2 passos');
     expect(wrapper.find('.is-late').exists()).toBe(true);
     expect(wrapper.find('.row-actions').exists()).toBe(false);
     await wrapper.find('.row-open').trigger('click');
@@ -102,7 +102,11 @@ describe('uma missão em uma linha', () => {
 
   it('o botão rápido de foco inicia o foco na missão aberta sem disparar open e some em missão concluída', async () => {
     wrapper = mount(PhoneTaskRow, {
-      props: { task: { _id: 't1', name: 'Revisar notas', status: 'doing' }, projects: [] },
+      props: {
+        task: { _id: 't1', name: 'Revisar notas', status: 'doing' },
+        projects: [],
+        featured: true,
+      },
     });
     const play = wrapper.find('.row-play');
     expect(play.exists()).toBe(true);
@@ -118,9 +122,14 @@ describe('uma missão em uma linha', () => {
 
   it('permite concluir ou mover o contrato de coluna pelos botões rápidos e menu sem abrir a folha', async () => {
     wrapper = mount(PhoneTaskRow, {
-      props: { task: { _id: 't2', name: 'Revisar resumo', status: 'todo' }, projects: [] },
+      props: {
+        task: { _id: 't2', name: 'Revisar resumo', status: 'todo' },
+        projects: [],
+        featured: true,
+      },
     });
-    await wrapper.find('.row-cta.is-complete').trigger('click');
+    await wrapper.find('.row-more-btn').trigger('click');
+    await wrapper.find('[data-move-to="done"]').trigger('click');
     expect(wrapper.emitted('move')?.[0]).toEqual(['done']);
     expect(wrapper.emitted('open')).toBeUndefined();
 
@@ -133,6 +142,16 @@ describe('uma missão em uma linha', () => {
     await wrapper.find('.row-more-btn').trigger('click');
     await wrapper.find('[data-move-to="todo"]').trigger('click');
     expect(wrapper.emitted('move')?.[2]).toEqual(['todo']);
+    expect(wrapper.emitted('open')).toBeUndefined();
+  });
+
+  it('a linha enxuta também move de coluna pelos três pontos, sem deslizar nem abrir', async () => {
+    wrapper = mount(PhoneTaskRow, {
+      props: { task: { _id: 't4', name: 'Ler o capítulo', status: 'todo' }, projects: [] },
+    });
+    await wrapper.find('.row-more-btn').trigger('click');
+    await wrapper.find('[data-move-to="doing"]').trigger('click');
+    expect(wrapper.emitted('move')?.[0]).toEqual(['doing']);
     expect(wrapper.emitted('open')).toBeUndefined();
   });
 

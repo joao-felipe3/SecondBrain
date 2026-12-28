@@ -22,6 +22,7 @@ WORKDIR /app
 COPY --from=api /api/package.json ./
 COPY --from=api /api/node_modules ./node_modules
 COPY --from=api /api/dist/src ./dist/src
+COPY Project/adr ./Project/adr
 COPY --from=site /site/.output/public ./site
 USER node
 EXPOSE 3000

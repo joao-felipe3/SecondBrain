@@ -39,18 +39,22 @@ são rascunho para revisar.
 
 Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 
-- [ ] Conferir chaves VAPID no `Backend/.env` (`npm run push:keys` foi marcado em 26/12/2026, mas `VAPID_PUBLIC_KEY` não
-      consta no `Backend/.env` local).
-- [ ] Pôr `GITHUB_WEBHOOK_SECRET` no `Backend/.env`.
-- [ ] Notificação push chegando com o app fechado (depende das chaves VAPID).
-- [ ] Webhook recebendo um `push` real do GitHub (depende do `GITHUB_WEBHOOK_SECRET`).
-- [ ] **Texto do Bardo pelo Gemini.** Causa da reserva local de 17/12 corrigida em 28/12 (`generateValidated` + log);
-      falta validar com uma geração real do Gemini quando você autorizar.
-- [ ] Geração de inimigo com o Gemini real.
-- [ ] **Conversa com o Mestre no formato novo:** relatório, respostas prontas, conselho da IA (agora também com
-      `generateValidated` + log) e "Seguir o conselho". A conversa da semana do `default-user` foi gravada no formato
-      antigo.
-- [ ] Ver a fala de reserva do Mestre com `MENTOR_AI_ENABLED=false`.
+- [x] Conferir/gerar chaves VAPID no `Backend/.env` (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT`
+      copiados do `.env` do notebook em 28/12/2026 e carregados no Backend local).
+- [x] Pôr `GITHUB_WEBHOOK_SECRET` no `Backend/.env` e validar assinatura HMAC localmente (`POST /webhooks/github`:
+      `401` sem assinatura válida; `201` em `ping` e `push` assinados em 28/12/2026).
+- [ ] Notificação push chegando com o app fechado (depende das chaves VAPID e teste no aparelho).
+- [ ] Webhook recebendo um `push` real vindo do GitHub (cadastrar o mesmo `GITHUB_WEBHOOK_SECRET` na URL pública do
+      servidor nas configurações do repositório no GitHub).
+- [x] **Texto do Bardo pelo Gemini.** Validado em 28/12/2026 com `gemma-4-31b-it` real (`generationSource: 'ai'`,
+      4 versos de letra, `BARD_SONG_ENABLED=false` sem acionar Lyria pago, usuário isolado).
+- [x] **Geração de inimigo com o Gemini real.** Validada em 28/12/2026 via `RpgQueueService` com `gemma-4-31b-it`
+      (`generationSource: 'ai'`, entidade `golem` válida, usuário isolado).
+- [x] **Conversa com o Mestre no formato novo:** validada em 28/12/2026 com `gemma-4-31b-it` (relatório da semana,
+      3+3 respostas prontas, conselho `source: 'ai'` e "Seguir o conselho" aplicando pesos uma única vez, usuário
+      isolado). _(No `default-user`, a próxima conversa da semana já entra no formato novo.)_
+- [x] **Reserva local do Mestre com `MENTOR_AI_ENABLED=false`:** validada em 28/12/2026 (`geminiCalls: 0`,
+      `source: 'local'`, usuário isolado).
 - [ ] Medir a fluidez no notebook (Intel HD 520): as folhas de animação chegam a 16 mil px de largura, e o Salão de
       Crônicas junta Bardo, Mestre, tochas e áudio.
 

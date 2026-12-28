@@ -32,25 +32,31 @@
 
     <article
       class="ph-card task-row"
-      :class="{ 'is-done': done, 'is-swiping': swiping, 'has-grip': canSwipe }"
+      :class="{
+        'is-done': done,
+        'is-swiping': swiping,
+        'is-featured': featured,
+      }"
       :style="swipeStyle"
       :data-task-id="task._id ?? task.id"
     >
-      <span v-if="canSwipe" class="row-grip" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
-
+      <template v-if="featured">
+        <PhoneHallFiligree
+          v-for="corner in ['is-tl', 'is-tr', 'is-bl', 'is-br']"
+          :key="corner"
+          kind="book-corner"
+          class="row-corner"
+          :class="corner"
+        />
+      </template>
       <div class="row-main">
         <button
           type="button"
           class="row-open"
-          :class="{ 'has-stamp': Boolean(flowHint), 'has-habit-play': habit && canSwipe }"
+          :class="{ 'has-menu': !habit && canSwipe, 'has-habit-play': habit && canSwipe }"
           @click="onOpenClick"
         >
-          <PhoneTaskSeal
-            :label="seal"
-            :seal-class="sealClass"
-            :tone="ribbonTone"
-            :class="{ 'is-tucked': !habit && canSwipe }"
-          />
+          <PhoneTaskSeal :label="seal" :seal-class="sealClass" :tone="ribbonTone" />
           <span class="ph-card-text">
             <span class="ph-card-title">{{ task.name }}</span>
             <span class="ph-card-meta">
@@ -60,6 +66,7 @@
               <template v-for="part in details" :key="part"> · {{ part }}</template>
             </span>
           </span>
+          <span v-if="!featured && (habit || !canSwipe)" class="row-chevron" aria-hidden="true">›</span>
         </button>
 
         <button
@@ -73,55 +80,29 @@
           <PhoneIcon name="play" :size="15" tone="light" />
         </button>
 
-        <span v-if="flowHint" class="row-flow-stamp" :class="`is-${flowHint.kind}`" aria-hidden="true">{{
-          flowHint.shortLabel
-        }}</span>
-        <span v-if="showHint && canSwipe && !swiping" class="row-swipe-hint" aria-hidden="true"
-          >Arraste para mover ⇄</span
+        <PhoneFocusBanner
+          v-if="featured && !habit && canSwipe"
+          class="row-play row-banner"
+          :aria-label="`Começar foco em ${task.name}`"
+          @click.stop="playTask(task)"
         >
+          Iniciar Foco
+        </PhoneFocusBanner>
 
-        <div v-if="!habit && canSwipe" class="row-footer">
-          <button
-            type="button"
-            class="row-play row-cta is-focus"
-            :aria-label="`Começar foco em ${task.name}`"
-            @click.stop="playTask(task)"
-          >
-            <PhoneIcon name="play" :size="13" tone="light" />
-            <span>Iniciar Foco</span>
-          </button>
-          <button
-            type="button"
-            class="row-cta is-complete"
-            :aria-label="`Concluir ${task.name}`"
-            @click.stop="onMove('done')"
-          >
-            <svg viewBox="0 0 16 16" class="cta-check" aria-hidden="true">
-              <path
-                d="m3.2 8.2 3.1 3.1 6.5-6.6"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-            <span>Concluir</span>
-          </button>
-          <button
-            type="button"
-            class="row-more-btn"
-            aria-label="Mover contrato de coluna"
-            :aria-expanded="menuOpen"
-            @click.stop="menuOpen = !menuOpen"
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="3.2" r="1.4" fill="currentColor" />
-              <circle cx="8" cy="8" r="1.4" fill="currentColor" />
-              <circle cx="8" cy="12.8" r="1.4" fill="currentColor" />
-            </svg>
-          </button>
-        </div>
+        <button
+          v-if="!habit && canSwipe"
+          type="button"
+          class="row-more-btn"
+          aria-label="Mover contrato de coluna"
+          :aria-expanded="menuOpen"
+          @click.stop="menuOpen = !menuOpen"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="3.2" r="1.4" fill="currentColor" />
+            <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+            <circle cx="8" cy="12.8" r="1.4" fill="currentColor" />
+          </svg>
+        </button>
 
         <div v-if="menuOpen && !done" class="row-move-tray" role="menu" aria-label="Mover contrato">
           <button
@@ -195,17 +176,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
+import PhoneFocusBanner from '~/features/hall/components/PhoneFocusBanner.vue';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import PhoneTaskSeal from '~/features/tasks/components/phone/PhoneTaskSeal.vue';
 import { playTask } from '~/composables/usePlayTask';
-import { useSuggestions } from '~/composables/useSuggestions';
 import { isTaskLate } from '~/features/tasks/composables/cardAccents';
 import {
   getEffectiveStatus,
   isHabitTask,
   type KanbanColumnStatus,
 } from '~/features/tasks/composables/kanbanRules';
-import { dueText, stateText, minutesText, projectName } from '~/features/tasks/composables/taskRow';
-import { classifyTaskFlow } from '~/features/tasks/composables/useFlowHints';
+import { dueText, stateText, minutesText } from '~/features/tasks/composables/taskRow';
 import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
 import { usePhoneCardSwipe } from '~/features/tasks/composables/usePhoneCardSwipe';
 import { shortRepeatLabel } from '~/composables/utils/repeat';
@@ -220,9 +201,15 @@ import { useTaskStore } from '~/stores/task';
 import type { TaskLike } from '~/models/Task';
 import type { Project } from '~/models/Project';
 
-const props = withDefaults(defineProps<{ task: TaskLike; projects: Project[]; showHint?: boolean }>(), {
-  showHint: false,
-});
+const props = withDefaults(
+  defineProps<{
+    task: TaskLike;
+    projects: Project[];
+    /** o primeiro da fila: tábua escura com o foco à mão; os outros são só selo, nome e prazo */
+    featured?: boolean;
+  }>(),
+  { featured: false },
+);
 const emit = defineEmits<{
   open: [];
   move: [toStatus: KanbanColumnStatus];
@@ -231,7 +218,6 @@ const emit = defineEmits<{
   'habit-skip': [id: string];
 }>();
 
-const { isOn } = useSuggestions();
 const { helpOf, request: requestStart } = useStartHelps();
 const startHelp = computed(() => helpOf(props.task));
 const taskStore = useTaskStore();
@@ -244,9 +230,6 @@ const waiting = computed(() => isWaiting(props.task));
 const late = computed(() => !paused.value && isTaskLate(props.task));
 const effectiveStatus = computed<KanbanColumnStatus>(() => getEffectiveStatus(props.task));
 const canSwipe = computed(() => !done.value && !paused.value && !waiting.value);
-const flowHint = computed(() =>
-  done.value || !isOn('task-flow') || startHelp.value ? null : classifyTaskFlow(props.task),
-);
 
 const {
   offsetX,
@@ -333,8 +316,6 @@ const details = computed(() => {
       Number(taskStore.getHabitSummary(props.task.parentRecurringId ?? '')?.currentStreak) || 0;
     if (streak > 0) parts.push(`🔥 ${streak}${streakUnit(props.task.recurringRule)}`);
   }
-  const project = projectName(props.task, props.projects);
-  if (project) parts.push(project);
   return parts;
 });
 
@@ -450,46 +431,6 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.56);
 }
 
-.row-grip {
-  position: relative;
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(2, 4px);
-  align-content: center;
-  justify-content: center;
-  gap: 5px 4px;
-  width: 26px;
-  border-right: 1px dashed rgba(116, 76, 32, 0.48);
-  background: linear-gradient(90deg, rgba(124, 82, 34, 0.2), rgba(124, 82, 34, 0.08));
-  box-shadow: 1px 0 0 rgba(255, 250, 236, 0.65);
-  pointer-events: none;
-}
-.row-grip::before,
-.row-grip::after {
-  content: '';
-  position: absolute;
-  right: -4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3b1f0e;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55);
-}
-.row-grip::before {
-  top: -4px;
-}
-.row-grip::after {
-  bottom: -4px;
-}
-.row-grip i {
-  display: block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #7c562c;
-  box-shadow: 0 1px 0 rgba(255, 248, 224, 0.72);
-}
-
 .row-main {
   position: relative;
   flex: 1;
@@ -508,12 +449,6 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   padding: 9px 11px 4px 9px;
   text-align: left;
 }
-.is-tucked {
-  margin-bottom: -14px;
-}
-.row-open.has-stamp .ph-card-title {
-  padding-right: 54px;
-}
 .row-open.has-habit-play .ph-card-text {
   padding-right: 44px;
 }
@@ -527,122 +462,6 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   font: 500 0.77rem/1.32 var(--font-guild-body);
 }
 
-.row-flow-stamp {
-  position: absolute;
-  top: -4px;
-  right: 10px;
-  z-index: 3;
-  padding: 2px 8px;
-  border: 1.5px solid #eab96e;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #a12317 0%, #6b1109 100%);
-  color: #fdf3dc;
-  font: 800 0.56rem/1.25 var(--font-guild-body);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  transform: rotate(3.5deg);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.34);
-  pointer-events: none;
-}
-.row-flow-stamp.is-bored {
-  border-color: #9fd4a8;
-  background: linear-gradient(180deg, #2b7540 0%, #1a4d28 100%);
-}
-.row-swipe-hint {
-  align-self: flex-end;
-  margin: 0 10px 4px auto;
-  padding: 2px 8px;
-  border: 1px solid rgba(138, 96, 46, 0.3);
-  border-radius: 4px;
-  background: rgba(164, 120, 62, 0.14);
-  color: #6e4a24;
-  font: 600 0.62rem/1.15 var(--font-guild-body);
-  pointer-events: none;
-}
-
-.row-footer {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  padding: 3px 10px 10px 63px;
-}
-@media (max-width: 350px) {
-  .row-footer {
-    padding-left: 10px;
-  }
-  .is-tucked {
-    margin-bottom: 0;
-  }
-}
-
-.row-cta {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  font: 700 0.78rem/1.15 var(--font-guild-body);
-  text-shadow: 0 1px 2px rgba(18, 4, 2, 0.78);
-  white-space: nowrap;
-  transition:
-    transform 0.1s ease,
-    filter 0.12s ease;
-}
-.row-cta::after {
-  content: '';
-  position: absolute;
-  inset: 2.5px;
-  border: 1px solid rgba(252, 226, 162, 0.52);
-  border-radius: 3.5px;
-  pointer-events: none;
-}
-.row-cta:active {
-  transform: translateY(1.5px);
-  filter: brightness(0.95);
-}
-/* em 360px "Iniciar Foco" não cabia: o rodapé ganha o recuo da esquerda */
-@media (max-width: 389px) {
-  .row-footer {
-    padding-left: 34px;
-  }
-  .row-cta {
-    padding-inline: 6px;
-  }
-}
-
-.row-play.is-focus {
-  border: 1.5px solid #cfa052;
-  background:
-    linear-gradient(180deg, rgba(255, 226, 178, 0.24) 0%, transparent 40%),
-    linear-gradient(180deg, #b54822 0%, #83290e 56%, #561806 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 196, 0.52),
-    inset 0 0 0 2px rgba(34, 8, 3, 0.52),
-    0 2px 0 #2e0a04,
-    0 5px 8px rgba(68, 34, 10, 0.32);
-  color: #fff4dc;
-}
-.row-play.is-focus :deep(svg) {
-  fill: rgba(255, 240, 206, 0.85);
-}
-.row-cta.is-complete {
-  border: 1.5px solid #c6a55b;
-  background:
-    linear-gradient(180deg, rgba(218, 250, 224, 0.22) 0%, transparent 40%),
-    linear-gradient(180deg, #4f8c58 0%, #306538 56%, #1c4122 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(220, 252, 228, 0.46),
-    inset 0 0 0 2px rgba(10, 32, 16, 0.5),
-    0 2px 0 #0e2815,
-    0 5px 8px rgba(34, 48, 22, 0.3);
-  color: #f4fbf4;
-}
 .cta-check {
   flex: none;
   width: 14px;
@@ -722,7 +541,6 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
 
 .row-open:focus-visible,
 .row-play:focus-visible,
-.row-cta:focus-visible,
 .row-more-btn:focus-visible,
 .move-opt:focus-visible,
 .row-btn:focus-visible {
@@ -750,5 +568,99 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
 }
 .row-btn:disabled {
   opacity: 0.55;
+}
+
+/* o primeiro contrato da fila: tábua escura com cantos de latão, como a missão em destaque do Saguão */
+.task-row.is-featured {
+  border-color: #c99c52;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 212, 134, 0.18) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(34, 15, 6, 0.5) 0%, rgba(16, 7, 3, 0.66) 100%),
+    url(/imagens/phone/plank.webp) center top / 100% 180px repeat-y;
+}
+.row-corner {
+  position: absolute;
+  z-index: 2;
+  width: 18px !important;
+  height: 18px !important;
+  pointer-events: none;
+}
+.row-corner.is-tl {
+  top: -1px;
+  left: -1px;
+}
+.row-corner.is-tr {
+  top: -1px;
+  right: -1px;
+  transform: scaleX(-1);
+}
+.row-corner.is-bl {
+  bottom: -1px;
+  left: -1px;
+  transform: scaleY(-1);
+}
+.row-corner.is-br {
+  right: -1px;
+  bottom: -1px;
+  transform: scale(-1);
+}
+.is-featured .row-open {
+  padding: 14px 14px 6px;
+}
+.is-featured .row-main :deep(.ph-card-title) {
+  color: #fff3d8;
+  font:
+    700 1.05rem/1.28 Georgia,
+    'Times New Roman',
+    serif;
+}
+.is-featured .row-main :deep(.ph-card-meta) {
+  color: #d7bc8e;
+}
+.is-featured .row-banner {
+  margin: 6px auto 2px;
+}
+/* o foco é a ação da tábua; concluir fica discreto, para não disputar com ele */
+.is-featured .row-main :deep(.ph-card-title) {
+  -webkit-line-clamp: 3;
+}
+
+/* tira enxuta, como "A seguir no mural" do Saguão */
+.task-row:not(.is-featured) .row-open {
+  grid-template-columns: 44px minmax(0, 1fr) 14px;
+  align-items: center;
+  padding: 9px 11px 9px 9px;
+}
+.row-chevron {
+  color: #6b4721;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+/* mover de coluna sem deslizar: três pontos em toda linha que pode mudar de coluna */
+.task-row .row-open.has-menu {
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding-right: 46px;
+}
+.task-row:not(.is-featured) .row-more-btn {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  width: 40px;
+  height: 48px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #6b4721;
+}
+.is-featured .row-more-btn {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  width: 36px;
+  height: 44px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #e5cfa4;
 }
 </style>
