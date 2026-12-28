@@ -141,6 +141,9 @@ const decisions: RegionContent['decisions'] = {
   },
   grolm: {
     id: 'grolm',
+    omen: {
+      lit: 'Um bando de clavas espera no escuro adiante; na praça de Orvalho, alguém afia a voz para cantar.',
+    },
     options: [
       {
         id: 'free',
@@ -164,8 +167,24 @@ const decisions: RegionContent['decisions'] = {
 };
 
 const DRUMS = [say('narrador', 'Os tambores já estão tocando.')];
+const NARA_ON_RIDGE: DialogueLine[] = [
+  say(
+    'narrador',
+    'Do alto do barranco, entre a névoa, uma batedora de lenço vermelho acena ao ver Brasa.',
+  ),
+  say(
+    'nara',
+    'Você trouxe o gato da Agda? Siga em frente até a ponte que eu distraio os goblins por cima.',
+  ),
+  say('nara', 'Se encontrar o Bram, diga que eu já vou descer.'),
+  say(
+    'narrador',
+    'A névoa fecha o barranco antes que você responda, e ficam só os passos dela correndo.',
+  ),
+];
 const ON_HIS_KNEES = [
   say('narrador', 'Grolm larga a clava e cai de joelhos.'),
+  say('grolm', 'Se me soltar, minha tribo abre as Minas e não esquece a dívida.'),
   say('narrador', 'Do lado de fora, os moradores que os goblins prenderam esperam a sua palavra.'),
 ];
 
@@ -228,7 +247,14 @@ const scenes: RegionContent['scenes'] = [
     variants: [
       {
         lines: [
-          say('narrador', 'Você acende uma fogueira pequena.'),
+          say(
+            'narrador',
+            'Você acende a fogueira sobre as pedras frias de um acampamento antigo de Nara.',
+          ),
+          say(
+            'narrador',
+            'Sob uma raiz, um retalho de lenço vermelho guarda lenha seca e um recado: "Siga o gato e não apague a luz."',
+          ),
           say('narrador', 'Brasa dorme em cima da metade do mapa, como se a protegesse.'),
         ],
       },
@@ -262,6 +288,7 @@ const scenes: RegionContent['scenes'] = [
         lines: [
           say('narrador', 'Tomé manca ao seu lado e aponta uma vala seca.'),
           say('tome', 'Por ali ninguém vigia.'),
+          ...NARA_ON_RIDGE,
         ],
         herbs: 1,
       },
@@ -270,10 +297,11 @@ const scenes: RegionContent['scenes'] = [
         lines: [
           say('narrador', 'Os goblins conhecem a trilha melhor que você.'),
           say('narrador', 'A primeira flecha passa rente.'),
+          ...NARA_ON_RIDGE,
         ],
         herbs: -1,
       },
-      { lines: [say('narrador', 'A trilha segue quieta. Quieta demais.')] },
+      { lines: [say('narrador', 'A trilha segue quieta. Quieta demais.'), ...NARA_ON_RIDGE] },
     ],
   },
   {

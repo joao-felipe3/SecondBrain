@@ -1,9 +1,10 @@
 # Fase 10: o que falta
 
-Atualizado em 21/12/2026, na branch `feat/adventure-regions`. A fase base está fechada (54/54). A extensão da Aventura
-está toda no código nos [requisitos](REQUISITOS.md), e as cinco regiões (Floresta, Minas, Pântano, Ruínas e Salão Vazio)
-estão no código. O que cada requisito da Aventura faz fica em [FASE-10-AVENTURA-REQUISITOS.md](FASE-10-AVENTURA-REQUISITOS.md)
-e a campanha em [FASE-10-AVENTURA-CAMPANHA.md](FASE-10-AVENTURA-CAMPANHA.md). Os checklists das fases 8 a 12 foram
+Atualizado em 28/12/2026, na branch `main`. A fase base está fechada (54/54). A extensão da Aventura
+está toda no código nos [requisitos](REQUISITOS.md) (47/47 ativos), e as cinco regiões (Floresta v2, Minas, Pântano,
+Ruínas e Salão Vazio) já estão integradas na `main`. O que cada requisito da Aventura faz fica em
+[FASE-10-AVENTURA-REQUISITOS.md](FASE-10-AVENTURA-REQUISITOS.md) e a campanha em
+[FASE-10-AVENTURA-CAMPANHA.md](FASE-10-AVENTURA-CAMPANHA.md). Os checklists das fases 8 a 12 foram
 removidos por estarem concluídos; o histórico fica no git.
 
 ## 1. Código e arte
@@ -12,29 +13,43 @@ Feito em 21/12: roupas por classe e nível e o gato equipado (AV12; capa e espad
 foco pausado, a colheita em cena, os momentos de Crítico e Abertura Relâmpago, o golpe do Guardião e "Chama atual" no
 Bardo.
 
-- [ ] Opcional: expressões do Bardo e do Mestre (piscar, virar a página).
+Feito em 28/12:
+
+- [x] **Causa do fallback silencioso no Bardo e no Mestre:** `ChroniclesService` e `MentorService` faziam `JSON.parse`
+      direto dentro de `catch {}` silencioso, o que quebrava sempre que o modelo padrão (`gemma-4-31b-it`, sem JSON mode)
+      respondia com bloco Markdown ` ```json `. Ambos foram migrados para `generateValidated` (extração tolerante +
+      validação Zod + 1 nova tentativa) e agora registram aviso em log (`Logger.warn`) ao cair na reserva local.
+- [x] **Nara antes do risco (AV28) e indícios nos chefes (AV26):** a Floresta ganhou o acampamento de Nara (foco 4) e um
+      encontro direto com falas dela no barranco (foco 6) antes da escolha da voz (foco 9); Grolm (foco 11) e Morga
+      (focos 24 e 27) receberam indícios em cena e vislumbres de lamparina antes das escolhas grandes.
+- [ ] Opcional (arte): expressões extras do Bardo e do Mestre (piscar os olhos, virar folha de livro). As marionetes já
+      rodam ciclos ósseos (`gesto_tocar`/`gesto_olhar` + boca do canto no Bardo; `gesto_ler`/`gesto_virar` no Mestre),
+      mas não possuem camadas de sprite de olhos fechados ou folha virando — exigiria gerar novas camadas no pipeline de
+      marionetes.
 
 ## 2. QA da Aventura (teste completo, por você, sem spoilers)
 
 Tudo o que está "no código, falta QA" nos requisitos. Itens que nunca foram vistos no app rodando: a vigília e as falas
 de retomada, os Ecos por nível, o coro e a lareira, o aviso de decisão importante, os selos do Salão no Mapa de Destinos.
-Ao testar, reparar também se as cenas dos chefes do Grolm e de Morga dão indício antes da escolha (AV26) e se Nara
-precisaria de uma cena a mais antes da voz (AV28). Os textos escritos por mim (lugares, Crônica, aviso, falas de
-constância, volta da Nara) são rascunho para revisar.
+Ao testar, validar em jogo se os novos indícios antes das escolhas de Grolm e Morga (AV26) e as cenas da Nara nos focos
+4 e 6 (AV28) estão no tom certo. Os textos escritos por mim (lugares, Crônica, aviso, falas de constância, volta da Nara)
+são rascunho para revisar.
 
 ## 3. Configuração e testes reais
 
 Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 
-- [x] Criar as chaves dos avisos com `npm run push:keys` (26/12/2026).
+- [ ] Conferir chaves VAPID no `Backend/.env` (`npm run push:keys` foi marcado em 26/12/2026, mas `VAPID_PUBLIC_KEY` não
+      consta no `Backend/.env` local).
 - [ ] Pôr `GITHUB_WEBHOOK_SECRET` no `Backend/.env`.
 - [ ] Notificação push chegando com o app fechado (depende das chaves VAPID).
 - [ ] Webhook recebendo um `push` real do GitHub (depende do `GITHUB_WEBHOOK_SECRET`).
-- [ ] **Texto do Bardo pelo Gemini.** A crônica real de 17/12 saiu pela reserva local. Descobrir por que o texto não veio da
-      IA antes de gastar outra geração.
+- [ ] **Texto do Bardo pelo Gemini.** Causa da reserva local de 17/12 corrigida em 28/12 (`generateValidated` + log);
+      falta validar com uma geração real do Gemini quando você autorizar.
 - [ ] Geração de inimigo com o Gemini real.
-- [ ] **Conversa com o Mestre no formato novo:** relatório, respostas prontas, conselho da IA e "Seguir o conselho". A
-      conversa da semana do `default-user` foi gravada no formato antigo.
+- [ ] **Conversa com o Mestre no formato novo:** relatório, respostas prontas, conselho da IA (agora também com
+      `generateValidated` + log) e "Seguir o conselho". A conversa da semana do `default-user` foi gravada no formato
+      antigo.
 - [ ] Ver a fala de reserva do Mestre com `MENTOR_AI_ENABLED=false`.
 - [ ] Medir a fluidez no notebook (Intel HD 520): as folhas de animação chegam a 16 mil px de largura, e o Salão de
       Crônicas junta Bardo, Mestre, tochas e áudio.
@@ -44,8 +59,8 @@ Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 - [ ] **Paleta ENDESGA 32 sem licença declarada.** A origem é <https://lospec.com/palette-list/endesga-32>, e nem a página
       nem os termos do Lospec dão licença. Confirmar com o autor antes de publicar.
 - [x] Registrar em [LICENSES.md](../scripts/action-sprites/LICENSES.md) o que vier do PixelLab, como a prova pede.
-- [ ] PR #39 do Dependabot (`actions/checkout` 4 → 7) e PR #37 (Gitleaks, com conflito): decidir se entram ou fecham.
-- [ ] O GitHub avisa de dependências com alertas de segurança. Rever a lista do Dependabot.
+- [ ] Revisar os PRs abertos do Dependabot (`#107`, `#110`, `#111`, `#112`, `#113`, `#129`; os antigos `#37` e `#39` já
+      foram encerrados) e alertas de segurança pendentes no GitHub.
 
 ## 5. Decisões já tomadas
 
