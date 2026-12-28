@@ -63,15 +63,15 @@
       </NuxtLink>
     </nav>
 
-    <div v-if="introStep !== null" class="plaza-intro-backdrop">
+    <div v-if="currentIntroStep" class="plaza-intro-backdrop">
       <section class="plaza-intro-dialog" role="dialog" aria-modal="true" aria-labelledby="intro-title">
-        <p class="eyebrow">Bem-vindo a Athenodora · {{ introStep + 1 }} de 3</p>
-        <h2 id="intro-title">{{ introSteps[introStep].title }}</h2>
-        <p>{{ introSteps[introStep].description }}</p>
+        <p class="eyebrow">Bem-vindo a Athenodora · {{ currentIntroStep.position }} de {{ introSteps.length }}</p>
+        <h2 id="intro-title">{{ currentIntroStep.title }}</h2>
+        <p>{{ currentIntroStep.description }}</p>
         <div class="intro-actions">
           <button type="button" class="plaza-action secondary" @click="finishIntro">Pular apresentação</button>
           <button type="button" class="plaza-action" @click="advanceIntro">
-            {{ introStep === introSteps.length - 1 ? 'Concluir' : 'Próximo' }}
+            {{ currentIntroStep.position === introSteps.length ? 'Concluir' : 'Próximo' }}
           </button>
         </div>
       </section>
@@ -80,7 +80,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { cityLightPeriodForHour, type CityLightPeriod } from '../cityLight';
 import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue';
 import { getBrowserHallFallbackProfile } from '~/features/hall/composables/useHallLife';
@@ -112,6 +112,11 @@ const introSteps = [
     description: 'O Portão leva ao Salão de Crônicas. Você pode voltar à Guilda a qualquer momento.',
   },
 ];
+const currentIntroStep = computed(() => {
+  if (introStep.value === null) return null;
+  const step = introSteps[introStep.value];
+  return step ? { ...step, position: introStep.value + 1 } : null;
+});
 const introStorageKey = 'secondbrain.city.plaza-intro-seen';
 const { playDoorCloseSound, playFootstepsStoneSound } = useGuildAudio();
 let lightTimer: ReturnType<typeof setInterval> | undefined;
