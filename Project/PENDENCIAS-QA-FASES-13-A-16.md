@@ -3,14 +3,14 @@
 Consolidado em 27/12/2026 a partir de `FASE-13-CHECKLIST.md`, `FASE-14-CHECKLIST.md`, `FASE-15A-CHECKLIST.md`,
 `FASE-15B-CHECKLIST.md` e `FASE-16-CHECKLIST.md` (os arquivos originais foram removidos; o histórico completo segue no git).
 
-## Fase 13 — Guardião do OS
+## Fase 13 — Guardião do OS (concluída em 28/12/2026)
 
-- [ ] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo. Em 21/12/2026 o cliente rodou com o driver (`vgk`) ativo; falta uma partida aberta, com o `vgc` rodando.
+- [x] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo. Validado em 28/12/2026 com partida aberta (`vgk` e `vgc` rodando), sem avisos ou conflitos.
 - [x] Bloqueio duro: pedir fechamento normal (`WM_CLOSE`) ou minimizar, e domínios sem bypass pela extensão (13). Feito em 28/12/2026.
 - [x] Escalada no dia (`aviso → bloqueio suave → bloqueio duro`), que volta ao padrão no dia seguinte e aceita emergência (15). Feito em 28/12/2026.
 - [x] Testes automatizados dos itens 12 a 19, como pede a ADR-019 (Backend, Desktop Rust, Extensão e Frontend). Feito em 28/12/2026.
-- [ ] QA no Windows: foco com Guardião, cota, contrato (bloqueio duro), escalada no dia, saída antecipada, emergência e cliente fechado à força.
-- [ ] ADR-019 de "Proposto" para "Aceito" após o QA no Windows (`REQUISITOS.md` já atualizado para 21/21 no código).
+- [x] QA no Windows: foco com Guardião, cota, contrato (bloqueio duro com minimizar e `WM_CLOSE`), lista fixa (`notepad.exe`), escalada no dia, saída antecipada, emergência e cliente fechado durante contrato. Validado em 28/12/2026.
+- [x] ADR-019 de "Proposto" para "Aceito" e `REQUISITOS.md` atualizado para 21/21 (100%) em 28/12/2026.
 
 ## Fase 14 — Vitais do Herói
 
@@ -25,7 +25,7 @@ Consolidado em 27/12/2026 a partir de `FASE-13-CHECKLIST.md`, `FASE-14-CHECKLIST
 
 ## Fase 15A — Progresso Automático
 
-- [ ] Teste com o Riot Vanguard aberto (com a pessoa).
+- [x] Teste com o Riot Vanguard aberto (com a pessoa). Validado em 28/12/2026 junto com o Guardião da Fase 13 (`vgk` + `vgc`).
 - [ ] QA com uma semana de uso real: quantas sugestões foram aceitas, editadas e recusadas por fonte.
 - [ ] ADR-024 "Aceita", depois do QA.
 

@@ -1,6 +1,6 @@
 # ADR-019: Guardião do OS amigável por padrão e Modo Carrasco só por opt-in (Fase 13)
 
-- **Status**: 📝 Proposto
+- **Status**: ✅ Aceito
 - **Data**: 2026-12-19
 - **Domínio**: Cliente desktop, Backend e Frontend
 
@@ -83,6 +83,10 @@ desktop/OS. Um bloqueador duro vai contra isso de propósito, então a escolha p
 - Nenhuma consequência do Carrasco altera XP, itens ou progresso de forma permanente.
 - Nenhum caminho de código mata processo à força ou injeta código em outro processo.
 - Testes dos requisitos 12 a 19 da Fase 13 em `REQUISITOS.md`.
+
+> **Validado em 28/12/2026:** cobertura automatizada dos itens 12 a 19 (Backend, Desktop Rust, Extensão e Frontend) e QA
+> manual no Windows concluídos, incluindo partida ao vivo com Riot Vanguard (`vgk` + `vgc`) sem conflitos, bloqueio duro
+> (minimizar e `WM_CLOSE`), lista fixa protegida, saída antecipada, escalada no dia, emergência e antiburla transparente.
 
 ## 8. ADRs Relacionadas
 
