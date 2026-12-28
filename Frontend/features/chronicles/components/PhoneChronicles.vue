@@ -3,7 +3,17 @@
   Com o jogo desligado fica só o Diário, sem abas. No computador é a `ChroniclesRoom.vue`.
 -->
 <template>
-  <PhoneRoom title="Crônicas" eyebrow="Salão de Crônicas" art="chronicles" art-pos="center 26%" planks>
+  <PhoneRoom
+    class="chron-room"
+    title="Crônicas"
+    eyebrow="Salão de Crônicas"
+    art="chronicles-room"
+    art-pos="center top"
+    planks
+  >
+    <template #ambient>
+      <PhoneChroniclesStage :game="game" :mouth="bard.mouth.value" :singing="bard.singing.value" />
+    </template>
     <div v-if="game" class="ph-tabs chron-tabs" role="tablist" aria-label="Folhas do Salão de Crônicas">
       <button
         v-for="item in TABS"
@@ -37,6 +47,9 @@
           :aria-pressed="filter === item.id"
           @click="filter = item.id"
         >
+          <svg class="filter-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <path :d="FILTER_ICONS[item.id]" />
+          </svg>
           {{ item.label }}
         </button>
       </div>
@@ -57,9 +70,12 @@
         <PhoneHallFiligree kind="page-corner" class="folio-corner is-tr" />
         <PhoneHallFiligree kind="page-corner" class="folio-corner is-bl" />
         <PhoneHallFiligree kind="page-corner" class="folio-corner is-br" />
+        <span class="folio-medal" aria-hidden="true">
+          <svg viewBox="0 0 20 20"><path :d="TABS[1].icon" /></svg>
+        </span>
         <div class="folio-crest">
           <h2 class="folio-heading">O Bardo da Guilda</h2>
-          <PhoneHallFiligree kind="section-scroll" class="folio-scroll" />
+          <span class="folio-rule" aria-hidden="true" />
         </div>
         <BardVerse :bard="bard" />
       </section>
@@ -69,6 +85,9 @@
         <PhoneHallFiligree kind="page-corner" class="folio-corner is-tr" />
         <PhoneHallFiligree kind="page-corner" class="folio-corner is-bl" />
         <PhoneHallFiligree kind="page-corner" class="folio-corner is-br" />
+        <span class="folio-medal" aria-hidden="true">
+          <svg viewBox="0 0 20 20"><path :d="TABS[2].icon" /></svg>
+        </span>
         <MentorSheet @recorded="load" />
       </div>
     </template>
@@ -79,12 +98,18 @@
 import { ref } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
+import PhoneChroniclesStage from '~/features/chronicles/components/PhoneChroniclesStage.vue';
 import BardVerse from '~/features/chronicles/components/BardVerse.vue';
 import MentorSheet from '~/features/chronicles/components/MentorSheet.vue';
 import TimelineDays from '~/features/chronicles/components/TimelineDays.vue';
 import { useChronicles } from '~/features/chronicles/composables/useChronicles';
 import { useGameSwitch } from '~/composables/useGameSwitch';
-import { TIMELINE_FILTERS, emptyText, useTimeline } from '~/features/chronicles/composables/useTimeline';
+import {
+  TIMELINE_FILTERS,
+  emptyText,
+  useTimeline,
+  type TimelineFilter,
+} from '~/features/chronicles/composables/useTimeline';
 
 const TABS = [
   {
@@ -103,6 +128,12 @@ const TABS = [
     icon: 'M15.8 3.2c-3.5.4-7.6 3.4-9.6 7.8L4 16l5-2.2c4.4-2 7.4-6.1 7.8-9.6-.3-.5-.5-.7-1-1ZM8.5 11.5 12 8',
   },
 ] as const;
+
+const FILTER_ICONS: Record<TimelineFilter, string> = {
+  all: 'M10 2.5l2 5.5 5.5 2-5.5 2-2 5.500-2-5.5-5.5-2 5.5-2z',
+  task: 'M4 10.5l4 4 8-9',
+  memory: 'M5.5 3h9v14l-4.5-3.200L5.5 17z',
+};
 
 const { filter, days, hasOlder, state, older, load, loadOlder } = useTimeline();
 const bard = useChronicles({ onComposed: load });

@@ -5,13 +5,13 @@
       {{ day.label }}<small v-if="day.done">{{ day.done }}</small>
     </h2>
     <ul>
-      <li v-for="item in day.items" :key="item.id">
+      <li v-for="item in day.items" :key="item.id" :class="`is-${item.kind}`">
         <svg viewBox="0 0 24 24" role="img" :aria-label="KINDS[item.kind].label">
           <path :d="KINDS[item.kind].path" />
         </svg>
         <div>
           <strong>{{ item.title }}</strong>
-          <span v-if="item.project" class="aside"> · {{ item.project }}</span>
+          <span v-if="item.project" class="aside"><span class="sep"> · </span>{{ item.project }}</span>
           <span v-if="item.ai" class="aside"> · escrito por IA</span>
           <p v-if="item.body">{{ item.body }}</p>
         </div>
