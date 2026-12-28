@@ -1,7 +1,8 @@
 import { BadRequestException, Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsIn } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, Max, Min } from 'class-validator';
 import { DURABILITY_TUNING, FOOD_ANSWERS, SLEEP_ANSWERS } from '../rules/durability-rules.util';
+import { CurrentUser } from '../../shared/user/current-user.decorator';
 import { CharacterService } from '../services/character.service';
 import { DurabilityService } from '../services/durability.service';
 
@@ -13,6 +14,16 @@ export class RecordDurabilitySignalDto {
   answer!: string;
 }
 
+export class MeasuredSleepDto {
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  minutes!: number;
+
+  @IsISO8601()
+  endedAt!: string;
+}
+
 @ApiTags('durability')
 @Controller('durability')
 export class DurabilityController {
@@ -20,6 +31,12 @@ export class DurabilityController {
     private readonly durability: DurabilityService,
     private readonly character: CharacterService,
   ) {}
+
+  @Post('measured-sleep')
+  @ApiOperation({ summary: 'Sono medido pelo celular (Fase 17, item 24); a resposta da pessoa vence' })
+  measuredSleep(@CurrentUser() userId: string, @Body() body: MeasuredSleepDto) {
+    return this.durability.recordMeasuredSleep(userId, body.minutes, new Date(body.endedAt));
+  }
 
   @Get(':userId')
   @ApiOperation({ summary: 'Estado da Durabilidade (Sono, Alimentação, Ordem, dívida e bypass)' })

@@ -16,7 +16,7 @@ import {
   type SignalSource,
   type SleepAnswer,
 } from '../rules/durability-rules.util';
-import { sleepAnswerOf } from '../rules/day-energy.util';
+import { measuredSleepAnswer, sleepAnswerOf } from '../rules/day-energy.util';
 import { gameStatus } from '../rules/character-snapshot.util';
 import { addDays, localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import { withUnusedGap } from '../rules/unused-days.util';
@@ -101,6 +101,20 @@ export class DurabilityService {
         ? { $set: { value: cleanValue }, $setOnInsert: filter }
         : { $max: { value: cleanValue }, $setOnInsert: filter };
     await this.signals.updateOne(filter, update, { upsert: true });
+  }
+
+  /** Só a noite que terminou hoje conta: o celular não reescreve dias passados. */
+  async recordMeasuredSleep(
+    userId: string,
+    minutes: number,
+    endedAt: Date,
+    now: Date = new Date(),
+  ): Promise<{ recorded: boolean }> {
+    const today = await this.dayKeyOf(userId, now);
+    if ((await this.dayKeyOf(userId, endedAt)) !== today) return { recorded: false };
+    const value = DURABILITY_TUNING.sleep[measuredSleepAnswer(minutes)];
+    await this.recordSignal(userId, 'sleep', value, 'health', today, now);
+    return { recorded: true };
   }
 
   /** Tira a resposta manual de um pilar naquele dia: ele volta a não ter esse dado. */
