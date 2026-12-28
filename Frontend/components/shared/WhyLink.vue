@@ -39,6 +39,6 @@ withDefaults(defineProps<{ id: SuggestionId; detail?: string; text?: string }>()
 }
 
 html.is-phone .why-link {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
 }
 </style>

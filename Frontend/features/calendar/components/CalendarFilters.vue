@@ -213,7 +213,7 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1.5px solid #c99748;
   border-radius: 8px;
