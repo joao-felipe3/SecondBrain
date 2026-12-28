@@ -45,6 +45,13 @@ export interface CycleDayView {
   weekTo: string;
 }
 
+export interface FlowHintView {
+  zone: 'learning' | 'bored' | 'flow' | 'anxious';
+  summary: string;
+  detail: string;
+  dailyGoalFactor: number;
+}
+
 export interface DayPlanView {
   date: string;
   capacityMinutes: number;
@@ -60,6 +67,8 @@ export interface DayPlanView {
   lightDay: LightDayView | null;
   /** O ritmo do plano de ciclo neste dia (semana pesada/média/leve, recuperação e sugestão de Bloco Maker). */
   cycleDay?: CycleDayView | null;
+  /** Auditoria do nivelamento de Flow, quando ligado e fora da zona neutra (Fase 16, itens 18 e 21). */
+  flowHint?: FlowHintView | null;
   /** A ausência que cobre o dia: o plano fica vazio. */
   away: DaySpan | null;
   /** De onde veio: o servidor (mais completo) ou o cálculo local. */
@@ -116,6 +125,7 @@ function fromServer(data: ServerPlan): DayPlanView {
     },
     lightDay: data.lightDay ?? null,
     cycleDay: data.cycleDay ?? null,
+    flowHint: data.flowHint ?? null,
     away: data.away ?? null,
     source: 'server',
   };
@@ -156,6 +166,7 @@ export function useDayPlan(date: Ref<string>) {
       today: minimalToday(tasks, date.value, todayMax.value),
       lightDay: reason && { reason, heldBack: heldIds.length, heldIds },
       cycleDay: null,
+      flowHint: null,
       away,
       source: 'local',
     };

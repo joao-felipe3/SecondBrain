@@ -39,6 +39,7 @@
         <template v-else-if="tab === 'tasks'">
           <TasksPanels :view="tasks.data.value" :state="tasks.state.value" @retry="tasks.load" />
           <BiasPanel />
+          <FlowLevelingPanel />
           <FlowPanel />
         </template>
         <template v-else-if="tab === 'rhythm'">
@@ -86,6 +87,7 @@ import { useEvolution } from '~/features/evolution/composables/useEvolution';
 import { PERIODS, longDay } from '~/features/evolution/utils/evolution';
 import TrainingLog from '~/features/journal/components/TrainingLog.vue';
 import CyclePlanPanel from '~/features/mirror/components/CyclePlanPanel.vue';
+import FlowLevelingPanel from '~/features/mirror/components/FlowLevelingPanel.vue';
 import LoadPanel from '~/features/mirror/components/LoadPanel.vue';
 import PatternsPanel from '~/features/mirror/components/PatternsPanel.vue';
 import PortraitSection from '~/features/mirror/components/PortraitSection.vue';

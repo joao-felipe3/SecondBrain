@@ -9,6 +9,7 @@ import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { CyclePlanModule } from './cycle-plan.module';
+import { FlowLevelingModule } from './flow-leveling.module';
 import { LightWeekModule } from './light-week.module';
 import { MirrorController } from './mirror.controller';
 import { Debrief, DebriefSchema } from './schemas/debrief.schema';
@@ -27,6 +28,7 @@ import { TechniquesService } from './services/techniques.service';
 @Module({
   imports: [
     CyclePlanModule,
+    FlowLevelingModule,
     GamificationModule,
     JournalModule,
     LightWeekModule,
