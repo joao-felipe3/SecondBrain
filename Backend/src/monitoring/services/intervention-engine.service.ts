@@ -12,6 +12,7 @@ import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import type { TaskRecord } from '../../tasks/domain/task.types';
 import { ContextSignal } from '../schemas/context-signal.schema';
+import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
 import {
   blockingTriggers,
   CHOICE_STATUS,
@@ -272,12 +273,31 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
     choice: GuardianChoice;
     occurredAt: Date;
     contractId?: string | null;
+    dopamineCategory?: DopamineCategoryId | null;
   }) {
     const { userId, clientEventId, choice, ...log } = input;
     return this.logOnce(userId, clientEventId, {
       ...log,
       triggerType: 'dopamine-source',
       status: CHOICE_STATUS[choice],
+    });
+  }
+
+  /** Emergência que libera a escalada no dia até amanhã: só para o histórico, nunca um aviso no app. */
+  async recordEscalationRelease(input: {
+    userId: string;
+    clientEventId: string;
+    message: string;
+    occurredAt: Date;
+  }) {
+    const { userId, clientEventId, message, occurredAt } = input;
+    return this.logOnce(userId, clientEventId, {
+      title: 'Escalada no dia: emergência',
+      message: message.slice(0, 240),
+      triggerType: 'dopamine-source',
+      actionType: 'hard-block',
+      status: 'dismissed',
+      occurredAt,
     });
   }
 

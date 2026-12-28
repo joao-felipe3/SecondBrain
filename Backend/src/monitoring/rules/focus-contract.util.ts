@@ -22,6 +22,11 @@ export const EXIT_PHRASE = 'Escolho sair do contrato antes da hora';
 export const CONTRACT_OUTCOMES = ['cancelled', 'left-early', 'emergency'] as const;
 export type ContractOutcome = (typeof CONTRACT_OUTCOMES)[number];
 
+/** Como agir com um programa da lista durante bloqueio duro (ADR-019): nunca mata à força. */
+export const CONTRACT_APP_ACTIONS = ['minimize', 'close'] as const;
+export type ContractAppAction = (typeof CONTRACT_APP_ACTIONS)[number];
+export const DEFAULT_CONTRACT_APP_ACTION: ContractAppAction = 'minimize';
+
 /** `kept` e `broken`: chegou ao fim, sem ou com quebra registrada. */
 export type ContractState = 'scheduled' | 'active' | 'kept' | 'broken' | ContractOutcome;
 
@@ -88,6 +93,7 @@ export interface ContractSyncView {
   startsAt: number;
   endsAt: number;
   categories: DopamineCategoryId[];
+  appAction: ContractAppAction;
 }
 
 /** As listas da pessoa como estavam quando o contrato começou. */

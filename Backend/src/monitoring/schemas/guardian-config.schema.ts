@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { trackChanges } from '../../shared/live/change-feed';
 import type { DopamineCategoryConfig } from '../rules/dopamine-sources.util';
+import type { GuardianEscalationConfig } from '../rules/daily-escalation.util';
 import type { GuardianSchedule } from '../rules/guardian-schedule.util';
 
 /** Bloqueio suave (Fase 13, item 9): "deixar passar" fica sempre a um clique. */
@@ -39,6 +40,14 @@ export class GuardianConfig extends Document {
   /** Cobrir as fontes durante o foco e as pausas do cronômetro; `null` = padrão, os dois. */
   @Prop({ type: Object, default: null })
   softBlock!: GuardianSoftBlock | null;
+
+  /** Escalada no dia (Fase 13, item 15): desligada por padrão. */
+  @Prop({ type: Object, default: null })
+  escalation!: GuardianEscalationConfig | null;
+
+  /** Dia local (`AAAA-MM-DD`) em que a emergência liberou a escalada até o fim do dia. */
+  @Prop({ type: String, default: null })
+  escalationReleasedDay!: string | null;
 }
 
 export const GuardianConfigSchema = SchemaFactory.createForClass(GuardianConfig);

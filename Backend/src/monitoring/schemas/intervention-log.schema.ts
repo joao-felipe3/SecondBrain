@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { trackChanges } from '../../shared/live/change-feed';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
 import {
   INTERVENTION_ACTION_TYPES,
   INTERVENTION_ORIGINS,
@@ -76,6 +77,10 @@ export class InterventionLog {
   /** O contrato de foco em que isto aconteceu. */
   @Prop({ type: String, default: null })
   contractId!: string | null;
+
+  /** Categoria de dopamina quando veio de uma escolha do Guardião (usada na escalada no dia). */
+  @Prop({ type: String, default: null })
+  dopamineCategory!: DopamineCategoryId | null;
 
   @Prop({ type: Boolean, default: false })
   activeCombatWarning!: boolean;

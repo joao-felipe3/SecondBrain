@@ -68,14 +68,30 @@ export interface GuardianSchedule {
   endMinute: number;
 }
 
+/** Como agir com um programa da lista no bloqueio duro (Fase 13, itens 13 e 15). */
+export type ContractAppAction = 'minimize' | 'close';
+
 /** Cobrir as fontes enquanto o cronômetro roda. */
 export interface GuardianSoftBlock {
   focus: boolean;
   breaks: boolean;
 }
 
+/** Escalada no dia (Fase 13, item 15; ADR-019): desligada por padrão. */
+export interface GuardianEscalationConfig {
+  enabled: boolean;
+  appAction: ContractAppAction;
+}
+
+export interface GuardianEscalationState extends GuardianEscalationConfig {
+  day: string;
+  hits: Partial<Record<DopamineCategoryId, number>>;
+  releasedToday: boolean;
+}
+
 export interface GuardianConfigView {
   softBlock: GuardianSoftBlock;
+  escalation?: GuardianEscalationConfig;
   schedule: GuardianSchedule;
   categories: DopamineCategoryView[];
   studyChannels: string[];
@@ -84,6 +100,7 @@ export interface GuardianConfigView {
 
 export interface GuardianConfigPatch {
   softBlock?: Partial<GuardianSoftBlock>;
+  escalation?: Partial<GuardianEscalationConfig>;
   schedule?: Pick<GuardianSchedule, 'mode'> & Partial<GuardianSchedule>;
   studyChannels?: string[];
   shareDetails?: boolean;
@@ -194,6 +211,8 @@ const emaSummary = ref<EmaSummaryView | null>(null);
 const guardian = ref<GuardianConfigView | null>(null);
 /** Segundos de hoje por categoria; `null` enquanto ninguém pediu. */
 const guardianUsage = ref<Partial<Record<DopamineCategoryId, number>> | null>(null);
+/** Estado de hoje da escalada no dia (Fase 13, item 15). */
+const guardianEscalation = ref<GuardianEscalationState | null>(null);
 const loaded = ref(false);
 /** Os cartões já foram pedidos: eles aparecem em qualquer sala, mesmo com a torre nunca aberta. */
 let cardsLoaded = false;
@@ -217,6 +236,7 @@ export function resetMonitoringState() {
   emaSummary.value = null;
   guardian.value = null;
   guardianUsage.value = null;
+  guardianEscalation.value = null;
   loaded.value = false;
   cardsLoaded = false;
   rulesLoaded.value = false;
@@ -504,9 +524,32 @@ export function useMonitoring() {
     }
   }
 
+  async function loadGuardianEscalation() {
+    try {
+      const url = `/monitoring/${encodeURIComponent(getUserId())}/guardian/escalation`;
+      const tz = new Date().getTimezoneOffset();
+      const res = await get<GuardianEscalationState>(`${url}?tzOffsetMinutes=${tz}`);
+      if (res && typeof res.enabled === 'boolean') guardianEscalation.value = res;
+    } catch {
+      // sem o resumo de hoje, a configuração ainda funciona
+    }
+  }
+
+  async function releaseGuardianEscalation(reason = '') {
+    const url = `/monitoring/${encodeURIComponent(getUserId())}/guardian/escalation/emergency`;
+    const tzOffsetMinutes = new Date().getTimezoneOffset();
+    const body = { tzOffsetMinutes, ...(reason.trim() ? { reason: reason.trim() } : {}) };
+    const res = await post<GuardianEscalationState>(url, body);
+    if (res && typeof res.enabled === 'boolean') guardianEscalation.value = res;
+    return res;
+  }
+
   async function updateGuardian(payload: GuardianConfigPatch) {
     const userId = encodeURIComponent(getUserId());
     guardian.value = await patch<GuardianConfigView>(`/monitoring/${userId}/guardian`, payload);
+    if (payload.escalation && guardian.value?.escalation && guardianEscalation.value) {
+      guardianEscalation.value = { ...guardianEscalation.value, ...guardian.value.escalation };
+    }
   }
 
   /** Lê uma frase e devolve a regra montada, sem salvar. */
@@ -620,6 +663,7 @@ export function useMonitoring() {
     emaSummary,
     guardian,
     guardianUsage,
+    guardianEscalation,
     loaded,
     rulesLoaded,
     promptDue,
@@ -643,6 +687,8 @@ export function useMonitoring() {
     submitFeedback,
     loadGuardian,
     loadGuardianUsage,
+    loadGuardianEscalation,
+    releaseGuardianEscalation,
     updateGuardian,
     draftIfThenRule,
     loadIfThenRules,

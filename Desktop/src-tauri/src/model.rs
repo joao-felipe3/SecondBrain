@@ -62,6 +62,16 @@ impl FocusPhase {
     }
 }
 
+/// Como agir com um programa da lista no bloqueio duro (Fase 13, item 13; ADR-019).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AppAction {
+    #[default]
+    Minimize,
+    /// Envia `WM_CLOSE` (pedido normal de fechamento); nunca mata o processo à força.
+    Close,
+}
+
 /// Um contrato de foco que a pessoa fez: vale agora ou é o próximo.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -70,6 +80,19 @@ pub struct Contract {
     pub starts_at: u64,
     pub ends_at: u64,
     pub categories: Vec<String>,
+    #[serde(default)]
+    pub app_action: AppAction,
+}
+
+/// Escalada no dia vinda do backend (Fase 13, item 15).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EscalationSync {
+    pub enabled: bool,
+    pub app_action: AppAction,
+    pub day: String,
+    pub hits: HashMap<String, u32>,
+    pub released_today: bool,
 }
 
 impl Contract {
@@ -136,6 +159,8 @@ pub struct SyncData {
     pub focus: Option<FocusPhase>,
     #[serde(default)]
     pub soft_block: SoftBlock,
+    #[serde(default)]
+    pub escalation: EscalationSync,
     #[serde(default)]
     pub contract: Option<Contract>,
     /// A trava das fontes e os passes, ou `None` sem trava nestes dias.
@@ -295,6 +320,17 @@ pub struct Notice {
     pub quota_minutes: f64,
 }
 
+/// A emergência da escalada no dia, que já valeu aqui. O campo `tz_offset_minutes` obrigatório também diferencia da `LockRelease`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EscalationRelease {
+    pub client_event_id: String,
+    pub occurred_at: String,
+    pub tz_offset_minutes: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
 /// A emergência da trava, que já valeu aqui. O backend registra a hora em que foi apertada.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -314,6 +350,7 @@ pub enum Outgoing {
     Contract(ContractEvent),
     Work(WorkSpan),
     Writing(Writing),
+    EscalationRelease(EscalationRelease),
     /// Por último: a fila é lida do disco pelo formato, e este é o que pede menos campos.
     Release(LockRelease),
 }
@@ -326,6 +363,7 @@ impl Outgoing {
             Self::Contract(event) => &event.client_event_id,
             Self::Work(span) => &span.client_event_id,
             Self::Writing(writing) => &writing.client_event_id,
+            Self::EscalationRelease(release) => &release.client_event_id,
             Self::Release(release) => &release.client_event_id,
         }
     }
@@ -338,6 +376,7 @@ impl Outgoing {
             Self::Contract(_) => format!("monitoring/{user}/guardian/contract-events"),
             Self::Work(_) => format!("progress/guardian/sessions?userId={user}"),
             Self::Writing(_) => format!("progress/guardian/writing?userId={user}"),
+            Self::EscalationRelease(_) => format!("monitoring/{user}/guardian/escalation/emergency"),
             Self::Release(_) => format!("monitoring/{user}/guardian/lock/emergency"),
         }
     }

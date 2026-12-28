@@ -79,15 +79,32 @@ export class IfThenRulesService {
     const occurredAt = chosen > now ? now : chosen;
     if (!dto.ruleId) {
       const source = dto.category ? DOPAMINE_CATEGORY_LABELS[dto.category] : 'Pausa Limpa';
+      const title =
+        dto.phase === 'break'
+          ? 'Bloqueio suave na pausa'
+          : dto.phase === 'escalation-warn'
+            ? 'Escalada no dia: aviso'
+            : dto.phase === 'escalation-soft'
+              ? 'Escalada no dia: bloqueio suave'
+              : dto.phase === 'escalation-hard'
+                ? 'Escalada no dia: bloqueio duro'
+                : 'Bloqueio suave no foco';
+      const actionType =
+        dto.phase === 'escalation-hard'
+          ? 'hard-block'
+          : dto.phase === 'escalation-warn'
+            ? 'show-intention'
+            : 'soft-block';
       return this.interventions.recordGuardianChoice({
         userId,
         clientEventId: dto.clientEventId,
         ruleId: null,
-        title: dto.phase === 'break' ? 'Bloqueio suave na pausa' : 'Bloqueio suave no foco',
+        title,
         message: `Fonte: ${source}`,
-        actionType: 'soft-block',
+        actionType,
         choice: dto.choice,
         occurredAt,
+        dopamineCategory: dto.category ?? null,
       });
     }
     const rule = await this.ruleModel
@@ -103,6 +120,7 @@ export class IfThenRulesService {
       actionType: rule.action.type,
       choice: dto.choice,
       occurredAt,
+      dopamineCategory: dto.category ?? rule.trigger.category ?? null,
     });
     if (!rule.lastTriggeredAt || rule.lastTriggeredAt < occurredAt) {
       rule.lastTriggeredAt = occurredAt;

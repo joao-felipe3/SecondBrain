@@ -19,6 +19,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { FOCUS_PHASES, type FocusPhase } from '../schemas/guardian-focus.schema';
+import { CONTRACT_APP_ACTIONS, type ContractAppAction } from '../rules/focus-contract.util';
 import { SCHEDULE_MODES, type ScheduleMode } from '../rules/guardian-schedule.util';
 import {
   COVER_PHASES,
@@ -106,6 +107,40 @@ export class GuardianSoftBlockDto {
   breaks?: boolean;
 }
 
+export class GuardianEscalationDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsIn(CONTRACT_APP_ACTIONS)
+  appAction?: ContractAppAction;
+}
+
+export class ReleaseEscalationDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  clientEventId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  occurredAt?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-840)
+  @Max(840)
+  tzOffsetMinutes?: number;
+}
+
 /** Sem `phase`, a sessão acabou ou foi pausada. */
 export class GuardianFocusDto {
   @IsOptional()
@@ -127,6 +162,11 @@ export class UpdateGuardianConfigDto {
   @ValidateNested()
   @Type(() => GuardianSoftBlockDto)
   softBlock?: GuardianSoftBlockDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GuardianEscalationDto)
+  escalation?: GuardianEscalationDto;
 
   @IsOptional()
   @ValidateNested()

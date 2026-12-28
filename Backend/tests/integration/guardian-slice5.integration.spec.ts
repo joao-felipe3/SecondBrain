@@ -13,6 +13,7 @@ import {
   FocusContractService,
   type FocusContractsView,
 } from '@src/monitoring/services/focus-contract.service';
+import { GuardianConfigService } from '@src/monitoring/services/guardian-config.service';
 
 jest.setTimeout(120_000);
 
@@ -25,6 +26,7 @@ describe('Guardião do OS, Fatia 5 (Fase 13)', () => {
   let conn: Connection;
   let http: ReturnType<typeof request>;
   let service: FocusContractService;
+  let guardianConfig: GuardianConfigService;
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create();
@@ -42,6 +44,7 @@ describe('Guardião do OS, Fatia 5 (Fase 13)', () => {
     conn = app.get<Connection>(getConnectionToken());
     http = request(app.getHttpServer());
     service = app.get(FocusContractService);
+    guardianConfig = app.get(GuardianConfigService);
   });
 
   afterAll(async () => {
@@ -400,5 +403,114 @@ describe('Guardião do OS, Fatia 5 (Fase 13)', () => {
       message: 'Fonte: Redes sociais',
     });
     expect((await service.overview(USER, at(60))).recent[0]).toMatchObject({ state: 'kept', passes: 1 });
+  });
+
+  describe('bloqueio duro no contrato (item 13)', () => {
+    it('usa minimizar por padrão, aceita pedir fechamento normal e recusa ação inválida', async () => {
+      const def = await make(0, 60);
+      expect((await list()).open[0]).toMatchObject({ id: def, appAction: 'minimize' });
+      expect((await http.get(`${base}/sync`).expect(200)).body.contract).toMatchObject({
+        id: def,
+        appAction: 'minimize',
+      });
+
+      const close = await make(60, 120, { appAction: 'close' });
+      expect((await list()).open.find((c) => c.id === close)).toMatchObject({ appAction: 'close' });
+
+      await create(120, 180, { appAction: 'kill' }).expect(400);
+    });
+
+    it('registra intervenção de contrato como hard-block no histórico', async () => {
+      await make(0, 60, { appAction: 'close' });
+      await http
+        .post(`${base}/interventions`)
+        .send({
+          clientEventId: 'hard-back-1',
+          choice: 'back',
+          phase: 'contract',
+          category: 'games',
+          occurredAt: new Date(Date.now() + 500).toISOString(),
+        })
+        .expect(201);
+      const saved = await conn.collection('intervention_logs').findOne({ clientEventId: 'hard-back-1' });
+      expect(saved).toMatchObject({
+        actionType: 'hard-block',
+        status: 'accepted',
+        dopamineCategory: 'games',
+      });
+    });
+  });
+
+  describe('escalada no dia (item 15)', () => {
+    it('nasce desligada, sobe por categoria com reincidências, libera na emergência e zera no dia seguinte', async () => {
+      const initial = (await http.get(`${base}/sync?tzOffsetMinutes=180`).expect(200)).body.escalation;
+      expect(initial).toMatchObject({
+        enabled: false,
+        appAction: 'minimize',
+        hits: {},
+        releasedToday: false,
+      });
+
+      await http
+        .patch(base)
+        .send({ escalation: { enabled: true, appAction: 'close' } })
+        .expect(200);
+
+      const postChoice = (clientEventId: string, phase: string, category: string, choice: string) =>
+        http
+          .post(`${base}/interventions`)
+          .send({
+            clientEventId,
+            phase,
+            category,
+            choice,
+            occurredAt: new Date().toISOString(),
+          })
+          .expect(201);
+
+      await postChoice('esc-1', 'escalation-warn', 'social', 'pass');
+      await postChoice('esc-2', 'escalation-soft', 'social', 'snooze');
+      await postChoice('esc-3', 'escalation-hard', 'social', 'back');
+      await postChoice('esc-4', 'escalation-warn', 'news', 'pass');
+
+      const today = (await http.get(`${base}/escalation?tzOffsetMinutes=180`).expect(200)).body;
+      expect(today).toMatchObject({
+        enabled: true,
+        appAction: 'close',
+        hits: { social: 2, news: 1 },
+        releasedToday: false,
+      });
+
+      const released = (
+        await http
+          .post(`${base}/escalation/emergency`)
+          .send({
+            clientEventId: 'esc-emg-1',
+            reason: 'Precisei consultar uma mensagem urgente',
+            tzOffsetMinutes: 180,
+          })
+          .expect(201)
+      ).body;
+      expect(released.releasedToday).toBe(true);
+      // idempotente por clientEventId
+      await http
+        .post(`${base}/escalation/emergency`)
+        .send({ clientEventId: 'esc-emg-1', reason: 'duplicado', tzOffsetMinutes: 180 })
+        .expect(201);
+      const emgLogs = await conn
+        .collection('intervention_logs')
+        .countDocuments({ userId: USER, clientEventId: 'esc-emg-1' });
+      expect(emgLogs).toBe(1);
+
+      // no dia seguinte volta ao padrão automaticamente
+      const tomorrow = new Date(Date.now() + 24 * 60 * 60_000);
+      const nextDay = await guardianConfig.escalationState(USER, 180, tomorrow);
+      expect(nextDay).toMatchObject({
+        enabled: true,
+        appAction: 'close',
+        hits: {},
+        releasedToday: false,
+      });
+    });
   });
 });

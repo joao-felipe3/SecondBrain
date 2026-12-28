@@ -45,6 +45,13 @@
         <option v-for="n in 3" :key="n" :value="n">Até {{ n }}</option>
       </select>
     </label>
+    <label class="pick wide">
+      <span>Ao abrir um programa da lista</span>
+      <select v-model="appAction" class="field">
+        <option value="minimize">Minimizar a janela (padrão)</option>
+        <option value="close">Pedir fechamento normal (sem matar processo)</option>
+      </select>
+    </label>
     <p v-if="problem" class="problem wide" role="alert">{{ problem }}</p>
     <div class="line wide">
       <button type="submit" class="btn">Ver o que muda</button>
@@ -60,8 +67,10 @@
         >.
       </li>
       <li>
-        {{ names }}: ficam cobertas pela tela da intenção. “Deixar passar” continua a um clique, libera
-        por 15 minutos e fica contado. Nada é fechado à força.
+        {{ names }}: entram em bloqueio duro, sem “deixar passar”. Sites ficam cobertos pela extensão e
+        programas
+        {{ draft.appAction === 'close' ? 'recebem pedido normal de fechamento' : 'são minimizados' }}.
+        Nada é fechado à força.
       </li>
       <li v-if="draft.weeklyExitLimit">
         Sair antes do fim pede {{ draft.waitMinutes }} minutos de espera e uma frase digitada, até
@@ -97,6 +106,7 @@
 import { computed, ref } from 'vue';
 import {
   DOPAMINE_CATEGORY_LABELS as LABELS,
+  type ContractAppAction,
   type DopamineCategoryId,
 } from '~/composables/useMonitoring';
 import type {
@@ -119,6 +129,7 @@ const until = ref('');
 const categories = ref<DopamineCategoryId[]>(['social', 'short-video', 'games']);
 const waitMinutes = ref(10);
 const weeklyExitLimit = ref(1);
+const appAction = ref<ContractAppAction>('minimize');
 const problem = ref('');
 const draft = ref<NewFocusContract | null>(null);
 
@@ -157,6 +168,7 @@ function review() {
     startsAt: begin.toISOString(),
     endsAt: end.toISOString(),
     categories: [...categories.value],
+    appAction: appAction.value,
     waitMinutes: waitMinutes.value,
     weeklyExitLimit: weeklyExitLimit.value,
   };

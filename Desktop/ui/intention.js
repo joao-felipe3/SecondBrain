@@ -13,8 +13,11 @@ document.getElementById('emergency').addEventListener('click', () =>
 const WHERE = {
   focus: 'Você está em foco. Sua missão agora:',
   break: 'É hora da pausa. Que tal:',
-  contract: 'Você fez um contrato de foco. O combinado:',
+  contract: 'Você fez um contrato de foco (bloqueio duro). O combinado:',
   lock: 'A fonte está trancada até você encerrar o dia, ou até usar um passe. Agora:',
+  'escalation-warn': 'Escalada no dia (aviso). Sua intenção era:',
+  'escalation-soft': 'Reincidência de hoje (bloqueio suave). Sua intenção era:',
+  'escalation-hard': 'Reincidência de hoje (bloqueio duro). Sua intenção era:',
 };
 const HELD = {
   focus: 'Os passes esperam a sessão de foco acabar.',
@@ -76,8 +79,25 @@ window.__TAURI__.core.invoke('intention').then((prompt) => {
     `Você abriu ${place}${category ? ` (${category})` : ''}. ${WHERE[prompt.phase] ?? 'Sua intenção era:'}`;
   document.getElementById('message').textContent = prompt.message;
   if (prompt.phase === 'contract') {
+    for (const choice of ['snooze', 'pass']) {
+      document.querySelector(`[data-choice="${choice}"]`).hidden = true;
+    }
+    document.getElementById('emergency').textContent = 'Emergência: encerrar o contrato';
+    document.getElementById('emergency').hidden = document.getElementById('reason').hidden = false;
+    complain(
+      'Sem atalho para passar durante o contrato. Para saída antecipada com espera, abra a Torre de Vigília no SecondBrain.',
+    );
+  }
+  if (prompt.phase === 'escalation-hard') {
+    for (const choice of ['snooze', 'pass']) {
+      document.querySelector(`[data-choice="${choice}"]`).hidden = true;
+    }
+    document.getElementById('emergency').textContent = 'Emergência: liberar a escalada até amanhã';
+    document.getElementById('emergency').hidden = document.getElementById('reason').hidden = false;
+    complain('Escalada do dia ativa nesta categoria. Volta ao padrão amanhã.');
+  }
+  if (prompt.phase === 'escalation-soft') {
     document.querySelector('[data-choice="pass"]').textContent = 'Deixar passar por 15 min';
-    document.getElementById('emergency').hidden = false;
   }
   if (prompt.offer) {
     void followOffer();

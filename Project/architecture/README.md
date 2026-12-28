@@ -13,11 +13,11 @@ código está em [ARCHITECTURE.md](../ARCHITECTURE.md). O porquê de cada escolh
 
 ## Por dentro de cada parte
 
-| Diagrama                                                         | O que mostra                                                                  |
-| :--------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| [c4-component-wbs-planning.puml](c4-component-wbs-planning.puml) | Do objetivo às tarefas: o agente, o passo a passo pela pessoa e as ondas      |
-| [c4-component-adr-retrieval.puml](c4-component-adr-retrieval.puml) | Consulta lexical das ADRs e síntese opcional com IA                          |
-| [c4-component-diegetic-ui.puml](c4-component-diegetic-ui.puml)   | O Saguão em camadas, no computador e no celular                               |
+| Diagrama                                                           | O que mostra                                                             |
+| :----------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| [c4-component-wbs-planning.puml](c4-component-wbs-planning.puml)   | Do objetivo às tarefas: o agente, o passo a passo pela pessoa e as ondas |
+| [c4-component-adr-retrieval.puml](c4-component-adr-retrieval.puml) | Consulta lexical das ADRs e síntese opcional com IA                      |
+| [c4-component-diegetic-ui.puml](c4-component-diegetic-ui.puml)     | O Saguão em camadas, no computador e no celular                          |
 
 ## Passo a passo (sequência)
 

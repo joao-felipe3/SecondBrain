@@ -10,6 +10,7 @@ import {
   emergency,
   ENDPOINT,
   hostOf,
+  isHardBlock,
   latestOnly,
   lockedInView,
   look,
@@ -219,12 +220,11 @@ test('o canal identificado vai apenas ao Guardião local, e falha de identifica�
     canBlock: true,
   });
 
-  await look(
-    'chrome',
-    'youtube.com',
-    fetcher,
-    { channelId: 'UCabcdefghijABCDEFGHIJ12', handle: '@study', surface: 'video' },
-  );
+  await look('chrome', 'youtube.com', fetcher, {
+    channelId: 'UCabcdefghijABCDEFGHIJ12',
+    handle: '@study',
+    surface: 'video',
+  });
   assert.deepEqual(sent[1], {
     browser: 'chrome',
     host: 'youtube.com',
@@ -267,22 +267,50 @@ test('a trava alcança a página à vista numa janela que não está em uso', as
     { state: 'normal', tabs: [tab(5, 'chrome-extension://x/blocked.html')] },
     { state: 'normal', tabs: [tab(6, 'https://foco.com')] },
     { state: 'normal', tabs: [tab(7, 'https://livre.com')] },
+    { state: 'normal', tabs: [tab(8, 'https://contrato.com')] },
+    { state: 'normal', tabs: [tab(9, 'https://duro.com')] },
+    { state: 'normal', tabs: [tab(10, 'https://suave.com')] },
     { state: 'normal' },
   ];
   const asked = [];
   const ask = async (host) => {
     asked.push(host);
-    return { 'manga.com': { phase: 'lock' }, 'foco.com': { phase: 'focus' }, 'livre.com': null }[host];
+    return {
+      'manga.com': { phase: 'lock', hard: true },
+      'foco.com': { phase: 'focus' },
+      'livre.com': null,
+      'contrato.com': { phase: 'contract', hard: true },
+      'duro.com': { phase: 'escalation-hard', hard: true },
+      'suave.com': { phase: 'escalation-soft', hard: false },
+    }[host];
   };
   const ids = async (inUse) => (await lockedInView(windows, inUse, ask)).map(({ tab }) => tab.id);
-  assert.deepEqual(await ids(1), [3]);
-  assert.deepEqual(asked, ['manga.com', 'foco.com', 'livre.com']);
-  assert.deepEqual(await ids(null), [1, 3], 'com outro programa na frente');
+  assert.deepEqual(await ids(1), [3, 8, 9]);
+  assert.deepEqual(asked, [
+    'manga.com',
+    'foco.com',
+    'livre.com',
+    'contrato.com',
+    'duro.com',
+    'suave.com',
+  ]);
+  assert.deepEqual(await ids(null), [1, 3, 8, 9], 'com outro programa na frente');
   assert.deepEqual(
     await lockedInView(windows, null, async () => undefined),
     [],
     'Guardião sem resposta',
   );
+});
+
+test('isHardBlock reconhece bloqueio duro de trava, contrato e escalada', () => {
+  assert.equal(isHardBlock({ phase: 'lock' }), true);
+  assert.equal(isHardBlock({ phase: 'contract' }), true);
+  assert.equal(isHardBlock({ phase: 'escalation-hard' }), true);
+  assert.equal(isHardBlock({ phase: 'custom', hard: true }), true);
+  assert.equal(isHardBlock({ phase: 'focus' }), false);
+  assert.equal(isHardBlock({ phase: 'break' }), false);
+  assert.equal(isHardBlock({ phase: 'escalation-soft', hard: false }), false);
+  assert.equal(isHardBlock(null), false);
 });
 
 test('o ícone conta os minutos do passe e depois volta ao estado', () => {
