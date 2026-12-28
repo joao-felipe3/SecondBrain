@@ -2,7 +2,17 @@
 // pomodoros. Funções puras: o "hoje" e o fuso vêm do cliente (`date`, `tzOffsetMinutes`), nunca do relógio do servidor.
 // Os pesos ficam num único objeto para ajustar sem caçar números pelo código.
 
-import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
+import {
+  cycleDayOn,
+  type CycleDayPeriod,
+  type CyclePeriodSchedule,
+  type PlanRole,
+} from '../../../mirror/rules/cycle-plan.util';
+import {
+  matchesFlowTarget,
+  type FlowDifficultyBand,
+  type FlowZone,
+} from '../../../mirror/rules/flow-leveling.util';
 import { inLightWeek, type LightWeekPeriod } from '../../../mirror/rules/light-week.util';
 import type { AbsentDays, DaySpan } from '../../../shared/absence/absence.util';
 
@@ -35,6 +45,8 @@ export const DAY_PLAN_WEIGHTS = {
   /** Do plano de algumas semanas (Fase 15B): pesa menos que qualquer prazo. */
   cycleMain: 9,
   cycleSupport: 5,
+  /** Nivelamento de Flow (Fase 16, item 18): empurrão suave e desligável para o nível de desafio ideal. */
+  flowMatch: 6,
 } as const;
 
 export const MINUTES_PER_POMODORO = 30;
@@ -66,11 +78,11 @@ export interface PlanTask {
 }
 
 /**
- * Dia que pede leveza: Survival, Sanidade crítica (Fase 14, item 12) ou dívida de manutenção (Fase 9, item 27). Os ids
- * vêm da estimativa de esforço.
+ * Dia que pede leveza: Survival, Sanidade crítica (Fase 14, item 12), dívida de manutenção (Fase 9, item 27) ou
+ * dia de recuperação deliberada do plano de ciclo (Fase 15B, item 22). Os ids vêm da estimativa de esforço.
  */
 export interface LightDayContext {
-  reason: 'survival' | 'sanity' | 'debt';
+  reason: 'survival' | 'sanity' | 'debt' | 'recovery';
   heavy: ReadonlySet<string>;
   light: ReadonlySet<string>;
 }
@@ -85,8 +97,18 @@ export interface PlanContext {
   todayCapacityMinutes?: number;
   /** Semana leve aceita (Fase 15B): encolhe também os outros dias dela. */
   lightWeek?: LightWeekPeriod | null;
+  /** Periodização do plano de ciclo (Fase 15B, item 22): semanas pesadas/médias/leves e dias de recuperação. */
+  cycleSchedule?: CyclePeriodSchedule | null;
   /** Projetos do plano de algumas semanas que ainda não cumpriram a meta da semana. */
   cycleFocus?: Map<string, PlanRole>;
+  /** Alvo de desafio sugerido pelo nivelamento de Flow (Fase 16, itens 18 e 21). */
+  flowTarget?: {
+    zone: FlowZone;
+    recommendedDifficulty: FlowDifficultyBand;
+    dailyGoalFactor: number;
+    summary: string;
+    detail: string;
+  } | null;
   /** Nomes das tarefas abertas das quais a tarefa depende. */
   blockedBy?: Map<string, string[]>;
   /** Quantas tarefas abertas dependem desta. */
@@ -147,6 +169,10 @@ export interface DayPlan {
   lightDay: { reason: LightDayContext['reason']; heldBack: number; heldIds: string[] } | null;
   /** A última semana leve aceita, mesmo que não cubra `date`. */
   lightWeek: LightWeekPeriod | null;
+  /** O ritmo do plano de ciclo em `date` (intensidade da semana, dia de recuperação e duração de Bloco Maker). */
+  cycleDay: CycleDayPeriod | null;
+  /** Auditoria do nivelamento de Flow, quando ativo e fora da zona neutra (Fase 16, itens 18 e 21). */
+  flowHint: { zone: FlowZone; summary: string; detail: string; dailyGoalFactor: number } | null;
   /** A ausência que cobre `date`: o plano sai vazio. */
   away: DaySpan | null;
 }
@@ -210,6 +236,24 @@ export const remainingPomodoros = (task: PlanTask): number =>
 /** Com o peso das dependências em 0, ninguém é tratado como bloqueado (o fator inteiro é ignorado). */
 export const isBlocked = (task: PlanTask, ctx: PlanContext) =>
   factor(ctx, 'dependencies') > 0 && (ctx.blockedBy?.get(task.id)?.length ?? 0) > 0;
+
+function cycleBonus(task: PlanTask, ctx: PlanContext): { points: number; reason: string } | null {
+  const role = task.projectId ? ctx.cycleFocus?.get(task.projectId) : undefined;
+  if (!role) return null;
+  return {
+    points: role === 'main' ? DAY_PLAN_WEIGHTS.cycleMain : DAY_PLAN_WEIGHTS.cycleSupport,
+    reason: 'Do seu plano',
+  };
+}
+
+function flowBonus(task: PlanTask, ctx: PlanContext): { points: number; reason: string } | null {
+  const match = matchesFlowTarget(task.difficult, ctx.flowTarget);
+  if (!match) return null;
+  return {
+    points: DAY_PLAN_WEIGHTS.flowMatch,
+    reason: match === 'stretch' ? 'Desafio na medida' : 'Mais leve para o ritmo atual',
+  };
+}
 
 /** Pontos e razões legíveis de uma tarefa para hoje. */
 export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
@@ -284,10 +328,16 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
     reasons.push(projectDays === 0 ? 'O projeto vence hoje' : `O projeto vence em ${projectDays} dias`);
   }
 
-  const cycleRole = task.projectId ? ctx.cycleFocus?.get(task.projectId) : undefined;
-  if (cycleRole) {
-    score += cycleRole === 'main' ? W.cycleMain : W.cycleSupport;
-    reasons.push('Do seu plano');
+  const cycle = cycleBonus(task, ctx);
+  if (cycle) {
+    score += cycle.points;
+    reasons.push(cycle.reason);
+  }
+
+  const flow = flowBonus(task, ctx);
+  if (flow) {
+    score += flow.points;
+    reasons.push(flow.reason);
   }
 
   const unlocked = ctx.unlocks?.get(task.id) ?? 0;
@@ -399,12 +449,14 @@ export function minimalToday(
 
 const capacityToday = (ctx: PlanContext) => ctx.todayCapacityMinutes ?? ctx.capacityMinutes;
 
-/** O modo do dia vale só para hoje; a semana leve, para todos os dias dela. */
+/** O modo do dia vale só para hoje; a semana leve e a periodização do ciclo valem nos dias que cobrem. */
 function capacityOn(day: string, ctx: PlanContext): number {
   if (ctx.away?.has(day)) return 0;
   if (day === ctx.today) return capacityToday(ctx);
   const week = ctx.lightWeek;
-  return week && inLightWeek(week, day) ? ctx.capacityMinutes * week.factor : ctx.capacityMinutes;
+  const lightFactor = week && inLightWeek(week, day) ? week.factor : 1;
+  const cycleFactor = cycleDayOn(ctx.cycleSchedule, day)?.capacityFactor ?? 1;
+  return ctx.capacityMinutes * Math.min(lightFactor, cycleFactor);
 }
 
 /** Minutos de trabalho já marcados para cada dia (o que ainda falta das tarefas abertas com prazo no dia). */
@@ -498,6 +550,15 @@ export function buildDayPlan(all: PlanTask[], ctx: PlanContext): DayPlan {
     today: minimalToday(tasks, ctx, ctx.todayMax ?? MINIMAL_TODAY_MAX),
     lightDay: lightDayView(tasks, ctx),
     lightWeek: ctx.lightWeek ?? null,
+    cycleDay: cycleDayOn(ctx.cycleSchedule, ctx.today),
+    flowHint: ctx.flowTarget
+      ? {
+          zone: ctx.flowTarget.zone,
+          summary: ctx.flowTarget.summary,
+          detail: ctx.flowTarget.detail,
+          dailyGoalFactor: ctx.flowTarget.dailyGoalFactor,
+        }
+      : null,
     away,
   };
 }

@@ -14,16 +14,25 @@ import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { isSeriesTemplate, seriesIdOf } from '../../tasks/services/workflow/utils/habit-series.utils';
 import {
   CYCLE_TUNING,
+  cycleDayOn,
   cycleNumbers,
+  isRecoveryDay,
   lastDayOf,
   minutesIn,
+  normalizeRecoveryWeekdays,
+  normalizeWeekKinds,
   suggestedGoal,
+  uniformWeekKinds,
   weekGoal,
   weekIndexOf,
   weekRange,
+  weekdayOf,
   type CycleNumbers,
+  type CyclePeriodSchedule,
   type CycleWeeks,
+  type MakerSuggestedMinutes,
   type PlanRole,
+  type WeekIntensity,
   type WorkRow,
 } from '../rules/cycle-plan.util';
 import { CyclePlan } from '../schemas/cycle-plan.schema';
@@ -55,6 +64,18 @@ export interface CyclePlanView {
   /** A semana em curso, a partir de 1; terminado o plano, a última. */
   week: number;
   over: boolean;
+  /** Intensidade planejada de cada semana do ciclo. */
+  weekKinds: WeekIntensity[];
+  /** Intensidade da semana atual (`light`, `medium` ou `heavy`). */
+  currentIntensity: WeekIntensity;
+  /** Duração sugerida de Bloco Maker (min) para o ritmo de hoje. */
+  makerMinutes: MakerSuggestedMinutes;
+  /** Quantos Blocos Maker foram feitos nos projetos do plano nesta semana. */
+  makerBlocks: number;
+  /** Dias fixos de recuperação deliberada na semana (0 = domingo … 6 = sábado). */
+  recoveryWeekdays: number[];
+  /** Hoje está marcado como dia de recuperação deliberada? */
+  recoveryToday: boolean;
   main: PlanSide;
   support: PlanSide | null;
   habit: { id: string; name: string | null; done: number } | null;
@@ -63,7 +84,7 @@ export interface CyclePlanView {
   current: CycleNumbers & { from: string; to: string };
   total: CycleNumbers;
   /** Minutos nos projetos do plano, semana a semana, até a atual. */
-  history: Array<{ from: string; to: string; minutes: number }>;
+  history: Array<{ from: string; to: string; minutes: number; intensity: WeekIntensity }>;
 }
 
 export interface CyclePlanOptions {
@@ -89,6 +110,8 @@ export interface CyclePlanInput {
   supportId?: string | null;
   supportGoal?: number | null;
   habitId?: string | null;
+  weekKinds?: WeekIntensity[];
+  recoveryWeekdays?: number[];
 }
 
 /** O plano de algumas semanas: a pessoa escolhe, o app soma o que já foi feito. */
@@ -127,6 +150,15 @@ export class CyclePlanService {
       statusUpdatedAt ? { day: localDayKey(statusUpdatedAt, tz) } : [],
     );
     const thisWeek = rows.filter(inWeek(week));
+    const weekKinds = normalizeWeekKinds(plan.weeks, plan.weekKinds);
+    const currentIntensity = weekKinds[index] ?? 'medium';
+    const recoveryWeekdays = normalizeRecoveryWeekdays(plan.recoveryWeekdays);
+    const schedule = scheduleFrom(plan, projects.find(({ id }) => id === plan.mainId)?.workType ?? null);
+    const dayPeriod = cycleDayOn(schedule, today);
+    const recoveryToday = dayPeriod ? dayPeriod.recoveryDay : isRecoveryDay(schedule, today);
+    const makerMinutes = dayPeriod
+      ? dayPeriod.makerMinutes
+      : CYCLE_TUNING.makerMinutes[currentIntensity];
     const side = (role: PlanRole, projectId: string, goal: number): PlanSide => {
       const project = projects.find(({ id }) => id === projectId);
       return {
@@ -134,12 +166,14 @@ export class CyclePlanService {
         name: project?.name ?? null,
         workType: project?.workType ?? null,
         goal,
-        weekGoal: goalOf(plan, role, goal, week.from, light),
+        weekGoal: goalOf(plan, role, goal, week.from, light, currentIntensity),
         eased: easedGoal(plan, role, week.from) !== null,
         minutes: minutesIn(thisWeek, projectId),
       };
     };
-    const current = cycleNumbers(mine.filter(inWeek(week)), done.filter(inWeek(week)).length);
+    const mineThisWeek = mine.filter(inWeek(week));
+    const current = cycleNumbers(mineThisWeek, done.filter(inWeek(week)).length);
+    const makerBlocks = mineThisWeek.filter((row) => row.kind === 'maker').length;
     return {
       plan: {
         from: plan.from,
@@ -147,6 +181,12 @@ export class CyclePlanService {
         weeks: plan.weeks,
         week: index + 1,
         over: today > to,
+        weekKinds,
+        currentIntensity,
+        makerMinutes,
+        makerBlocks,
+        recoveryWeekdays,
+        recoveryToday,
         main: side('main', plan.mainId, plan.mainGoal),
         support: plan.supportId
           ? side('support', plan.supportId, plan.supportGoal ?? CYCLE_TUNING.minGoal)
@@ -157,7 +197,11 @@ export class CyclePlanService {
         total: cycleNumbers(mine, done.length),
         history: Array.from({ length: index + 1 }, (_, i) => {
           const range = weekRange(plan.from, i);
-          return { ...range, minutes: cycleNumbers(mine.filter(inWeek(range)), 0).minutes };
+          return {
+            ...range,
+            minutes: cycleNumbers(mine.filter(inWeek(range)), 0).minutes,
+            intensity: weekKinds[i] ?? 'medium',
+          };
         }),
       },
     };
@@ -215,15 +259,19 @@ export class CyclePlanService {
       : undefined;
     if (input.habitId && !habit) throw new BadRequestException('Esse hábito não está mais ativo.');
 
+    assertPeriodInput(input);
+
     const [last, tz] = await Promise.all([this.planOf(userId), this.character.tzOf(userId)]);
     const today = localDayKey(now, tz);
     const goesOn = last?.mainId === main.id && today <= lastDayOf(last.from, last.weeks);
+    const from = goesOn ? last.from : today;
     await this.plans.updateOne(
       { userId: { $eq: userId } },
       {
         $set: {
-          from: goesOn ? last.from : today,
+          from,
           weeks: input.weeks,
+          ...periodFields(input, last, from, goesOn),
           mainId: main.id,
           mainGoal: input.mainGoal,
           supportId: support?.id ?? null,
@@ -238,6 +286,46 @@ export class CyclePlanService {
     return this.view(userId, now);
   }
 
+  /** Marca ou desmarca um dia específico como dia de recuperação deliberada dentro do plano em curso. */
+  async setRecoveryDay(
+    userId: string,
+    active: boolean,
+    day?: string,
+    now: Date = new Date(),
+  ): Promise<{ plan: CyclePlanView | null }> {
+    const [plan, tz] = await Promise.all([this.planOf(userId), this.character.tzOf(userId)]);
+    const target = day ?? localDayKey(now, tz);
+    if (!plan || weekIndexOf(plan.from, plan.weeks, target) === null) {
+      throw new BadRequestException('Monte um plano ativo para marcar dias de recuperação.');
+    }
+    const to = lastDayOf(plan.from, plan.weeks);
+    const inRange = (list?: readonly string[]) =>
+      (list ?? []).filter((d) => d >= plan.from && d <= to && d !== target);
+    const fixed = normalizeRecoveryWeekdays(plan.recoveryWeekdays).includes(weekdayOf(target));
+    const recoveryDates = inRange(plan.recoveryDates);
+    const skipRecoveryDates = inRange(plan.skipRecoveryDates);
+    if (active && !fixed) recoveryDates.push(target);
+    if (!active && fixed) skipRecoveryDates.push(target);
+    await this.plans.updateOne(
+      { userId: { $eq: userId } },
+      {
+        $set: {
+          recoveryDates: [...new Set(recoveryDates)].sort(),
+          skipRecoveryDates: [...new Set(skipRecoveryDates)].sort(),
+        },
+      },
+    );
+    return this.view(userId, now);
+  }
+
+  /** Desenho de periodização do plano em curso (para o Plano do dia e o ajuste da semana). */
+  async scheduleOf(userId: string): Promise<CyclePeriodSchedule | null> {
+    const plan = await this.planOf(userId);
+    if (!plan) return null;
+    const [project] = await this.projects.find({ ids: [plan.mainId] });
+    return scheduleFrom(plan, project?.workType ?? null);
+  }
+
   async stop(userId: string): Promise<{ plan: null }> {
     await this.plans.deleteOne({ userId: { $eq: userId } });
     return { plan: null };
@@ -250,12 +338,13 @@ export class CyclePlanService {
     const index = plan ? weekIndexOf(plan.from, plan.weeks, day) : null;
     if (!plan || index === null) return focus;
     const week = weekRange(plan.from, index);
+    const intensity = normalizeWeekKinds(plan.weeks, plan.weekKinds)[index] ?? 'medium';
     const [rows, light] = await Promise.all([
       this.workBetween(userId, week.from, week.to, tz),
       this.lightWeeks.accepted(userId),
     ]);
     const open = (role: PlanRole, projectId: string, goal: number) =>
-      minutesIn(rows, projectId) < goalOf(plan, role, goal, week.from, light);
+      minutesIn(rows, projectId) < goalOf(plan, role, goal, week.from, light, intensity);
     if (open('main', plan.mainId, plan.mainGoal)) focus.set(plan.mainId, 'main');
     if (plan.supportId && open('support', plan.supportId, plan.supportGoal ?? 0))
       focus.set(plan.supportId, 'support');
@@ -319,17 +408,18 @@ export class CyclePlanService {
     const { start, end } = dayBounds(from, to, tz);
     const found = await this.sessions
       .find({ ...this.workOf(userId), startedAt: { $gte: start, $lt: end } })
-      .select({ taskId: 1, startedAt: 1, actualSeconds: 1, quality: 1 })
+      .select({ taskId: 1, startedAt: 1, actualSeconds: 1, quality: 1, kind: 1 })
       .lean();
     const rows = uniqueByStart(found);
     const ids = [...new Set(rows.flatMap(({ taskId }) => taskId ?? []))];
     const tasks = ids.length ? await this.tasks.find({ ids }) : [];
     const projectOf = new Map(tasks.map((task) => [task.id, task.project ?? null]));
-    return rows.map(({ taskId, startedAt, actualSeconds, quality }) => ({
+    return rows.map(({ taskId, startedAt, actualSeconds, quality, kind }) => ({
       day: localDayKey(startedAt, tz),
       minutes: actualSeconds / 60,
       quality: quality ?? null,
       projectId: projectOf.get(taskId ?? '') ?? null,
+      kind,
     }));
   }
 
@@ -362,14 +452,70 @@ type Eased = Pick<CyclePlan, 'eased'>;
 const easedGoal = ({ eased }: Eased, role: PlanRole, from: string): number | null =>
   eased?.from === from ? (eased[role] ?? null) : null;
 
-/** A meta que vale na semana: a menor entre a da semana leve e a que a pessoa aceitou baixar. */
+const scheduleFrom = (
+  plan: Pick<
+    CyclePlan,
+    'from' | 'weeks' | 'weekKinds' | 'recoveryWeekdays' | 'recoveryDates' | 'skipRecoveryDates'
+  >,
+  workType: WorkType | null,
+): CyclePeriodSchedule => ({
+  from: plan.from,
+  weeks: plan.weeks,
+  weekKinds: normalizeWeekKinds(plan.weeks, plan.weekKinds),
+  recoveryWeekdays: normalizeRecoveryWeekdays(plan.recoveryWeekdays),
+  recoveryDates: plan.recoveryDates ?? [],
+  skipRecoveryDates: plan.skipRecoveryDates ?? [],
+  workType,
+});
+
+/** A meta que vale na semana: a menor entre a intensidade/semana leve e a que a pessoa aceitou baixar. */
 const goalOf = (
   plan: Eased,
   role: PlanRole,
   goal: number,
   from: string,
   light: LightWeekPeriod | null,
-): number => Math.min(weekGoal(goal, from, light), easedGoal(plan, role, from) ?? Infinity);
+  intensity: WeekIntensity = 'medium',
+): number => Math.min(weekGoal(goal, from, light, intensity), easedGoal(plan, role, from) ?? Infinity);
 
 const isOpenProject = ({ kind, status }: ProjectRecord): boolean =>
   kind !== 'routine' && !CLOSED.includes(status);
+
+function assertPeriodInput(input: CyclePlanInput): void {
+  if (input.weekKinds && input.weekKinds.length !== input.weeks) {
+    throw new BadRequestException('Informe a intensidade de cada semana do plano.');
+  }
+  if (
+    input.recoveryWeekdays &&
+    new Set(input.recoveryWeekdays).size > CYCLE_TUNING.maxRecoveryWeekdays
+  ) {
+    throw new BadRequestException('Escolha até 3 dias fixos de recuperação por semana.');
+  }
+}
+
+function periodFields(
+  input: CyclePlanInput,
+  last: Pick<CyclePlan, 'weekKinds' | 'recoveryWeekdays' | 'recoveryDates' | 'skipRecoveryDates'> | null,
+  from: string,
+  goesOn: boolean,
+) {
+  const to = lastDayOf(from, input.weeks);
+  const inRange = (dates?: readonly string[]) => (dates ?? []).filter((day) => day >= from && day <= to);
+  const weekKinds = input.weekKinds
+    ? normalizeWeekKinds(input.weeks, input.weekKinds)
+    : goesOn
+      ? normalizeWeekKinds(input.weeks, last?.weekKinds)
+      : uniformWeekKinds(input.weeks);
+  const recoveryWeekdays =
+    input.recoveryWeekdays !== undefined
+      ? normalizeRecoveryWeekdays(input.recoveryWeekdays)
+      : goesOn
+        ? normalizeRecoveryWeekdays(last?.recoveryWeekdays)
+        : [];
+  return {
+    weekKinds,
+    recoveryWeekdays,
+    recoveryDates: goesOn ? inRange(last?.recoveryDates) : [],
+    skipRecoveryDates: goesOn ? inRange(last?.skipRecoveryDates) : [],
+  };
+}

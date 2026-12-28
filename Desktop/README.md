@@ -115,8 +115,10 @@ e, no que mudou, conta as palavras.
 
 - A pessoa faz o contrato na Torre de Vigília, em "Contrato de foco". Aqui, ele chega na sincronização, já com o próximo
   agendado, então começa e termina na hora mesmo sem rede.
-- Enquanto vale, a tela da intenção cobre as categorias dele em qualquer horário. **Deixar passar** libera a fonte por 15
-  minutos e fica contado. Ainda não há bloqueio duro.
+- Enquanto vale, o contrato aplica **bloqueio duro** nas categorias dele em qualquer horário, sem "deixar passar" nem
+  "5 minutos e volto". Ao voltar para o foco, apps da lista são minimizados ou recebem o pedido normal de fechamento
+  (`WM_CLOSE`, conforme escolhido no contrato) — nunca `TerminateProcess` nem injeção de código —, e domínios ficam
+  bloqueados na extensão.
 - As fontes das categorias dele e a whitelist da pessoa ficam congeladas: mudanças feitas com ele valendo só valem no fim.
   Quem congela é o backend, na sincronização; a cota continua a atual.
 - A lista fixa (ferramentas do Windows, chamadas e trabalho essencial) vem do backend e nunca é coberta pelo contrato.
@@ -129,6 +131,15 @@ e, no que mudou, conta as palavras.
   - relógio mudado em mais de 2 minutos;
   - pausa, aqui ou no app, por 1 minuto ou mais.
 - O que precisa sobreviver a um fechamento fica em `contract.json`.
+
+## Escalada no dia
+
+- Opcional (opt-in na Torre de Vigília, em "Escalada no dia"): reincidências no mesmo dia endurecem a próxima intervenção
+  daquela categoria (`aviso → bloqueio suave → bloqueio duro`).
+- O nível volta ao padrão automaticamente na virada do dia local. O estado local que sobrevive a reinícios fica em
+  `escalation.json`.
+- Quando atinge o bloqueio duro, a tela e a extensão removem "deixar passar" e "5 minutos e volto", mantendo a saída de
+  **emergência** (bandeja, tela da intenção, extensão ou Torre de Vigília), que libera a escalada pelo resto do dia.
 
 ## Trava das fontes (extensão da Fase 6)
 

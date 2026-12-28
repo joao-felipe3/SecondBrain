@@ -88,10 +88,10 @@ export class SourceUnlockService {
 
   async forGuardian(
     userId: string,
-    presence: GuardianPresence,
+    presence: GuardianPresence | null,
     now: Date = new Date(),
   ): Promise<SourceLockSync | null> {
-    this.seen.set(userId, { at: now.getTime(), ...presence });
+    if (presence) this.seen.set(userId, { at: now.getTime(), ...presence });
     const [{ windows, sources, passes, freeAvailable }, { studyChannels }] = await Promise.all([
       this.view(userId, now),
       this.guardianConfig.get(userId),

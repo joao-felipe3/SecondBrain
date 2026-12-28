@@ -15,16 +15,24 @@ vi.mock('~/composables/useSuggestions', () => ({
   useSuggestions: () => ({ isOn: () => true }),
   openWhy: vi.fn(),
 }));
+const openRecovery = vi.hoisted(() => vi.fn());
+vi.mock('~/composables/useRecovery', () => ({
+  useRecovery: () => ({ open: openRecovery }),
+}));
 
 import { cyclePlan, cyclePlanVersion, type CyclePlanView } from '~/composables/useCyclePlan';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import CyclePlanPanel from '~/features/mirror/components/CyclePlanPanel.vue';
 import CyclePlanReview from '~/features/mirror/components/CyclePlanReview.vue';
+import RecoveryDayLine from '~/features/mirror/components/RecoveryDayLine.vue';
 import {
   basisText,
+  makerRhythmNote,
   planLine,
   planProblem,
   startingGoal,
+  waveWeekKinds,
+  weekGoalNote,
   type PlanOptions,
 } from '~/features/mirror/utils/cyclePlan';
 
@@ -71,6 +79,7 @@ let current: CyclePlanView | null = null;
 beforeEach(() => {
   setActivePinia(createPinia());
   for (const mock of Object.values(http)) mock.mockReset();
+  openRecovery.mockReset();
   current = null;
   cyclePlan.value = null;
   http.get.mockImplementation((path: string) =>
@@ -95,7 +104,19 @@ const press = async (wrapper: VueWrapper<any>, text: string) => {
 describe('textos', () => {
   it('a linha diz a semana e quanto falta, sem cobrar', () => {
     expect(planLine(plan())).toBe('Semana 2 de 6 · TCC: 3 h de 5 h');
+    expect(planLine(plan({ currentIntensity: 'heavy' }))).toBe(
+      'Semana 2 de 6 · TCC: 3 h de 5 h · Pesada',
+    );
+    expect(planLine(plan({ recoveryToday: true }))).toBe(
+      'Semana 2 de 6 · TCC: 3 h de 5 h · Dia de recuperação',
+    );
     expect(planLine(plan({ over: true }))).toBe('Seu plano de 6 semanas terminou');
+    expect(weekGoalNote(plan({ main: { ...plan().main, weekGoal: 360 } }))).toContain('Semana pesada');
+    expect(
+      weekGoalNote(plan({ currentIntensity: 'light', main: { ...plan().main, weekGoal: 210 } })),
+    ).toContain('deload');
+    expect(makerRhythmNote('heavy', false, 120)).toContain('120 min');
+    expect(makerRhythmNote('medium', true, 60)).toContain('recuperação');
   });
 
   it('a meta sugerida vem do costume, depois da meta do projeto, e diz de onde veio', () => {
@@ -226,5 +247,86 @@ describe('fora da gaveta', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('Semana anterior do plano: 4 h 30 min.');
     expect(wrapper.text()).toContain('sem nota');
+  });
+
+  it('monta ondas com deload e dias de recuperação, e aciona Quest de Recuperação no dia leve', async () => {
+    const wrapper = await open();
+    await press(wrapper, 'Montar um plano');
+    await wrapper.find('[name="main"]').setValue('tcc');
+    await press(wrapper, '4 semanas');
+    await press(wrapper, 'Ondas com deload');
+    await press(wrapper, 'Dom');
+    http.post.mockImplementation(() =>
+      ok({
+        plan: plan({
+          weeks: 4,
+          week: 3,
+          weekKinds: waveWeekKinds(4),
+          currentIntensity: 'heavy',
+          makerMinutes: 120,
+          makerBlocks: 2,
+          recoveryWeekdays: [0],
+          recoveryToday: false,
+          main: { ...plan().main, goal: 240, weekGoal: 290 },
+        }),
+      }),
+    );
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledWith('/mirror/plan', {
+      weeks: 4,
+      mainId: 'tcc',
+      mainGoal: 240,
+      supportId: null,
+      supportGoal: null,
+      habitId: null,
+      weekKinds: ['medium', 'medium', 'heavy', 'light'],
+      recoveryWeekdays: [0],
+    });
+    expect(wrapper.text()).toContain('Semana pesada');
+    expect(wrapper.text()).toContain('Blocos Maker nesta semana: 2');
+    expect(wrapper.text()).toContain('Dias fixos de recuperação: Dom.');
+
+    // marcar hoje como recuperação e abrir Quest de Recuperação
+    http.post.mockImplementation(() =>
+      ok({
+        plan: plan({
+          weeks: 4,
+          week: 3,
+          weekKinds: waveWeekKinds(4),
+          currentIntensity: 'heavy',
+          makerMinutes: 60,
+          makerBlocks: 2,
+          recoveryWeekdays: [0],
+          recoveryToday: true,
+        }),
+      }),
+    );
+    await press(wrapper, 'Marcar hoje como recuperação');
+    expect(http.post).toHaveBeenLastCalledWith('/mirror/plan/recovery-day', { active: true });
+    expect(wrapper.text()).toContain('Hoje é dia de recuperação deliberada');
+    await press(wrapper, 'Fazer Quest de Recuperação');
+    expect(openRecovery).toHaveBeenCalledTimes(1);
+
+    // linha dedicada no Gabinete / Agenda
+    const line = mount(RecoveryDayLine, {
+      props: {
+        cycleDay: {
+          week: 3,
+          weeks: 4,
+          intensity: 'heavy',
+          recoveryDay: true,
+          capacityFactor: 0.5,
+          makerMinutes: 60,
+          workType: 'writing',
+          weekFrom: '2026-12-30',
+          weekTo: '2027-01-05',
+        },
+        light: { reason: 'recovery', heldBack: 2, heldIds: ['a', 'b'] },
+      },
+    });
+    expect(line.text()).toContain('Dia de recuperação: 2 pesadas fora das sugestões.');
+    await line.find('button').trigger('click');
+    expect(openRecovery).toHaveBeenCalledTimes(2);
   });
 });

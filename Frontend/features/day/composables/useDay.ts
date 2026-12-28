@@ -78,10 +78,19 @@ export function useDay(initialDate: string = todayKey()) {
   const assignments = ref<Assignments>({});
 
   const { plan, dayFactor } = useDayPlan(date);
-  /** É a semana leve que está mudando a capacidade? Num dia de Survival, o menor número é o dele. */
+  /** Hoje está marcado como dia de recuperação deliberada no plano de ciclo? */
+  const recoveryDay = computed(
+    () =>
+      !!plan.value.cycleDay?.recoveryDay &&
+      dayFactor.value <= (plan.value.cycleDay?.capacityFactor ?? 1),
+  );
+  /** É a semana leve (por carga ou planejada no ciclo) que está mudando a capacidade? */
   const lightWeek = computed(() => {
+    if (recoveryDay.value) return false;
     const week = lightWeekOn(date.value);
-    return !!week && dayFactor.value >= week.factor;
+    if (week && dayFactor.value >= week.factor) return true;
+    const cycle = plan.value.cycleDay;
+    return cycle?.intensity === 'light' && dayFactor.value >= cycle.capacityFactor;
   });
   const taskStore = useTaskStore();
   /** A Quest presa traz a duração da tarefa de verdade; sem ela carregada, vale um pomodoro. */
@@ -332,6 +341,7 @@ export function useDay(initialDate: string = todayKey()) {
     capacityMinutes,
     dayFactor,
     lightWeek,
+    recoveryDay,
     energyFit,
     forecastOf,
     nudge,

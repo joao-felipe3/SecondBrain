@@ -3,9 +3,9 @@
   <div v-if="view" ref="root" class="memory">
     <h3>Memória</h3>
     <p>
-      A conversa de cada projeto passa a lembrar das <strong>tarefas que você concluiu</strong> e da sua
-      <strong>Descarga</strong>, e mostra de onde tirou a resposta. Diário, humor, respostas pessoais e
-      notas ficam de fora.
+      A conversa de cada projeto passa a lembrar das <strong>tarefas que você concluiu</strong>, da sua
+      <strong>Descarga</strong> e das <strong>notas</strong> (exceto as particulares), e mostra de onde
+      tirou a resposta. Diário, humor, respostas pessoais e notas particulares ficam de fora.
     </p>
 
     <template v-if="view.enabled">
@@ -34,7 +34,7 @@
 
     <div v-if="stored" class="memory-actions">
       <template v-if="asking">
-        <span>Apagar tudo? As tarefas e a Descarga continuam no app.</span>
+        <span>Apagar tudo? As tarefas, a Descarga e as notas continuam no app.</span>
         <button type="button" :disabled="busy" @click="erase">Apagar</button>
         <button type="button" @click="asking = false">Voltar</button>
       </template>
@@ -54,6 +54,7 @@ interface MemoryStatus {
   enabled: boolean;
   tasks: number;
   dumps: number;
+  notes?: number;
   waiting: number;
   estimate: { texts: number; usd: number } | null;
 }
@@ -65,11 +66,13 @@ const view = ref<MemoryStatus | null>(null);
 const busy = ref(false);
 const asking = ref(false);
 const error = ref('');
-const stored = computed(() => Boolean(view.value && view.value.tasks + view.value.dumps));
+const stored = computed(() =>
+  Boolean(view.value && view.value.tasks + view.value.dumps + (view.value.notes ?? 0)),
+);
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const countText = ({ tasks, dumps }: MemoryStatus) =>
-  `${plural(tasks, 'tarefa', 'tarefas')} e ${plural(dumps, 'anotação', 'anotações')}.`;
+const countText = ({ tasks, dumps, notes = 0 }: MemoryStatus) =>
+  `${plural(tasks, 'tarefa', 'tarefas')}, ${plural(dumps, 'anotação', 'anotações')} e ${plural(notes, 'nota', 'notas')}.`;
 const waitingText = (n: number) =>
   `${plural(n, 'texto ainda está sendo preparado', 'textos ainda estão sendo preparados')}.`;
 function costText({ texts, usd }: { texts: number; usd: number }) {

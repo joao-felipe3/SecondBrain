@@ -46,6 +46,7 @@ export const EXPORTED: Record<string, string> = {
   focoCombates: 'combat_sessions',
   focoContratos: 'focus_contracts',
   esforco: 'effort_logs',
+  calibracaoDeFlow: 'flow_feedback',
   ajudasParaComecar: 'start_helps',
   humor: 'player_checkins',
   checkins: 'ema_checkins',
@@ -92,7 +93,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   push_subscriptions: 'chaves de aviso do navegador',
   reminder_keys: 'chaves dos botões dos lembretes',
   notice_keys: 'chaves dos botões dos outros avisos',
-  memory_items: 'cópia das tarefas e da Descarga, preparada para a busca',
+  memory_items:
+    'cópia das tarefas, da Descarga e das notas (exceto particulares), preparada para a busca',
   memory_state: 'só diz se a busca acima está ligada',
   bard_songs: 'áudio, não texto; a letra está em `diarioECronicas`',
   guardian_focus: 'estado do momento',

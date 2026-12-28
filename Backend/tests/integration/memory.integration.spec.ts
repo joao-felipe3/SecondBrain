@@ -1,4 +1,4 @@
-/** Integração da Fase 16: a memória das tarefas concluídas e da Descarga na conversa do projeto (ADR-035). */
+/** Integração da Fase 16 e 17B (item 19): memória de tarefas concluídas, Descarga e notas não particulares (ADR-035 e ADR-039). */
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -74,12 +74,29 @@ describe('Memória na conversa do projeto (Fase 16)', () => {
     await drain();
     expect(await status()).toMatchObject({ enabled: true, tasks: 1, waiting: 0 });
 
-    // com ela ligada, o que é concluído ou anotado entra sozinho
+    // com ela ligada, o que é concluído ou anotado entra sozinho; nota particular nunca entra
     const bread = await complete('Comprar pão', '');
     const { body: dump } = await http
       .post('/cognitive/default-user/brain-dump')
       .send({ text: 'Ligar para o banco' });
-    await until(async () => (await status()).tasks + (await status()).dumps === 3);
+    const notePayload = {
+      title: 'Checklist de deploy',
+      body: 'Conferir DNS antes de publicar o site',
+      isPrivate: false,
+      base: 0,
+      editor: 'pc',
+      at: '2026-12-20T12:00:00.000Z',
+    };
+    await http.put('/notes/nota-publica-1').send(notePayload).expect(200);
+    await http
+      .put('/notes/nota-particular-1')
+      .send({ ...notePayload, title: 'Segredo', body: 'Senha secreta do site', isPrivate: true })
+      .expect(200);
+    await until(async () => {
+      const s = await status();
+      return s.tasks === 2 && s.dumps === 1 && s.notes === 1;
+    });
+    await drain();
 
     const { insertedId } = await conn
       .collection('projects')
@@ -91,11 +108,21 @@ describe('Memória na conversa do projeto (Fase 16)', () => {
       .post(`/projects/${String(insertedId)}/chat`)
       .send({ question: 'Como resolvi o erro no deploy?' })
       .expect(201);
-    expect(answer.mock.calls.at(-1)![0]).toContain('O site não abria no deploy');
+    const lastPrompt = answer.mock.calls.at(-1)![0];
+    expect(lastPrompt).toContain('O site não abria no deploy');
+    expect(lastPrompt).toContain('Conferir DNS antes de publicar o site');
+    expect(lastPrompt).not.toContain('Senha secreta do site');
     expect(reply.message).toMatchObject({
       basis: ['geral', 'memoria'],
       memories: [{ kind: 'task', title: 'Renovar o certificado' }],
     });
+
+    // marcar a nota como particular tira da memória na hora
+    await http
+      .put('/notes/nota-publica-1')
+      .send({ ...notePayload, isPrivate: true, base: 1 })
+      .expect(200);
+    await until(async () => (await status()).notes === 0);
 
     // apagar a tarefa ou a anotação tira da memória
     await http.delete(`/tasks/item/${bread}`).expect(200);
@@ -103,8 +130,10 @@ describe('Memória na conversa do projeto (Fase 16)', () => {
     await until(async () => (await status()).tasks + (await status()).dumps === 1);
 
     const { body: erased } = await http.delete('/memory').expect(200);
-    expect(erased).toMatchObject({ enabled: false, tasks: 0, dumps: 0 });
+    expect(erased).toMatchObject({ enabled: false, tasks: 0, dumps: 0, notes: 0 });
     await drain();
     expect(await conn.collection('memory_items').countDocuments()).toBe(0);
+    // apagar a memória não apaga as notas do usuário
+    expect((await http.get('/notes').expect(200)).body).toHaveLength(2);
   });
 });

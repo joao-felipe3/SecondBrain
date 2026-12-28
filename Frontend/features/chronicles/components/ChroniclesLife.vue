@@ -27,7 +27,7 @@
         :src="npc.puppet"
         :params="npc.id === 'bard' ? { boca: mouth ?? 0, intensidade: singing ? 1 : 0 } : undefined"
         @ready="ready[npc.id] = true"
-        @cue="npc.id === 'bard' && music.play($event)"
+        @cue="npc.id === 'bard' && !silent && music.play($event)"
         @failed="failed[npc.id] = true"
       />
     </div>
@@ -54,6 +54,8 @@ const props = defineProps<{
   mouth?: number;
   /** o Bardo está cantando: dedilha com vontade (parado, de leve: `intensidade` na marionete) */
   singing?: boolean;
+  /** No celular o alaúde de fundo não toca: ninguém pediu som ao abrir a tela. */
+  silent?: boolean;
 }>();
 
 interface PuppetHandle {
@@ -63,7 +65,9 @@ const canvases: Record<string, PuppetHandle | null> = {};
 // o alaúde do Bardo soa sempre ao fundo (as notas vêm da própria marionete, como no Saguão); quando ele canta,
 // o alaúde some devagar e volta no fim, para o canto não entrar do nada
 const music = useHallMusic();
-onMounted(() => music.arm({ ambient: false }));
+onMounted(() => {
+  if (!props.silent) music.arm({ ambient: false });
+});
 onBeforeUnmount(() => music.duck(false));
 watch(
   () => props.singing,

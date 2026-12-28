@@ -20,7 +20,7 @@ export const MEMORY_TUNING = {
   agePenalty: 0.3,
 } as const;
 
-export const MEMORY_KINDS = ['task', 'dump'] as const;
+export const MEMORY_KINDS = ['task', 'dump', 'note'] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
 export interface MemoryDraft {
@@ -66,8 +66,8 @@ export function taskDraft(task: TaskRecord): MemoryDraft | null {
 }
 
 /**
- * A anotação que virou tarefa sai: a tarefa, quando concluída, já a representa. A que virou nota também: as notas não vão
- * para a IA (ADR-039), e o texto dela não pode ficar aqui.
+ * A anotação que virou tarefa sai: a tarefa, quando concluída, já a representa. A que virou nota também: a nota passa
+ * a responder por si (e, se virar particular, sai da memória, ADR-039).
  */
 export function dumpDraft(item: {
   _id: unknown;
@@ -83,6 +83,45 @@ export function dumpDraft(item: {
     text: clip(item.text, MEMORY_TUNING.textMax),
     projectId: null,
     at: item.createdAt ?? new Date(0),
+  };
+}
+
+export interface MemoryNoteSource {
+  _id: unknown;
+  title?: string;
+  body?: string;
+  isPrivate?: boolean;
+  tags?: string[];
+  projectId?: string | null;
+  updatedAt?: Date;
+  createdAt?: Date;
+  deletedAt?: Date | null;
+}
+
+/**
+ * Nota livre entra na memória só quando não é particular nem está na lixeira (Fase 17B, item 19, ADR-035 e ADR-039).
+ * Sem título, usa a primeira linha com texto como rótulo.
+ */
+export function noteDraft(note: MemoryNoteSource): MemoryDraft | null {
+  if (note.isPrivate || note.deletedAt) return null;
+  const rawTitle = (note.title ?? '').trim();
+  const rawBody = (note.body ?? '').trim();
+  if (!rawTitle && !rawBody) return null;
+  const firstLine =
+    rawBody
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^#+\s*|^- \[[ xX]\]\s*|^- \s*/, '').trim())
+      .find(Boolean) ?? '';
+  const title = clip(rawTitle || firstLine || rawBody, 200);
+  const tags = (note.tags ?? []).map((tag) => tag.trim()).filter(Boolean);
+  const text = [rawBody, tags.length > 0 && `Etiquetas: ${tags.join(', ')}`].filter(Boolean).join('\n');
+  return {
+    kind: 'note',
+    sourceId: String(note._id),
+    title,
+    text: clip(text, MEMORY_TUNING.textMax),
+    projectId: note.projectId ?? null,
+    at: note.updatedAt ?? note.createdAt ?? new Date(0),
   };
 }
 
@@ -107,6 +146,7 @@ export function similarity(query: readonly number[], packed: Uint8Array): number
 }
 
 interface Rankable {
+  kind?: MemoryKind;
   sourceId: string;
   title: string;
   projectId: string | null;
@@ -121,9 +161,10 @@ export function mergeRankings<T extends Rankable>(
   const scores = new Map<string, { row: T; score: number }>();
   for (const list of lists) {
     list.forEach((row, place) => {
-      const entry = scores.get(row.sourceId) ?? { row, score: 0 };
+      const key = row.kind ? `${row.kind}:${row.sourceId}` : row.sourceId;
+      const entry = scores.get(key) ?? { row, score: 0 };
       entry.score += 1 / (60 + place);
-      scores.set(row.sourceId, entry);
+      scores.set(key, entry);
     });
   }
   const seen = new Set<string>();

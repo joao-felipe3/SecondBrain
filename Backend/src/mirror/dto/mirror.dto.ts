@@ -2,6 +2,7 @@ import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsMongoId,
@@ -13,7 +14,14 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { CYCLE_TUNING, CYCLE_WEEKS, type CycleWeeks } from '../rules/cycle-plan.util';
+import {
+  CYCLE_TUNING,
+  CYCLE_WEEKS,
+  WEEK_INTENSITIES,
+  type CycleWeeks,
+  type WeekIntensity,
+} from '../rules/cycle-plan.util';
+import { FLOW_VERDICTS, type FlowVerdict } from '../rules/flow-leveling.util';
 import {
   BOTTLENECKS,
   ESTIMATE_MISSES,
@@ -81,6 +89,48 @@ export class CyclePlanDto {
   @IsOptional()
   @IsMongoId()
   habitId?: string | null;
+
+  /** Intensidade de cada semana (`light`, `medium`, `heavy`); se omitido, todas médias. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsIn(WEEK_INTENSITIES, { each: true })
+  weekKinds?: WeekIntensity[];
+
+  /** Dias fixos de recuperação na semana (0 = domingo … 6 = sábado, até 3). */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(CYCLE_TUNING.maxRecoveryWeekdays)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
+  recoveryWeekdays?: number[];
+}
+
+/** Marcar ou desmarcar um dia específico como recuperação deliberada dentro do plano. */
+export class RecoveryDayDto {
+  @IsBoolean()
+  active!: boolean;
+
+  /** Dia local (AAAA-MM-DD). Sem ele, vale hoje. */
+  @IsOptional()
+  @Matches(DAY)
+  day?: string;
+}
+
+/** Correção rápida da pessoa ("foi fácil / na medida / foi difícil") para calibrar o Flow (Fase 16, itens 18 e 21). */
+export class FlowFeedbackDto {
+  @IsMongoId()
+  taskId!: string;
+
+  @IsIn(FLOW_VERDICTS)
+  verdict!: FlowVerdict;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  difficulty?: number | null;
 }
 
 /** As três perguntas, todas opcionais. O que não vier fica sem resposta. */

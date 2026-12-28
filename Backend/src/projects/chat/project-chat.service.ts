@@ -49,11 +49,17 @@ export interface ChatLimits {
 
 type Reply = Pick<ChatMessage, 'answer' | 'basis' | 'sources' | 'memories' | 'linked' | 'links'>;
 
+const MEMORY_KIND_LABELS: Record<MemoryHit['kind'], string> = {
+  task: 'Tarefa concluída',
+  dump: 'Anotação',
+  note: 'Nota',
+};
+
 /** Uma lembrança para o prompt. O marcador de fim do bloco não pode vir de dentro do texto. */
 const describeMemory = ({ kind, title, text, at, project }: MemoryHit): string => {
-  const what = kind === 'task' ? 'Tarefa concluída' : 'Anotação';
+  const what = MEMORY_KIND_LABELS[kind];
   const where = project ? `, no projeto "${project}"` : '';
-  const body = kind === 'task' ? `${title}\n${text}` : text;
+  const body = kind === 'dump' ? text : text && text !== title ? `${title}\n${text}` : title;
   return `${what} em ${at.toISOString().slice(0, 10)}${where}:\n${body}`.trim().replace(/>>>|<<</g, '');
 };
 

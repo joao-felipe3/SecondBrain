@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { MEMORY_KINDS, type MemoryKind } from './memory.rules';
 
-/** Um texto que a memória pode achar. Dá para refazer tudo a partir das tarefas e da Descarga. */
+/** Um texto que a memória pode achar. Dá para refazer tudo a partir das tarefas, da Descarga e das notas. */
 @Schema({ collection: 'memory_items', timestamps: true })
 export class MemoryItem {
   @Prop({ type: String, required: true })

@@ -56,6 +56,14 @@
       short
       :light="light"
     />
+    <RecoveryDayLine
+      v-if="!awayUntil && state.phase !== 'over'"
+      class="link held"
+      :class="{ gone: due }"
+      short
+      :cycle-day="cycleDay"
+      :light="light"
+    />
   </div>
 </template>
 
@@ -65,8 +73,10 @@ import { canSkipAnchor } from '~/composables/utils/anchorStack';
 import { clock } from '~/composables/utils/dayAllocation';
 import { shortDay } from '~/composables/utils/waiting';
 import { debtNote, type LightDayView } from '~/composables/utils/effort';
+import type { CycleDayView } from '~/composables/useDayPlan';
 import type { NowState } from '~/composables/utils/dayNow';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
+import RecoveryDayLine from '~/features/mirror/components/RecoveryDayLine.vue';
 import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
@@ -76,6 +86,7 @@ const props = defineProps<{
   due: AnchorDayItem | null;
   canReschedule?: boolean;
   light?: LightDayView | null;
+  cycleDay?: CycleDayView | null;
   /** O último dia da ausência que cobre hoje. */
   awayUntil?: string;
 }>();

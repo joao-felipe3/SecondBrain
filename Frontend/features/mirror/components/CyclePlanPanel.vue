@@ -30,7 +30,10 @@
           <CyclePlanNumbers :numbers="plan.total" />
         </div>
         <div v-else class="block">
-          <h4>Semana {{ plan.week }} de {{ plan.weeks }}</h4>
+          <h4>
+            Semana {{ plan.week }} de {{ plan.weeks
+            }}<template v-if="intensityTag"> · {{ intensityTag }}</template>
+          </h4>
           <p class="hint">{{ weekLabel(plan.current) }}. O plano vai até {{ dayLabel(plan.to) }}.</p>
           <div v-for="{ role, side } in sides" :key="role" class="card">
             <span class="hint">
@@ -42,13 +45,40 @@
             </span>
             <span>{{ progressText(side) }}</span>
           </div>
-          <p v-if="plan.main.weekGoal < plan.main.goal" class="hint">
-            {{
-              plan.main.eased
-                ? 'A meta está menor só nesta semana, por um ajuste que você aceitou.'
-                : 'A meta está menor por causa da semana leve.'
-            }}
-          </p>
+          <p v-if="goalNote" class="hint">{{ goalNote }}</p>
+
+          <div class="card rhythm-card">
+            <span class="hint">Ritmo e recuperação</span>
+            <p>
+              Blocos Maker nesta semana: <strong>{{ plan.makerBlocks ?? 0 }}</strong> · sugestão de
+              {{ plan.makerMinutes ?? 90 }} min
+            </p>
+            <p v-if="recoveryDaysLabel" class="hint">
+              Dias fixos de recuperação: {{ recoveryDaysLabel }}.
+            </p>
+            <p v-if="plan.recoveryToday" class="active">
+              Hoje é dia de recuperação deliberada (capacidade em 50%).
+            </p>
+            <div class="actions">
+              <button
+                v-if="plan.recoveryToday || plan.currentIntensity === 'light'"
+                type="button"
+                class="btn"
+                @click="openRecovery()"
+              >
+                Fazer Quest de Recuperação
+              </button>
+              <button
+                type="button"
+                class="link"
+                :disabled="busy"
+                @click="toggleTodayRecovery(!plan.recoveryToday)"
+              >
+                {{ plan.recoveryToday ? 'Tirar hoje da recuperação' : 'Marcar hoje como recuperação' }}
+              </button>
+            </div>
+          </div>
+
           <p v-if="plan.habit">
             {{ plan.habit.name ?? 'Hábito apagado' }}: {{ plan.habit.done }}
             {{ plan.habit.done === 1 ? 'vez' : 'vezes' }} nesta semana.
@@ -61,7 +91,12 @@
           <h4>Semanas</h4>
           <ul>
             <li v-for="(week, index) in plan.history" :key="week.from" class="row">
-              <span>{{ index + 1 }}ª · {{ weekLabel(week) }}</span>
+              <span>
+                {{ index + 1 }}ª · {{ weekLabel(week)
+                }}<template v-if="hasWaves && week.intensity">
+                  · {{ INTENSITY_SHORT[week.intensity] }}</template
+                >
+              </span>
               <strong>{{ duration(week.minutes) }}</strong>
             </li>
           </ul>
@@ -101,8 +136,10 @@ import {
   cyclePlan as plan,
   loadCyclePlan,
   saveCyclePlan,
+  setCycleRecoveryDay,
   stopCyclePlan,
 } from '~/composables/useCyclePlan';
+import { useRecovery } from '~/composables/useRecovery';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { workTypeTitle } from '~/composables/utils/workType';
 import { duration } from '~/features/journal/utils/journal';
@@ -111,15 +148,21 @@ import CyclePlanForm from '~/features/mirror/components/CyclePlanForm.vue';
 import CyclePlanNumbers from '~/features/mirror/components/CyclePlanNumbers.vue';
 import WeekFitCard from '~/features/mirror/components/WeekFitCard.vue';
 import {
+  INTENSITY_LABEL,
+  INTENSITY_SHORT,
   averageText,
+  isUniformKinds,
   progressPercent,
   progressText,
+  recoveryWeekdaysText,
   repeatInput,
   sideName,
+  weekGoalNote,
 } from '~/features/mirror/utils/cyclePlan';
 import { dayLabel, weekLabel } from '~/features/mirror/utils/load';
 
 const { isOn } = useSuggestions();
+const { open: openRecovery } = useRecovery();
 const read = ref(false);
 const failed = ref(false);
 const editing = ref(false);
@@ -131,6 +174,15 @@ const sides = computed(() => {
   const { main, support } = plan.value;
   return [{ role: 'Principal', side: main }, ...(support ? [{ role: 'Apoio', side: support }] : [])];
 });
+
+const hasWaves = computed(() => !isUniformKinds(plan.value?.weekKinds));
+const intensityTag = computed(() => {
+  const intensity = plan.value?.currentIntensity;
+  if (!intensity) return '';
+  return hasWaves.value || intensity !== 'medium' ? INTENSITY_LABEL[intensity] : '';
+});
+const goalNote = computed(() => (plan.value ? weekGoalNote(plan.value) : ''));
+const recoveryDaysLabel = computed(() => recoveryWeekdaysText(plan.value?.recoveryWeekdays));
 
 async function load() {
   failed.value = false;
@@ -144,6 +196,7 @@ async function send(request: () => Promise<boolean>) {
   busy.value = false;
 }
 const repeat = () => send(() => saveCyclePlan(repeatInput(plan.value!)));
+const toggleTodayRecovery = (active: boolean) => send(() => setCycleRecoveryDay(active));
 async function stop() {
   await send(stopCyclePlan);
   stopping.value = false;

@@ -46,12 +46,18 @@ export function capacityFactorFor(snap: CharacterSnapshot | null, date: string):
 }
 
 /** Uma linha curta para o plano e o orçamento; vazia quando a capacidade é a de sempre. */
-export function capacityNote(factor: number, short = false, lightWeek = false): string {
+export function capacityNote(
+  factor: number,
+  short = false,
+  lightWeek = false,
+  recoveryDay = false,
+): string {
   if (factor === 1) return '';
   const mode = factor < 1 ? 'Survival' : 'Berserk';
-  const name = lightWeek ? 'Semana leve' : mode;
+  const name = recoveryDay ? 'Recuperação' : lightWeek ? 'Semana leve' : mode;
   const percent = `${Math.round(factor * 100)}%`;
   // na placa pintada só há uma linha
-  if (short) return lightWeek ? `${name}: ${percent}` : `${name}: cabe ${percent}`;
+  if (short) return recoveryDay || lightWeek ? `${name}: ${percent}` : `${name}: cabe ${percent}`;
+  if (recoveryDay) return `Dia de recuperação: ${percent} da capacidade hoje`;
   return `${name}: ${percent} da capacidade hoje`;
 }

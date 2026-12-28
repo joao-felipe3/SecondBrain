@@ -89,6 +89,7 @@
           :overcommit="day.overcommit.value"
           :day-factor="day.dayFactor.value"
           :light-week="day.lightWeek.value"
+          :recovery-day="day.recoveryDay.value"
           :energy="day.energyFit.value"
           roomy
         />
@@ -97,6 +98,11 @@
       <CyclePlanLine class="ph-paper plan-line" @open="$emit('open-plan')" />
       <WeekFitLine class="ph-paper plan-line" @open="$emit('open-plan')" />
       <HeldHeavyLine class="ph-paper plan-line" :light="day.plan.value.lightDay" />
+      <RecoveryDayLine
+        class="ph-paper plan-line"
+        :cycle-day="day.plan.value.cycleDay"
+        :light="day.plan.value.lightDay"
+      />
 
       <section
         class="tray"
@@ -226,6 +232,7 @@ import PhoneDayQuest from '~/features/day/components/PhoneDayQuest.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import PhoneDayWindow from '~/features/day/components/PhoneDayWindow.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
+import RecoveryDayLine from '~/features/mirror/components/RecoveryDayLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';

@@ -25,9 +25,9 @@ export class ProjectChatMessage {
   @Prop({ type: [{ _id: false, material: String, page: Number }], default: [] })
   sources!: { material: string; page: number }[];
 
-  /** O que a pessoa já fez ou anotou e apoiou a resposta (Fase 16, item 11). */
+  /** O que a pessoa já fez ou anotou e apoiou a resposta (Fase 16, item 11; Fase 17B, item 19). */
   @Prop({ type: [{ _id: false, kind: { type: String }, title: String, at: Date }], default: [] })
-  memories!: { kind: 'task' | 'dump'; title: string; at: Date }[];
+  memories!: { kind: 'task' | 'dump' | 'note'; title: string; at: Date }[];
 
   /** As tarefas e os projetos ligados que apoiaram a resposta (Fase 16, item 25). */
   @Prop({ type: [{ _id: false, kind: { type: String }, title: String, why: String }], default: [] })

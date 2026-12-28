@@ -71,6 +71,7 @@
           @full-day="setView('day')"
           :can-reschedule="hasPlaced"
           :light="day.plan.value.lightDay"
+          :cycle-day="day.plan.value.cycleDay"
           @reschedule="reschedule"
           @close-day="closing.show(day.date.value)"
           @open-plan="openPlan"
@@ -159,6 +160,7 @@
           :overcommit="day.overcommit.value"
           :day-factor="day.dayFactor.value"
           :light-week="day.lightWeek.value"
+          :recovery-day="day.recoveryDay.value"
           :energy="day.energyFit.value"
         />
       </aside>
@@ -376,6 +378,8 @@ const { get: apiGet } = useApiFetch();
 const { help } = useHelpOffer();
 const { ensureCharacter } = useCharacter();
 import { openMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { cyclePlan } from '~/composables/useCyclePlan';
+import { makerRhythmNote } from '~/features/mirror/utils/cyclePlan';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { currentCharacter, useCharacter } from '~/composables/useCharacter';
@@ -531,13 +535,22 @@ const makerTargetId = computed(
   () => selected.value ?? Object.keys(day.placed.value)[0] ?? day.tray.value[0]?.id ?? null,
 );
 
-/** Prepara o Bloco Maker com o kit da missão; os diálogos são os do widget do Pomodoro. */
+/** Prepara o Bloco Maker com o kit da missão e o ritmo do plano de ciclo; os diálogos são os do widget do Pomodoro. */
 function prepareMaker(taskId: string) {
   if (!pomodoro.isIdle.value && !pomodoro.isBreak.value) {
     return say('Já há um foco em andamento. Encerre-o antes de começar outro bloco.');
   }
   const task = taskStore.tasks.find((t) => String(t._id ?? t.id) === taskId);
-  openMakerBlock(taskId, Array.isArray(task?.kit) ? task.kit : []);
+  const period = day.plan.value.cycleDay;
+  const plan = cyclePlan.value && !cyclePlan.value.over ? cyclePlan.value : null;
+  const intensity = period?.intensity ?? plan?.currentIntensity;
+  const recovery = period?.recoveryDay ?? plan?.recoveryToday ?? false;
+  const suggested = period?.makerMinutes ?? plan?.makerMinutes ?? 90;
+  const rhythmNote = makerRhythmNote(intensity, recovery, suggested);
+  openMakerBlock(taskId, Array.isArray(task?.kit) ? task.kit : [], suggested, {
+    rhythmNote,
+    recoveryDay: recovery,
+  });
 }
 
 function openMaker() {

@@ -59,6 +59,11 @@
     <CyclePlanLine class="ph-paper plan-line" @open="$emit('open-plan')" />
     <WeekFitLine class="ph-paper plan-line" @open="$emit('open-plan')" />
     <HeldHeavyLine class="ph-paper plan-line" :light="day.plan.value.lightDay" />
+    <RecoveryDayLine
+      class="ph-paper plan-line"
+      :cycle-day="day.plan.value.cycleDay"
+      :light="day.plan.value.lightDay"
+    />
 
     <section v-if="after.length" aria-label="Depois">
       <h2 class="after-title">Depois</h2>
@@ -99,6 +104,7 @@ import type { AgendaEntry } from '~/features/day/utils/dayAgenda';
 import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
+import RecoveryDayLine from '~/features/mirror/components/RecoveryDayLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import { minutesText } from '~/features/tasks/composables/taskRow';

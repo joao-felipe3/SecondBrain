@@ -173,4 +173,31 @@ describe('Bloco Maker (Frontend)', () => {
     await flushPromises();
     expect(maker.nextStep.value).toBeNull();
   });
+
+  it('mostra o contexto de periodização e oferece atalho para Quest de Recuperação no dia leve', async () => {
+    openMakerBlock('task-1', [], 60, {
+      rhythmNote: 'Hoje é seu dia de recuperação deliberada.',
+      recoveryDay: true,
+    });
+    const maker = useMakerBlock();
+    expect(maker.durationMin.value).toBe(60);
+    expect(maker.rhythmNote.value).toContain('recuperação');
+    expect(maker.isRecoveryDay.value).toBe(true);
+
+    const dialog = mount(MakerBlockDialog, {
+      props: {
+        phase: 'warmup',
+        duration: 60,
+        kit: [],
+        intention: '',
+        firstTouch: '',
+        warmupRemaining: 60,
+        rhythmNote: maker.rhythmNote.value,
+        recoveryDay: true,
+      },
+    });
+    expect(dialog.text()).toContain('recuperação deliberada');
+    await dialog.find('.maker-rhythm .maker-use').trigger('click');
+    expect(dialog.emitted('openRecovery')).toHaveLength(1);
+  });
 });

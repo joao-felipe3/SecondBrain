@@ -6,6 +6,7 @@ import { costOf } from '../ai/services/core/ai-pricing';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
 import { BrainDumpItem } from '../cognitive/schemas/brain-dump-item.schema';
 import { runsBackgroundWork } from '../config/env';
+import { Note } from '../notes/note.schema';
 import { ProjectRepository } from '../projects/repositories/project.repository';
 import { userIdOr } from '../shared/user/default-user';
 import { JobQueue } from '../shared/jobs/job-queue.service';
@@ -19,6 +20,7 @@ import {
   dumpDraft,
   hashOf,
   mergeRankings,
+  noteDraft,
   packVector,
   queryInput,
   similarity,
@@ -50,6 +52,7 @@ export interface MemoryStatus {
   enabled: boolean;
   tasks: number;
   dumps: number;
+  notes: number;
   /** Já guardados, esperando o preparo para a busca por sentido. */
   waiting: number;
   /** Quanto custaria ligar agora; só com a memória desligada. */
@@ -62,8 +65,8 @@ type Row = Pick<
 >;
 
 /**
- * Memória do que a pessoa já fez e anotou (Fase 16, ADR-035): tarefas concluídas e Descarga, só depois que ela liga.
- * O texto entra na hora; o vetor da busca por sentido vem depois, pela fila. O que está sem vetor é a lista do que falta.
+ * Memória do que a pessoa já fez e anotou (Fase 16, ADR-035; Fase 17B, item 19): tarefas concluídas, Descarga e notas
+ * não particulares, só depois que ela liga. O texto entra na hora; o vetor da busca por sentido vem depois, pela fila.
  */
 @Injectable()
 export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
@@ -73,6 +76,7 @@ export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
     @InjectModel(MemoryItem.name) private readonly items: Model<MemoryItem>,
     @InjectModel(MemoryState.name) private readonly states: Model<MemoryState>,
     @InjectModel(BrainDumpItem.name) private readonly dumps: Model<BrainDumpItem>,
+    @InjectModel(Note.name) private readonly notes: Model<Note>,
     private readonly tasks: TaskRepository,
     private readonly projects: ProjectRepository,
     private readonly queue: JobQueue,
@@ -99,13 +103,21 @@ export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
 
   async status(userId: string): Promise<MemoryStatus> {
     const mine = { userId: { $eq: userId } };
-    const [enabled, tasks, dumps, waiting] = await Promise.all([
+    const [enabled, tasks, dumps, notes, waiting] = await Promise.all([
       this.isOn(userId),
       this.items.countDocuments({ ...mine, kind: 'task' }),
       this.items.countDocuments({ ...mine, kind: 'dump' }),
+      this.items.countDocuments({ ...mine, kind: 'note' }),
       this.items.countDocuments({ ...mine, version: { $ne: MEMORY_VERSION } }),
     ]);
-    return { enabled, tasks, dumps, waiting, estimate: enabled ? null : await this.estimate(userId) };
+    return {
+      enabled,
+      tasks,
+      dumps,
+      notes,
+      waiting,
+      estimate: enabled ? null : await this.estimate(userId),
+    };
   }
 
   async turn(userId: string, on: boolean): Promise<MemoryStatus> {
@@ -127,7 +139,7 @@ export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
     );
     await this.items.deleteMany({ userId: { $eq: userId } });
     // uma gravação em andamento ainda pode aparecer na contagem, mas ela mesma se apaga em seguida (`save`)
-    return { ...(await this.status(userId)), tasks: 0, dumps: 0, waiting: 0 };
+    return { ...(await this.status(userId)), tasks: 0, dumps: 0, notes: 0, waiting: 0 };
   }
 
   /** Uma tarefa ou anotação mudou: guarda como está agora, ou tira o que não vale mais. */
@@ -167,13 +179,18 @@ export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
       .find(waiting)
       .sort({ failedAt: 1, at: -1 })
       .limit(PREPARE_BATCH)
-      .select('title text hash')
+      .select('kind sourceId title text hash')
       .lean();
     let failures = 0;
     let lastError: unknown;
-    for (const { _id, hash, title, text } of rows) {
+    for (const { _id, kind, sourceId, hash, title, text } of rows) {
       // a pessoa pode desligar no meio: nenhum texto sai depois disso
       if (!(await this.isOn(userId))) return;
+      // nota marcada como particular ou apagada durante o lote não vai ao Gemini
+      if (kind === 'note' && !(await this.read(userId, kind, sourceId))) {
+        await this.forget(kind, sourceId);
+        continue;
+      }
       try {
         const values = await this.executor.embedText(documentInput({ title, text }), MEMORY_MODEL);
         // se o texto mudou enquanto isso, este vetor não serve mais
@@ -257,18 +274,27 @@ export class MemoryService implements OnModuleInit, OnApplicationBootstrap {
       const task = await this.tasks.findById(sourceId);
       return task && ownedBy(userId)(task) ? taskDraft(task) : null;
     }
+    if (kind === 'note') {
+      const note = await this.notes
+        .findOne({ _id: { $eq: sourceId }, userId: { $eq: userId }, deletedAt: null, isPrivate: false })
+        .lean<Note>();
+      return note && noteDraft(note);
+    }
     const item = await this.dumps.findOne({ _id: { $eq: sourceId }, userId: { $eq: userId } }).lean();
     return item && dumpDraft(item);
   }
 
   private async sources(userId: string): Promise<MemoryDraft[]> {
-    const [tasks, dumps] = await Promise.all([
+    const [tasks, dumps, notes] = await Promise.all([
       this.tasks.find({ concluded: true }),
       this.dumps.find({ userId: { $eq: userId } }).lean(),
+      this.notes.find({ userId: { $eq: userId }, deletedAt: null, isPrivate: false }).lean<Note[]>(),
     ]);
-    return [...tasks.filter(ownedBy(userId)).map(taskDraft), ...dumps.map(dumpDraft)].filter(
-      (draft) => draft !== null,
-    );
+    return [
+      ...tasks.filter(ownedBy(userId)).map(taskDraft),
+      ...dumps.map(dumpDraft),
+      ...notes.map(noteDraft),
+    ].filter((draft) => draft !== null);
   }
 
   private async estimate(userId: string): Promise<{ texts: number; usd: number }> {

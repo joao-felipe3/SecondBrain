@@ -176,10 +176,15 @@ export class MonitoringController {
       this.contracts.frozenLists(userId),
       this.work.workLinks(userId),
       this.work.documents(userId),
-      this.unlock.forGuardian(userId, {
-        extension: query.extension ? query.extension === 'on' : null,
-        paused: query.paused === 'on',
-      }),
+      this.unlock.forGuardian(
+        userId,
+        query.client === 'phone'
+          ? null
+          : {
+              extension: query.extension ? query.extension === 'on' : null,
+              paused: query.paused === 'on',
+            },
+      ),
     ]);
     const sync = {
       active: status.monitoringEnabled && !status.monitoringPaused,

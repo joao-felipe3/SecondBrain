@@ -175,3 +175,5 @@ Frontend/public/vfx/chronicles-life/chronicles-bard/song-probe.*
 # Cliente desktop do Guardião (Tauri)
 Desktop/src-tauri/target/
 Desktop/src-tauri/gen/
+
+Backend/firebase-service-account.json
