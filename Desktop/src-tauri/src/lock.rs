@@ -103,6 +103,10 @@ fn hits(source: &Pattern, front: &Front) -> bool {
     match source.match_type.as_str() {
         "app" => same_app(&front.exe.to_lowercase(), &pattern),
         "domain" => front.host.is_some_and(|host| same_domain(&host.to_lowercase(), &pattern)),
+        "youtube-channel" => {
+            front.youtube_channel_id.is_some_and(|id| id == source.pattern)
+                || front.youtube_handle.is_some_and(|handle| handle.eq_ignore_ascii_case(&source.pattern))
+        }
         _ => false,
     }
 }
@@ -114,6 +118,10 @@ impl SourceLock {
 
     pub fn has_source(&self, front: &Front) -> bool {
         self.sources.iter().any(|locked| hits(&locked.source, front))
+    }
+
+    fn has_youtube_channel_source(&self) -> bool {
+        self.sources.iter().any(|locked| locked.source.match_type == "youtube-channel")
     }
 
     pub fn running(&self, now: u64) -> Option<Running> {
@@ -137,7 +145,25 @@ fn held_by(sync: &SyncData, now: u64) -> Option<&'static str> {
 pub fn hold(sync: &SyncData, front: &Front, now: u64) -> Hold {
     let Some(lock) = &sync.lock else { return Hold::Free };
     let Some(window) = lock.window_at(now) else { return Hold::Free };
+    let on_youtube =
+        front.host.is_some_and(|host| crate::matcher::same_domain(&host.to_lowercase(), "youtube.com"));
+    let study_channel = on_youtube
+        && (front.youtube_channel_id.is_some_and(|id| lock.study_channels.iter().any(|item| item == id))
+            || front.youtube_handle.is_some_and(|handle| {
+                lock.study_channels.iter().any(|item| item.eq_ignore_ascii_case(handle))
+            }));
+    if study_channel && front.youtube_surface != Some("feed") {
+        return Hold::Free;
+    }
     let Some(locked) = lock.sources.iter().find(|locked| hits(&locked.source, front)) else {
+        if on_youtube && front.youtube_surface == Some("feed") && lock.has_youtube_channel_source() {
+            let held_by = held_by(sync, now);
+            return Hold::Covered(Cover {
+                place: "youtube.com".into(),
+                ends_at: window.ends_at,
+                offer: Offer { passes: vec![], free_reward_id: None, held_by },
+            });
+        }
         return Hold::Free;
     };
     // a whitelist da pessoa não abre a fonte que ela mesma trancou; a lista fixa, sim
@@ -202,6 +228,7 @@ pub mod tests {
             lock: Some(SourceLock {
                 windows: vec![Window { starts_at: 0, ends_at: 600 * MIN }],
                 sources: vec![source(pattern("domain", "manga.com")), source(pattern("app", "leitor.exe"))],
+                study_channels: vec![],
                 passes,
                 free_available: true,
                 task: Some("Capítulo 3".into()),
@@ -211,7 +238,7 @@ pub mod tests {
     }
 
     fn site(host: &str) -> Front<'_> {
-        Front { exe: "chrome.exe", title: "", host: Some(host) }
+        Front { exe: "chrome.exe", title: "", host: Some(host), ..Default::default() }
     }
 
     fn cover(sync: &SyncData, now: u64) -> Option<Cover> {
@@ -230,7 +257,7 @@ pub mod tests {
         assert!(matches!(hold(&sync, &site("m.Manga.com"), 0), Hold::Covered(_)));
         assert_eq!(hold(&sync, &site("estudo.com"), 0), Hold::Free);
         assert_eq!(hold(&sync, &site("manga.com"), 600 * MIN), Hold::Free);
-        let app = Front { exe: "Leitor.exe", title: "", host: None };
+        let app = Front { exe: "Leitor.exe", title: "", host: None, ..Default::default() };
         assert!(matches!(hold(&sync, &app, 0), Hold::Covered(_)));
         assert_eq!(hold(&SyncData::default(), &app, 0), Hold::Free);
     }
@@ -283,6 +310,41 @@ pub mod tests {
         assert_eq!(lock.windows.len(), 2);
         Released::now(100 * MIN).apply(&mut lock);
         assert_eq!(lock.windows, [Window { starts_at: 1_440 * MIN, ends_at: 2_000 * MIN }]);
+    }
+
+    #[test]
+    fn canais_do_youtube_respeitam_recompensas_estudo_e_falha_segura() {
+        let mut sync = locked(vec![]);
+        let lock = sync.lock.as_mut().unwrap();
+        lock.sources = vec![LockedSource {
+            source: pattern("youtube-channel", "@reward"),
+            reward_id: "reward-1".into(),
+        }];
+        lock.study_channels = vec!["@study".into()];
+
+        let youtube = |handle, surface| Front {
+            exe: "chrome.exe",
+            title: "",
+            host: Some("www.youtube.com"),
+            youtube_channel_id: None,
+            youtube_handle: handle,
+            youtube_surface: Some(surface),
+        };
+
+        assert!(matches!(hold(&sync, &youtube(Some("@reward"), "video"), 0), Hold::Covered(_)));
+        assert_eq!(hold(&sync, &youtube(Some("@other"), "channel"), 0), Hold::Free);
+        assert_eq!(hold(&sync, &youtube(Some("@study"), "video"), 0), Hold::Free);
+        assert_eq!(hold(&sync, &youtube(None, "video"), 0), Hold::Free);
+        assert!(matches!(hold(&sync, &youtube(None, "feed"), 0), Hold::Covered(_)));
+
+        let reward_pass = Pass {
+            sources: vec![pattern("youtube-channel", "@reward")],
+            running_until: Some(30 * MIN),
+            ..pass("p1", Some(30 * MIN))
+        };
+        sync.lock.as_mut().unwrap().passes = vec![reward_pass];
+        assert_eq!(hold(&sync, &youtube(Some("@reward"), "video"), 0), Hold::Opened);
+        assert_eq!(hold(&sync, &youtube(Some("@other"), "channel"), 0), Hold::Free);
     }
 
     #[test]

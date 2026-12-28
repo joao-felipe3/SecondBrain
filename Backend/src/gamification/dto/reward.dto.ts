@@ -52,7 +52,7 @@ export class CreateRewardDto {
   @IsBoolean()
   active?: boolean;
 
-  /** Sites e apps que ela abre; vazio = recompensa fora da tela. */
+  /** Sites, apps ou canais do YouTube que ela abre; vazio = recompensa fora da tela. */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(LOCK_TUNING.sourcesPerReward)
@@ -96,7 +96,7 @@ export class UpdateRewardDto {
   @IsBoolean()
   active?: boolean;
 
-  /** Sites e apps que ela abre; vazio = recompensa fora da tela. */
+  /** Sites, apps ou canais do YouTube que ela abre; vazio = recompensa fora da tela. */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(LOCK_TUNING.sourcesPerReward)

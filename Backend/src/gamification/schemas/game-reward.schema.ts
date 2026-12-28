@@ -54,7 +54,7 @@ export class GameReward extends Document {
   @Prop({ default: true })
   active: boolean;
 
-  /** Sites e apps que ela abre (e que a trava fecha). Vazio: recompensa fora da tela, como um café. */
+  /** Sites, apps ou canais que ela abre (e que a trava fecha). Vazio: recompensa fora da tela, como um café. */
   @Prop({ type: [{ matchType: String, pattern: String }], default: [], _id: false })
   sources: LockSource[];
 

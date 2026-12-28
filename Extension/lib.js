@@ -78,6 +78,7 @@ export async function send(report, fetcher = fetch) {
     block: reply.block ?? null,
     pass: reply.pass ?? null,
     again: reply.again === true,
+    ...(reply.youtubeWarning === true ? { youtubeWarning: true } : {}),
   };
 }
 
@@ -94,8 +95,18 @@ export async function emergency(reason = '', fetcher = fetch) {
 }
 
 /** O site ainda precisa ficar coberto? `undefined` se o Guardião não respondeu; `null` se já está aberto. */
-export async function look(browser, host, fetcher = fetch) {
-  const reply = await ask('/look', { browser, host }, fetcher);
+export async function look(browser, host, fetcher = fetch, context = {}) {
+  const reply = await ask(
+    '/look',
+    {
+      browser,
+      host,
+      youtubeChannelId: context.channelId,
+      youtubeHandle: context.handle,
+      youtubeSurface: context.surface,
+    },
+    fetcher,
+  );
   return reply ? (reply.block ?? null) : undefined;
 }
 
@@ -108,7 +119,9 @@ export async function lockedInView(windows, inUseId, ask) {
     .filter((window) => window.state !== 'minimized')
     .flatMap((window) => window.tabs ?? [])
     .filter((tab) => tab.active && tab.id !== inUseId && hostOf(tab.url));
-  const found = await Promise.all(tabs.map(async (tab) => ({ tab, block: await ask(hostOf(tab.url)) })));
+  const found = await Promise.all(
+    tabs.map(async (tab) => ({ tab, block: await ask(hostOf(tab.url), tab.id) })),
+  );
   return found.filter(({ block }) => block?.phase === 'lock');
 }
 
@@ -120,7 +133,10 @@ export async function startPass(pass, fetcher = fetch) {
 }
 
 /** O selo do ícone: o tempo que falta do passe ou, sem ele, o estado do Guardião. */
-export function badgeOf({ state, pass }, now = Date.now()) {
+export function badgeOf({ state, pass, youtubeWarning = false }, now = Date.now()) {
+  if (youtubeWarning) {
+    return { text: '?', title: 'O Guardião não identificou o canal deste vídeo do YouTube.' };
+  }
   if (!pass || pass.until <= now) return { text: STATES[state].badge, title: STATES[state].title };
   const time = new Date(pass.until).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   return {
@@ -130,7 +146,14 @@ export function badgeOf({ state, pass }, now = Date.now()) {
 }
 
 /** O bloqueio e o endereço original viajam no `#` da página, que não sai do navegador. */
-export const packBlock = (block, url) => encodeURIComponent(JSON.stringify({ ...block, url }));
+export const packBlock = (block, url, context = {}) =>
+  encodeURIComponent(
+    JSON.stringify({
+      ...block,
+      url,
+      ...(Object.keys(context).length ? { youtubeContext: context } : {}),
+    }),
+  );
 
 export function unpackBlock(hash) {
   try {

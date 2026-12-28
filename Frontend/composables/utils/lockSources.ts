@@ -1,8 +1,8 @@
 // Fontes que uma recompensa abre (extensão da Fase 6): o que a pessoa escreve e o que o servidor guarda.
 
 export interface LockSource {
-  /** `domain`: site, pela extensão; `app`: nome do programa. */
-  matchType: 'domain' | 'app';
+  /** `domain`: site, `app`: programa, `youtube-channel`: handle ou ID de canal. */
+  matchType: 'domain' | 'app' | 'youtube-channel';
   pattern: string;
 }
 
@@ -19,14 +19,49 @@ export function parseSources(text: string): LockSource[] {
   return text
     .split(/[\s,;]+/)
     .filter(Boolean)
-    .map((pattern) => ({ matchType: /\.exe$/i.test(pattern) ? 'app' : 'domain', pattern }));
+    .map((pattern) => {
+      const channel = youtubeChannelPattern(pattern);
+      return channel
+        ? { matchType: 'youtube-channel', pattern: channel }
+        : { matchType: /\.exe$/i.test(pattern) ? 'app' : 'domain', pattern };
+    });
 }
 
 export const sourcesText = (sources: readonly LockSource[] = []) =>
-  sources.map((source) => source.pattern).join(', ');
+  sources
+    .map((source) =>
+      source.matchType === 'youtube-channel'
+        ? `youtube.com/${source.pattern.startsWith('@') ? source.pattern : `channel/${source.pattern}`}`
+        : source.pattern,
+    )
+    .join(', ');
 
 export const opensYouTube = (sources: readonly LockSource[]) =>
-  sources.some(({ pattern }) => /(^|[./])(youtube\.com|youtu\.be)(\/|$)/i.test(pattern));
+  sources.some(
+    ({ matchType, pattern }) =>
+      matchType === 'domain' && /(^|[./])(youtube\.com|youtu\.be)(\/|$)/i.test(pattern),
+  );
+
+function youtubeChannelPattern(input: string): string | null {
+  let value = input.trim();
+  if (/^(?:www\.)?youtube\.com\//i.test(value)) value = `https://${value}`;
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const url = new URL(value);
+      if (!['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname.toLowerCase())) {
+        return null;
+      }
+      const handle = url.pathname.match(/^\/(@[^/]+)(?:\/|$)/)?.[1];
+      const id = url.pathname.match(/^\/channel\/([^/]+)(?:\/|$)/)?.[1];
+      value = handle ?? id ?? '';
+    } catch {
+      return null;
+    }
+  }
+  if (/^@[a-z0-9._-]{3,30}$/i.test(value)) return value.toLowerCase();
+  if (/^UC[a-zA-Z0-9_-]{22}$/.test(value)) return value;
+  return null;
+}
 
 /** `2026-12-24` como "24/12". */
 export const shortDay = (day: string) => day.split('-').reverse().slice(0, 2).join('/');

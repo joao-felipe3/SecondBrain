@@ -12,7 +12,8 @@ Edge, em JavaScript puro, sem build.
 ## Como funciona
 
 - Quando a aba ou a janela muda, e a cada 30 s, ela manda `{ browser, host, focused }` para `http://127.0.0.1:47615/tab`.
-- Só o domínio sai do navegador, e só para este computador. Caminho, busca e título nunca saem.
+- Só o domínio sai do navegador. Com a proteção opcional do YouTube autorizada, o handle/ID e o tipo de página também vão
+  somente para o Guardião local; URL, caminho, busca e título nunca são enviados ao Backend.
 - O cliente guarda o domínio só na memória. O tempo conta quando esse navegador está na frente e o domínio está na lista.
 - O cliente recusa qualquer origem que não seja esta extensão. O id vem do `key` do `manifest.json`; trocar a chave exige
   trocar `EXTENSION_ORIGIN` em `Desktop/src-tauri/src/bridge.rs`.
@@ -21,6 +22,8 @@ Edge, em JavaScript puro, sem build.
 - Num contrato de foco, a mesma página cobre o site e traz o botão de emergência, que encerra o contrato na hora.
 - Na trava das fontes, a página não tem "deixar passar": oferece os passes, o passe grátis, a Taverna e a emergência. Ela
   pergunta a cada 10 s em `/look` se um passe do app já abriu o site, e começa um passe em `/pass`.
+- A proteção por canal do YouTube é opcional: o botão da extensão pede acesso somente a `youtube.com`. Handles e IDs
+  configurados sincronizam pelo Backend; o canal da aba vai apenas ao Guardião local, nunca ao Backend.
 - A trava cobre também a página à vista numa janela que não está em uso, em até 30 s, menos se ela estiver minimizada.
   Nessa janela, sessão de foco, pausa e contrato só cobrem quando a pessoa clica nela.
 - Com um passe correndo, o ícone conta os minutos. No fim, a aba à vista volta a ser coberta, com o endereço guardado.

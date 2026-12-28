@@ -9,6 +9,7 @@ import type { LockWindow } from '../../gamification/rules/source-lock.util';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { FocusContractService } from './focus-contract.service';
 import { GuardianFocusService } from './guardian-focus.service';
+import { GuardianConfigService } from './guardian-config.service';
 
 /** O Guardião sincroniza a cada 30 s; mais que isto sem notícia, ele não está aberto. */
 const GUARDIAN_ALIVE_MS = 2 * 60_000;
@@ -31,6 +32,7 @@ export interface SourceLockSync {
   windows: LockWindow[];
   sources: LockState['sources'];
   passes: PassesView['passes'];
+  studyChannels: string[];
   freeAvailable: boolean;
   /** A tarefa em andamento, para a tela da trava lembrar dela fora do cronômetro (RF7). */
   task: string | null;
@@ -48,6 +50,7 @@ export class SourceUnlockService {
     private readonly focus: GuardianFocusService,
     private readonly contracts: FocusContractService,
     private readonly tasks: TaskRepository,
+    private readonly guardianConfig: GuardianConfigService,
   ) {}
 
   /** Quem segura os passes agora. Um contrato agendado começa sozinho, então o relógio é acertado aqui. */
@@ -89,13 +92,16 @@ export class SourceUnlockService {
     now: Date = new Date(),
   ): Promise<SourceLockSync | null> {
     this.seen.set(userId, { at: now.getTime(), ...presence });
-    const { windows, sources, passes, freeAvailable } = await this.view(userId, now);
+    const [{ windows, sources, passes, freeAvailable }, { studyChannels }] = await Promise.all([
+      this.view(userId, now),
+      this.guardianConfig.get(userId),
+    ]);
     if (!windows.length) return null;
     const [doing] = await this.tasks.find(
       { status: 'doing', concluded: false, shelved: false },
       { sort: [['statusUpdatedAt', -1]], limit: 1 },
     );
-    return { windows, sources, passes, freeAvailable, task: doing?.name ?? null };
+    return { windows, sources, passes, studyChannels, freeAvailable, task: doing?.name ?? null };
   }
 
   async update(userId: string, input: UpdateLockInput): Promise<SourceLockView> {
