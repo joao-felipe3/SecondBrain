@@ -29,7 +29,7 @@
 | Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
 | Fase 17 - Polimento, Segurança e Mobile           | 44    | 17/34       | 24/41      | 23/40    | 10/44      | 🟡 61%      |
-| Fase 17A - A Cidade                               | 15    | 0/15        | 0/15       | 0/15     | 0/15       | ⬜ 0%       |
+| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 0/15     | 0/15       | 🟡 80%      |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15     | 0/15       | ⬜ 0%       |
 | Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36     | 0/36       | ⬜ 0%       |
@@ -1609,30 +1609,30 @@
 
 | #   | Requisito                                                                                                                                               | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 1   | **Porta para a cidade**: uma saída do Saguão leva à praça, com transição curta, som próprio e volta pelo mesmo caminho                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | **Praça central**: cena que liga os prédios, com luz conforme a hora real e poucos habitantes em movimento                                              | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | **Mapa da cidade**: abre de qualquer tela, mostra os prédios e vai direto ao escolhido                                                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | **Atalho sempre à mão**: qualquer tela de uso diário fica a no máximo 2 toques, sem passar pela praça. A busca e os links diretos continuam funcionando | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | **Lista simples dos lugares**, por teclado e leitor de tela, para quem não quer ou não pode usar a cena pintada                                         | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | **Porta para a cidade**: uma saída do Saguão leva à praça, com transição curta, som próprio e volta pelo mesmo caminho                                  | Funcional   |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 2   | **Praça central**: cena que liga os prédios, com luz conforme a hora real e poucos habitantes em movimento                                              | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 3   | **Mapa da cidade**: abre de qualquer tela, mostra os prédios e vai direto ao escolhido                                                                  | Funcional   |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 4   | **Atalho sempre à mão**: qualquer tela de uso diário fica a no máximo 2 toques, sem passar pela praça. A busca e os links diretos continuam funcionando | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 5   | **Lista simples dos lugares**, por teclado e leitor de tela, para quem não quer ou não pode usar a cena pintada                                         | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
 
 ### Prédios e crescimento
 
 | #   | Requisito                                                                                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer na praça                       | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | **A Guilda continua sendo a casa do trabalho**: Mural, Gabinete, Biblioteca, Calendário e Taverna não mudam de lugar nem de rota                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | **Portão da cidade** leva às Crônicas. As regiões da Aventura ficam fora dos muros, e as marcas da campanha podem aparecer na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Entrada guiada na primeira visita, em até 3 passos, que pode ser pulada                                                                                  | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer na praça                       | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                    | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 8   | **A Guilda continua sendo a casa do trabalho**: Mural, Gabinete, Biblioteca, Calendário e Taverna não mudam de lugar nem de rota                         | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 9   | **Portão da cidade** leva às Crônicas. As regiões da Aventura ficam fora dos muros, e as marcas da campanha podem aparecer na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 10  | Entrada guiada na primeira visita, em até 3 passos, que pode ser pulada                                                                                  | Usabilidade   |    ⬜     |    ✅    |   ⬜    | ⬜  |
 
 ### Arte e desempenho
 
 | #   | Requisito                                                                                                                                 | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 11  | Arte no estilo pintado das salas atuais, com versões desktop e mobile. O pixel art continua só no combate e na Aventura (ADR-020)         | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Orçamento de arte aprovado antes de gerar qualquer cena: praça primeiro, um prédio por fase, com parada para revisão                      | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 13  | Cada cena só carrega ao ser aberta, com modo leve nos aparelhos fracos e "reduzir movimento" respeitado                                   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | Registrar em ADR o modelo da cidade: catálogo, rotas, camadas da ADR-006 e regra dos 2 toques                                             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | Arte no estilo pintado das salas atuais, com versões desktop e mobile. O pixel art continua só no combate e na Aventura (ADR-020)         | Usabilidade   |    ✅     |    ✅    |   ⬜    | ⬜  |
+| 12  | Orçamento de arte aprovado antes de gerar qualquer cena: praça primeiro, um prédio por fase, com parada para revisão                      | Não Funcional |    ✅     |    ⬜    |   ⬜    | ⬜  |
+| 13  | Cada cena só carrega ao ser aberta, com modo leve nos aparelhos fracos e "reduzir movimento" respeitado                                   | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 14  | Registrar em ADR o modelo da cidade: catálogo, rotas, camadas da ADR-006 e regra dos 2 toques                                             | Não Funcional |    ✅     |    ⬜    |   ⬜    | ⬜  |
 | 15  | Pronta quando praça, mapa e portão funcionam em desktop e celular (a partir de 360px), sem tornar mais longo nenhum caminho de uso diário | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 > **Origem (22/12/2026):** virou fase própria para o release da Fase 17 não esperar por cenas novas. Chama-se 17A para não mudar o

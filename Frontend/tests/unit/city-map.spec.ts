@@ -29,6 +29,7 @@ describe('mapa de Athenodora', () => {
       '/day',
       '/chronicles',
       '/evolution',
+      '/city/plaza',
     ]);
     expect(map.findAll('a').every((link) => link.element.tagName === 'A')).toBe(true);
   });
@@ -39,6 +40,7 @@ describe('mapa de Athenodora', () => {
 
     expect(buildings.length).toBeGreaterThan(0);
     expect(buildings.every((building) => !building.find('a, button').exists())).toBe(true);
+    expect(map.get('a[href="/city/plaza"]').text()).toContain('Praça Central');
     expect(map.text()).toContain('Em construção');
     expect(map.text()).not.toMatch(/\b20\d{2}\b/);
   });

@@ -145,11 +145,13 @@ describe('PhoneBar', () => {
       'Evolução',
       'Taverna',
       'Mapa de Athenodora',
+      'Praça Central',
       'Herói',
       'Revisão',
       'Ajustes',
     ]);
     expect(bar.find('.more-tile[href="/city"]').exists()).toBe(true);
+    expect(bar.find('.more-tile[href="/city/plaza"]').exists()).toBe(true);
     await bar.findAll('.more-tile')[0]!.trigger('click');
     expect(useSearchPalette().isOpen.value).toBe(true);
     expect(item('Mais').attributes('aria-expanded')).toBe('false');

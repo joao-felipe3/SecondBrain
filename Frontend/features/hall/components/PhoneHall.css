@@ -107,6 +107,31 @@
   margin: 0 auto;
 }
 
+.hall-city-exit {
+  position: absolute;
+  top: calc(58px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border: 1px solid rgba(244, 215, 158, 0.55);
+  border-radius: 999px;
+  background: rgba(31, 19, 11, 0.82);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  color: #ffe6ad;
+  font: 700 0.78rem/1 var(--font-guild-body, sans-serif);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hall-city-exit:focus-visible {
+  outline: 2px solid #fff0c6;
+  outline-offset: 3px;
+}
+
 .scene-orb-spacer {
   flex: none;
   width: 44px;

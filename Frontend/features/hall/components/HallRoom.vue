@@ -51,6 +51,11 @@
             @click="handleBackDoorClick"
             @update-tooltip="(msg) => (hoverTooltip = msg)"
           />
+          <GuildCityDoorPortal
+            :is-transitioning="isTransitioning"
+            @hover="onCityDoorHover"
+            @click="handleCityDoorClick"
+          />
           <!-- PORTA DO MEZANINO E ESTANDARTE → GABINETE DO DIA (/day) -->
           <GuildDayDoorPortal
             :is-transitioning="isTransitioning"
@@ -162,6 +167,7 @@ import GuildTopBanner from '~/features/hall/components/GuildTopBanner.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
 import { useGameOn } from '~/composables/useGameSwitch';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
+import GuildCityDoorPortal from '~/features/hall/components/GuildCityDoorPortal.vue';
 import GuildDayDoorPortal from '~/features/hall/components/GuildDayDoorPortal.vue';
 import GuildCalendarDoor from '~/features/hall/components/GuildCalendarDoor.vue';
 import GuildSpiralStairPortal from '~/features/hall/components/GuildSpiralStairPortal.vue';
@@ -391,6 +397,18 @@ async function handleSpiralStairClick() {
 function onBackDoorHover() {
   prefetchSceneRoute('/shop');
   if (!isNavigating.value) zoomTransformOrigin.value = '46.2% 44%';
+}
+
+function onCityDoorHover() {
+  if (!isNavigating.value) zoomTransformOrigin.value = '64% 58%';
+}
+
+async function handleCityDoorClick() {
+  if (isNavigating.value) return;
+  await navigateThroughPortal('64% 58%', '/city/plaza', () => {
+    playDoorOpenSound(450);
+    playSFX('footsteps-stone');
+  });
 }
 
 /** Porta do fundo do salão central → Taverna da Guilda (a loja de recompensas). */
