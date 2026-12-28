@@ -31,7 +31,7 @@ Consolidado em 27/12/2026 a partir de `FASE-13-CHECKLIST.md`, `FASE-14-CHECKLIST
 
 ## Fase 15B — Espelho, Carga e Plano Pessoal
 
-- [x] Semanas pesadas e médias, e dias de recuperação, junto dos Blocos Maker e das Quests de Recuperação (22). Feito em 28/12/2026 (`ADR-045`).
+- [x] Semanas pesadas e médias, e dias de recuperação, junto dos Blocos Maker e das Quests de Recuperação (22). Feito em 28/12/2026 (`ADR-046`).
 - [x] `Backend` e `Frontend`: testes, lint e build. Validado em 28/12/2026.
 - [ ] QA com uso real: a conversa ajuda ou incomoda? Quantas foram puladas? Ondas de semanas e dias de recuperação ajudam no ritmo?
 

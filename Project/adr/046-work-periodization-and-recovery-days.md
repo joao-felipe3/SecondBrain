@@ -1,4 +1,4 @@
-# ADR-045: Periodização de semanas e dias de recuperação no plano de ciclo (Fase 15B)
+# ADR-046: Periodização de semanas e dias de recuperação no plano de ciclo (Fase 15B)
 
 - **Status**: ✅ Aceito (28/12/2026); implementado, falta uso real
 - **Domínio**: Backend e Frontend
