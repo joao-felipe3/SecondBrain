@@ -47,7 +47,7 @@
 | **ADR-041** | Com o app fechado, quem avisa é o servidor (Fase 17)                                            | Backend e Frontend                  |   ✅ Aceito    | [041-notices-with-the-app-closed.md](041-notices-with-the-app-closed.md)                                                 |
 | **ADR-042** | Consulta de arquitetura diretamente nas ADRs                                                    | Backend                             |   ✅ Aceito    | [042-adr-based-architecture-query.md](042-adr-based-architecture-query.md)                                               |
 | **ADR-043** | O app Android é o app de casa dentro do Capacitor                                               | Mobile                              |   ✅ Aceito    | [043-android-app.md](043-android-app.md)                                                                                 |
-| **ADR-044** | Avisos no app Android pelo Firebase                                                             | Backend, Frontend e Mobile          |  📝 Proposto   | [044-android-notices.md](044-android-notices.md)                                                                         |
+| **ADR-044** | Avisos no app Android pelo Firebase                                                             | Backend, Frontend e Mobile          |   ✅ Aceito    | [044-android-notices.md](044-android-notices.md)                                                                         |
 
 ---
 

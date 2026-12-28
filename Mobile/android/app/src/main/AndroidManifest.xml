@@ -30,6 +30,8 @@
             </intent-filter>
         </service>
 
+        <receiver android:name=".NoticeActionReceiver" android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

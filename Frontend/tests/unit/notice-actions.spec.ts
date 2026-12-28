@@ -105,6 +105,15 @@ describe('"Mais 10 min"', () => {
   });
 });
 
+describe('no app Android', () => {
+  it('o toque contado pela parte nativa vale', () => {
+    open();
+    const detail = { action: 'more10', at: Date.now(), taskId: 't1' };
+    window.dispatchEvent(new CustomEvent('secondbrain:notice-action', { detail }));
+    expect(clock()).toMatchObject({ kind: 'sprint', plannedSeconds: 600, taskId: 't1' });
+  });
+});
+
 describe('com o app fechado', () => {
   it('o toque vem no endereço, que é limpo, e vale', () => {
     window.history.replaceState(null, '', `/?notice=more10&at=${T0}&task=t9&x=1`);

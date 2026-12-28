@@ -71,8 +71,17 @@ export function useNoticeActions() {
     if (data?.type === 'notice-action') apply(data as NoticeTap);
   }
 
+  /** No app Android, quem conta o toque é a parte nativa (ADR-044). */
+  function onAppTap(event: Event) {
+    apply((event as CustomEvent<NoticeTap>).detail);
+  }
+
   applyFromAddress();
   navigator.serviceWorker?.addEventListener('message', onMessage);
-  onBeforeUnmount(() => navigator.serviceWorker?.removeEventListener('message', onMessage));
+  window.addEventListener('secondbrain:notice-action', onAppTap);
+  onBeforeUnmount(() => {
+    navigator.serviceWorker?.removeEventListener('message', onMessage);
+    window.removeEventListener('secondbrain:notice-action', onAppTap);
+  });
   return { apply };
 }
