@@ -9,6 +9,7 @@ mod capture;
 mod clock;
 mod contract;
 mod documents;
+mod escalation;
 mod foreground;
 mod intention;
 mod lock;
@@ -45,6 +46,7 @@ const CAPTURE: &str = "capture";
 const NOTICE_MARGIN: f64 = 16.0;
 const END_CONTRACT: &str = "Emergência: encerrar o contrato";
 const OPEN_ALL: &str = "Emergência: abrir as fontes até o fim do dia";
+const RELEASE_ESCALATION: &str = "Emergência: liberar a escalada até amanhã";
 /// Sem a chave, o atalho não é tomado de outros programas.
 const KEY_CHECK_EVERY: Duration = Duration::from_secs(2);
 const LOOK_EVERY: Duration = Duration::from_secs(1);
@@ -67,7 +69,7 @@ struct Tray {
 
 impl Tray {
     /// Quem escolhe precisa saber antes que aquilo quebra o contrato ou deixa as fontes abertas.
-    fn show_deal(&self, contract: bool, locked: bool) {
+    fn show_deal(&self, contract: bool, locked: bool, escalated: bool) {
         let note = match (contract, locked) {
             (true, _) => " (quebra o contrato)",
             (false, true) => " (deixa as fontes abertas)",
@@ -76,8 +78,17 @@ impl Tray {
         let _ = self.pause.set_text(format!("Pausar neste computador{note}"));
         let _ = self.hour.set_text(format!("Pausar por 1 hora{note}"));
         let _ = self.quit.set_text(format!("Sair{note}"));
-        let _ = self.emergency.set_text(if locked { OPEN_ALL } else { END_CONTRACT });
-        let _ = self.emergency.set_enabled(contract || locked);
+        let label = if locked {
+            OPEN_ALL
+        } else if contract {
+            END_CONTRACT
+        } else if escalated {
+            RELEASE_ESCALATION
+        } else {
+            END_CONTRACT
+        };
+        let _ = self.emergency.set_text(label);
+        let _ = self.emergency.set_enabled(contract || locked || escalated);
     }
 }
 
@@ -126,7 +137,7 @@ fn intention(guardian: State<'_, Arc<Guardian>>) -> Option<PromptView> {
 fn choose(choice: Choice, app: AppHandle, guardian: State<'_, Arc<Guardian>>) {
     if let Some(back) = guardian.choose(choice, now_ms()) {
         // antes de fechar: o Windows só deixa quem está na frente passar a vez
-        foreground::hand_back(back.window, back.minimize);
+        foreground::hand_back(back.window, back.action);
     }
     close(&app, INTENTION);
 }
@@ -145,7 +156,7 @@ fn emergency(reason: Option<String>, app: AppHandle, guardian: State<'_, Arc<Gua
 fn start_pass(ask: PassAsk, app: AppHandle, guardian: State<'_, Arc<Guardian>>) -> Result<(), String> {
     guardian.start_pass(&ask, now_ms())?;
     if let Some(back) = guardian.release_prompt(now_ms()) {
-        foreground::hand_back(back.window, back.minimize);
+        foreground::hand_back(back.window, back.action);
     }
     close(&app, INTENTION);
     Ok(())
@@ -213,7 +224,9 @@ fn close(app: &AppHandle, label: &str) {
 
 /// Abre ou fecha a tela da intenção conforme o que o Guardião decidiu.
 fn follow_prompt(app: &AppHandle, prompt: Option<PromptView>) {
-    let cover = prompt.as_ref().is_some_and(|p| p.phase.is_some());
+    let cover = prompt
+        .as_ref()
+        .is_some_and(|p| p.phase.as_deref().is_some_and(|ph| ph != escalation::ESCALATION_WARN));
     follow(app, INTENTION, prompt.is_some(), cover);
 }
 
@@ -383,15 +396,17 @@ pub fn run() {
             let watcher = guardian.clone();
             let handle = app.handle().clone();
             let mut shown = String::new();
-            let mut deal = (false, false);
+            let mut deal = (false, false, false);
             thread::spawn(move || loop {
                 watcher.pulse(pulse());
                 watcher.tick(now_ms(), foreground::read);
                 let tray = handle.state::<Tray>();
-                let current = (watcher.in_contract(now_ms()), watcher.is_locked(now_ms()));
+                let now = now_ms();
+                let current =
+                    (watcher.in_contract(now), watcher.is_locked(now), watcher.is_escalated_hard(now));
                 if current != deal {
                     deal = current;
-                    tray.show_deal(current.0, current.1);
+                    tray.show_deal(current.0, current.1, current.2);
                 }
                 let item = &tray.pause;
                 if !watcher.is_paused() && item.is_checked().unwrap_or(false) {

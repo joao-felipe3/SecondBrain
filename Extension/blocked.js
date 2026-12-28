@@ -1,28 +1,42 @@
 import { goHome } from './home.js';
-import { browserOf, choose, emergency, hostOf, look, startPass, unpackBlock } from './lib.js';
+import {
+  browserOf,
+  choose,
+  emergency,
+  hostOf,
+  isHardBlock,
+  look,
+  startPass,
+  unpackBlock,
+} from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 const button = (choice) => document.querySelector(`[data-choice="${choice}"]`);
-/** Com a página à vista, de quanto em quanto tempo ela pergunta se um passe do app já abriu a fonte. */
+/** Com a página à vista, de quanto em quanto tempo ela pergunta se o bloqueio já acabou ou se um passe abriu. */
 const LOOK_EVERY = 10_000;
 
 const block = unpackBlock(location.hash);
 const inLock = block?.phase === 'lock';
-/** Um passe começou ou a emergência foi apertada em outro lugar. */
+const isHard = isHardBlock(block);
+/** Um passe começou, o contrato terminou ou a emergência foi apertada em outro lugar. */
 let isOpen = false;
 let shownOffer = '';
 
 const COVERED = {
   focus: 'durante o foco. Sua missão agora:',
   break: 'na pausa. Que tal:',
-  contract: 'pelo seu contrato de foco. O combinado:',
+  contract: 'pelo seu contrato de foco (bloqueio duro). O combinado:',
   lock: 'até você encerrar o dia, ou até usar um passe. Agora:',
+  'escalation-soft': 'por reincidência hoje (bloqueio suave). Sua intenção era:',
+  'escalation-hard': 'por reincidência hoje (bloqueio duro). Sua intenção era:',
 };
 const OVER = {
   focus: 'A sessão de foco acabou.',
   break: 'A pausa acabou.',
   contract: 'O contrato de foco acabou.',
   lock: 'A fonte está aberta agora.',
+  'escalation-soft': 'O bloqueio suave de hoje acabou.',
+  'escalation-hard': 'A escalada de hoje foi liberada.',
 };
 const HELD = {
   focus: 'Os passes esperam a sessão de foco acabar.',
@@ -59,6 +73,21 @@ function renderLock() {
   $('passes').replaceChildren(...buttons);
 }
 
+/** No contrato e no nível 2 da escalada não há "deixar passar": apenas voltar para a tarefa ou emergência. */
+function renderHard() {
+  const over = isOver();
+  const isEscalation = block.phase === 'escalation-hard';
+  button('pass').hidden = button('snooze').hidden = !over;
+  $('reason').hidden = $('emergency').hidden = over;
+  $('held').hidden = over;
+  $('held').textContent = isEscalation
+    ? 'Escalada do dia ativa nesta categoria. Volta ao padrão amanhã.'
+    : 'Sem atalho para passar durante o contrato. Para saída antecipada com espera, abra a Torre de Vigília no SecondBrain.';
+  $('emergency').textContent = isEscalation
+    ? 'Emergência: liberar a escalada até amanhã'
+    : 'Emergência: encerrar o contrato';
+}
+
 function render() {
   if (!block) {
     $('message').textContent = 'Nada para mostrar aqui.';
@@ -66,8 +95,10 @@ function render() {
     return;
   }
   const inContract = block.phase === 'contract';
-  $('emergency').hidden = !(inContract || inLock) || isOver();
+  const inEscalationHard = block.phase === 'escalation-hard';
+  $('emergency').hidden = !(inContract || inLock || inEscalationHard) || isOver();
   if (inLock) renderLock();
+  else if (isHard) renderHard();
   if (block.phase === 'break') button('back').textContent = 'Voltar para a pausa';
   document.body.classList.toggle('is-over', isOver());
   if (isOver()) {
@@ -77,7 +108,7 @@ function render() {
     button('back').textContent = 'Voltar para o SecondBrain';
     return;
   }
-  if (inContract) button('pass').textContent = 'Deixar passar por 15 min';
+  if (block.phase === 'escalation-soft') button('pass').textContent = 'Deixar passar por 15 min';
   $('where').textContent = `${block.place} está coberto ${COVERED[block.phase] ?? COVERED.focus}`;
   $('message').textContent = block.message;
 }
@@ -106,9 +137,9 @@ async function onChoice(choice) {
   location.replace(block.url);
 }
 
-/** Pergunta de novo: o passe pode ter sido resgatado no celular, e o foco pode ter acabado. */
+/** Pergunta de novo: o passe pode ter sido resgatado no celular, o contrato encerrado ou a escalada liberada. */
 async function refresh() {
-  if (!inLock || document.hidden) return;
+  if (!isHard || document.hidden) return;
   const now = await look(
     browserOf(navigator.userAgent),
     hostOf(block.url),
@@ -141,7 +172,7 @@ document.addEventListener('visibilitychange', () => {
   void refresh();
 });
 if (block) setTimeout(render, Math.min(2 ** 31 - 1, Math.max(0, block.endsAt - Date.now()) + 500));
-if (inLock) {
+if (isHard) {
   void refresh();
   setInterval(() => void refresh(), LOOK_EVERY);
 }

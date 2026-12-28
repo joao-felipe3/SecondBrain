@@ -18,8 +18,10 @@ import {
   GuardianFocusDto,
   GuardianHistoryQueryDto,
   GuardianSyncQueryDto,
+  ReleaseEscalationDto,
   UpdateGuardianConfigDto,
 } from './dto/guardian.dto';
+import type { GuardianEscalationSyncView } from './rules/daily-escalation.util';
 import { EmaService } from './services/ema.service';
 import {
   GuardianConfigService,
@@ -150,6 +152,7 @@ export class MonitoringController {
     const [
       status,
       config,
+      escalation,
       rules,
       ignored,
       focus,
@@ -163,6 +166,7 @@ export class MonitoringController {
     ] = await Promise.all([
       this.signals.getStatus(userId),
       this.guardian.get(userId),
+      this.guardian.escalationState(userId, query.tzOffsetMinutes ?? 0),
       this.ifThen.listForGuardian(userId),
       this.privacy.listIgnoredByGuardian(userId),
       this.focus.current(userId),
@@ -180,6 +184,7 @@ export class MonitoringController {
     const sync = {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
+      escalation,
       categories: withFrozen(config.categories, frozen),
       focus,
       contract,
@@ -209,6 +214,25 @@ export class MonitoringController {
     @Query() query: GuardianSyncQueryDto,
   ): Promise<{ usage: Partial<Record<DopamineCategoryId, number>> }> {
     return { usage: await this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0) };
+  }
+
+  @Get(':userId/guardian/escalation')
+  @ApiOperation({ summary: 'Nível atual da escalada no dia por categoria (Fase 13, item 15)' })
+  guardianEscalation(
+    @Param('userId') userId: string,
+    @Query() query: GuardianSyncQueryDto,
+  ): Promise<GuardianEscalationSyncView> {
+    return this.guardian.escalationState(userId, query.tzOffsetMinutes ?? 0);
+  }
+
+  @GuardianDevice()
+  @Post(':userId/guardian/escalation/emergency')
+  @ApiOperation({ summary: 'Emergência: liberar a escalada no dia até o dia seguinte' })
+  releaseEscalation(
+    @Param('userId') userId: string,
+    @Body() body: ReleaseEscalationDto,
+  ): Promise<GuardianEscalationSyncView> {
+    return this.guardian.releaseEscalation(userId, body ?? {});
   }
 
   @Get(':userId/guardian/report')

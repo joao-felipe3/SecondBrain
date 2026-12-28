@@ -12,6 +12,7 @@ import { DOPAMINE_CATEGORY_LABELS, type DopamineCategoryId } from '../rules/dopa
 import {
   BREACH_LABELS,
   contractState,
+  DEFAULT_CONTRACT_APP_ACTION,
   EXIT_PHRASE,
   EXIT_WEEK_MS,
   exitWindow,
@@ -22,6 +23,7 @@ import {
   MIN_CONTRACT_MS,
   START_TOLERANCE_MS,
   type BreachKind,
+  type ContractAppAction,
   type ContractSyncView,
   type FrozenLists,
   type ContractOutcome,
@@ -42,6 +44,7 @@ export interface FocusContractView {
   endedAt: string | null;
   endReason: string | null;
   categories: DopamineCategoryId[];
+  appAction: ContractAppAction;
   waitMinutes: number;
   weeklyExitLimit: number;
   /** Pedido de saída em andamento. */
@@ -140,6 +143,7 @@ export class FocusContractService {
       startsAt: found.startsAt.getTime(),
       endsAt: found.endsAt.getTime(),
       categories: found.categories,
+      appAction: found.appAction ?? DEFAULT_CONTRACT_APP_ACTION,
     };
   }
 
@@ -210,6 +214,7 @@ export class FocusContractService {
       startsAt,
       endsAt: new Date(endsAt),
       categories: dto.categories,
+      appAction: dto.appAction ?? DEFAULT_CONTRACT_APP_ACTION,
       waitMinutes: dto.waitMinutes,
       weeklyExitLimit: dto.weeklyExitLimit,
     });
@@ -336,9 +341,10 @@ export class FocusContractService {
       contractId: contract ? String(contract._id) : null,
       title: 'Contrato de foco',
       message: dto.category ? `Fonte: ${DOPAMINE_CATEGORY_LABELS[dto.category]}` : 'Fonte da lista',
-      actionType: 'soft-block',
+      actionType: 'hard-block',
       choice: dto.choice,
       occurredAt,
+      dopamineCategory: dto.category ?? null,
     });
   }
 
@@ -483,6 +489,7 @@ export class FocusContractService {
       endedAt: contract.endedAt?.toISOString() ?? null,
       endReason: contract.endReason ?? null,
       categories: contract.categories,
+      appAction: contract.appAction ?? DEFAULT_CONTRACT_APP_ACTION,
       waitMinutes: contract.waitMinutes,
       weeklyExitLimit: contract.weeklyExitLimit,
       exit: exit && { readyAt: exit.readyAt.toISOString(), expiresAt: exit.expiresAt.toISOString() },

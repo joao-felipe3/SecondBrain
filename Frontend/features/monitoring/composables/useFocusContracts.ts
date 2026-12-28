@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import { toApiError } from '~/composables/api/http';
 import { sharedClock } from '~/composables/live/sharedClock';
 import { useApiFetch } from '~/composables/useApiFetch';
-import type { DopamineCategoryId } from '~/composables/useMonitoring';
+import type { ContractAppAction, DopamineCategoryId } from '~/composables/useMonitoring';
 import { getUserId } from '~/composables/utils/userId';
 
 export type FocusContractState =
@@ -18,6 +18,7 @@ export interface FocusContractView {
   endedAt: string | null;
   endReason: string | null;
   categories: DopamineCategoryId[];
+  appAction?: ContractAppAction;
   waitMinutes: number;
   weeklyExitLimit: number;
   exit: { readyAt: string; expiresAt: string } | null;
@@ -41,6 +42,7 @@ export interface NewFocusContract {
   startsAt: string;
   endsAt: string;
   categories: DopamineCategoryId[];
+  appAction?: ContractAppAction;
   waitMinutes: number;
   weeklyExitLimit: number;
 }

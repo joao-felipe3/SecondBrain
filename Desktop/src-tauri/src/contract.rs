@@ -231,7 +231,13 @@ pub mod tests {
     const MIN: u64 = 60_000;
 
     pub fn contract(starts_at: u64, ends_at: u64) -> Contract {
-        Contract { id: "c1".into(), starts_at, ends_at, categories: vec!["social".into(), "games".into()] }
+        Contract {
+            id: "c1".into(),
+            starts_at,
+            ends_at,
+            categories: vec!["social".into(), "games".into()],
+            app_action: crate::model::AppAction::Minimize,
+        }
     }
 
     fn at(now: u64) -> Pulse {

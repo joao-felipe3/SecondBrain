@@ -3,8 +3,11 @@ import { Document } from 'mongoose';
 import { trackChanges } from '../../shared/live/change-feed';
 import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
 import {
+  CONTRACT_APP_ACTIONS,
   CONTRACT_OUTCOMES,
+  DEFAULT_CONTRACT_APP_ACTION,
   type BreachKind,
+  type ContractAppAction,
   type ContractOutcome,
   type FrozenLists,
 } from '../rules/focus-contract.util';
@@ -33,6 +36,10 @@ export class FocusContract extends Document {
 
   @Prop({ type: [String], required: true })
   categories!: DopamineCategoryId[];
+
+  /** O que fazer com apps da lista no bloqueio duro: minimizar ou pedir fechamento normal (`WM_CLOSE`). */
+  @Prop({ type: String, enum: [...CONTRACT_APP_ACTIONS], default: DEFAULT_CONTRACT_APP_ACTION })
+  appAction?: ContractAppAction;
 
   /** `null` até ele começar: um contrato agendado leva as listas do dia em que vale. */
   @Prop({ type: Object, default: null })

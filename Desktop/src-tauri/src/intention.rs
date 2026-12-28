@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     bridge::Browser,
     lock::Offer,
-    model::{FocusPhase, Rule, SyncData},
+    model::{AppAction, FocusPhase, Rule, SyncData},
 };
 
 pub const SNOOZE_MS: u64 = 5 * 60_000;
@@ -43,6 +43,10 @@ pub struct Prompt {
     pub exe: String,
     /// Só na trava das fontes.
     pub offer: Option<Offer>,
+    /// Bloqueio duro (trava, contrato ou nível 2 da escalada): não há "deixar passar".
+    pub hard: bool,
+    /// Ação no app quando o bloqueio é duro e a pessoa volta para a tarefa.
+    pub app_action: AppAction,
 }
 
 #[derive(Debug, Serialize)]
@@ -51,8 +55,10 @@ pub struct PromptView {
     pub message: String,
     pub category: String,
     pub place: String,
-    /// `focus`, `break`, `contract` ou `lock` quando a tela cobre a fonte.
+    /// `focus`, `break`, `contract`, `lock` ou `escalation-*` quando a tela cobre a fonte.
     pub phase: Option<String>,
+    /// `true`: sem bypass imediato (apenas voltar para a tarefa, passe ou emergência).
+    pub hard: bool,
 }
 
 /// Até quando cada regra fica quieta. Vai para o disco: reabrir o Guardião não reinicia o intervalo.

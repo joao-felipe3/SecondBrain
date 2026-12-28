@@ -12,7 +12,9 @@
           Faltam <strong>{{ left(msTo(active.endsAt)) }}</strong>
         </p>
         <p class="lead">
-          Até {{ when(active.endsAt) }}, cobrindo {{ names(active) }}.
+          Até {{ when(active.endsAt) }}, em bloqueio duro para {{ names(active) }} ({{
+            active.appAction === 'close' ? 'pedido normal de fechamento' : 'minimizar apps'
+          }}).
           <template v-if="active.passes">
             Você deixou passar {{ active.passes === 1 ? '1 vez' : `${active.passes} vezes` }}.
           </template>
