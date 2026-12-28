@@ -10,7 +10,8 @@
       <template v-if="hasPeriod || (tab === 'month' && month.data.value)" #controls>
         <template v-if="hasPeriod">
           <EvolutionSwitch v-model="period" label="Período" :options="PERIODS" />
-          <span v-if="until">Semanas completas, até {{ longDay(until) }}</span>
+          <!-- a linha já ocupa o lugar antes da data chegar: sem isto os painéis pulam -->
+          <span>{{ until ? `Semanas completas, até ${longDay(until)}` : '\u00a0' }}</span>
         </template>
         <MonthPager v-else :view="month.data.value!" @pick="askedMonth = $event" />
       </template>

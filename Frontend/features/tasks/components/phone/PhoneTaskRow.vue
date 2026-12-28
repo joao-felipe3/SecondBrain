@@ -584,7 +584,7 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   gap: 5px;
   flex: 1;
   min-width: 0;
-  min-height: 36px;
+  min-height: 44px;
   padding: 5px 10px;
   border-radius: 6px;
   font: 700 0.78rem/1.15 var(--font-guild-body);
@@ -606,6 +606,16 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   transform: translateY(1.5px);
   filter: brightness(0.95);
 }
+/* em 360px "Iniciar Foco" não cabia: o rodapé ganha o recuo da esquerda */
+@media (max-width: 389px) {
+  .row-footer {
+    padding-left: 34px;
+  }
+  .row-cta {
+    padding-inline: 6px;
+  }
+}
+
 .row-play.is-focus {
   border: 1.5px solid #cfa052;
   background:
@@ -643,8 +653,8 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1.5px solid #a47b45;
   border-radius: 6px;
@@ -664,8 +674,8 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   right: 10px;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 1.5px solid #d9a44a;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 30%, #d43426 0%, #86140b 75%);
@@ -690,7 +700,7 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 9px;
   border: 1px solid #966a38;
   border-radius: 6px;

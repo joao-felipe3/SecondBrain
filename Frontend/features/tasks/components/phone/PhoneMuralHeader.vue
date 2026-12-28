@@ -122,7 +122,7 @@
             :value="searchQuery"
             type="search"
             class="scroll-search-input"
-            placeholder="Buscar missão no mural…"
+            placeholder="Buscar missão…"
             aria-label="Buscar missão no mural"
             @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
           />

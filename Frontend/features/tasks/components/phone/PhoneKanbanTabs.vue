@@ -284,6 +284,16 @@ function hideTip() {
     border-color 0.14s ease;
 }
 
+/* em 360px "combate" não cabia ao lado do emblema */
+@media (max-width: 389px) {
+  .hanging-plaque {
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 3px;
+    padding-right: 3px;
+    padding-left: 4px;
+  }
+}
+
 .hanging-plaque::before {
   content: '';
   position: absolute;
@@ -412,6 +422,13 @@ function hideTip() {
   color: #fff6dc;
 }
 
+/* em telas estreitas o contador cobria "combate": o nome sobe e o contador fica embaixo */
+@media (max-width: 419px) {
+  .plaque-label {
+    padding: 0 0 11px;
+  }
+}
+
 .mural-swipe-tip {
   display: flex;
   align-items: center;
@@ -442,8 +459,10 @@ function hideTip() {
   flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
+  /* o alvo cresce sem engordar a dica */
+  margin: -10px -8px -10px 0;
   border-radius: 50%;
   color: #6b451f;
   font-size: 0.75rem;
