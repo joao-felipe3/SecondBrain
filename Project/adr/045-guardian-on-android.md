@@ -6,7 +6,7 @@
 ## Decisão
 
 - **Ver o app da frente pelo uso de apps** (`UsageStats`), e não por Acessibilidade. A Acessibilidade é mais rápida, mas lê o que está
-  na tela, o Android a bloqueia para APK instalado por fora e as lojas a restringem.
+  na tela, o Android a bloqueia para APK instalado por fora e as lojas a restringem. Ela só entra para os sites, abaixo.
 - **Um serviço em primeiro plano** olha a cada segundo, só com a tela acesa, e abre a tela da intenção. Para abri-la de fora do app, o
   Android exige "aparecer sobre outros apps".
 - **As mesmas regras**: o celular lê `guardian/sync` e decide como o computador. O que a lista conhece por site vale pelo app do mesmo
@@ -21,11 +21,14 @@
 - **Bloqueio duro**: trava das fontes (com passes), contrato de foco e escalada no dia, sempre com a **emergência**, que vale
   na hora, mesmo sem rede. Fechar a tela não abre o app: ela volta.
 - Fila no aparelho para o que não chegou ao servidor.
+- **Sites no Chrome**, com a permissão de Acessibilidade, opcional e escolhida pela pessoa (28/12/2026). A VPN local prevista no
+  requisito não cabe aqui: o Android aceita uma VPN por vez, e o Tailscale, que leva o app ao servidor, já é uma. O serviço recebe só
+  os eventos do Chrome, lê só a barra de endereço, guarda o domínio em memória e não o envia, nem com os detalhes ligados.
 
 ## Ainda não
 
-- Bloqueio de sites no navegador. A VPN local prevista no requisito não cabe aqui: o Android aceita uma VPN por vez, e o
-  Tailscale, que leva o app ao servidor, já é uma.
+- Sites fora do Chrome, e o canal de estudo do YouTube, que o celular não sabe reconhecer: uma fonte `youtube.com` cobre o
+  site inteiro.
 - Antiburla do contrato (registrar quando o Guardião é desligado no meio dele).
 - Fechar o app bloqueado: o Android não deixa; a tela volta por cima.
 

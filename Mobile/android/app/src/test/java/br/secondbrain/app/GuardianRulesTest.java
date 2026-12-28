@@ -143,6 +143,17 @@ public class GuardianRulesTest {
     }
 
     @Test
+    public void noNavegadorValeODominioESeusSubdominios() throws Exception {
+        assertEquals("instagram.com", GuardianRules.hostOf("www.Instagram.com/reels?x=1"));
+        assertEquals("m.youtube.com", GuardianRules.hostOf("https://m.youtube.com/watch"));
+        assertNull(GuardianRules.hostOf("receita de bolo"));
+        assertNull(GuardianRules.hostOf("chrome://flags"));
+        assertEquals("social", cover(sync(FOCUS), "site:m.instagram.com", NOW).category);
+        assertNull(cover(sync(FOCUS), "site:naoinstagram.com", NOW));
+        assertNull(cover(sync(FOCUS), "com.android.chrome", NOW));
+    }
+
+    @Test
     public void asVisitasViramSinaisEmPartes() throws Exception {
         GuardianVisits visits = new GuardianVisits();
         assertNull(visits.observe(0, "social", INSTAGRAM, false, 0));

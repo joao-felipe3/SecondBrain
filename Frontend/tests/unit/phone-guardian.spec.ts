@@ -43,6 +43,15 @@ describe('Guardião neste celular', () => {
     expect(button(wrapper, 'Ligar o Guardião').attributes('disabled')).toBeDefined();
   });
 
+  it('os sites são à parte: pede a Acessibilidade sem exigir', async () => {
+    plugin.status.mockResolvedValue({ ...off, sites: false });
+    const wrapper = mount(PhoneGuardianSection);
+    await flushPromises();
+    await button(wrapper, 'Cobrir sites').trigger('click');
+    expect(plugin.ask).toHaveBeenCalledWith({ permission: 'sites' });
+    expect(button(wrapper, 'Ligar o Guardião').attributes('disabled')).toBeUndefined();
+  });
+
   it('ligar cria a credencial do aparelho e a entrega ao app', async () => {
     http.post.mockResolvedValue({ id: 'd1', token: 'segredo' });
     const wrapper = mount(PhoneGuardianSection);

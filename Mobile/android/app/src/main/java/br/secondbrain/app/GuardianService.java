@@ -59,6 +59,8 @@ public class GuardianService extends Service {
     /** Tela fechada sem resposta: não volta enquanto o mesmo app estiver na frente. */
     private String dismissed;
     private GuardianRules.Cover open;
+    /** O app ou site que a tela aberta cobre. */
+    private String openOn;
 
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("guardian", Context.MODE_PRIVATE);
@@ -158,19 +160,25 @@ public class GuardianService extends Service {
             if (event.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) front = event.getPackageName();
         }
         if (front == null) return;
-        String category = sync != null && sync.optBoolean("active") ? GuardianRules.categoryOf(sync, front) : null;
-        add("signals", visits.observe(now, category, front, shares(), tz()));
+        // no Chrome, o que conta é o site
+        String host = GuardianBrowser.PACKAGE.equals(front) ? GuardianBrowser.host : null;
+        String seen = host == null ? front : GuardianRules.SITE + host;
+        String category = sync != null && sync.optBoolean("active") ? GuardianRules.categoryOf(sync, seen) : null;
+        // o site não vai para o servidor, nem com os detalhes ligados
+        add("signals", visits.observe(now, category, front, host == null && shares(), tz()));
         if (front.equals(getPackageName())) return;
-        if (!front.equals(dismissed)) dismissed = null;
+        if (!seen.equals(dismissed)) dismissed = null;
         if (showing || dismissed != null) return;
-        GuardianRules.Cover cover = GuardianRules.cover(sync, front, now, tz(), memory);
+        GuardianRules.Cover cover = GuardianRules.cover(sync, seen, now, tz(), memory);
         if (cover == null) return;
         open = cover;
+        openOn = seen;
         showing = true;
         startActivity(
             new Intent(this, GuardianActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra("cover", cover.json().toString())
+                .putExtra("site", host != null)
         );
     }
 
@@ -187,7 +195,7 @@ public class GuardianService extends Service {
         } else {
             memory.answer(cover, choice, sync, now, tz());
             // no bloqueio duro a tela volta: fechar não abre o app
-            if (choice.equals("dismiss") && !cover.hard) dismissed = front;
+            if (choice.equals("dismiss") && !cover.hard) dismissed = openOn;
             report(cover, choice);
         }
         prefs(this).edit().putString("memory", memory.save()).apply();

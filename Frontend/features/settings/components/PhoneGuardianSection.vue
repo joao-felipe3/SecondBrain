@@ -30,6 +30,14 @@
       </p>
       <button type="button" class="action" :disabled="busy" @click="turnOff">Desligar</button>
     </template>
+    <template v-if="state.sites === false">
+      <p class="note">
+        Para cobrir também os sites no Chrome, o Android pede a Acessibilidade, uma permissão forte: o
+        app lê só o endereço na barra do Chrome, e ele não sai do celular.
+      </p>
+      <button type="button" class="action" @click="ask('sites')">Cobrir sites no Chrome</button>
+    </template>
+    <p v-else-if="state.sites" class="note">Os sites no Chrome também são cobertos.</p>
     <p v-if="problem" class="note" role="alert">{{ problem }}</p>
   </div>
 </template>
@@ -50,7 +58,7 @@ async function refresh() {
   if (guardian) state.value = await guardian.status();
 }
 
-const ask = (permission: 'usage' | 'overlay') => guardian?.ask({ permission });
+const ask = (permission: 'usage' | 'overlay' | 'sites') => guardian?.ask({ permission });
 
 /** O Guardião roda sem a sessão da tela: ele ganha uma credencial própria, que pode ser cancelada. */
 async function turnOn() {

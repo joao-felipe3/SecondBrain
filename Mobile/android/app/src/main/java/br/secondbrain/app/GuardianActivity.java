@@ -1,12 +1,15 @@
 package br.secondbrain.app;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Browser;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -126,10 +129,27 @@ public class GuardianActivity extends Activity {
                 .putExtra("choice", choice)
                 .putExtra("value", value)
         );
-        if (choice.equals("back")) {
-            startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        }
+        if (choice.equals("back")) back();
         finishAndRemoveTask();
+    }
+
+    /** Para o app. Vindo de um site, abre o app numa aba nova: senão o Chrome voltaria na aba coberta. */
+    private void back() {
+        String server = ServerAddressPlugin.savedHost(this);
+        if (getIntent().getBooleanExtra("site", false) && server != null) {
+            GuardianBrowser.host = null;
+            Intent tab = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + server + "/"))
+                .setPackage(GuardianBrowser.PACKAGE)
+                .putExtra(Browser.EXTRA_APPLICATION_ID, getPackageName() + ".guardiao")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(tab);
+                return;
+            } catch (ActivityNotFoundException withoutChrome) {
+                // segue para o app
+            }
+        }
+        startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     private TextView text(String value, int size, String color) {

@@ -3,6 +3,7 @@ package br.secondbrain.app;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -15,6 +16,8 @@ import org.json.JSONObject;
  */
 final class GuardianRules {
 
+    /** O começo do que está na frente quando é um site, e não um app. */
+    static final String SITE = "site:";
     static final String CONTRACT = "contract";
     static final String LOCK = "lock";
     static final String ESCALATION_WARN = "escalation-warn";
@@ -267,7 +270,7 @@ final class GuardianRules {
             String pattern = source.optString("pattern");
             String type = source.optString("matchType");
             if ("app".equals(type) && pattern.equalsIgnoreCase(packageName)) return source;
-            if ("domain".equals(type) && siteApp(pattern, packageName)) return source;
+            if ("domain".equals(type) && onDomain(pattern, packageName)) return source;
         }
         return null;
     }
@@ -276,15 +279,28 @@ final class GuardianRules {
         return sourceOf(sources, packageName) != null;
     }
 
-    private static boolean siteApp(String domain, String packageName) {
+    /** O app do serviço ou, no navegador (`site:`), o domínio e o que vem abaixo dele. */
+    private static boolean onDomain(String domain, String front) {
+        if (front.startsWith(SITE)) {
+            String host = front.substring(SITE.length());
+            return host.equals(domain) || host.endsWith("." + domain);
+        }
         List<String> packages = APPS.get(domain);
-        return packages != null && packages.contains(packageName);
+        return packages != null && packages.contains(front);
+    }
+
+    /** O domínio do que está na barra do navegador; `null` para busca, página interna ou barra vazia. */
+    static String hostOf(String bar) {
+        if (bar == null) return null;
+        String text = bar.trim().toLowerCase(Locale.ROOT).replaceFirst("^https?://", "");
+        String host = text.split("[/?#:]", 2)[0].replaceFirst("^www\\.", "");
+        return host.matches("([a-z0-9-]+\\.)+[a-z]{2,}") ? host : null;
     }
 
     /** A lista da Pausa Limpa é só de domínios. */
     private static boolean domainListed(JSONArray domains, String packageName) {
         for (int i = 0; domains != null && i < domains.length(); i++) {
-            if (siteApp(domains.optString(i), packageName)) return true;
+            if (onDomain(domains.optString(i), packageName)) return true;
         }
         return false;
     }

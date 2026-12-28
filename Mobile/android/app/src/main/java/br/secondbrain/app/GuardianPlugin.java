@@ -36,18 +36,24 @@ public class GuardianPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("usage", seesApps(getContext()));
         result.put("overlay", Settings.canDrawOverlays(getContext()));
+        result.put("sites", GuardianBrowser.enabled(getContext()));
         result.put("on", GuardianService.prefs(getContext()).getBoolean("on", false));
         result.put("needsLogin", GuardianService.prefs(getContext()).getBoolean("needsLogin", false));
         result.put("deviceId", GuardianService.prefs(getContext()).getString("deviceId", null));
         call.resolve(result);
     }
 
-    /** Abre a tela do Android onde a permissão é dada: `usage` ou `overlay`. */
+    /** Abre a tela do Android onde a permissão é dada: `usage`, `overlay` ou `sites`. */
     @PluginMethod
     public void ask(PluginCall call) {
-        boolean usage = "usage".equals(call.getString("permission"));
-        Intent intent = new Intent(usage ? Settings.ACTION_USAGE_ACCESS_SETTINGS : Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
-        if (!usage) intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+        String permission = call.getString("permission", "");
+        Intent intent;
+        if (permission.equals("usage")) intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+        else if (permission.equals("sites")) intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        else {
+            intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                .setData(Uri.parse("package:" + getContext().getPackageName()));
+        }
         getActivity().startActivity(intent);
         call.resolve();
     }
