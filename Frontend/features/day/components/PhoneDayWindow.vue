@@ -155,26 +155,39 @@ const meterClass = computed(() => {
 }
 
 /* sem missão: um espaço marcado na madeira, à espera */
+/* o tempo livre é onde as missões entram: ficha clara, o que mais aparece na linha do dia */
 .window:not(.has-quests) .window-head {
-  min-height: 48px;
-  padding: 0 12px;
-  border: 1.5px dashed rgba(255, 217, 138, 0.42);
-  border-radius: 8px;
-  background: rgba(255, 232, 190, 0.05);
-  color: #ffe9bd;
+  min-height: 52px;
+  padding: 0 12px 0 14px;
+  border: 1.5px solid #d8b878;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffaf0, #f1e0b8);
+  box-shadow:
+    inset 0 0 0 3px rgba(216, 184, 120, 0.35),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+  color: #2c1708;
 }
 
-.window.is-rest .window-head {
+.window:not(.has-quests):not(.is-rest) .window-head strong::before {
+  content: '◆';
+  margin-right: 7px;
+  color: #a5762f;
+  font-size: 0.6rem;
+  vertical-align: middle;
+}
+
+.window.is-rest:not(.has-quests) .window-head {
   min-height: 32px;
   border: 0;
   background: none;
+  box-shadow: none;
   color: #c9ae82;
 }
 
 .window.is-target:not(.has-quests) .window-head {
-  border: 2px solid #ffd98a;
-  background: rgba(255, 201, 110, 0.22);
-  box-shadow: 0 0 12px rgba(255, 190, 90, 0.35);
+  border: 2.5px solid #e9a63a;
+  background: linear-gradient(180deg, #fff1c8, #ffd98a);
+  box-shadow: 0 0 16px rgba(255, 190, 90, 0.75);
 }
 
 .window.is-target.has-quests {

@@ -24,7 +24,8 @@ CROPS = {
     'library': ('Projects-expandido', 0.29, 0.0, 0.42, 2.4, 1080),
     # o quadro de campanhas com as duas tochas; `PhoneAgendaStage.vue` prende as chamas a este mesmo corte
     'agenda-room': ('Calendar-expandido', 696 / 3840, 0.0, 2448 / 3840, 2448 / 1693, 1224),
-    'day': ('Day-expandido', 0.66, 0.17, 0.33, 2.4, 1080),
+    # o gabinete da mesa para cima, com a tocha e o braseiro; `PhoneDayStage.vue` prende as chamas a este mesmo corte
+    'day-room': ('Day-expandido', 427 / 3840, 600 / 2161, 2983 / 3840, 2983 / 1420, 1224),
     'shop': ('Shop-expandido', 0.13, 0.43, 0.36, 2.4, 1080),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }

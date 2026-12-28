@@ -207,6 +207,37 @@ describe('Gabinete do Dia (/day)', () => {
     }
   });
 
+  it('no celular, abre no resumo: o agora, as missões numa linha e o dia inteiro a um toque', async () => {
+    window.localStorage.removeItem('day-view');
+    vi.setSystemTime(new Date(`${TODAY}T13:05:00`));
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    resetPhoneLayout();
+    try {
+      const w = await mountRoom();
+      expect(w.find('.hero').text()).toContain('15 min para usar');
+      expect(w.find('.row.missions').text()).toContain('Missões sem horário');
+      expect(w.find('.tray').exists()).toBe(false);
+      expect(w.find('.dock').exists()).toBe(false);
+
+      await w.find('.row.pending').trigger('click');
+      expect(w.find('.anchor').text()).toContain('Aconteceu');
+
+      await w.find('.row.missions').trigger('click');
+      expect(w.findAll('.quest')).toHaveLength(2);
+      expect(window.localStorage.getItem('day-view')).toBe('day');
+
+      await w.find('.back-now').trigger('click');
+      expect(w.find('.hero').exists()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      resetPhoneLayout();
+    }
+  });
+
   it('no celular, a janela que já passou não acende como destino', async () => {
     vi.setSystemTime(new Date(`${TODAY}T12:30:00`));
     vi.stubGlobal('matchMedia', () => ({
