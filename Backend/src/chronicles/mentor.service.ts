@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { requireAiValue } from '../ai/guardrails/validated-generation';
+import { generateValidated } from '../ai/guardrails/validated-generation';
 import { Model } from 'mongoose';
 import { PROMPT_CATALOG } from '../ai/registry/prompt-catalog';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
@@ -89,6 +89,8 @@ const presetOf = (input: MentorSceneInput): MentorSuggestion | null =>
  */
 @Injectable()
 export class MentorService {
+  private readonly logger = new Logger(MentorService.name);
+
   constructor(
     @InjectModel(ChronicleEntry.name) private readonly entryModel: Model<ChronicleEntry>,
     @InjectModel(RpgEntity.name) private readonly entityModel: Model<RpgEntity>,
@@ -315,7 +317,9 @@ export class MentorService {
     if (this.gemini && envFlag('MENTOR_AI_ENABLED', true)) {
       const def = PROMPT_CATALOG['chronicles.mentor-counsel'];
       try {
-        const raw = await this.gemini.generateContent(
+        const parsed = await generateValidated(
+          this.gemini,
+          'chronicles.mentor-counsel',
           def.build({
             stats,
             learned,
@@ -325,9 +329,8 @@ export class MentorService {
             ruleSuggestion: rule.kind,
             ruleReason: rule.reason,
           }),
-          { promptId: 'chronicles.mentor-counsel', responseMimeType: 'application/json' },
+          { responseMimeType: 'application/json' },
         );
-        const parsed = requireAiValue('chronicles.mentor-counsel', JSON.parse(raw));
         return {
           text: parsed.counsel,
           suggestion: parsed.suggestion,
@@ -335,8 +338,9 @@ export class MentorService {
           source: 'ai',
           accepted: false,
         };
-      } catch {
-        // resposta fora do formato ou IA fora do ar: o Mestre fala com a frase local
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        this.logger.warn(`Conselho do Mestre caiu na reserva local: ${reason}`);
       }
     }
     return {

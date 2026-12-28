@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ChroniclesService } from '../../../src/chronicles/chronicles.service';
 import { computeNarrativeLandmarks } from '../../../src/projects/services/planning/narrative-progress.util';
 
@@ -27,7 +28,10 @@ describe('Landmarks, Training Arcs & Chronicles (Fase 10, Fatia 6)', () => {
     expect(training.currentActIndex).toBe(1);
   });
 
-  function buildChronicles(geminiAvailable = false, geminiResponse = '{}') {
+  function buildChronicles(
+    geminiAvailable = false,
+    geminiResponse: string | Error | Array<string | Error> = '{}',
+  ) {
     const created: Array<Record<string, unknown>> = [];
     const entryModel = {
       find: jest.fn(() => ({
@@ -68,8 +72,15 @@ describe('Landmarks, Training Arcs & Chronicles (Fase 10, Fatia 6)', () => {
       getSettings: jest.fn(async () => ({})),
       updateSettings: jest.fn(async () => ({})),
     };
+    const responses = Array.isArray(geminiResponse) ? [...geminiResponse] : [geminiResponse];
     const gemini = geminiAvailable
-      ? { generateContent: jest.fn(async () => geminiResponse) }
+      ? {
+          generateContent: jest.fn(async () => {
+            const next = responses.length > 1 ? responses.shift()! : responses[0];
+            if (next instanceof Error) throw next;
+            return next;
+          }),
+        }
       : undefined;
 
     const service = new ChroniclesService(
@@ -81,7 +92,7 @@ describe('Landmarks, Training Arcs & Chronicles (Fase 10, Fatia 6)', () => {
       gemini as never,
     );
 
-    return { service, created, consistency, settingsService };
+    return { service, created, consistency, settingsService, gemini };
   }
 
   it('generates Bard weekly chronicle via mocked AI and falls back locally when AI fails', async () => {
@@ -101,6 +112,45 @@ describe('Landmarks, Training Arcs & Chronicles (Fase 10, Fatia 6)', () => {
     expect(localEntry.generationSource).toBe('local');
     expect(localEntry.body).toContain('Golem de Testes');
     expect(localEntry.body).toContain('9 dias');
+  });
+
+  it('aceita JSON cercado em markdown, tenta 1 vez em resposta torta e registra aviso ao cair na reserva', async () => {
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const fenced = buildChronicles(
+        true,
+        `Aqui está a crônica:\n\`\`\`json\n${JSON.stringify({
+          title: 'Balada do Fogo',
+          narrative: 'A forja ficou acesa mesmo sob a névoa.',
+          highlight: '9 dias seguidos',
+        })}\n\`\`\``,
+      );
+      const fencedEntry = await fenced.service.generateBardWeekly('default-user');
+      expect(fencedEntry.generationSource).toBe('ai');
+      expect(fencedEntry.title).toBe('Balada do Fogo');
+      expect(fenced.gemini!.generateContent).toHaveBeenCalledTimes(1);
+
+      const retried = buildChronicles(true, [
+        '{"title": "incompleto"}',
+        JSON.stringify({
+          title: 'Balada Corrigida',
+          narrative: 'Na segunda tentativa o verso fechou.',
+          highlight: 'Golem de Testes',
+        }),
+      ]);
+      const retriedEntry = await retried.service.generateBardWeekly('default-user');
+      expect(retriedEntry.generationSource).toBe('ai');
+      expect(retriedEntry.title).toBe('Balada Corrigida');
+      expect(retried.gemini!.generateContent).toHaveBeenCalledTimes(2);
+
+      const broken = buildChronicles(true, ['não é json', 'continua sem json']);
+      const fallbackEntry = await broken.service.generateBardWeekly('default-user');
+      expect(fallbackEntry.generationSource).toBe('local');
+      expect(broken.gemini!.generateContent).toHaveBeenCalledTimes(2);
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('reserva local'));
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 
   it('records Project Ending creating epilogue + relic', async () => {

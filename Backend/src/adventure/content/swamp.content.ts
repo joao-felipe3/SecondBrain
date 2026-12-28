@@ -293,6 +293,9 @@ const decisions: RegionContent['decisions'] = {
   },
   'korga-ribbon': {
     id: 'korga-ribbon',
+    omen: {
+      lit: 'A fita que sai de Pip passa para o pulso de Korga, e um dia alguém vai cobrar a mesma palavra.',
+    },
     options: [
       {
         id: 'again',
@@ -318,7 +321,8 @@ const decisions: RegionContent['decisions'] = {
     id: 'ribbons',
     weighty: true,
     omen: {
-      lit: 'Cada fita tem um nome. Soltas, voltam a quem as deu. Guardadas, continuam presas e seguras.',
+      lit: 'Soltas, a água clareia e Pip escreve uma página em branco. Guardadas, cada promessa continua à espera de quem a deu.',
+      dark: 'Pip aperta o caderno contra o peito e olha para a árvore de fitas, sem saber qual pesa menos.',
     },
     options: [
       {

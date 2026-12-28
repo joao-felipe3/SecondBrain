@@ -142,6 +142,16 @@ describe('Pântano: fitas e Palavra', () => {
     expect(boss({ marks: ['promessa'] })).toBe('yielded');
     expect(boss({ word: 2 })).toBe('defeated');
   });
+
+  it('as escolhas grandes de Morga trazem indício antes da decisão (AV26)', () => {
+    expect(viewDecision(at(27, { pendingDecision: 'ribbons' }))!.omen).toContain('Pip');
+    expect(viewDecision(at(27, { pendingDecision: 'ribbons', lampLit: true }))!.omen).toContain(
+      'página em branco',
+    );
+    expect(viewDecision(at(24, { pendingDecision: 'korga-ribbon', lampLit: true }))!.omen).toContain(
+      'Korga',
+    );
+  });
 });
 
 describe('Pântano: caminhos', () => {
