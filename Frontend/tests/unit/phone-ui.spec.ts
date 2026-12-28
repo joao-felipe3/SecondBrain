@@ -132,6 +132,7 @@ describe('PhoneBar', () => {
     expect(bar.findAll('.more-group-title').map((g) => g.text())).toEqual([
       'Ações rápidas',
       'Salas da Guilda',
+      'Cidade',
       'Personagem & Guilda',
     ]);
     expect(bar.findAll('.more-tile').map((t) => t.find('.more-label').text())).toEqual([
@@ -143,10 +144,12 @@ describe('PhoneBar', () => {
       'Crônicas',
       'Evolução',
       'Taverna',
+      'Mapa de Athenodora',
       'Herói',
       'Revisão',
       'Ajustes',
     ]);
+    expect(bar.find('.more-tile[href="/city"]').exists()).toBe(true);
     await bar.findAll('.more-tile')[0]!.trigger('click');
     expect(useSearchPalette().isOpen.value).toBe(true);
     expect(item('Mais').attributes('aria-expanded')).toBe('false');

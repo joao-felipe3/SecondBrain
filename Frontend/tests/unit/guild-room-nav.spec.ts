@@ -7,7 +7,13 @@ import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
-import { GUILD_ROOMS, guildPathOf, roomOf, roomOfShortcut } from '~/composables/ui/useRoomNav';
+import {
+  GUILD_ROOMS,
+  guildPathOf,
+  roomOf,
+  roomOfShortcut,
+  roomsFor,
+} from '~/composables/ui/useRoomNav';
 
 const route = reactive({ path: '/calendar' });
 const push = vi.hoisted(() => vi.fn());
@@ -32,6 +38,8 @@ describe('salas da guilda', () => {
     expect(roomOf('/day')!.id).toBe('day');
     expect(roomOf('/chronicles')!.id).toBe('chronicles');
     expect(roomOf('/evolution')!.id).toBe('evolution');
+    expect(roomOf('/city')!.id).toBe('city');
+    expect(roomOf('/city/plaza')).toBeNull();
     expect(roomOf('/outra-coisa')).toBeNull();
   });
 
@@ -41,18 +49,43 @@ describe('salas da guilda', () => {
     expect(guildPathOf('/outra-coisa')).toBeNull();
   });
 
-  it('Alt+1..8 escolhem a sala pela ordem; outras combinações não', () => {
+  it('mantém Alt+1..8 e acrescenta Alt+9 para o mapa', () => {
     expect(roomOfShortcut(key('1'))!.id).toBe('hall');
     expect(roomOfShortcut(key('4'))!.id).toBe('calendar');
     expect(roomOfShortcut(key('5'))!.id).toBe('shop');
     expect(roomOfShortcut(key('6'))!.id).toBe('day');
     expect(roomOfShortcut(key('7'))!.id).toBe('chronicles');
     expect(roomOfShortcut(key('8'))!.id).toBe('evolution');
-    expect(roomOfShortcut(key('9'))).toBeNull();
+    expect(roomOfShortcut(key('9'))!.id).toBe('city');
+    expect(roomOfShortcut(key('0'))).toBeNull();
     expect(roomOfShortcut(key('a'))).toBeNull();
     expect(roomOfShortcut(key('2', { altKey: false }))).toBeNull();
     expect(roomOfShortcut(key('2', { ctrlKey: true }))).toBeNull();
     expect(roomOfShortcut(key('2', { shiftKey: true }))).toBeNull();
+  });
+
+  it('mantém os oito lugares originais em ordem e não cria atalhos para construções', () => {
+    expect(GUILD_ROOMS.slice(0, 8).map(({ id, path }) => [id, path])).toEqual([
+      ['hall', '/'],
+      ['tasks', '/tasks'],
+      ['projects', '/projects'],
+      ['calendar', '/calendar'],
+      ['shop', '/shop'],
+      ['day', '/day'],
+      ['chronicles', '/chronicles'],
+      ['evolution', '/evolution'],
+    ]);
+    expect(GUILD_ROOMS.every(({ area, state, scene }) => area && state && scene)).toBe(true);
+    expect(GUILD_ROOMS.filter(({ state }) => state === 'construction').every(({ path }) => !path)).toBe(
+      true,
+    );
+    expect(roomOfShortcut(key('0'))).toBeNull();
+    expect(roomsFor(true).some(({ id }) => id === 'plaza')).toBe(false);
+  });
+
+  it('o modo sem gamificação mantém o mapa e oculta a Taverna', () => {
+    expect(roomsFor(false).map(({ id }) => id)).toContain('city');
+    expect(roomsFor(false).map(({ id }) => id)).not.toContain('shop');
   });
 });
 
@@ -126,11 +159,11 @@ describe('GuildRoomNav', () => {
     }
   });
 
-  it('em cada sala mostra as oito salas e marca a atual', () => {
+  it('em cada sala mantém as rotas antigas e acrescenta o mapa', () => {
     const nav = mountNav();
     const links = nav.findAll('.room-link');
 
-    expect(links).toHaveLength(GUILD_ROOMS.length);
+    expect(links).toHaveLength(roomsFor(true).length);
     expect(links.map((l) => l.attributes('href'))).toEqual([
       '/',
       '/tasks',
@@ -140,6 +173,7 @@ describe('GuildRoomNav', () => {
       '/day',
       '/chronicles',
       '/evolution',
+      '/city',
     ]);
     expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
       false,
@@ -150,11 +184,13 @@ describe('GuildRoomNav', () => {
       false,
       false,
       false,
+      false,
     ]);
     expect(links[4]!.attributes('title')).toBe('Taverna (Alt+5)');
     expect(links[3]!.attributes('aria-current')).toBe('page');
     expect(links[0]!.attributes('aria-current')).toBeUndefined();
     expect(links[1]!.attributes('title')).toBe('Mural de Contratos (Alt+2)');
+    expect(links[8]!.attributes('title')).toBe('Athenodora (Alt+9)');
   });
 
   it('a tecla H abre o dia, mas não dentro de um campo de texto nem no próprio dia', async () => {
@@ -226,6 +262,9 @@ describe('GuildRoomNav', () => {
     push.mockClear();
     document.dispatchEvent(key('4')); // já está na sala de campanhas
     expect(push).not.toHaveBeenCalled();
+
+    document.dispatchEvent(key('9'));
+    expect(push).toHaveBeenCalledWith('/city');
   });
 
   it('para de ouvir o teclado quando sai da tela', () => {

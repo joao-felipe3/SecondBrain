@@ -1,25 +1,91 @@
-// Salas da guilda e a navegação entre elas: a barra global (GuildRoomNav) e os atalhos de teclado usam esta lista.
+// Catálogo de lugares: a navegação existente e os atalhos mantêm a ordem dos oito primeiros itens.
+export type GuildRoomId =
+  | 'hall'
+  | 'tasks'
+  | 'projects'
+  | 'calendar'
+  | 'shop'
+  | 'day'
+  | 'chronicles'
+  | 'evolution'
+  | 'city'
+  | 'plaza'
+  | 'gate'
+  | 'academy'
+  | 'training'
+  | 'market'
+  | 'home';
+type CityRoomId = 'city' | 'plaza' | 'gate' | 'academy' | 'training' | 'market' | 'home';
+
 export interface GuildRoomLink {
-  id: 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop' | 'day' | 'chronicles' | 'evolution';
-  path: string;
+  id: GuildRoomId;
+  path: string | null;
   label: string;
   icon: string;
+  area: 'guild' | 'city';
+  state: 'open' | 'construction';
+  scene: string;
 }
 
+export type NavigableGuildRoom = GuildRoomLink & { path: string; state: 'open' };
+
+const guildRoom = (
+  id: Exclude<GuildRoomId, CityRoomId>,
+  path: string,
+  label: string,
+  icon: string,
+): GuildRoomLink => ({
+  id,
+  path,
+  label,
+  icon,
+  area: 'guild',
+  state: 'open',
+  scene: `guild-${id}`,
+});
+
+const cityPlace = (
+  id: CityRoomId,
+  path: string | null,
+  label: string,
+  icon: string,
+  state: 'open' | 'construction',
+  scene: string,
+): GuildRoomLink => ({
+  id,
+  path,
+  label,
+  icon,
+  area: 'city',
+  state,
+  scene,
+});
+
 export const GUILD_ROOMS: readonly GuildRoomLink[] = [
-  { id: 'hall', path: '/', label: 'Saguão', icon: '🏛️' },
-  { id: 'tasks', path: '/tasks', label: 'Mural de Contratos', icon: '📜' },
-  { id: 'projects', path: '/projects', label: 'Biblioteca', icon: '📚' },
-  { id: 'calendar', path: '/calendar', label: 'Sala de Campanhas', icon: '🗺️' },
-  { id: 'shop', path: '/shop', label: 'Taverna', icon: '🍺' },
-  { id: 'day', path: '/day', label: 'Gabinete do Dia', icon: '⏳' },
-  { id: 'chronicles', path: '/chronicles', label: 'Salão de Crônicas', icon: '📖' },
-  { id: 'evolution', path: '/evolution', label: 'Evolução', icon: '⚗️' },
+  guildRoom('hall', '/', 'Saguão', '🏛️'),
+  guildRoom('tasks', '/tasks', 'Mural de Contratos', '📜'),
+  guildRoom('projects', '/projects', 'Biblioteca', '📚'),
+  guildRoom('calendar', '/calendar', 'Sala de Campanhas', '🗺️'),
+  guildRoom('shop', '/shop', 'Taverna', '🍺'),
+  guildRoom('day', '/day', 'Gabinete do Dia', '⏳'),
+  guildRoom('chronicles', '/chronicles', 'Salão de Crônicas', '📖'),
+  guildRoom('evolution', '/evolution', 'Evolução', '⚗️'),
+  cityPlace('city', '/city', 'Athenodora', '🗺️', 'open', 'city-map'),
+  cityPlace('plaza', null, 'Praça Central', '🏛️', 'construction', 'city-plaza'),
+  cityPlace('gate', null, 'Portão', '🚪', 'construction', 'city-gate'),
+  cityPlace('academy', null, 'Academia dos Sábios', '📖', 'construction', 'city-academy'),
+  cityPlace('training', null, 'Campo de Treino', '⚔️', 'construction', 'city-training'),
+  cityPlace('market', null, 'Mercado', '🛒', 'construction', 'city-market'),
+  cityPlace('home', null, 'Casa do Herói', '🏠', 'construction', 'city-home'),
 ];
 
-/** As salas da barra. Com o jogo desligado a Taverna sai (Fase 17B, item 21); as outras guardam trabalho. */
-export const roomsFor = (gameOn: boolean): readonly GuildRoomLink[] =>
-  gameOn ? GUILD_ROOMS : GUILD_ROOMS.filter(({ id }) => id !== 'shop');
+/** Destinos ativos da navegação; lugares em construção nunca viram links ou atalhos. */
+export function roomsFor(gameOn: boolean): readonly NavigableGuildRoom[] {
+  return GUILD_ROOMS.filter(
+    (room): room is NavigableGuildRoom =>
+      room.state === 'open' && room.path !== null && (gameOn || room.id !== 'shop'),
+  );
+}
 
 function cleanPath(path: string): string {
   const clean = path.toLowerCase().replace(/\/+$/, '') || '/';
@@ -29,7 +95,7 @@ function cleanPath(path: string): string {
 /** Sala de um endereço (aceita o apelido antigo `/task`, maiúsculas e barra no fim); nulo para telas fora das salas. */
 export function roomOf(path: string): GuildRoomLink | null {
   const clean = cleanPath(path);
-  return GUILD_ROOMS.find((room) => room.path === clean) ?? null;
+  return GUILD_ROOMS.find((room) => room.state === 'open' && room.path === clean) ?? null;
 }
 
 /** O endereço limpo de uma sala; nulo para as outras telas. */
@@ -50,11 +116,12 @@ export function isDayShortcut(
   return !(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable);
 }
 
-/** Atalho Alt+1..8: a sala da tecla (1 = saguão), ou nulo se não for um atalho. */
+/** Atalho Alt+número segue a ordem do catálogo; os oito atalhos existentes não mudam. */
 export function roomOfShortcut(
   event: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
 ) {
   if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
   const index = Number(event.key) - 1;
-  return Number.isInteger(index) ? (GUILD_ROOMS[index] ?? null) : null;
+  const room = Number.isInteger(index) ? GUILD_ROOMS[index] : undefined;
+  return room?.state === 'open' && room.path ? room : null;
 }
