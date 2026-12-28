@@ -64,6 +64,36 @@
       </SourceRow>
       <AllowedSources :open="opened === 'allowed'" @toggle="toggle('allowed')" />
     </ul>
+    <section v-if="guardian" class="block study-channels" aria-labelledby="study-channels-title">
+      <h3 id="study-channels-title" class="sub-title">Canais de estudo do YouTube</h3>
+      <p class="note">
+        Esses canais ficam sempre livres durante a trava. Só os handles e IDs cadastrados são sincronizados.
+      </p>
+      <ul class="rows">
+        <li v-for="channel in guardian.studyChannels" :key="channel" class="line">
+          <span>{{ channel }}</span>
+          <button
+            class="btn"
+            type="button"
+            :aria-label="`Remover ${channel}`"
+            @click="removeStudyChannel(channel)"
+          >
+            Remover
+          </button>
+        </li>
+      </ul>
+      <form class="line dopamine-study-add" @submit.prevent="addStudyChannel">
+        <input
+          v-model="studyChannelDraft"
+          class="field grow"
+          type="text"
+          maxlength="200"
+          placeholder="youtube.com/@canal ou ID UC…"
+          aria-label="Canal de estudo do YouTube"
+        />
+        <button class="btn" type="submit" :disabled="busy || !studyChannelDraft.trim()">Adicionar</button>
+      </form>
+    </section>
     <p v-else class="note" role="status">Carregando as listas…</p>
   </div>
 </template>
@@ -84,6 +114,7 @@ import PatternList from '~/features/monitoring/components/PatternList.vue';
 import SourceRow from '~/features/monitoring/components/SourceRow.vue';
 import { useAttempt } from '~/features/monitoring/composables/useAttempt';
 import { useFocusContracts } from '~/features/monitoring/composables/useFocusContracts';
+import { parseSources } from '~/composables/utils/lockSources';
 
 const KINDS: ReadonlyArray<{ id: DopamineMatchType; label: string; example: string }> = [
   { id: 'domain', label: 'Site', example: 'youtube.com' },
@@ -94,6 +125,7 @@ const KINDS: ReadonlyArray<{ id: DopamineMatchType; label: string; example: stri
 const { guardian, guardianUsage, updateGuardian } = useMonitoring();
 const { active } = useFocusContracts();
 const { busy, error, failures, attempt } = useAttempt();
+const studyChannelDraft = ref('');
 
 /** Uma linha aberta por vez. */
 const opened = ref<DopamineCategoryId | 'allowed' | null>(null);
@@ -138,6 +170,35 @@ const add = ({ id, sources }: DopamineCategoryView, source: DopamineSourceView) 
   save({ id, sources: [...sources, source] });
 const remove = ({ id, sources }: DopamineCategoryView, removed: string) =>
   save({ id, sources: sources.filter((source) => idOf(source) !== removed) });
+
+async function addStudyChannel() {
+  error.value = '';
+  const sources = parseSources(studyChannelDraft.value);
+  if (sources.length !== 1 || sources[0]?.matchType !== 'youtube-channel') {
+    error.value = 'Informe um canal do YouTube por handle (@canal) ou ID (UC…).';
+    return;
+  }
+  const channels = guardian.value?.studyChannels ?? [];
+  if (channels.includes(sources[0].pattern)) {
+    error.value = 'Esse canal já está cadastrado.';
+    return;
+  }
+  if (
+    await attempt(() =>
+      updateGuardian({ studyChannels: [...channels, sources[0].pattern] }),
+    )
+  ) {
+    studyChannelDraft.value = '';
+  }
+}
+
+function removeStudyChannel(channel: string) {
+  void attempt(() =>
+    updateGuardian({
+      studyChannels: (guardian.value?.studyChannels ?? []).filter((item) => item !== channel),
+    }),
+  );
+}
 </script>
 
 <style scoped src="~/assets/css/sheet-parts.css"></style>

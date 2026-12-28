@@ -68,10 +68,18 @@ pub struct TabReport {
     /// Extensão antiga não sabe cobrir o site; aí quem mostra é a janela do Guardião.
     #[serde(default)]
     pub can_block: bool,
+    /// Identificador local, vindo do DOM do YouTube; nunca é sincronizado com o backend.
+    #[serde(default)]
+    pub youtube_channel_id: Option<String>,
+    #[serde(default)]
+    pub youtube_handle: Option<String>,
+    #[serde(default)]
+    pub youtube_surface: Option<String>,
 }
 
 /// O que a extensão deve mostrar e, depois de "voltar para a tarefa", para onde ela deve ir.
 #[derive(Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Reply {
     pub state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -85,6 +93,8 @@ pub struct Reply {
     /// A sessão pode ter começado agora: pergunte de novo em instantes.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub again: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub youtube_warning: bool,
 }
 
 /// A página que cobre um site, perguntando por ele.
@@ -92,6 +102,12 @@ pub struct Reply {
 struct SiteAsk {
     browser: Browser,
     host: String,
+    #[serde(default)]
+    youtube_channel_id: Option<String>,
+    #[serde(default)]
+    youtube_handle: Option<String>,
+    #[serde(default)]
+    youtube_surface: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -161,8 +177,18 @@ fn answer(
         }
         (Method::Post, "/choose") => serde_json::from_slice(body)
             .map(|choice| json!({ "home": guardian.choose_site(choice, now_ms()) })),
-        (Method::Post, "/look") => serde_json::from_slice(body)
-            .map(|ask: SiteAsk| json!({ "block": guardian.look_at_site(ask.browser, &ask.host, now_ms()) })),
+        (Method::Post, "/look") => serde_json::from_slice(body).map(|ask: SiteAsk| {
+            json!({
+                "block": guardian.look_at_site(
+                    ask.browser,
+                    &ask.host,
+                    ask.youtube_channel_id.as_deref(),
+                    ask.youtube_handle.as_deref(),
+                    ask.youtube_surface.as_deref(),
+                    now_ms(),
+                )
+            })
+        }),
         (Method::Post, PASS) => serde_json::from_slice(body)
             .map(|ask: PassAsk| json!({ "error": guardian.start_pass(&ask, now_ms()).err() })),
         (Method::Post, "/emergency") => {
@@ -215,8 +241,24 @@ mod tests {
     use super::*;
     use crate::store::Store;
 
+    #[test]
+    fn o_aviso_do_youtube_usa_o_contrato_camel_case() {
+        let encoded =
+            serde_json::to_string(&Reply { youtube_warning: true, ..Default::default() }).unwrap();
+        assert!(encoded.contains("\"youtubeWarning\":true"));
+        assert!(!encoded.contains("youtube_warning"));
+    }
+
     fn report(host: &str, focused: bool) -> TabReport {
-        TabReport { browser: Browser::Chrome, host: Some(host.into()), focused, can_block: true }
+        TabReport {
+            browser: Browser::Chrome,
+            host: Some(host.into()),
+            focused,
+            can_block: true,
+            youtube_channel_id: None,
+            youtube_handle: None,
+            youtube_surface: None,
+        }
     }
 
     #[test]

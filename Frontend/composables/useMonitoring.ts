@@ -78,12 +78,14 @@ export interface GuardianConfigView {
   softBlock: GuardianSoftBlock;
   schedule: GuardianSchedule;
   categories: DopamineCategoryView[];
+  studyChannels: string[];
   shareDetails: boolean;
 }
 
 export interface GuardianConfigPatch {
   softBlock?: Partial<GuardianSoftBlock>;
   schedule?: Pick<GuardianSchedule, 'mode'> & Partial<GuardianSchedule>;
+  studyChannels?: string[];
   shareDetails?: boolean;
   categories?: Array<Pick<DopamineCategoryView, 'id'> & Partial<DopamineCategoryView>>;
 }

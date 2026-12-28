@@ -18,10 +18,10 @@ export const LOCK_TUNING = {
   sourcesPerReward: 10,
 } as const;
 
-export const LOCK_SOURCE_TYPES = ['domain', 'app'] as const;
+export const LOCK_SOURCE_TYPES = ['domain', 'app', 'youtube-channel'] as const;
 export interface LockSource {
   matchType: (typeof LOCK_SOURCE_TYPES)[number];
-  /** Domínio sem `www.` nem caminho, ou o nome do programa (`leitor.exe`). Sempre minúsculo. */
+  /** Domínio, nome do programa ou identificador de canal do YouTube. */
   pattern: string;
 }
 

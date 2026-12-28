@@ -109,7 +109,12 @@ async function onChoice(choice) {
 /** Pergunta de novo: o passe pode ter sido resgatado no celular, e o foco pode ter acabado. */
 async function refresh() {
   if (!inLock || document.hidden) return;
-  const now = await look(browserOf(navigator.userAgent), hostOf(block.url));
+  const now = await look(
+    browserOf(navigator.userAgent),
+    hostOf(block.url),
+    fetch,
+    block.youtubeContext ?? {},
+  );
   // sem resposta, fica como está: a emergência continua abrindo
   if (now === undefined) return;
   isOpen = now === null;

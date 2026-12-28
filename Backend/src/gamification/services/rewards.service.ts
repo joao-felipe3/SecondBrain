@@ -27,7 +27,7 @@ export interface RewardView {
   active: boolean;
   /** Compras nesta semana (segunda a domingo, no dia local). */
   boughtThisWeek: number;
-  /** Sites e apps que ela abre; vazio = fora da tela. */
+  /** Sites, apps ou canais do YouTube que ela abre; vazio = fora da tela. */
   sources: LockSource[];
   /** Duração do passe; 0 fora da tela. */
   minutes: number;

@@ -85,6 +85,9 @@ pub struct SourceLock {
     /// De ontem a amanhã, para seguir sem rede.
     pub windows: Vec<Window>,
     pub sources: Vec<LockedSource>,
+    /// Canais de estudo cadastrados: sempre livres durante uma trava por canal.
+    #[serde(default)]
+    pub study_channels: Vec<String>,
     pub passes: Vec<Pass>,
     /// O passe grátis de hoje ainda não foi usado.
     pub free_available: bool,

@@ -16,6 +16,7 @@ vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 const config = (): GuardianConfigView => ({
   softBlock: { focus: true, breaks: true },
   schedule: { mode: 'routine', daysOfWeek: [1, 2, 3, 4, 5], startMinute: 540, endMinute: 1080 },
+  studyChannels: [],
   shareDetails: false,
   categories: [
     {
@@ -36,7 +37,10 @@ beforeEach(() => {
 describe('Guardião: fontes e cotas (Fase 13, Fatia 1)', () => {
   const mountTab = async () => {
     http.get.mockImplementation(async (url: string) => (url.endsWith('/guardian') ? config() : []));
-    http.patch.mockImplementation(async () => config());
+    http.patch.mockImplementation(async (_url: string, patch: { studyChannels?: string[] }) => ({
+      ...config(),
+      studyChannels: patch.studyChannels ?? [],
+    }));
     await useMonitoring().loadGuardian();
     const wrapper = mount(DopamineSourcesTab);
     await wrapper.find('.row-toggle').trigger('click');
@@ -63,6 +67,15 @@ describe('Guardião: fontes e cotas (Fase 13, Fatia 1)', () => {
 
     await w.find('[aria-label="Remover instagram.com"]').trigger('click');
     expect(sent()).toEqual({ categories: [{ id: 'social', sources: [] }] });
+  });
+
+  it('cadastra somente os handles de estudo do YouTube', async () => {
+    const w = await mountTab();
+    await w.find('.dopamine-study-add input').setValue('youtube.com/@Study.Canal');
+    await w.find('.dopamine-study-add').trigger('submit');
+    await flushPromises();
+    expect(sent()).toEqual({ studyChannels: ['@study.canal'] });
+    expect(w.text()).toContain('@study.canal');
   });
 
   it('cota em branco tira a cota, e fora da faixa não é enviada', async () => {

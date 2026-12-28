@@ -663,7 +663,7 @@
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------- |
 | RF1 | Ao criar ou editar uma recompensa, escolher entre "fora da tela" (café especial, passeio), que continua como hoje, e "abre uma fonte", com um ou mais sites ou apps e a duração em minutos                                                      | Funcional   | 🟡 no código, falta QA |
 | RF2 | Só fica trancada a fonte que pertence a uma recompensa ativa: tudo o que se tranca tem um jeito de abrir. As outras fontes do Guardião seguem como hoje, com "deixar passar"                                                                    | Funcional   | 🟡 no código, falta QA |
-| RF3 | O cadastro recusa o que está na lista fixa da Fase 13 (sistema, chamadas, trabalho essencial) e avisa, ao incluir `youtube.com`, que o site inteiro fecha, inclusive os canais de estudo, até a Etapa 2                                         | Funcional   | 🟡 no código, falta QA |
+| RF3 | O cadastro recusa o que está na lista fixa da Fase 13 (sistema, chamadas, trabalho essencial) e avisa, ao incluir `youtube.com`, que o site inteiro fecha, exceto os canais de estudo cadastrados na Etapa 2                                         | Funcional   | 🟡 no código, falta QA |
 | RF4 | O formulário pergunta se o hábito é para manter ou diminuir e sugere o preço pela duração (1 moeda por minuto para manter, 1,25 para diminuir), e o usuário pode mudar. A Taverna mostra cada preço também em trabalho (tarefas médias e focos) | Gamificação | 🟡 no código, falta QA |
 
 #### Trava das fontes
@@ -701,14 +701,14 @@
 
 ### Etapa 2: YouTube por canal
 
-> Só depois de alguns dias de uso real da Etapa 1. É a parte mais trabalhosa: a extensão hoje enxerga apenas o domínio, e o YouTube muda de página sem recarregar.
+> Esta etapa foi antecipada como recurso opt-in, sem esperar alguns dias de uso real da Etapa 1. A permissão do YouTube só é solicitada quando a pessoa ativa a proteção por canal.
 
 | #    | Requisito                                                                                                                                                         | Tipo          | Estado |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ |
-| RF23 | A extensão reconhece o canal do vídeo aberto. Pede permissão só para `youtube.com`, e o nome do canal não sai do computador, a não ser os que o usuário cadastrou | Funcional     | ⬜     |
-| RF24 | Três grupos: canais de recompensa (trancados até o resgate), canais de estudo (sempre livres) e o resto, que segue a trava                                        | Funcional     | ⬜     |
-| RF25 | Página inicial, Shorts e vídeos recomendados ficam cobertos enquanto a trava vale. Busca, vídeo aberto por link e a página de um canal de estudo funcionam        | Funcional     | ⬜     |
-| RF26 | Se o canal não puder ser identificado (o YouTube mudou a página), o vídeo abre e o Guardião avisa que a regra por canal parou de funcionar                        | Não Funcional | ⬜     |
+| RF23 | A extensão reconhece o canal do vídeo aberto. Pede permissão só para `youtube.com`, e o nome do canal não sai do computador, a não ser os que o usuário cadastrou | Funcional     | 🟡 no código, falta QA |
+| RF24 | Três grupos: canais de recompensa (trancados até o resgate), canais de estudo (sempre livres) e o resto, que segue a trava                                        | Funcional     | 🟡 no código, falta QA |
+| RF25 | Página inicial, Shorts e vídeos recomendados ficam cobertos enquanto a trava vale. Busca, vídeo aberto por link e a página de um canal de estudo funcionam        | Funcional     | 🟡 no código, falta QA |
+| RF26 | Se o canal não puder ser identificado (o YouTube mudou a página), o vídeo abre e o Guardião avisa que a regra por canal parou de funcionar                        | Não Funcional | 🟡 no código, falta QA |
 
 ### Como saber que ficou pronto
 
