@@ -17,6 +17,7 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.util.Log;
 import android.widget.Toast;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
@@ -240,7 +241,7 @@ public class GuardianService extends Service {
 
     /** Só com rede: é o servidor que confere o limite do dia. */
     private void startPass(String kind, String id) {
-        if (id == null || !id.matches("[A-Za-z0-9]+")) return;
+        if (!GuardianRules.safeId(id)) return;
         try {
             if (kind.equals("use-pass")) call("guardian/lock/passes/" + id + "/start", new JSONObject());
             else call("guardian/lock/free-pass", new JSONObject().put("rewardId", id));
@@ -312,7 +313,8 @@ public class GuardianService extends Service {
             sync = null;
             prefs(this).edit().remove("sync").putBoolean("needsLogin", true).apply();
         } catch (Exception offline) {
-            // vale a última sincronização
+            // vale a última sincronização; o motivo fica no registro do Android, sem endereço nem credencial
+            Log.w("Guardiao", "sincronização falhou: " + offline.getClass().getSimpleName());
         }
     }
 
@@ -329,7 +331,7 @@ public class GuardianService extends Service {
     private String call(String path, JSONObject body) throws Exception {
         String host = ServerAddressPlugin.savedHost(this);
         String user = prefs(this).getString("userId", "");
-        if (host == null || !user.matches("[A-Za-z0-9]+")) throw new IllegalStateException("sem endereço");
+        if (host == null || !GuardianRules.safeId(user)) throw new IllegalStateException("sem endereço");
         URL url = new URL("https://" + host + "/api/monitoring/" + user + "/" + path);
         HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
         try {
