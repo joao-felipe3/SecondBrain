@@ -52,7 +52,7 @@ const reading = computed(
 <style scoped>
 .hint {
   margin-top: 14px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 

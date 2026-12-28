@@ -2,7 +2,13 @@
 <template>
   <svg ref="svg" :height="HEIGHT" role="group" aria-label="Sessões que chegaram ao fim, por duração">
     <g v-for="tick in [0, 50, 100]" :key="tick">
-      <line :x1="LEFT" :x2="width" :y1="y(tick)" :y2="y(tick)" stroke="#443b41" />
+      <line
+        :x1="LEFT"
+        :x2="width"
+        :y1="y(tick)"
+        :y2="y(tick)"
+        style="stroke: var(--evo-line, #443b41)"
+      />
       <text :x="LEFT - 6" :y="y(tick) + 4" text-anchor="end">{{ tick }}%</text>
     </g>
     <g
@@ -68,17 +74,17 @@ svg {
 }
 
 svg text {
-  fill: #c9bfb6;
+  fill: var(--evo-muted, #c9bfb6);
   font: 13px var(--font-guild-body);
 }
 
 svg .value {
-  fill: #f5ecd6;
+  fill: var(--evo-ink, #f5ecd6);
   font-weight: 600;
 }
 
 .mark:focus-visible {
-  outline: 3px solid #ffe19a;
+  outline: 3px solid var(--evo-accent, #ffe19a);
 }
 
 /* sem trava de prefers-reduced-motion, como as chamas das salas */

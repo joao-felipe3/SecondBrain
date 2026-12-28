@@ -278,7 +278,7 @@ async function accept(suggestion: RuleSuggestionView) {
   align-items: flex-end;
   width: 100%;
   height: 76px;
-  border-bottom: 1px solid #8a7a62;
+  border-bottom: 1px solid var(--evo-line, #8a7a62);
 }
 
 /* o âmbar das telas, como em "O que mais atrapalha meu foco?" */
@@ -302,7 +302,7 @@ async function accept(suggestion: RuleSuggestionView) {
   display: grid;
   grid-template-columns: 6.6rem minmax(0, 1fr);
   padding: 0.4rem 0;
-  border-bottom: 1px solid #3a3238;
+  border-bottom: 1px solid var(--evo-line, #3a3238);
 }
 
 .history li > .hint:last-child {
