@@ -5,6 +5,7 @@ export type PushProblem =
   | 'ios-not-installed'
   | 'unsupported'
   | 'denied'
+  | 'app-denied'
   | 'dismissed'
   | 'vapid-not-configured'
   | 'fcm-not-configured'
@@ -26,6 +27,8 @@ export const PUSH_PROBLEMS: Record<PushProblem, string> = {
   unsupported: 'Este navegador não recebe avisos com o app fechado.',
   denied:
     'O navegador está bloqueando os avisos deste site. Libere "Notificações" no ícone ao lado do endereço e tente de novo.',
+  'app-denied':
+    'O Android está bloqueando os avisos deste app. Libere em Configurações do celular → Apps → SecondBrain → Notificações.',
   dismissed: 'A permissão não foi dada. Tente de novo e escolha "Permitir".',
   'vapid-not-configured':
     'Faltam as chaves de envio no servidor. Na pasta Backend, rode "npm run push:keys" e reinicie o Backend.',

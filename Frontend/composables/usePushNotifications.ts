@@ -80,7 +80,8 @@ export function usePushNotifications() {
       here = await app.register();
     } catch (error) {
       const code = (error as { code?: string } | null)?.code;
-      return code === 'denied' || code === 'unsupported' ? code : 'push-service';
+      if (code === 'denied') return 'app-denied';
+      return code === 'unsupported' ? code : 'push-service';
     }
     await post(`/notifications/push/subscribe/${encodeURIComponent(getUserId())}`, {
       endpoint: here.endpoint,

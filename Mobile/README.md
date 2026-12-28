@@ -28,5 +28,3 @@ Chegam pelo Firebase ([ADR-044](../Project/adr/044-android-notices.md)). Para is
 
 Ative em **Configurações → Avisos → Avisar também com o app fechado**. Se o app do Chrome também estiver inscrito, o aviso
 chega duas vezes: desligue lá.
-
-Ainda não há os botões no aviso (concluir, adiar, pausar).
