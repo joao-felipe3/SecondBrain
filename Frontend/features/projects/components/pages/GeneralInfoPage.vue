@@ -223,7 +223,7 @@
           <li v-for="item in attention" :key="item.id" class="attention" :class="`is-${item.tone}`">
             <span class="attention-icon" aria-hidden="true">{{ item.icon }}</span>
             <p class="attention-text">{{ item.text }}</p>
-            <button type="button" class="attention-action" @click="emit('go-to', item.chapter)">
+            <button type="button" class="attention-action" @click="emit('go-to', item.chapter, item.half)">
               {{ item.action }} →
             </button>
           </li>
@@ -310,7 +310,7 @@ const props = defineProps({
 
 const emit = defineEmits<{
   'update-field': [field: string, value: unknown];
-  'go-to': [chapter: ChapterId];
+  'go-to': [chapter: ChapterId, half?: number];
   /** encerrar ou reabrir o ciclo mudou a situação do projeto (P-05) */
   'project-changed': [];
 }>();

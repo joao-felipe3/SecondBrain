@@ -1,17 +1,43 @@
-<!-- Topo do livro no celular: voltar, nome do projeto, em que etapa está e a fita das etapas, que desliza de lado. -->
+<!--
+  Topo do livro no celular: voltar, o título e a linha de baixo. Ao criar um projeto, traz também a fita das etapas,
+  que desliza de lado; num projeto que já existe, quem leva às etapas é o índice (PhoneBookIndex).
+-->
 <template>
   <header class="book-head">
     <div class="book-head-row">
-      <button type="button" class="book-back" aria-label="Fechar o livro" @click="emit('close')">
+      <button
+        type="button"
+        class="book-back"
+        :aria-label="backLabel ?? 'Fechar o livro'"
+        @click="emit('close')"
+      >
         ‹
       </button>
       <div class="book-title">
         <h2 class="book-name">{{ title }}</h2>
-        <p class="book-step" aria-live="polite">Etapa {{ current + 1 }} de {{ total }}</p>
+        <p class="book-step" aria-live="polite">{{ sub ?? `Etapa ${current + 1} de ${total}` }}</p>
       </div>
       <slot name="side" />
     </div>
-    <nav ref="ribbon" class="ph-chips book-steps" aria-label="Etapas do planejamento">
+    <div v-if="halves" class="book-halves" role="tablist">
+      <button
+        v-for="(label, index) in halves"
+        :key="label"
+        type="button"
+        role="tab"
+        class="book-half"
+        :aria-selected="index === half"
+        @click="emit('half', index)"
+      >
+        {{ label }}
+      </button>
+    </div>
+    <nav
+      v-if="sub === undefined"
+      ref="ribbon"
+      class="ph-chips book-steps"
+      aria-label="Etapas do planejamento"
+    >
       <button
         v-for="(chapter, index) in GRIMOIRE_CHAPTERS"
         :key="chapter.id"
@@ -38,8 +64,14 @@ const props = defineProps<{
   current: number;
   /** última etapa que já pode ser aberta (ao criar, as outras esperam o que falta) */
   unlocked: number;
+  /** com índice: o que vai sob o título, no lugar de "Etapa N de 11" e da fita */
+  sub?: string;
+  backLabel?: string;
+  /** a etapa com dois assuntos: os nomes deles e qual está à vista */
+  halves?: readonly string[] | null;
+  half?: number;
 }>();
-const emit = defineEmits<{ close: []; go: [index: number] }>();
+const emit = defineEmits<{ close: []; go: [index: number]; half: [index: number] }>();
 const total = GRIMOIRE_CHAPTERS.length;
 const ribbon = ref<HTMLElement | null>(null);
 
@@ -102,6 +134,30 @@ watch(() => props.current, center);
   color: #f1dcb4;
   font-size: 0.82rem;
   text-shadow: 0 2px 5px #000;
+}
+
+.book-halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 2px 14px 10px;
+  padding: 4px;
+  border: 1.5px solid #8a6340;
+  border-radius: 10px;
+  background: #24160ecc;
+}
+
+.book-half {
+  min-height: 40px;
+  border-radius: 7px;
+  color: #f3e6cc;
+  font: 500 0.9rem var(--font-guild-body);
+}
+
+.book-half[aria-selected='true'] {
+  background: #6b1a10;
+  color: #ffeccd;
+  box-shadow: inset 0 0 0 1.5px #ffd98a;
 }
 
 .book-steps {

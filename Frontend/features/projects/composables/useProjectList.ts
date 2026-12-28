@@ -12,6 +12,8 @@ export interface ProjectListItem {
   /** dd/mm/aaaa, ou vazio sem prazo */
   deadline: string;
   overdue: boolean;
+  /** dias até o prazo (negativo se venceu), ou null sem prazo */
+  daysLeft: number | null;
   /** 0 a 100, do trabalho feito sobre o total do projeto */
   progress: number;
   /** "2.190 h no total" */
@@ -57,6 +59,7 @@ export function toListItem(project: Project, now = new Date()): ProjectListItem 
     closed,
     deadline: day ? day.split('-').reverse().join('/') : '',
     overdue: !closed && day !== '' && day < isoDay(now),
+    daysLeft: day ? Math.round((Date.parse(day) - Date.parse(isoDay(now))) / 86_400_000) : null,
     progress: projectProgress(project),
     hours: planned > 0 ? `${formatNumber(planned)} h no total` : 'Sem horas planejadas',
     project,
@@ -87,3 +90,13 @@ export function buildProjectList(
 
 /** "7%" ou "0,5%": sem casas quando é inteiro */
 export const progressText = (progress: number) => `${formatNumber(progress)}%`;
+
+/** "faltam 12 dias", "venceu há 4 dias"; vazio sem prazo ou com o projeto encerrado */
+export function deadlineDistance({ daysLeft, closed }: ProjectListItem): string {
+  if (daysLeft === null || closed) return '';
+  if (daysLeft === 0) return 'vence hoje';
+  const days = Math.abs(daysLeft);
+  const span = days > 60 ? `${Math.round(days / 30)} meses` : days === 1 ? '1 dia' : `${days} dias`;
+  if (daysLeft < 0) return `venceu há ${span}`;
+  return `${days === 1 ? 'falta' : 'faltam'} ${span}`;
+}

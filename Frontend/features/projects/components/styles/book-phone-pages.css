@@ -1,0 +1,239 @@
+/*
+ * As folhas do livro no celular. Elas foram desenhadas para o livro aberto (duas colunas estreitas, letra miúda,
+ * botões de mouse); aqui viram uma coluna só, um assunto por vez.
+ */
+
+/* a chave escolhe qual das duas folhas aparece; o título delas repetiria o topo */
+.is-phone-book.is-half-0 .carousel-item.active .page-container > .page + .page,
+.is-phone-book.is-half-1 .carousel-item.active .page-container > .page:first-child {
+  display: none;
+}
+
+.is-phone-book:is(.is-half-0, .is-half-1) .carousel-item.active .page .page-title {
+  display: none;
+}
+
+.is-phone-book .page-container .page + .page {
+  border-top: 0;
+}
+
+.is-phone-book.book-modal-overlay:not(.is-half-0, .is-half-1) .page-container .page + .page {
+  border-top: 1px solid #c2a06c;
+}
+
+/* ---------- Visão Geral: primeiro a situação, depois a ficha do projeto ---------- */
+.is-phone-book .page-container .cover-page > .cover-description,
+.is-phone-book .page-container .cover-page > .cover-meta {
+  order: 1;
+  margin-bottom: 0;
+}
+
+.is-phone-book .page-container .cover-page > .cycle-panel {
+  order: 2;
+}
+
+.is-phone-book .page-container .cover-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.is-phone-book .page-container .cover-actions .v-btn {
+  width: 100%;
+  min-height: 46px;
+}
+
+.is-phone-book .page-container .attention-action {
+  align-self: flex-end;
+  min-height: 44px;
+}
+
+/* ---------- Ritmo & Prazo ---------- */
+/* o que se quer saber primeiro: o veredito, a comparação dos ritmos e só então as ações */
+.is-phone-book .page-container .pace-page > .pace-verdict {
+  order: -2;
+}
+
+.is-phone-book .page-container .pace-page > .pace-compare {
+  order: -1;
+}
+
+.is-phone-book .page-container .compare-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+}
+
+.is-phone-book .page-container .compare-finish {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+
+.is-phone-book .page-container .compare-finish small {
+  display: inline;
+  margin-left: 6px;
+}
+
+.is-phone-book .page-container .pace-card:has(> .log-session) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.is-phone-book .page-container .pace-card:has(> .log-session) > * {
+  grid-column: 1 / -1;
+}
+
+.is-phone-book .page-container .pace-card > .log-session {
+  grid-column: auto;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 6px;
+}
+
+.is-phone-book .page-container .pace-card > .log-session .v-btn__content {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.is-phone-book .page-container .pace-card > [data-testid='open-review'] {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
+/* ---------- EAP (WBS) ---------- */
+.is-phone-book .page-container .wbs-content-wrapper > .d-flex:first-child > h3,
+.is-phone-book .page-container .right-page > div > h3 {
+  display: none;
+}
+
+.is-phone-book .page-container .wbs-content-wrapper > .d-flex:first-child > .d-flex {
+  flex: 1;
+  gap: 8px !important;
+}
+
+.is-phone-book .page-container .wbs-content-wrapper > .d-flex:first-child .v-btn {
+  flex: 1;
+  min-height: 44px;
+}
+
+.is-phone-book .page-container .wbs-stats .v-chip {
+  font-size: 0.8rem;
+}
+
+/* as ondas: o caminho de bolinhas vira uma lista, uma onda por linha */
+.is-phone-book .page-container .section-header,
+.is-phone-book .page-container .section-header > div {
+  width: 100%;
+}
+
+.is-phone-book .page-container .section-header .header-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.is-phone-book .page-container .header-actions .v-btn {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+}
+
+.is-phone-book .page-container .timeline-shell {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.is-phone-book .page-container .timeline,
+.is-phone-book .page-container .timeline-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.is-phone-book .page-container .timeline-row .wave-item {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  transform: none;
+}
+
+.is-phone-book .page-container .timeline-row .wave-surface {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 1.25px solid #a67e48;
+  border-radius: 8px;
+  background: #fbf1d8;
+}
+
+.is-phone-book .page-container .wave-current .wave-surface {
+  border: 2px solid #7a2416;
+}
+
+.is-phone-book .page-container .timeline-row .wave-connector,
+.is-phone-book .page-container .timeline-row .wave-connector-wave,
+.is-phone-book .page-container .timeline-row::before,
+.is-phone-book .page-container .timeline-row::after,
+.is-phone-book .page-container .wave-item::before,
+.is-phone-book .page-container .wave-item::after,
+.is-phone-book .page-container .timeline-legend {
+  display: none;
+}
+
+.is-phone-book .page-container .timeline-row .wave-marker-wrap {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: auto;
+  margin: 0;
+}
+
+.is-phone-book .page-container .timeline-row .wave-label,
+.is-phone-book .page-container .timeline-row .wave-footer {
+  margin: 0;
+  text-align: left;
+}
+
+.is-phone-book .page-container .timeline-row .wave-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+/* as futuras ficam mais discretas, mas legíveis */
+.is-phone-book .page-container .timeline-row .wave-future,
+.is-phone-book .page-container .timeline-row .wave-future .wave-surface {
+  opacity: 1;
+  filter: none;
+}
+
+.is-phone-book .page-container .timeline-row .wave-future .wave-surface {
+  background: #f6ead0;
+}
+
+.is-phone-book .page-container .timeline-row .wave-future :is(.wave-title, .wave-subtitle) {
+  color: #6d4c2c;
+  opacity: 1;
+}
+
+.is-phone-book .page-container .wave-band {
+  width: 100%;
+  min-height: 48px;
+}

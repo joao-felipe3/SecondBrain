@@ -70,11 +70,44 @@ describe('PhoneLibrary', () => {
     wrapper = mount(PhoneLibrary, { props: { projects } });
     const rows = wrapper.findAll('.library-row');
     expect(rows.map((r) => r.find('.ph-card-title').text())).toEqual(['TCC', 'Antigo']);
-    expect(rows[0]!.text()).toContain('Em andamento');
-    expect(rows[0]!.text()).toContain('prazo 01/06/2999');
+    expect(wrapper.find('.library-shelf .heading').text()).toBe('Tomos abertos · 1');
+    expect(wrapper.find('.library-closed .heading').text()).toBe('Encerrados · 1');
+    expect((wrapper.find('.library-closed').element as HTMLDetailsElement).open).toBe(false);
+    expect(rows[0]!.text()).toContain('01/06/2999');
     expect(rows[0]!.text()).toContain('24%');
     await rows[0]!.trigger('click');
     expect(wrapper.emitted('select-project')).toEqual([[projects[1]]]);
+  });
+
+  it('diz quanto falta ou há quanto venceu, e as horas feitas', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-27T10:00:00'));
+    try {
+      wrapper = mount(PhoneLibrary, {
+        props: {
+          projects: [
+            { _id: 'v', name: 'Vencido', status: 'pending', deadline: '2026-12-23' },
+            { _id: 'h', name: 'Hoje', deadline: '2026-12-27' },
+            {
+              _id: 'm',
+              name: 'Longe',
+              deadline: '2027-04-02',
+              plannedHours: 640,
+              totalHoursWorked: 218,
+            },
+          ],
+        },
+      });
+      const text = wrapper.findAll('.library-row').map((row) => row.text());
+      expect(text[0]).toContain('venceu há 4 dias');
+      expect(text[0]).toContain('Pendente');
+      expect(text[1]).toContain('vence hoje');
+      expect(text[2]).toContain('faltam 3 meses');
+      expect(text[2]).toContain('218 de 640 h');
+      expect(wrapper.find('.library-row').classes()).toContain('is-overdue');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('só mostra a busca quando há muitos', async () => {
@@ -88,7 +121,7 @@ describe('PhoneLibrary', () => {
 });
 
 describe('livro do projeto no celular', () => {
-  async function openBook(project: Record<string, unknown>, startInEdit = false) {
+  async function openBook(project: Record<string, unknown>, startInEdit = false, chapter = 'geral') {
     wrapper = mount(BookModal, {
       props: { isOpen: false, project: project as never, startInEdit },
       global: {
@@ -103,23 +136,51 @@ describe('livro do projeto no celular', () => {
     });
     await wrapper.setProps({ isOpen: true });
     await flushPromises();
+    // um projeto que já existe abre no índice: entra na etapa pedida
+    if (project._id && chapter) {
+      await wrapper.find(`[data-chapter="${chapter}"]`).trigger('click');
+      await flushPromises();
+    }
     return wrapper;
   }
   const foot = (w: VueWrapper, label: string) =>
     w.findAll('.book-foot button').find((b) => b.text() === label)!;
   const saved = { _id: 'p1', name: 'TCC' };
 
-  it('monta só a folha aberta e as vizinhas', async () => {
-    const w = await openBook(saved);
-    expect(w.findAll('.stub-page').map((p) => p.classes()[1])).toEqual(['geral', 'smart']);
-    expect(w.find('.book-step').text()).toBe('Etapa 1 de 11');
-    await w.findAll('.book-chip')[8]!.trigger('click');
-    expect(w.find('.book-step').text()).toBe('Etapa 9 de 11');
+  it('abre no índice, sem montar folha nenhuma, e vai e volta das etapas', async () => {
+    const w = await openBook(saved, false, '');
+    expect(w.find('.book-index').exists()).toBe(true);
+    expect(w.find('.book-step').text()).toBe('Índice do tomo');
+    expect(w.findAll('.index-tile')).toHaveLength(10);
+    expect(w.findAll('.book-chip')).toHaveLength(0);
+    expect(w.findAll('.stub-page')).toHaveLength(0);
+
+    await w.find('[data-chapter="riscos"]').trigger('click');
+    await flushPromises();
+    expect(w.find('.book-name').text()).toBe('Riscos');
+    expect(w.find('.book-step').text()).toBe('TCC');
     expect(w.find('.riscos').exists()).toBe(true);
-    expect(w.find('.fontes').exists()).toBe(true);
-    // a folha já vista continua montada: pode ter edição em andamento
-    expect(w.find('.geral').exists()).toBe(true);
     expect(w.find('.eap').exists()).toBe(false);
+
+    await w.find('.book-back').trigger('click');
+    await flushPromises();
+    expect(w.find('.book-index').exists()).toBe(true);
+    expect(w.emitted('close')).toBeUndefined();
+    await w.find('.book-back').trigger('click');
+    expect(w.emitted('close')).toHaveLength(1);
+  });
+
+  it('nas etapas de duas folhas, a chave escolhe qual aparece', async () => {
+    const w = await openBook(saved, false, 'caminho-critico');
+    const halves = () => w.findAll('.book-half');
+    expect(halves().map((b) => b.text())).toEqual(['Próximos passos', 'Prazo']);
+    expect(w.classes()).toContain('is-half-1');
+    await halves()[0]!.trigger('click');
+    expect(w.classes()).toContain('is-half-0');
+    // editando, as duas vêm juntas
+    await foot(w, 'Editar').trigger('click');
+    expect(halves()).toHaveLength(0);
+    expect(w.classes().join(' ')).not.toContain('is-half');
   });
 
   it('edita e salva na mesma folha', async () => {
@@ -158,6 +219,9 @@ describe('livro do projeto no celular', () => {
     answerConfirm(true);
     await flushPromises();
     expect(foot(w, 'Editar')).toBeTruthy();
+    // sem mudança, volta ao índice e depois fecha, sem perguntar
+    await foot(w, '‹ Índice').trigger('click');
+    await flushPromises();
     await w.find('.book-back').trigger('click');
     await flushPromises();
     expect(question.value).toBeNull();
