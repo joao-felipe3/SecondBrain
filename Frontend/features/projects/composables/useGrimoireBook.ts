@@ -34,6 +34,17 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   { id: 'conversa', title: 'Conversa', icon: '💬' },
 ];
 
+/**
+ * Etapas com duas folhas, no celular: o nome de cada uma na chave do topo e qual abre primeiro. No computador elas
+ * são as duas páginas do livro aberto.
+ */
+export const BOOK_HALVES: Record<string, { labels: readonly [string, string]; start: number }> = {
+  geral: { labels: ['Situação', 'Atenção'], start: 0 },
+  smart: { labels: ['Resumo', 'Critérios'], start: 0 },
+  eap: { labels: ['Pacotes', 'Ondas'], start: 0 },
+  'caminho-critico': { labels: ['Próximos passos', 'Prazo'], start: 1 },
+};
+
 /** Posição da etapa no livro (-1 se não existe) */
 export const chapterIndex = (id: string) => GRIMOIRE_CHAPTERS.findIndex((c) => c.id === id);
 

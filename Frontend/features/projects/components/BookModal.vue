@@ -5,6 +5,7 @@
     :class="[
       'book-modal-overlay',
       { 'is-closing': isClosing, 'is-instant': instant || isPhone, 'is-phone-book': isPhone },
+      halves ? `is-half-${half}` : '',
     ]"
     :role="isPhone ? 'dialog' : undefined"
     :aria-modal="isPhone ? 'true' : undefined"
@@ -15,7 +16,12 @@
       <!-- No celular: uma folha por vez, na altura toda, com a fita das etapas em cima e os botões embaixo -->
       <PhoneBookHead
         v-if="isPhone"
-        :title="bookTitle"
+        :title="headTitle"
+        :sub="headSub"
+        :halves="halves?.labels"
+        :half="half"
+        @half="half = $event"
+        :back-label="hasIndex && !atIndex ? 'Voltar ao índice' : undefined"
         :current="currentIndex"
         :unlocked="unlockedIndex"
         @close="leaveBook"
@@ -33,6 +39,7 @@
           </button>
         </template>
       </PhoneBookHead>
+      <PhoneBookIndex v-if="atIndex" :project="renderProject as Project" @open="openChapter" />
       <button
         v-if="!isPhone"
         class="icon-floating-close"
@@ -68,7 +75,7 @@
         ></v-sheet>
       </v-row>
 
-      <v-row class="sprite-wrapper" no-gutters align="center" style="min-height: 60vh">
+      <v-row v-show="!atIndex" class="sprite-wrapper" no-gutters align="center" style="min-height: 60vh">
         <v-col class="d-flex justify-center">
           <v-sheet class="book" elevation="2" color="transparent">
             <v-sheet v-if="!isPhone" class="sprite" elevation="0" color="transparent"></v-sheet>
@@ -195,19 +202,26 @@
         {{ lockMessage }}
       </p>
 
-      <footer v-if="isPhone" class="book-foot">
+      <footer v-if="isPhone && !atIndex" class="book-foot" :class="{ 'is-pair': hasIndex && !editing }">
         <button v-if="editing" type="button" @click="leaveEdit">Cancelar</button>
+        <button v-else-if="hasIndex" type="button" @click="leaveBook">‹ Índice</button>
         <button v-else type="button" :disabled="atStart" @click="go(-1)">‹ Anterior</button>
         <button v-if="editing" type="button" :disabled="saving || !isValid" @click="saveEdit">
           {{ saving ? 'Salvando…' : 'Salvar' }}
         </button>
         <button v-else type="button" @click="startEdit">Editar</button>
-        <button type="button" class="is-main" :disabled="atEnd || lockReason !== null" @click="go(1)">
+        <button
+          v-if="!hasIndex || editing"
+          type="button"
+          class="is-main"
+          :disabled="atEnd || lockReason !== null"
+          @click="go(1)"
+        >
           Próxima ›
         </button>
       </footer>
 
-      <div class="actions-bar" v-else-if="project">
+      <div class="actions-bar" v-else-if="!isPhone && project">
         <template v-if="!editing">
           <button class="action-btn" @click="startEdit" aria-label="Editar projeto" tabindex="0">
             Editar
@@ -264,6 +278,7 @@ import YearlyGoalsPage from '~/features/projects/components/pages/YearlyGoalsPag
 import MaterialsPage from '~/features/projects/components/pages/MaterialsPage.vue';
 import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPage.vue';
 import PhoneBookHead from '~/features/projects/components/PhoneBookHead.vue';
+import PhoneBookIndex from '~/features/projects/components/PhoneBookIndex.vue';
 import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';
 import { apiErrorMessage } from '~/composables/api/http';
@@ -274,7 +289,11 @@ import {
   creationLockReason,
   CREATION_LOCK_MESSAGES,
 } from '~/features/projects/composables/useProjectCreationGate';
-import { chapterIndex } from '~/features/projects/composables/useGrimoireBook';
+import {
+  BOOK_HALVES,
+  chapterIndex,
+  GRIMOIRE_CHAPTERS,
+} from '~/features/projects/composables/useGrimoireBook';
 import { useSparkles } from '~/features/projects/composables/useSparkles';
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { notify } from '~/composables/ui/useNotice';
@@ -361,10 +380,21 @@ watch(currentIndex, (index) => {
   if (gateInput.value.isCreating && index > allowed) jumpTo(allowed);
 });
 
+/** no celular, a folha à vista das etapas que têm duas */
+const half = ref(0);
+// síncrono: quem pede uma folha (o atalho) escolhe depois que a etapa mudou
+watch(
+  currentIndex,
+  (index) => (half.value = BOOK_HALVES[GRIMOIRE_CHAPTERS[index]?.id ?? '']?.start ?? 0),
+  { flush: 'sync' },
+);
+
 /** Atalho de uma página para outra (ex.: "Corrigir" na capa) */
-const goToChapter = (id: string) => {
+const goToChapter = (id: string, wantedHalf?: number) => {
   const index = chapterIndex(id);
-  if (index >= 0) jumpTo(index);
+  if (index < 0) return;
+  jumpTo(index);
+  half.value = wantedHalf ?? BOOK_HALVES[id]?.start ?? 0;
 };
 
 // Editing wrappers glue to props
@@ -375,11 +405,47 @@ const cancelEdit = () => cancelEditInner();
 const { isPhone } = usePhoneLayout();
 const bookTitle = computed(() => renderProject.value?.name?.trim() || 'Novo projeto');
 
+/** Um projeto que já existe abre no índice; ao criar, as etapas seguem em sequência, pela fita. */
+// começa (e volta a ficar, ao fechar) ligado: assim nenhuma folha nasce antes de se saber por onde o livro abriu
+const showIndex = ref(true);
+const hasIndex = computed(() => isPhone.value && !!getProjectId(props.project));
+const atIndex = computed(() => hasIndex.value && showIndex.value);
+const headTitle = computed(() =>
+  hasIndex.value && !atIndex.value ? GRIMOIRE_CHAPTERS[currentIndex.value]!.title : bookTitle.value,
+);
+const headSub = computed(() => {
+  if (!hasIndex.value) return undefined;
+  return atIndex.value ? 'Índice do tomo' : bookTitle.value;
+});
+/** A chave só aparece lendo: editando, as duas folhas vêm uma embaixo da outra. */
+const halves = computed(() => {
+  if (!hasIndex.value || atIndex.value || editing.value) return null;
+  const { id } = GRIMOIRE_CHAPTERS[currentIndex.value]!;
+  // sem objetivo não há critérios: a folha é só o convite para planejar
+  if (id === 'smart' && !renderProject.value?.smartObjective) return null;
+  return BOOK_HALVES[id] ?? null;
+});
+async function openChapter(id: string) {
+  showIndex.value = false;
+  // as folhas estavam escondidas: só depois de aparecer elas têm largura para rolar até a etapa
+  await nextTick();
+  goToChapter(id);
+}
+
+// antes do watch das folhas: aberto no índice, nenhuma pode nascer
+watch(
+  () => props.isOpen,
+  (open) => {
+    showIndex.value = !open || (!props.startInEdit && props.focusedSlide <= 0);
+  },
+  { immediate: true },
+);
+
 /** No celular cada folha só nasce quando a vizinha aparece: as onze juntas pediriam tudo ao servidor de uma vez. */
 const opened = ref(new Set<number>());
-watch([currentIndex, () => props.isOpen], ([index, open]) => {
-  if (open) for (const near of [index - 1, index, index + 1]) opened.value.add(near);
-  else opened.value.clear();
+watch([currentIndex, () => props.isOpen, atIndex], ([index, open, onIndex]) => {
+  if (!open) opened.value.clear();
+  else if (!onIndex) for (const near of [index - 1, index, index + 1]) opened.value.add(near);
 });
 const isOpened = (index: number) => !isPhone.value || opened.value.has(index);
 
@@ -397,9 +463,15 @@ const askLeave = async () =>
     danger: true,
   });
 
+/** Voltar: de uma etapa para o índice; do índice (ou criando) fecha o livro. */
 async function leaveBook() {
   if (editing.value && !(await askLeave())) return;
-  closeModal();
+  if (!hasIndex.value || atIndex.value) return closeModal();
+  if (editing.value) {
+    cancelEdit();
+    opened.value.clear();
+  }
+  showIndex.value = true;
 }
 
 /** Ao criar não há livro para voltar a ler: cancelar fecha. */
@@ -626,3 +698,4 @@ watch(
 </style>
 
 <style src="./BookModal.css"></style>
+<style src="./styles/book-phone-pages.css"></style>

@@ -108,7 +108,7 @@
         </div>
 
         <!-- O mapa -->
-        <div class="depmap-legend">
+        <div v-if="!isPhone" class="depmap-legend">
           <span class="legend-item"><i class="legend-swatch is-ready" />liberada</span>
           <span class="legend-item"><i class="legend-swatch is-blocked" />esperando</span>
           <span v-if="showDone" class="legend-item"><i class="legend-swatch is-done" />concluída</span>
@@ -116,7 +116,42 @@
           <span class="legend-hint">Clique numa tarefa para ver o caminho dela.</span>
         </div>
 
-        <div class="depmap-stage">
+        <!-- No celular o mapa não cabe: as colunas viram passos, um embaixo do outro -->
+        <ol v-if="isPhone" class="depmap-steps">
+          <li v-for="step in steps" :key="step.column">
+            <h4 class="step-title">{{ step.title }}</h4>
+            <button
+              v-for="node in step.nodes"
+              :key="node.id"
+              type="button"
+              class="task-card"
+              :class="[
+                `is-${node.status}`,
+                {
+                  'is-chain': node.onLongestChain,
+                  'is-selected': node.id === selectedId,
+                  'is-dim': highlight && !highlight.has(node.id),
+                },
+              ]"
+              :data-id="node.id"
+              @click="select(node.id)"
+            >
+              <span class="task-name">{{ node.name }}</span>
+              <span class="task-meta">
+                <v-icon v-if="node.status === 'done'" size="13">mdi-check</v-icon>
+                <v-icon v-else-if="node.status === 'blocked'" size="13">mdi-lock-outline</v-icon>
+                {{ formatHours(node.hours) }}
+                <span v-if="node.packageName" class="task-package">· {{ node.packageName }}</span>
+                <span v-if="bottleneckIds.has(node.id)" class="task-key" title="Gargalo">🔑</span>
+              </span>
+              <span v-if="waitingNames(node).length" class="task-waits">
+                Espera: {{ waitingNames(node).join(', ') }}
+              </span>
+            </button>
+          </li>
+        </ol>
+
+        <div v-else class="depmap-stage">
           <div ref="board" class="depmap-board" @click.self="selectedId = null">
             <div
               class="depmap-canvas"
@@ -240,6 +275,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -251,6 +287,7 @@ import {
   unlocksText,
   visibleNodes,
   type DependencyMapOverview,
+  type MapNode,
 } from '~/features/projects/composables/useDependencyMap';
 import type { Project } from '~/models/Project';
 
@@ -259,6 +296,7 @@ const props = defineProps<{
   editing?: boolean;
 }>();
 
+const { isPhone } = usePhoneLayout();
 const loading = ref(false);
 const error = ref('');
 const overview = ref<DependencyMapOverview | null>(null);
@@ -295,16 +333,26 @@ const highlight = computed(() =>
 );
 
 /** Predecessoras ainda abertas (da onda e de fora dela) */
-const waitingFor = computed(() => {
-  const node = selected.value;
+function waitingNames(node: MapNode): string[] {
   const map = current.value?.map;
-  if (!node || !map || node.status === 'done') return [];
+  if (!map || node.status === 'done') return [];
   const byId = new Map(map.nodes.map((n) => [n.id, n]));
   const inside = map.edges
     .filter((e) => e.to === node.id && byId.get(e.from)?.status !== 'done')
     .map((e) => byId.get(e.from)?.name ?? 'Tarefa');
   const outside = node.externalBlockers.map((b) => `${b.name} (outra onda)`);
   return [...inside, ...outside];
+}
+
+const waitingFor = computed(() => (selected.value ? waitingNames(selected.value) : []));
+
+const steps = computed(() => {
+  const columns = [...new Set(layout.value.nodes.map((n) => n.column))].sort((a, b) => a - b);
+  return columns.map((column, i) => ({
+    column,
+    title: i === 0 ? 'Primeiro' : `Depois · passo ${i + 1}`,
+    nodes: layout.value.nodes.filter((n) => n.column === column),
+  }));
 });
 
 async function select(id: string) {
