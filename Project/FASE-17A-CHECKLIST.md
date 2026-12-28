@@ -55,11 +55,11 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 - [x] ADR-024 revisada com o que mudou: catálogo, rotas, camadas e regra dos 2 toques (14).
 - [x] Testes unitários direcionados de navegação e praça (33 testes em 4 arquivos).
 - [x] Build de produção do `Frontend` com a imagem Gemini e seus recursos visuais.
-- [ ] Typecheck do `Frontend`.
+- [x] Typecheck do `Frontend`.
 - [ ] QA em desktop e celular, a partir de 360px, inclusive no notebook com Intel HD 520 (13, 15).
 - [x] Tabela da Fase 17A em `REQUISITOS.md` atualizada.
 
 **Validação parcial (28/12/2026):** rota `/city/plaza` conferida visualmente em desktop e em viewport
-móvel de 360px; imagem carregada e sem overflow horizontal. ESLint direcionado e build de produção
-passaram; os 33 testes direcionados passaram. O typecheck foi interrompido após mais de 12 minutos
-sem saída. QA em aparelho real e no Intel HD 520 continua pendente.
+móvel de 360px; imagem carregada e sem overflow horizontal. ESLint direcionado, build de produção,
+typecheck e os 33 testes direcionados passaram. O build Docker também passou após incluir a imagem
+da praça no contexto. QA em aparelho real e no Intel HD 520 continua pendente.
