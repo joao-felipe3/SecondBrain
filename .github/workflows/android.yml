@@ -1,0 +1,67 @@
+name: Android app
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'Mobile/**'
+      - '.github/workflows/android.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'Mobile/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: 📱 Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Mobile
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      - name: ☕ Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🧪 Run tests
+        run: npm test
+
+      - name: 🔨 Build the debug APK
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      # o APK não leva endereço nem chave: o servidor é escrito no aparelho
+      - name: 📤 Keep the APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: secondbrain-debug-apk
+          path: Mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

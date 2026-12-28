@@ -1,0 +1,3 @@
+# o script do Gradle roda no Linux do CI
+gradlew text eol=lf
+*.jar binary
