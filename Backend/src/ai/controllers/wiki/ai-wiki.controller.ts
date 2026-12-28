@@ -10,8 +10,8 @@ export class AiWikiController {
 
   @Post()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Consulta semântica e Graph RAG na documentação e código do repositório' })
-  @ApiResponse({ status: 200, description: 'Resposta sintetizada com fontes e subgrafo' })
+  @ApiOperation({ summary: 'Consulta as decisões de arquitetura registradas nas ADRs do projeto' })
+  @ApiResponse({ status: 200, description: 'Resposta sintetizada com as ADRs usadas como fontes' })
   async queryWiki(@Body() dto: WikiQueryDto): Promise<WikiQueryResponseDto> {
     return this.aiWikiService.queryWiki(dto);
   }
