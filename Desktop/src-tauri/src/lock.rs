@@ -145,9 +145,8 @@ fn held_by(sync: &SyncData, now: u64) -> Option<&'static str> {
 pub fn hold(sync: &SyncData, front: &Front, now: u64) -> Hold {
     let Some(lock) = &sync.lock else { return Hold::Free };
     let Some(window) = lock.window_at(now) else { return Hold::Free };
-    let on_youtube = front.host.is_some_and(|host| {
-        crate::matcher::same_domain(&host.to_lowercase(), "youtube.com")
-    });
+    let on_youtube =
+        front.host.is_some_and(|host| crate::matcher::same_domain(&host.to_lowercase(), "youtube.com"));
     let study_channel = on_youtube
         && (front.youtube_channel_id.is_some_and(|id| lock.study_channels.iter().any(|item| item == id))
             || front.youtube_handle.is_some_and(|handle| {
@@ -162,11 +161,7 @@ pub fn hold(sync: &SyncData, front: &Front, now: u64) -> Hold {
             return Hold::Covered(Cover {
                 place: "youtube.com".into(),
                 ends_at: window.ends_at,
-                offer: Offer {
-                    passes: vec![],
-                    free_reward_id: None,
-                    held_by,
-                },
+                offer: Offer { passes: vec![], free_reward_id: None, held_by },
             });
         }
         return Hold::Free;

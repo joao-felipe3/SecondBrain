@@ -336,7 +336,8 @@ impl Guardian {
             state.work.close().into_iter().collect()
         } else {
             let task = front.as_ref().filter(|f| f.idle_ms < IDLE_MS).and_then(|f| {
-                let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref(), ..Default::default() };
+                let front =
+                    Front { exe: &f.exe, title: &f.title, host: host.as_deref(), ..Default::default() };
                 task_in_front(&state.sync.work_links, &front)
             });
             state.work.observe(now, task)
@@ -538,9 +539,7 @@ impl Guardian {
                 && youtube_handle.is_none()
                 && state.sync.lock.as_ref().is_some_and(|lock| {
                     lock.window_at(now).is_some()
-                        && lock.sources.iter().any(|source| {
-                            source.source.match_type == "youtube-channel"
-                        })
+                        && lock.sources.iter().any(|source| source.source.match_type == "youtube-channel")
                         && !lock.sources.iter().any(|source| {
                             source.source.match_type == "domain"
                                 && crate::matcher::same_domain(

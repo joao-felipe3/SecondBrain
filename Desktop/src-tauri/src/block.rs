@@ -118,12 +118,7 @@ pub fn source_of(sync: &SyncData, exe: &str, host: &str, in_break: bool) -> Opti
     in_break.then(|| listed_domain(sync, &front, &sync.break_domains)).flatten().map(|place| (None, place))
 }
 
-pub fn site_block(
-    sync: &SyncData,
-    allowed: &Allowed,
-    front: &Front,
-    now: u64,
-) -> Option<SiteBlock> {
+pub fn site_block(sync: &SyncData, allowed: &Allowed, front: &Front, now: u64) -> Option<SiteBlock> {
     let host = front.host?;
     let exe = front.exe;
     match hold(sync, front, now) {

@@ -31,6 +31,7 @@ const rule = (_id: string, extra: Record<string, unknown>) => ({
 const config = (schedule: Partial<GuardianSchedule>): GuardianConfigView => ({
   softBlock: { focus: true, breaks: false },
   shareDetails: false,
+  studyChannels: [],
   categories: [],
   schedule: {
     mode: 'custom',

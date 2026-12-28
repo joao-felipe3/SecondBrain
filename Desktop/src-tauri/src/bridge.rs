@@ -243,8 +243,7 @@ mod tests {
 
     #[test]
     fn o_aviso_do_youtube_usa_o_contrato_camel_case() {
-        let encoded =
-            serde_json::to_string(&Reply { youtube_warning: true, ..Default::default() }).unwrap();
+        let encoded = serde_json::to_string(&Reply { youtube_warning: true, ..Default::default() }).unwrap();
         assert!(encoded.contains("\"youtubeWarning\":true"));
         assert!(!encoded.contains("youtube_warning"));
     }

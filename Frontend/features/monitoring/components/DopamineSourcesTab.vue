@@ -173,21 +173,17 @@ const remove = ({ id, sources }: DopamineCategoryView, removed: string) =>
 
 async function addStudyChannel() {
   error.value = '';
-  const sources = parseSources(studyChannelDraft.value);
-  if (sources.length !== 1 || sources[0]?.matchType !== 'youtube-channel') {
+  const [source] = parseSources(studyChannelDraft.value);
+  if (!source || source.matchType !== 'youtube-channel') {
     error.value = 'Informe um canal do YouTube por handle (@canal) ou ID (UC…).';
     return;
   }
   const channels = guardian.value?.studyChannels ?? [];
-  if (channels.includes(sources[0].pattern)) {
+  if (channels.includes(source.pattern)) {
     error.value = 'Esse canal já está cadastrado.';
     return;
   }
-  if (
-    await attempt(() =>
-      updateGuardian({ studyChannels: [...channels, sources[0].pattern] }),
-    )
-  ) {
+  if (await attempt(() => updateGuardian({ studyChannels: [...channels, source.pattern] }))) {
     studyChannelDraft.value = '';
   }
 }
