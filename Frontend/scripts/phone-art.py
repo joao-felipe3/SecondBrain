@@ -10,6 +10,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import phone_chronicles
+
 ART = Path('public/imagens')
 OUT = ART / 'phone'
 
@@ -24,7 +26,6 @@ CROPS = {
     'agenda-room': ('Calendar-expandido', 696 / 3840, 0.0, 2448 / 3840, 2448 / 1693, 1224),
     'day': ('Day-expandido', 0.66, 0.17, 0.33, 2.4, 1080),
     'shop': ('Shop-expandido', 0.13, 0.43, 0.36, 2.4, 1080),
-    'chronicles': ('Chronicles-expandido', 0.29, 0.10, 0.42, 2.4, 1080),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
 
@@ -41,6 +42,8 @@ def main() -> None:
         target = OUT / f'{name}.webp'
         image.crop(box).resize((width, round(width / ratio)), Image.LANCZOS).save(target, quality=76, method=6)
         print(f'{name}: {target.stat().st_size // 1024} KB')
+    for target in (phone_chronicles.room(), phone_chronicles.cotton()):
+        print(f'{target.stem}: {target.stat().st_size // 1024} KB')
 
 
 if __name__ == '__main__':
