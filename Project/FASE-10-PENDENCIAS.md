@@ -56,11 +56,15 @@ Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 
 ## 4. Licenças e repositório
 
-- [ ] **Paleta ENDESGA 32 sem licença declarada.** A origem é <https://lospec.com/palette-list/endesga-32>, e nem a página
-      nem os termos do Lospec dão licença. Confirmar com o autor antes de publicar.
+- [x] **Paleta ENDESGA 32 revisada (28/12/2026).** Valores hex/RGB de paleta não possuem restrição autoral (uso livre,
+      inclusive comercial); crédito ao autor (**ENDESGA**, <https://lospec.com/palette-list/endesga-32>) registrado em
+      [LICENSES.md](../scripts/action-sprites/LICENSES.md) para incluir nos créditos ao publicar.
 - [x] Registrar em [LICENSES.md](../scripts/action-sprites/LICENSES.md) o que vier do PixelLab, como a prova pede.
-- [ ] Revisar os PRs abertos do Dependabot (`#107`, `#110`, `#111`, `#112`, `#113`, `#129`; os antigos `#37` e `#39` já
-      foram encerrados) e alertas de segurança pendentes no GitHub.
+- [x] Revisão dos alertas e PRs do Dependabot (28/12/2026): `0` alertas de segurança no GitHub e `0` vulnerabilidades no
+      `npm audit` (raiz, Backend e Frontend); PRs `#107` (`windows-sys 0.101.0`) e `#113` (`ioredis 6.2.0`) mergeados;
+      PRs `#110`, `#111` e `#112` fechados por exigirem Node 22+ (CI ainda em Node `20.x`).
+- [ ] Acompanhar o `@dependabot rebase` na PR `#129` (`npm-small`, 22 updates; estava falhando por `Frontend/package-lock.json`
+      sem `rollup-plugin-visualizer@6.0.11`) e mergear assim que o CI ficar verde.
 
 ## 5. Decisões já tomadas
 
