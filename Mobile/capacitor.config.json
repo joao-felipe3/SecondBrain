@@ -1,8 +1,5 @@
 {
   "appId": "br.secondbrain.app",
   "appName": "SecondBrain",
-  "webDir": "www",
-  "server": {
-    "allowNavigation": ["*.ts.net"]
-  }
+  "webDir": "www"
 }

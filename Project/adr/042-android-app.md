@@ -22,7 +22,9 @@ pelos aparelhos da pessoa, e o repositório é público.
 O APK não leva o Frontend. Ele tem uma tela só (`Mobile/www`), que pede o endereço na primeira vez, guarda no aparelho e abre o app de lá.
 Assim o app muda junto com o servidor, sem instalar outro APK, e o login continua sendo o mesmo cookie.
 
-- Só `https` num endereço `*.ts.net` (`allowNavigation`). O endereço não está no código nem no APK.
+- Só `https` num endereço `.ts.net`. O endereço não está no código nem no APK: o `ServerAddressPlugin` o guarda no aparelho e libera
+  **só ele** (`allowNavigation`) quando a tela é criada, e a ponte nativa vale só para essa página. Um curinga não serve: `*.ts.net` não
+  cobre nomes com quatro partes, e o WebView recusa `*.*.ts.net` na regra da ponte.
 - `allowBackup="false"`: o login não vai para o backup do Android.
 - Antes de abrir, a tela pergunta ao servidor se ele está no ar **pela parte nativa** (`CapacitorHttp`). O `fetch` da página é barrado pelo
   `Cross-Origin-Resource-Policy: same-site` do servidor, que continua como está (achado no primeiro teste no aparelho, 28/12/2026).
@@ -36,7 +38,7 @@ O Web Push **não existe** no WebView do Android. Até os avisos nativos, quem a
 ## Onde no código
 
 - `Mobile/www/`: a tela do endereço (`address.js` tem a regra, testada em `Mobile/address.test.js`).
-- `Mobile/capacitor.config.json` e `Mobile/android/`.
+- `Mobile/capacitor.config.json` e `Mobile/android/` (`MainActivity`, `ServerAddressPlugin`).
 - `.github/workflows/android.yml`: testa e gera o APK de depuração.
 
 ## Consequências

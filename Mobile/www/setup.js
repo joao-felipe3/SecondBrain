@@ -34,6 +34,9 @@ async function open(origin) {
     show('offline', 'O servidor não respondeu. O Tailscale está ligado e o computador de casa, aceso?');
     return;
   }
+  // o app só abre o endereço liberado; um endereço novo faz a tela recarregar
+  const server = window.Capacitor?.Plugins?.ServerAddress;
+  if (server && (await server.allow({ host: new URL(origin).hostname })).restarting) return;
   // `replace`: o botão voltar não traz esta tela de novo
   window.location.replace(origin);
 }

@@ -2,7 +2,7 @@
 
 /**
  * Devolve a origem do endereço escrito, ou `null`. Só `https` num nome do Tailscale: é o que o app pode abrir
- * (`allowNavigation` em `capacitor.config.json`), e assim o login nunca sai em texto aberto.
+ * (`ServerAddressPlugin`), e assim o login nunca sai em texto aberto.
  */
 function serverOrigin(text) {
   const typed = String(text ?? '').trim();
