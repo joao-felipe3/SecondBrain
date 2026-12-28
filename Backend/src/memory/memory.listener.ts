@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   BrainDumpChangedEvent,
   DomainEvents,
+  NoteChangedEvent,
   OnDomainEvent,
   TaskCompletedEvent,
   TaskDeletedEvent,
@@ -11,7 +12,7 @@ import {
 } from '../shared/events';
 import { MemoryService } from './memory.service';
 
-/** Mantém a memória igual às tarefas e à Descarga. Tudo aqui lê o estado atual, então repetir não muda nada. */
+/** Mantém a memória igual às tarefas, à Descarga e às notas não particulares. Repetir não muda nada. */
 @Injectable()
 export class MemoryListener {
   constructor(private readonly memory: MemoryService) {}
@@ -43,5 +44,13 @@ export class MemoryListener {
     return event.deleted
       ? this.memory.forget('dump', event.itemId)
       : this.memory.refresh(event.userId, 'dump', event.itemId);
+  }
+
+  /** Nota apagada ou marcada como particular sai mesmo com a memória desligada (ADR-039). */
+  @OnDomainEvent(DomainEvents.NoteChanged, { retry: true })
+  onNote(event: NoteChangedEvent): Promise<void> {
+    return event.removed
+      ? this.memory.forget('note', event.noteId)
+      : this.memory.refresh(event.userId, 'note', event.noteId);
   }
 }

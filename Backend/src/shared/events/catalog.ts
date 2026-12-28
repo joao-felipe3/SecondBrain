@@ -35,6 +35,7 @@ import type { AiBudgetReachedEvent } from './ai.events';
 import type { BackupFailedEvent } from './backup.events';
 import type { GithubActivityEvent } from './github.events';
 import type { BrainDumpChangedEvent } from './brain-dump.events';
+import type { NoteChangedEvent } from './note.events';
 import type { InterventionOpenedEvent } from './intervention.events';
 
 /**
@@ -71,6 +72,7 @@ export const DomainEvents = {
   BackupFailed: 'backup.failed',
   GithubActivity: 'github.activity',
   BrainDumpChanged: 'braindump.changed',
+  NoteChanged: 'note.changed',
   InterventionOpened: 'intervention.opened',
 } as const;
 
@@ -107,6 +109,7 @@ export interface DomainEventMap {
   'backup.failed': BackupFailedEvent;
   'github.activity': GithubActivityEvent;
   'braindump.changed': BrainDumpChangedEvent;
+  'note.changed': NoteChangedEvent;
   'intervention.opened': InterventionOpenedEvent;
 }
 

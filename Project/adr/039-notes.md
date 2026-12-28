@@ -45,10 +45,9 @@ A tela separa as linhas (`readNote`) e monta os elementos do Vue. Não existe HT
 
 ### O que vai para a IA
 
-Nada sai sozinho. O Claude lê as que não são particulares se a pessoa ligar isso na chave dele ([ADR-040](040-outside-keys.md)). "Particular" já é guardado desde agora, para a nota continuar de fora quando a Fatia 5 levar as outras à busca por sentido.
+Nada sai sozinho. O Claude lê as que não são particulares se a pessoa ligar isso na chave dele ([ADR-040](040-outside-keys.md)). Desde 28/12/2026 (Fatia 5, item 19), a memória da conversa do projeto também indexa as notas que não são particulares quando a pessoa liga a memória em Configurações ([ADR-035](035-memory-of-what-was-done.md)). Marcar uma nota como "Particular" ou apagá-la a remove na hora da coleção `memory_items` (mesmo com a memória desligada), e tanto o preparo dos embeddings quanto a busca conferem de novo `isPrivate: false` e `deletedAt: null` antes de enviar qualquer texto à IA.
 
-O pensamento da Descarga que vira nota sai da memória ([ADR-035](035-memory-of-what-was-done.md)). Sem isso, o texto de uma nota
-particular continuaria lá.
+O pensamento da Descarga que vira nota sai como Descarga da memória ([ADR-035](035-memory-of-what-was-done.md)) e passa a responder como nota. Se ela virar particular, sai da memória na hora sem sobrar rastro da Descarga original.
 
 ### Lixeira, backup e exportação
 
@@ -74,7 +73,7 @@ continuam em "Tudo".
   milhares, a lista precisaria trazer só o começo de cada uma.
 - As notas ficam guardadas no aparelho, como as tarefas. Quem abre o app nesse aparelho vê também as particulares.
 - Quem escreve ao mesmo tempo em dois aparelhos ganha cópias, em vez de um texto juntado sozinho.
-- Até a Fatia 5, a conversa do projeto deixa de lembrar do pensamento que virou nota.
+- Desde 28/12/2026 (Fatia 5, item 19), a conversa do projeto lembra das notas não particulares (incluindo as convertidas da Descarga) quando a memória está ligada, mantendo as particulares fora de qualquer envio à IA.
 
 ## Alternativas
 

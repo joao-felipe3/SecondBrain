@@ -10,7 +10,7 @@ export interface ChatMessage {
   basis: string[];
   sources: { material: string; page: number }[];
   /** o que a pessoa já fez ou anotou e apoiou a resposta */
-  memories?: { kind: 'task' | 'dump'; title: string; at: string }[];
+  memories?: { kind: 'task' | 'dump' | 'note'; title: string; at: string }[];
   /** as tarefas e os projetos ligados que apoiaram a resposta */
   linked?: { kind: 'task' | 'project'; title: string; why: string }[];
   links: { title: string; url: string }[];
@@ -28,7 +28,9 @@ export const BASIS_LABELS: Record<string, string> = {
 /** De onde veio uma lembrança, para a pessoa conferir. */
 export const memoryText = ({ kind, title, at }: NonNullable<ChatMessage['memories']>[number]) => {
   const day = new Date(at).toLocaleDateString('pt-BR');
-  return kind === 'task' ? `Tarefa: ${title}, concluída em ${day}` : `Descarga de ${day}: ${title}`;
+  if (kind === 'task') return `Tarefa: ${title}, concluída em ${day}`;
+  if (kind === 'note') return `Nota de ${day}: ${title}`;
+  return `Descarga de ${day}: ${title}`;
 };
 
 export const linkedText = ({ kind, title, why }: NonNullable<ChatMessage['linked']>[number]) =>

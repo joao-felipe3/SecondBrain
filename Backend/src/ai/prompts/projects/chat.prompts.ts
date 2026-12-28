@@ -56,8 +56,8 @@ Responda em português, direto e sem rodeios (no máximo uns 4 parágrafos; use 
 }
 
 const MEMORY_RULES = `
-As lembranças são tarefas que a pessoa concluiu e anotações dela, às vezes de outro projeto. Use só as que ajudam nesta
-pergunta e diga de qual veio. Se nenhuma ajudar, não fale delas. Em "remembered", os números das que usou.
+As lembranças são tarefas que a pessoa concluiu, anotações da Descarga e notas dela, às vezes de outro projeto. Use só as
+que ajudam nesta pergunta e diga de qual veio. Se nenhuma ajudar, não fale delas. Em "remembered", os números das que usou.
 `;
 
 const LINK_RULES = `

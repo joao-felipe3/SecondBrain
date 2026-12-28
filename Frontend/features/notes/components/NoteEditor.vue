@@ -71,7 +71,8 @@
         <span>
           Particular
           <small
-            >Nunca vai para a IA. O Claude só lê as outras, e só se você deixar nas Configurações.</small
+            >Nunca vai para a IA nem para a memória da conversa. As outras só entram no Claude ou na
+            memória se você ligar nas Configurações.</small
           >
         </span>
       </label>
