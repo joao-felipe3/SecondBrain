@@ -32,6 +32,8 @@ interface NoteChange {
   body: string;
   isPrivate: boolean;
   areaId: string | null;
+  tags: string[];
+  pinned: boolean;
   base: number;
   editor: string;
   at: string;
@@ -51,6 +53,8 @@ const all = computed(() => {
       body: change.body,
       isPrivate: change.isPrivate,
       areaId: change.areaId,
+      tags: change.tags,
+      pinned: change.pinned,
       version: change.base,
       createdAt: byId.get(id)?.createdAt ?? change.at,
       updatedAt: change.at,
@@ -107,6 +111,8 @@ function save(note: Note, deleted = false): Promise<void> {
     body: note.body,
     isPrivate: note.isPrivate,
     areaId: note.areaId,
+    tags: note.tags ?? [],
+    pinned: note.pinned ?? false,
     base: note.version,
     editor: CLIENT_ID,
     at: new Date().toISOString(),
@@ -164,6 +170,8 @@ export function newNote() {
     body: '',
     isPrivate: false,
     areaId: null,
+    tags: [],
+    pinned: false,
     version: 0,
     createdAt: at,
     updatedAt: at,

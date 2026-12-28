@@ -18,6 +18,14 @@ A pessoa usava o ColorNote, mas as notas de lá já não são usadas, e hoje ela
 Coleção própria, `notes`. Na tela, uma janela na Biblioteca, ao lado dos projetos, sem sala nova. Ela também abre de qualquer sala: no
 computador pela Descarga ou pela tecla N, e no celular pelo Mais.
 
+### Achar (item 17)
+
+- **Fixadas** no alto; as outras continuam na ordem da última mudança, que faz o papel de "recentes".
+- **Etiquetas** são uma lista curta na própria nota (até 10, de 30 letras), sem cadastro. "Casa" e "casa" são a mesma. A lista filtra por elas.
+- **Busca do app**: acha a nota pelo nome, texto e etiqueta, no aparelho. A particular também aparece, porque a busca é da própria pessoa e nada
+  sai dele; o que o item 19 tira é a IA e a busca por significado.
+- Um app ainda não atualizado grava sem `tags` e `pinned`: o servidor mantém o que já tinha.
+
 ### O texto é puro
 
 O texto é guardado como a pessoa escreveu, com quatro marcas simples: `# título`, `- item`, `- [ ] item de marcar` e `**negrito**`.

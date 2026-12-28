@@ -28,6 +28,19 @@
           <AreaPicker v-model="area" :items="notes" class="areas" />
         </div>
 
+        <div v-if="tags.length" class="tags" role="group" aria-label="Filtrar por etiqueta">
+          <button
+            v-for="name in tags"
+            :key="name"
+            type="button"
+            class="chip"
+            :aria-pressed="tag === name"
+            @click="tag = tag === name ? '' : name"
+          >
+            {{ name }}
+          </button>
+        </div>
+
         <p v-if="failed && !notes.length" class="empty" role="alert">
           Não foi possível abrir as notas agora.
           <button type="button" class="link" @click="ensure()">Tentar de novo</button>
@@ -73,15 +86,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useBackButton } from '~/composables/ui/useBackButton';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { newNote, useNotes } from '~/composables/useNotes';
 import { NO_AREA, areaName } from '~/composables/utils/lifeAreas';
 import {
   NOTE_TRASH_DAYS,
+  allTags,
+  hasTag,
   noteDay,
   noteSummary,
+  pinnedFirst,
   searchNotes,
   trashText,
 } from '~/composables/utils/notes';
@@ -94,8 +110,15 @@ void ensure();
 
 const query = ref('');
 const area = ref('');
+const tags = computed(() => allTags(notes.value));
+const tag = ref('');
+// a etiqueta escolhida sumiu (apagada ou tirada da última nota): o filtro não fica preso nela
+watch(tags, (names) => {
+  if (tag.value && !names.includes(tag.value)) tag.value = '';
+});
 const shown = computed(() =>
-  searchNotes(notes.value, query.value)
+  pinnedFirst(searchNotes(notes.value, query.value))
+    .filter((note) => !tag.value || hasTag(note, tag.value))
     .map((note) => ({ note, area: areaName(areas.value, note.areaId) }))
     .filter(({ note, area: name }) => {
       if (!area.value) return true;
@@ -104,10 +127,12 @@ const shown = computed(() =>
     .map(({ note, area: name }) => {
       const { checks, ...text } = noteSummary(note);
       const meta = [
+        note.pinned && '📌 fixada',
         noteDay(note.updatedAt),
         checks && `${checks} marcados`,
         name,
         note.isPrivate && '🔒 particular',
+        ...(note.tags ?? []).map((name) => `#${name}`),
       ];
       return { note, ...text, meta: meta.filter(Boolean).join(' · ') };
     }),
@@ -254,6 +279,32 @@ h2 {
   background: var(--sheet);
   color: var(--ink);
   appearance: auto;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: -0.4rem 0 0.9rem;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(246, 228, 189, 0.45);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--on-wood);
+  font: inherit;
+  font-size: 0.94rem;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: #ffd98a;
+  background: var(--sheet);
+  color: var(--ink);
 }
 
 .empty {

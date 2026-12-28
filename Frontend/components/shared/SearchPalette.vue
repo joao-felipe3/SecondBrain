@@ -1,7 +1,12 @@
 <template>
-  <!-- Busca em tarefas e projetos: `/` ou Ctrl+K abrem de qualquer sala -->
+  <!-- Busca em tarefas, projetos e notas: `/` ou Ctrl+K abrem de qualquer sala -->
   <v-dialog :model-value="isOpen" max-width="580" @update:model-value="onToggle">
-    <v-card v-if="isOpen" class="search-card" role="dialog" aria-label="Buscar tarefas e projetos">
+    <v-card
+      v-if="isOpen"
+      class="search-card"
+      role="dialog"
+      aria-label="Buscar tarefas, projetos e notas"
+    >
       <div class="search-head">
         <span class="search-glass" aria-hidden="true">🔍</span>
         <input
@@ -12,7 +17,7 @@
           role="combobox"
           autocomplete="off"
           spellcheck="false"
-          placeholder="Buscar tarefas e projetos…"
+          placeholder="Buscar tarefas, projetos e notas…"
           aria-label="Buscar"
           aria-controls="search-results"
           :aria-expanded="hits.length > 0"
@@ -33,7 +38,7 @@
           @mousemove="active = index"
           @click="pick(hit)"
         >
-          <span class="hit-icon" aria-hidden="true">{{ hit.kind === 'project' ? '📚' : '📜' }}</span>
+          <span class="hit-icon" aria-hidden="true">{{ HIT_ICON[hit.kind] }}</span>
           <span class="hit-text">
             <span class="hit-title">{{ hit.title }}</span>
             <span class="hit-sub">{{ hit.subtitle }}</span>
@@ -51,10 +56,19 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
-import { searchEntities, type SearchHit } from '~/composables/utils/search';
+import {
+  SEARCH_LIMIT,
+  searchEntities,
+  type SearchHit,
+  type SearchKind,
+} from '~/composables/utils/search';
+import { openNote, useNotes } from '~/composables/useNotes';
 import { closeSearch, handleSearchShortcut, useSearchPalette } from '~/composables/ui/useSearchPalette';
 
+const HIT_ICON: Record<SearchKind, string> = { task: '📜', project: '📚', note: '🪶' };
+
 const router = useRouter();
+const { notes, ensure: ensureNotes } = useNotes();
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 const { isOpen, query } = useSearchPalette();
@@ -63,7 +77,9 @@ const inputRef = ref<HTMLInputElement | null>(null);
 const active = ref(0);
 
 const trimmed = computed(() => query.value.trim());
-const hits = computed(() => searchEntities(query.value, taskStore.tasks, projectStore.projects));
+const hits = computed(() =>
+  searchEntities(query.value, taskStore.tasks, projectStore.projects, SEARCH_LIMIT, notes.value),
+);
 
 watch(query, () => {
   active.value = 0;
@@ -75,6 +91,7 @@ watch(isOpen, async (open) => {
   active.value = 0;
   void taskStore.loadTasks();
   void projectStore.loadProjects();
+  void ensureNotes();
   await nextTick();
   inputRef.value?.focus();
 });
@@ -85,7 +102,8 @@ const onToggle = (open: boolean) => {
 
 function pick(hit: SearchHit) {
   closeSearch();
-  if (hit.kind === 'task') void router.push({ path: '/tasks', query: { taskId: hit.id } });
+  if (hit.kind === 'note') void openNote(hit.id);
+  else if (hit.kind === 'task') void router.push({ path: '/tasks', query: { taskId: hit.id } });
   else void router.push({ path: '/projects', query: { projectId: hit.id } });
 }
 
