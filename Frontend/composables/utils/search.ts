@@ -1,11 +1,12 @@
-// Busca em tarefas e projetos, no cliente (o store já tem tudo carregado). Ignora acento e caixa, exige que todas as
+// Busca em tarefas, projetos e notas, no cliente (o store já tem tudo carregado). Ignora acento e caixa, exige que todas as
 // palavras apareçam (no nome ou na descrição) e põe o nome na frente da descrição.
 import { taskStatusOf } from '~/composables/utils/taskFilters';
 import { isPutAway } from '~/composables/utils/taskShelf';
+import { noteSummary, type Note } from '~/composables/utils/notes';
 import type { MaybeTask, TaskLike } from '~/models/Task';
 import type { Project } from '~/models/Project';
 
-export type SearchKind = 'task' | 'project';
+export type SearchKind = 'task' | 'project' | 'note';
 
 export interface SearchHit {
   kind: SearchKind;
@@ -68,6 +69,7 @@ export function searchEntities(
   tasks: TaskLike[],
   projects: Project[],
   limit: number = SEARCH_LIMIT,
+  notes: readonly Note[] = [],
 ): SearchHit[] {
   const query = normalizeText(rawQuery);
   if (!query) return [];
@@ -112,6 +114,26 @@ export function searchEntities(
       title: String(task.name ?? ''),
       subtitle: [project, STATUS_LABEL[status]].filter(Boolean).join(' · '),
       score: status === 'done' ? score - 15 : score,
+    });
+  }
+
+  // a nota perde o empate para o projeto e a tarefa de mesmo nome
+  for (const note of notes) {
+    const { name } = noteSummary(note);
+    const tags = note.tags ?? [];
+    const score = scoreEntity(
+      normalizeText(name),
+      normalizeText(`${note.body} ${tags.join(' ')}`),
+      query,
+      tokens,
+    );
+    if (score === null) continue;
+    hits.push({
+      kind: 'note',
+      id: note.id,
+      title: name,
+      subtitle: ['Nota', ...tags.map((tag) => `#${tag}`)].join(' · '),
+      score: score - 5,
     });
   }
 

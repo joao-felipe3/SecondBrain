@@ -11,6 +11,15 @@
         aria-label="Título"
       />
       <span class="status" role="status">{{ status }}</span>
+      <button
+        v-if="!isBlankNote(draft)"
+        type="button"
+        class="link"
+        :aria-pressed="Boolean(draft.pinned)"
+        @click="draft.pinned = !draft.pinned"
+      >
+        {{ draft.pinned ? 'Desafixar' : 'Fixar' }}
+      </button>
       <button v-if="!isBlankNote(draft)" type="button" class="link" @click="discard">Apagar</button>
     </div>
 
@@ -49,6 +58,7 @@
     </template>
 
     <div class="extras">
+      <NoteTags v-model="tags" :known="knownTags" />
       <label v-if="areas.length" class="area">
         Área
         <select v-model="area">
@@ -77,6 +87,7 @@ import { useNotes } from '~/composables/useNotes';
 import {
   NOTE_LIMITS,
   addCheck,
+  allTags,
   boldText,
   continueList,
   isBlankNote,
@@ -87,6 +98,7 @@ import {
   type Note,
   type NoteEdit,
 } from '~/composables/utils/notes';
+import NoteTags from '~/features/notes/components/NoteTags.vue';
 import NoteText from '~/features/notes/components/NoteText.vue';
 
 const SAVE_AFTER_MS = 700;
@@ -94,14 +106,14 @@ const SAVE_AFTER_MS = 700;
 const props = defineProps<{ note: Note }>();
 const emit = defineEmits<{ close: [] }>();
 
-const { save, remove, isWaiting } = useNotes();
+const { notes, save, remove, isWaiting } = useNotes();
 const { areas, ensure: ensureAreas } = useLifeAreas();
 void ensureAreas();
 
 // ---- guardar
 
-const contentOf = ({ title, body, isPrivate, areaId }: Note) =>
-  JSON.stringify([title, body, isPrivate, areaId]);
+const contentOf = ({ title, body, isPrivate, areaId, tags = [], pinned = false }: Note) =>
+  JSON.stringify([title, body, isPrivate, areaId, tags, pinned]);
 const draft = reactive<Note>({ ...props.note });
 const content = computed(() => contentOf(draft));
 /** O que já foi entregue para guardar. */
@@ -170,6 +182,12 @@ const area = computed({
   get: () => draft.areaId ?? '',
   set: (id) => (draft.areaId = id || null),
 });
+
+const tags = computed({
+  get: () => draft.tags ?? [],
+  set: (next) => (draft.tags = next),
+});
+const knownTags = computed(() => allTags(notes.value));
 
 // ---- ler e escrever
 

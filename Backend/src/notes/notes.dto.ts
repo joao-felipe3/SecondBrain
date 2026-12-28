@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsInt,
   IsISO8601,
@@ -32,6 +34,20 @@ export class SaveNoteDto {
   @IsString()
   @MaxLength(40)
   areaId?: string | null;
+
+  // sem eles (um app ainda não atualizado), o que está guardado continua
+  @ApiPropertyOptional({ type: [String], maxItems: NOTE_LIMITS.tags })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(NOTE_LIMITS.tags)
+  @IsString({ each: true })
+  @MaxLength(NOTE_LIMITS.tag, { each: true })
+  tags?: string[];
+
+  @ApiPropertyOptional({ description: 'Fixada no alto da lista' })
+  @IsOptional()
+  @IsBoolean()
+  pinned?: boolean;
 
   @ApiProperty({ description: 'A versão que esta aba conhecia; 0 para uma nota nova' })
   @IsInt()

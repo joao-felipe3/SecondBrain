@@ -147,3 +147,32 @@ describe('searchEntities', () => {
     expect(searchEntities('a', undefined as any, undefined as any)).toEqual([]);
   });
 });
+
+describe('searchEntities e as notas', () => {
+  const note = {
+    id: 'n1',
+    title: 'Portão da casa',
+    body: 'Chamar o serralheiro',
+    tags: ['Reforma'],
+    isPrivate: false,
+    areaId: null,
+    version: 1,
+    createdAt: '2026-12-01T12:00:00.000Z',
+    updatedAt: '2026-12-01T12:00:00.000Z',
+    deletedAt: null,
+  };
+
+  it('acha pelo título, pelo texto e pela etiqueta', () => {
+    for (const query of ['portao', 'serralheiro', 'reforma']) {
+      expect(searchEntities(query, [], [], SEARCH_LIMIT, [note])).toEqual([
+        expect.objectContaining({
+          kind: 'note',
+          id: 'n1',
+          title: 'Portão da casa',
+          subtitle: 'Nota · #Reforma',
+        }),
+      ]);
+    }
+    expect(searchEntities('mercado', [], [], SEARCH_LIMIT, [note])).toEqual([]);
+  });
+});

@@ -8,6 +8,9 @@ export interface Note {
   body: string;
   isPrivate: boolean;
   areaId: string | null;
+  /** Faltam na lista guardada no aparelho por uma versão antiga do app. */
+  tags?: string[];
+  pinned?: boolean;
   /** 0: ainda não chegou ao servidor. */
   version: number;
   createdAt: string;
@@ -15,7 +18,7 @@ export interface Note {
   deletedAt: string | null;
 }
 
-export const NOTE_LIMITS = { title: 200, body: 50_000 } as const;
+export const NOTE_LIMITS = { title: 200, body: 50_000, tags: 10, tag: 30 } as const;
 export const NOTE_TRASH_DAYS = 30;
 
 export interface NoteSpan {
@@ -99,10 +102,33 @@ export const isBlankNote = ({ title, body }: Pick<Note, 'title' | 'body'>) =>
 export function searchNotes(notes: readonly Note[], query: string): Note[] {
   const words = normalizeText(query).split(' ').filter(Boolean);
   if (!words.length) return [...notes];
-  return notes.filter(({ title, body }) => {
-    const text = normalizeText(`${title} ${body}`);
+  return notes.filter(({ title, body, tags = [] }) => {
+    const text = normalizeText(`${title} ${body} ${tags.join(' ')}`);
     return words.every((word) => text.includes(word));
   });
+}
+
+/** As fixadas no alto; no resto, a ordem que veio (a mexida por último primeiro). */
+export const pinnedFirst = (notes: readonly Note[]): Note[] =>
+  [...notes].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+
+const tagKey = (tag: string) => normalizeText(tag);
+
+/** As etiquetas em uso, uma de cada ("Casa" e "casa" são a mesma), em ordem alfabética. */
+export function allTags(notes: readonly Note[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const { tags = [] } of notes) for (const tag of tags) byKey.set(tagKey(tag), tag);
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+export const hasTag = ({ tags = [] }: Note, tag: string): boolean =>
+  tags.some((own) => tagKey(own) === tagKey(tag));
+
+/** A lista com mais uma etiqueta; devolve a mesma se ela está vazia, repetida ou não cabe. */
+export function addTag(tags: string[], raw: string): string[] {
+  const tag = raw.replace(/\s+/g, ' ').trim().slice(0, NOTE_LIMITS.tag);
+  if (!tag || tags.length >= NOTE_LIMITS.tags) return tags;
+  return tags.some((own) => tagKey(own) === tagKey(tag)) ? tags : [...tags, tag];
 }
 
 export function toggleCheck(body: string, line: number): string {

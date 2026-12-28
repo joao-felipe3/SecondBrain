@@ -203,4 +203,29 @@ describe('Notas', () => {
     // o Mongo só apaga por data: sem data, a nota nunca vence
     expect((await conn.collection('notes').findOne({}))?.deletedAt).toBeNull();
   });
+  it('guarda etiquetas e fixada, sem repetidas, e um app antigo não as apaga', async () => {
+    const { note } = await put({ tags: ['  Casa ', 'casa', 'Ideias  soltas', ''], pinned: true });
+    expect(note).toMatchObject({ tags: ['Casa', 'Ideias soltas'], pinned: true });
+
+    // sem os campos, como manda o app de antes das etiquetas
+    await put({ body: 'Mala pronta', base: 1 });
+    expect(await list()).toEqual([
+      expect.objectContaining({ body: 'Mala pronta', tags: ['Casa', 'Ideias soltas'], pinned: true }),
+    ]);
+
+    // mudar só a etiqueta já é uma gravação
+    const { note: cleared } = await put({ body: 'Mala pronta', tags: [], pinned: false, base: 2 });
+    expect(cleared).toMatchObject({ tags: [], pinned: false, version: 3 });
+  });
+
+  it('recusa etiqueta demais ou comprida demais', async () => {
+    const full = { title: '', body: 'x', isPrivate: false, base: 0, editor: 'pc' };
+    const at = '2026-12-20T12:00:00.000Z';
+    for (const tags of [Array.from({ length: 11 }, (_, i) => `t${i}`), ['x'.repeat(31)], [{}]]) {
+      await http
+        .put(`/notes/${ID}`)
+        .send({ ...full, at, tags })
+        .expect(400);
+    }
+  });
 });
