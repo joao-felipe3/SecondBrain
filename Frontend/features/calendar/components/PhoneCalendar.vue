@@ -1,144 +1,193 @@
 <!--
-  Agenda no celular: o mês em cima e as missões do dia escolhido logo abaixo, sem outra janela. No computador é a Sala
-  de Campanhas pintada (`CalendarRoom.vue`).
+  Agenda no celular: o mês em cima e as missões do dia escolhido logo abaixo, sem outra janela; ou a semana em lista
+  (`PhoneWeek.vue`). No computador é a Sala de Campanhas pintada (`CalendarRoom.vue`).
 -->
 <template>
-  <PhoneRoom :title="title" eyebrow="Sala de Campanhas" art="calendar" art-pos="center 22%" planks>
+  <PhoneRoom
+    class="agenda-room"
+    title="Agenda"
+    eyebrow="Sala de Campanhas"
+    art="agenda-room"
+    art-pos="center top"
+    planks
+  >
+    <template #ambient><PhoneAgendaStage /></template>
     <template #status><CalendarFilters inline /></template>
 
-    <section class="ph-paper month" role="grid" :aria-label="`Calendário de ${title}`">
-      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-tl" />
-      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-tr" />
-      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-bl" />
-      <PhoneHallFiligree kind="page-corner" class="almanac-corner is-br" />
-      <div class="month-nav">
-        <button
-          type="button"
-          :aria-label="`Mês anterior: ${around.before}`"
-          @click="calendar.previous()"
-        >
-          ‹ {{ around.before }}
-        </button>
-        <button type="button" class="is-today" @click="calendar.goToday()">Hoje</button>
-        <button type="button" :aria-label="`Próximo mês: ${around.after}`" @click="calendar.next()">
-          {{ around.after }} ›
-        </button>
-      </div>
-      <div class="week is-weekdays" role="row">
-        <span v-for="name in WEEKDAYS" :key="name" role="columnheader">{{ name }}</span>
-      </div>
-      <div v-for="week in weeks" :key="week[0]!.key" class="week" role="row">
-        <button
-          v-for="cell in week"
-          :key="cell.key"
-          type="button"
-          class="day"
-          :class="{
-            'is-out': !cell.inMonth,
-            'is-today': cell.isToday,
-            'is-selected': cell.key === calendar.selected.value,
-          }"
-          role="gridcell"
-          :aria-selected="cell.key === calendar.selected.value"
-          :data-day="cell.key"
-          :aria-label="dayLabel(cell.key)"
-          @click="calendar.select(cell.key)"
-        >
-          {{ cell.dayNumber }}
-          <span class="dots">
-            <i
-              v-for="item in dots(cell.key)"
-              :key="item.id"
-              :class="dotClass(item)"
-              :style="item.kind === 'deadline' ? { background: item.color } : undefined"
-            />
-          </span>
-          <span v-if="hasWave(cell.key)" class="wave" />
-        </button>
-      </div>
-    </section>
-
-    <div class="day-heading-row">
-      <h2 class="day-title" aria-live="polite">{{ dayTitle }}</h2>
-      <PhoneHallFiligree kind="section-scroll" class="day-heading-scroll" />
-      <span class="day-heading-rule" aria-hidden="true" />
+    <div class="almanac">
+      <section class="month" :role="isWeek ? undefined : 'grid'" :aria-label="`Calendário de ${title}`">
+        <div class="almanac-head">
+          <div class="view-switch" role="group" aria-label="Visão do calendário">
+            <button
+              v-for="option in VIEWS"
+              :key="option.id"
+              type="button"
+              :class="{ 'is-on': calendar.view.value === option.id }"
+              :aria-pressed="calendar.view.value === option.id"
+              :data-view="option.id"
+              @click="calendar.setView(option.id)"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path :d="option.icon" /></svg>
+              {{ option.label }}
+            </button>
+          </div>
+          <div class="month-nav" :class="{ 'is-week': isWeek }">
+            <button
+              type="button"
+              class="is-arrow"
+              :aria-label="isWeek ? 'Semana anterior' : `Mês anterior: ${around.before}`"
+              @click="calendar.previous()"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
+            </button>
+            <h2 class="month-name" aria-live="polite">
+              <span>{{ title }}</span>
+            </h2>
+            <button
+              type="button"
+              class="is-arrow"
+              :aria-label="isWeek ? 'Próxima semana' : `Próximo mês: ${around.after}`"
+              @click="calendar.next()"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
+            </button>
+            <button type="button" class="is-today" @click="calendar.goToday()">Hoje</button>
+          </div>
+        </div>
+        <PhoneWeek v-if="isWeek" :calendar="calendar" @open="(item) => emit('open', item)" />
+        <template v-else>
+          <div class="week is-weekdays" role="row">
+            <span v-for="name in WEEKDAYS" :key="name" role="columnheader">{{ name }}</span>
+          </div>
+          <div v-for="week in weeks" :key="week[0]!.key" class="week" role="row">
+            <button
+              v-for="cell in week"
+              :key="cell.key"
+              type="button"
+              class="day"
+              :class="{
+                'is-out': !cell.inMonth,
+                'is-today': cell.isToday,
+                'is-selected': cell.key === calendar.selected.value,
+              }"
+              role="gridcell"
+              :aria-selected="cell.key === calendar.selected.value"
+              :data-day="cell.key"
+              :aria-label="dayLabel(cell.key)"
+              @click="calendar.select(cell.key)"
+            >
+              {{ cell.dayNumber }}
+              <span class="dots">
+                <i
+                  v-for="item in dots(cell.key)"
+                  :key="item.id"
+                  :class="dotClass(item)"
+                  :style="item.kind === 'deadline' ? { background: item.color } : undefined"
+                />
+              </span>
+              <span v-if="hasWave(cell.key)" class="wave" />
+            </button>
+          </div>
+        </template>
+      </section>
     </div>
-    <template v-for="item in calendar.selectedItems.value" :key="item.id">
-      <button
-        v-if="isMission(item)"
-        type="button"
-        class="ph-card agenda-card"
-        @click="emit('open', item)"
-      >
-        <PhoneTaskSeal
-          :label="item.done ? '✓' : `P${Number(item.task?.priority) || 1}`"
-          :seal-class="sealClass(item)"
-          :tone="missionTone(item)"
-        />
-        <span class="ph-card-text">
-          <span class="ph-card-title">{{ item.title }}</span>
-          <span class="ph-card-meta">
-            <span v-if="isLate(item)" class="is-late">Atrasada · </span>{{ details(item) }}
-          </span>
-        </span>
-        <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="m6 3.5 4.5 4.5L6 12.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-      <button
-        v-else-if="item.commitment"
-        type="button"
-        class="ph-card agenda-card"
-        @click="emit('open', item)"
-      >
-        <PhoneTaskSeal label="◷" seal-class="is-commitment" tone="commitment" />
-        <span class="ph-card-text">
-          <span class="ph-card-title">{{ item.commitment.name }}</span>
-          <span class="ph-card-meta">Compromisso · {{ commitmentHours(item.commitment) }}</span>
-        </span>
-        <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="m6 3.5 4.5 4.5L6 12.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-      <button v-else-if="item.due" type="button" class="ph-card agenda-card" @click="emit('open', item)">
-        <PhoneTaskSeal :label="DUE_KINDS[item.due.kind].icon" seal-class="is-due" tone="due" />
-        <span class="ph-card-text">
-          <span class="ph-card-title">{{ item.due.name }}</span>
-          <span class="ph-card-meta">Vencimento · {{ DUE_KINDS[item.due.kind].title }}</span>
-        </span>
-        <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="m6 3.5 4.5 4.5L6 12.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-      <p v-else class="day-mark" :style="{ borderLeftColor: item.color || '#ffd98a' }">
-        {{ item.title }}
-      </p>
-    </template>
-    <p v-if="!calendar.selectedItems.value.length" class="ph-empty">Nada marcado para este dia.</p>
 
-    <PhoneHeroButton class="add" @click="emit('add')">+ Compromisso</PhoneHeroButton>
+    <template v-if="!isWeek">
+      <div class="day-heading-row">
+        <h2 class="day-title" aria-live="polite">{{ dayTitle }}</h2>
+        <PhoneHallFiligree kind="section-scroll" class="day-heading-scroll" />
+        <span class="day-heading-rule" aria-hidden="true" />
+      </div>
+      <template v-for="item in calendar.selectedItems.value" :key="item.id">
+        <button
+          v-if="isMission(item)"
+          type="button"
+          class="ph-card agenda-card"
+          @click="emit('open', item)"
+        >
+          <PhoneTaskSeal
+            :label="item.done ? '✓' : `P${Number(item.task?.priority) || 1}`"
+            :seal-class="sealClass(item)"
+            :tone="missionTone(item)"
+          />
+          <span class="ph-card-text">
+            <span class="ph-card-title">{{ item.title }}</span>
+            <span class="ph-card-meta">
+              <span v-if="isLate(item)" class="is-late">Atrasada · </span>{{ details(item) }}
+            </span>
+          </span>
+          <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="m6 3.5 4.5 4.5L6 12.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <button
+          v-else-if="item.commitment"
+          type="button"
+          class="ph-card agenda-card"
+          @click="emit('open', item)"
+        >
+          <PhoneTaskSeal label="◷" seal-class="is-commitment" tone="commitment" />
+          <span class="ph-card-text">
+            <span class="ph-card-title">{{ item.commitment.name }}</span>
+            <span class="ph-card-meta">Compromisso · {{ commitmentHours(item.commitment) }}</span>
+          </span>
+          <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="m6 3.5 4.5 4.5L6 12.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <button
+          v-else-if="item.due"
+          type="button"
+          class="ph-card agenda-card"
+          @click="emit('open', item)"
+        >
+          <PhoneTaskSeal :label="DUE_KINDS[item.due.kind].icon" seal-class="is-due" tone="due" />
+          <span class="ph-card-text">
+            <span class="ph-card-title">{{ item.due.name }}</span>
+            <span class="ph-card-meta">Vencimento · {{ DUE_KINDS[item.due.kind].title }}</span>
+          </span>
+          <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="m6 3.5 4.5 4.5L6 12.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <p v-else class="day-mark" :style="{ borderLeftColor: item.color || '#ffd98a' }">
+          <span class="day-mark-seal" aria-hidden="true"
+            ><svg viewBox="0 0 20 20"><path d="M5 18V3M5 4h11l-3 3.5L16 11H5" /></svg
+          ></span>
+          {{ item.title }}
+        </p>
+      </template>
+      <p v-if="!calendar.selectedItems.value.length" class="ph-empty">Nada marcado para este dia.</p>
+    </template>
+
     <div class="calendar-actions">
+      <button type="button" class="ph-btn is-wood agenda-wood-btn add" @click="emit('add')">
+        <svg class="wood-btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        Compromisso
+      </button>
       <button type="button" class="ph-btn is-wood agenda-wood-btn" @click="openDueItems()">
         <svg class="wood-btn-icon" viewBox="0 0 20 20" aria-hidden="true">
           <path
@@ -181,13 +230,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import PhoneHeroButton from '~/components/phone/PhoneHeroButton.vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import PhoneTaskSeal from '~/features/tasks/components/phone/PhoneTaskSeal.vue';
 import { openDueItems } from '~/composables/useDueItems';
 import { DUE_KINDS } from '~/composables/utils/dueItems';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
+import PhoneAgendaStage from '~/features/calendar/components/PhoneAgendaStage.vue';
+import PhoneWeek from '~/features/calendar/components/PhoneWeek.vue';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import {
   MONTHS,
@@ -207,10 +257,21 @@ import { minutesText } from '~/features/tasks/composables/taskRow';
 const props = defineProps<{ calendar: ReturnType<typeof useCalendar> }>();
 const emit = defineEmits<{ open: [item: CalendarItem]; add: [] }>();
 
+const VIEWS = [
+  { id: 'month', label: 'Mês', icon: 'M2.5 3.5h11v10h-11zM2.5 7h11M6.2 7v6.5M9.8 7v6.5M5 2v3M11 2v3' },
+  { id: 'week', label: 'Semana', icon: 'M2.5 4h2M7 4h6.5M2.5 8h2M7 8h6.5M2.5 12h2M7 12h6.5' },
+] as const;
+const isWeek = computed(() => props.calendar.view.value === 'week');
+
 const STATUS: Record<string, string> = { doing: 'Em combate', review: 'Em revisão', done: 'Cumprida' };
 
-/** "Dezembro"; o ano só aparece quando não é o de hoje */
+/** "Dezembro" ou "27 dez a 2 jan"; o ano só aparece quando não é o de hoje */
 const title = computed(() => {
+  if (isWeek.value) {
+    const year = ` ${dayToDate(props.calendar.todayKey.value).getFullYear()}`;
+    const label = props.calendar.title.value;
+    return label.endsWith(year) ? label.slice(0, -year.length) : label;
+  }
   const date = dayToDate(props.calendar.cursor.value);
   const month = MONTHS[date.getMonth()]!;
   const sameYear = date.getFullYear() === dayToDate(props.calendar.todayKey.value).getFullYear();

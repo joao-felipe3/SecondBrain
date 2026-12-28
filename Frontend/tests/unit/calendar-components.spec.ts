@@ -427,16 +427,17 @@ describe('CalendarRoom', () => {
     const wrapper = await mountRoom(true);
 
     expect(wrapper.find('.stage').exists()).toBe(false);
-    expect(wrapper.find('.phone-title').text()).toBe('Dezembro');
+    expect(wrapper.find('.phone-title').text()).toBe('Agenda');
+    expect(wrapper.find('.month-name').text()).toBe('Dezembro');
     // a última semana da grade é toda de janeiro: não aparece
     expect(wrapper.findAll('.month .day')).toHaveLength(35);
     expect(wrapper.find('.day-title').text()).toBe('Quarta, 16 · 4 missões');
     expect(wrapper.findAll('.ph-card')).toHaveLength(4);
 
-    await wrapper.findAll('.month-nav button')[2]!.trigger('click');
-    expect(wrapper.find('.phone-title').text()).toBe('Janeiro 2027');
+    await wrapper.find('[aria-label^="Próximo mês"]').trigger('click');
+    expect(wrapper.find('.month-name').text()).toBe('Janeiro 2027');
     expect(wrapper.find('.day-title').text()).toBe('Quarta, 16 de dezembro · 4 missões');
-    await wrapper.findAll('.month-nav button')[0]!.trigger('click');
+    await wrapper.find('[aria-label^="Mês anterior"]').trigger('click');
 
     await wrapper.find('.month .day[data-day="2026-12-01"]').trigger('click');
     expect(wrapper.find('.day-title').text()).toBe('Terça, 1');
@@ -445,5 +446,28 @@ describe('CalendarRoom', () => {
     await wrapper.find(`.month .day[data-day="${TODAY}"]`).trigger('click');
     await wrapper.find('.ph-card').trigger('click');
     expect(wrapper.find('.card .title').text()).toBe('Ditado de tons');
+  });
+
+  it('no celular alterna para a semana: sete dias em lista, escolha do dia e abertura do item', async () => {
+    const wrapper = await mountRoom(true);
+
+    await wrapper.find('[data-view="week"]').trigger('click');
+    expect(wrapper.findAll('.week-day')).toHaveLength(7);
+    expect(wrapper.find('.day-title').exists()).toBe(false);
+    expect(wrapper.find('.month-name').text()).toBe('13 a 19 de dezembro');
+    expect(wrapper.findAll(`.week-day[data-day="${TODAY}"] .week-item`)).toHaveLength(4);
+
+    await wrapper.find('[aria-label="Próxima semana"]').trigger('click');
+    expect(wrapper.find('.month-name').text()).toBe('20 a 26 de dezembro');
+    await wrapper.find('[aria-label="Semana anterior"]').trigger('click');
+
+    await wrapper.find('.week-day[data-day="2026-12-14"] .week-head').trigger('click');
+    expect(wrapper.find('.week-day.is-selected').attributes('data-day')).toBe('2026-12-14');
+
+    await wrapper.find(`.week-day[data-day="${TODAY}"] button.week-item`).trigger('click');
+    expect(wrapper.find('.card .title').text()).toBe('Ditado de tons');
+
+    await wrapper.find('[data-view="month"]').trigger('click');
+    expect(wrapper.findAll('.month .day').length).toBeGreaterThan(27);
   });
 });
