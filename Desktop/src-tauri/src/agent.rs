@@ -10,18 +10,25 @@ use serde::Serialize;
 
 use crate::{
     backend::{Backend, Delivery, Failure, Presence},
-    block::{lock_phase, pass_until, reminder, site_block, source_of, Allowed, SiteBlock, SiteChoice},
+    block::{
+        is_hard_phase, lock_phase, pass_until, reminder, site_block, source_of, Allowed, SiteBlock,
+        SiteChoice,
+    },
     bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
     contract::{event, Pulse, Watcher},
     documents::{look, Memory, LOOK_MS},
-    foreground::Foreground,
+    escalation::{
+        local_day, local_day_end_ms, DailyEscalation, EscalationLevel, ESCALATION_HARD, ESCALATION_SOFT,
+        ESCALATION_WARN,
+    },
+    foreground::{Foreground, WindowAction},
     intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
     lock::{hold, minutes_left, Cover, Hold, Offer, PassAsk, Released, LOCK, WARN_MS},
     matcher::{classify, is_fixed, Front},
     model::{
-        ContractEvent, Decision, FocusPhase, LockRelease, Notice, Outgoing, Rule, SyncData, WorkSpan,
-        CONTRACT,
+        AppAction, ContractEvent, Decision, EscalationRelease, FocusPhase, LockRelease, Notice, Outgoing,
+        Rule, SyncData, WorkSpan, CONTRACT,
     },
     quota::{crossed, tooltip},
     store::{Settings, Store},
@@ -38,6 +45,7 @@ const QUIET: &str = "quiet.json";
 const CONTRACT_FILE: &str = "contract.json";
 const DOCUMENTS: &str = "documents.json";
 const LOCK_FILE: &str = "lock.json";
+const ESCALATION_FILE: &str = "escalation.json";
 const SYNC_EVERY: Duration = Duration::from_secs(30);
 /// Com um contrato valendo ou a tela da trava aberta, o que se faz no app não pode demorar a chegar aqui.
 const SYNC_SOON: Duration = Duration::from_secs(10);
@@ -80,6 +88,7 @@ struct State {
     notice: Option<(Notice, u64)>,
     watcher: Watcher,
     released: Released,
+    escalation: DailyEscalation,
     /// Muda a cada passe que começa aqui: uma sincronização pedida antes disso traria a trava velha.
     lock_version: u64,
     /// O passe que já ganhou o aviso de que está acabando, e até quando ele ia.
@@ -203,7 +212,7 @@ struct Leave {
 #[derive(Debug, PartialEq)]
 pub struct HandBack {
     pub window: isize,
-    pub minimize: bool,
+    pub action: WindowAction,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -281,6 +290,7 @@ impl Guardian {
             watcher: Watcher::new(store.load(CONTRACT_FILE)),
             documents: store.load(DOCUMENTS),
             released: store.load(LOCK_FILE),
+            escalation: store.load(ESCALATION_FILE),
             ..Default::default()
         };
         store.save(SETTINGS, &state.settings);
@@ -313,6 +323,11 @@ impl Guardian {
         }
         state.warn_pass(now);
         state.refresh_offer(now);
+        let tz = tz_offset_minutes().unwrap_or(0);
+        let today = local_day(now, tz);
+        if state.escalation.reset_if_new_day(&today) {
+            self.store.save(ESCALATION_FILE, &state.escalation);
+        }
         if let Some(prompt) = &state.prompt {
             // com a tela aberta, quem está na frente é o próprio Guardião
             if now.saturating_sub(prompt.opened_ms) >= TIMEOUT_MS {
@@ -385,7 +400,7 @@ impl Guardian {
                 state.refreshed_visit = visit;
                 self.wake();
             }
-            state.prompt = next_prompt(state, now, current, covered, fixed)
+            state.prompt = next_prompt(state, now, current, covered, fixed, tz, &today)
                 .map(|ask| ask.into_prompt(now, window, browser, host, exe));
         }
     }
@@ -397,6 +412,7 @@ impl Guardian {
             category: prompt.category.clone(),
             place: prompt.place.clone(),
             offer: prompt.offer.clone(),
+            hard: prompt.hard,
         })
     }
 
@@ -407,37 +423,50 @@ impl Guardian {
 
     fn decide(&self, state: &mut State, choice: Choice, now: u64) -> Option<HandBack> {
         let prompt = state.prompt.take()?;
-        // na trava, fechar a tela ou não responder também é voltar: a fonte não abre
+        // em bloqueio duro (trava, contrato ou nível 2 da escalada), fechar ou tentar passar também volta
         let is_lock = prompt.offer.is_some();
-        let choice = if is_lock { Choice::Back } else { choice };
-        if let Some(rule) = &prompt.rule {
-            state.quiet.after(rule, choice, now);
-            self.store.save(QUIET, &state.quiet);
-            state.recheck_ms = (choice == Choice::Snooze).then_some(now + SNOOZE_MS);
-        }
-        if let Some(phase) = prompt.phase.as_ref().filter(|_| !is_lock) {
-            let until = pass_until(&phase.phase, phase.ends_at, now);
-            state.allowed.after(&prompt.place, choice, until, now);
+        let is_hard = prompt.hard || is_lock;
+        let choice = if is_hard { Choice::Back } else { choice };
+        if !is_hard {
+            if let Some(rule) = &prompt.rule {
+                state.quiet.after(rule, choice, now);
+                self.store.save(QUIET, &state.quiet);
+                state.recheck_ms = (choice == Choice::Snooze).then_some(now + SNOOZE_MS);
+            }
+            if let Some(phase) = &prompt.phase {
+                let until = pass_until(&phase.phase, phase.ends_at, now);
+                state.allowed.after(&prompt.place, choice, until, now);
+            }
+            if matches!(choice, Choice::Pass | Choice::Snooze)
+                && state.sync.escalation.enabled
+                && !prompt.category.is_empty()
+            {
+                let today = local_day(now, tz_offset_minutes().unwrap_or(0));
+                state.escalation.record_reincidence(&prompt.category, &today);
+                self.store.save(ESCALATION_FILE, &state.escalation);
+            }
         }
 
-        let mut minimize = false;
-        if choice == Choice::Back {
+        let action = if choice == Choice::Back {
             let parts = state.tracker.close().into_iter().collect();
             self.enqueue(state, parts);
-            // no navegador, minimizar levaria junto a aba do trabalho: a extensão troca só a aba
+            // no navegador, minimizar ou fechar levaria junto a aba do trabalho: a extensão troca só a aba
             match prompt.browser.filter(|&browser| state.tabs.is_alive(browser, now)) {
                 Some(browser) => {
                     state.leave = Some(Leave { browser, host: prompt.host, until_ms: now + LEAVE_MS });
+                    WindowAction::Focus
                 }
-                None => minimize = true,
+                None if is_hard && prompt.app_action == AppAction::Close => WindowAction::Close,
+                None => WindowAction::Minimize,
             }
         } else {
             state.tracker.resume(now);
-        }
+            WindowAction::Focus
+        };
 
         if is_lock {
             // nada a contar: ao app só interessam os passes e as emergências
-            return Some(HandBack { window: prompt.window, minimize });
+            return Some(HandBack { window: prompt.window, action });
         }
         self.store.log(&format!("{} {} {} escolha: {choice:?}", iso_utc(now), prompt.category, prompt.place));
         let rule_id = prompt.rule.map(|rule| rule.id);
@@ -454,7 +483,7 @@ impl Guardian {
             occurred_at: iso_utc(now),
         }));
         self.save_queue(state);
-        Some(HandBack { window: prompt.window, minimize })
+        Some(HandBack { window: prompt.window, action })
     }
 
     /// A escolha na página que a extensão pôs no lugar do site. Devolve para onde ir, em "voltar para a tarefa".
@@ -463,20 +492,31 @@ impl Guardian {
         if site.phase == LOCK {
             return (site.choice == Choice::Back).then(|| state.settings.app_url.clone());
         }
-        let until = pass_until(&site.phase, site.ends_at, now);
-        state.allowed.after(&site.place, site.choice, until, now);
+        let hard = is_hard_phase(&site.phase);
+        let choice = if hard { Choice::Back } else { site.choice };
+        if !hard {
+            let until = pass_until(&site.phase, site.ends_at, now);
+            state.allowed.after(&site.place, choice, until, now);
+            if matches!(choice, Choice::Pass | Choice::Snooze) && state.sync.escalation.enabled {
+                if let Some(category) = &site.category {
+                    let today = local_day(now, tz_offset_minutes().unwrap_or(0));
+                    state.escalation.record_reincidence(category, &today);
+                    self.store.save(ESCALATION_FILE, &state.escalation);
+                }
+            }
+        }
         let category = site.category.as_deref().unwrap_or("pausa");
-        self.store.log(&format!("{} {category} {} escolha: {:?}", iso_utc(now), site.place, site.choice));
+        self.store.log(&format!("{} {category} {} escolha: {:?}", iso_utc(now), site.place, choice));
         state.queue.push(Outgoing::Decision(Decision {
             client_event_id: format!("site-{now}"),
             rule_id: None,
             phase: Some(site.phase),
             category: site.category,
-            choice: site.choice,
+            choice,
             occurred_at: iso_utc(now),
         }));
         self.save_queue(&mut state);
-        (site.choice == Choice::Back).then(|| state.settings.app_url.clone())
+        (choice == Choice::Back).then(|| state.settings.app_url.clone())
     }
 
     /// Aviso da extensão. Pausado, o domínio é jogado fora; a resposta diz a ela o que mostrar.
@@ -526,7 +566,14 @@ impl Guardian {
                 youtube_handle: youtube_handle.as_deref(),
                 youtube_surface: youtube_surface.as_deref(),
             };
-            answer.block = site_block(&state.sync, &state.allowed, &front, now);
+            answer.block = site_block(
+                &state.sync,
+                &state.allowed,
+                &state.escalation,
+                tz_offset_minutes().unwrap_or(0),
+                &front,
+                now,
+            );
             let known = source_of(&state.sync, browser.exe(), &host, true).is_some()
                 || state.sync.lock.as_ref().is_some_and(|lock| lock.has_source(&front));
             // também com sessão conhecida: ela pode ter passado do foco para a pausa
@@ -572,6 +619,8 @@ impl Guardian {
         site_block(
             &state.sync,
             &state.allowed,
+            &state.escalation,
+            tz_offset_minutes().unwrap_or(0),
             &Front {
                 exe: browser.exe(),
                 title: "",
@@ -605,7 +654,7 @@ impl Guardian {
     /// O passe abriu a fonte: tira a tela da trava e diz qual janela volta para a frente.
     pub fn release_prompt(&self, now: u64) -> Option<HandBack> {
         let window = lock(&self.state).refresh_offer(now)?;
-        Some(HandBack { window, minimize: false })
+        Some(HandBack { window, action: WindowAction::Focus })
     }
 
     pub fn set_bridge_error(&self, error: String) {
@@ -636,12 +685,15 @@ impl Guardian {
         }
     }
 
-    /// Encerra o contrato e abre as fontes trancadas na hora, com ou sem rede. `false` se nada disso valia.
+    /// Encerra o contrato, abre as fontes trancadas e libera a escalada dura na hora, com ou sem rede.
     pub fn emergency(&self, reason: Option<String>, now: u64) -> bool {
         let mut state = lock(&self.state);
         let contract = state.sync.contract_at(now).cloned();
         let is_locked = state.sync.lock.as_ref().is_some_and(|lock| lock.window_at(now).is_some());
-        if contract.is_none() && !is_locked {
+        let tz = tz_offset_minutes().unwrap_or(0);
+        let today = local_day(now, tz);
+        let is_escalated = state.escalation.has_hard_block(&state.sync.escalation, &today);
+        if contract.is_none() && !is_locked && !is_escalated {
             return false;
         }
         // o backend aceita até 200 caracteres
@@ -663,14 +715,26 @@ impl Guardian {
             state.queue.push(Outgoing::Release(LockRelease {
                 client_event_id: format!("trava-{now}"),
                 occurred_at: iso_utc(now),
+                reason: reason.clone(),
+            }));
+            self.save_queue(&mut state);
+        }
+        if is_escalated {
+            state.escalation.release(&today);
+            self.store.save(ESCALATION_FILE, &state.escalation);
+            state.sync.escalation.day = today.clone();
+            state.sync.escalation.released_today = true;
+            self.store.log(&format!("{} emergência: escalada liberada hoje", iso_utc(now)));
+            state.queue.push(Outgoing::EscalationRelease(EscalationRelease {
+                client_event_id: format!("escalada-{today}-{now}"),
+                occurred_at: iso_utc(now),
+                tz_offset_minutes: tz,
                 reason,
             }));
             self.save_queue(&mut state);
         }
         self.store.save(LAST_SYNC, &state.sync);
-        state.prompt.take_if(|prompt| {
-            prompt.phase.as_ref().is_some_and(|phase| matches!(phase.phase.as_str(), CONTRACT | LOCK))
-        });
+        state.prompt.take_if(|prompt| prompt.phase.as_ref().is_some_and(|phase| is_hard_phase(&phase.phase)));
         true
     }
 
@@ -682,6 +746,13 @@ impl Guardian {
     pub fn is_locked(&self, now: u64) -> bool {
         let state = lock(&self.state);
         state.sync.active && state.sync.lock.as_ref().is_some_and(|lock| lock.window_at(now).is_some())
+    }
+
+    /// Alguma categoria está em bloqueio duro pela escalada no dia?
+    pub fn is_escalated_hard(&self, now: u64) -> bool {
+        let state = lock(&self.state);
+        let today = local_day(now, tz_offset_minutes().unwrap_or(0));
+        state.sync.active && state.escalation.has_hard_block(&state.sync.escalation, &today)
     }
 
     /// "Sair" no menu. Com um contrato valendo, é uma quebra, e o menu avisa antes.
@@ -770,6 +841,14 @@ impl Guardian {
                     }
                     if let Some(lock) = &mut data.lock {
                         state.released.apply(lock);
+                    }
+                    let today = local_day(now_ms(), tz_offset_minutes().unwrap_or(0));
+                    if state.escalation.merge_sync(&data.escalation, &today) {
+                        self.store.save(ESCALATION_FILE, &state.escalation);
+                    }
+                    if state.escalation.day == today && state.escalation.released_today {
+                        data.escalation.day = today;
+                        data.escalation.released_today = true;
                     }
                     if data != state.sync {
                         self.store.save(LAST_SYNC, &data);
@@ -922,8 +1001,10 @@ impl Guardian {
             state.prompt = None;
             state.sync = SyncData::default();
             state.released = Released::default();
+            state.escalation = DailyEscalation::default();
             state.warned = None;
             self.store.save(LOCK_FILE, &state.released);
+            self.store.save(ESCALATION_FILE, &state.escalation);
             self.store.save(QUEUE, &state.queue);
             self.store.save(LAST_SYNC, &state.sync);
             self.store.save(DOCUMENTS, &state.documents);
@@ -1014,6 +1095,8 @@ struct Ask {
     message: String,
     seen: Seen,
     offer: Option<Offer>,
+    hard: bool,
+    app_action: AppAction,
 }
 
 impl Ask {
@@ -1037,6 +1120,8 @@ impl Ask {
             host,
             exe,
             offer: self.offer,
+            hard: self.hard,
+            app_action: self.app_action,
         }
     }
 }
@@ -1051,22 +1136,78 @@ fn lock_ask(state: &State, cover: Cover, category: String, now: u64) -> Ask {
         phase: Some(phase),
         seen: Seen { category, app: cover.place },
         offer: Some(cover.offer),
+        hard: true,
+        app_action: AppAction::Minimize,
     }
 }
 
-/// Numa sessão do cronômetro ou num contrato, cobre a fonte até a pessoa liberar. Fora dela, uma pergunta por visita, assim que ela
-/// deixa de ser só uma passagem, e outra depois dos 5 minutos pedidos.
+/// Contrato (bloqueio duro), escalada no dia (aviso -> suave -> duro), sessão do cronômetro ou regra Se-Então.
 fn next_prompt(
     state: &mut State,
     now: u64,
     seen: Seen,
     covered_by_extension: bool,
     is_fixed: bool,
+    tz: i32,
+    today: &str,
 ) -> Option<Ask> {
+    let active_focus_task = state
+        .sync
+        .focus
+        .as_ref()
+        .filter(|f| now < f.ends_at && !f.is_break())
+        .and_then(|f| f.task_name.clone());
+
+    // 1. Contrato de foco (item 13): bloqueio duro imediato, ignora `allowed`, nunca bloqueia lista fixa
+    if let Some(contract) =
+        state.sync.contract_at(now).filter(|c| !is_fixed && c.categories.iter().any(|x| x == &seen.category))
+    {
+        if covered_by_extension {
+            return None;
+        }
+        let phase =
+            FocusPhase { phase: CONTRACT.into(), ends_at: contract.ends_at, task_name: active_focus_task };
+        return Some(Ask {
+            rule: None,
+            message: reminder(&state.sync, &phase, Some(&seen.category)),
+            phase: Some(phase),
+            seen,
+            offer: None,
+            hard: true,
+            app_action: contract.app_action,
+        });
+    }
+
+    let escalated = (!is_fixed && state.sync.may_intervene(now))
+        .then(|| state.escalation.level(&state.sync.escalation, &seen.category, today))
+        .flatten();
+
+    // 2. Escalada nível 2 (bloqueio duro): cobre imediatamente assim que o tempo liberado no suave acabou
+    if escalated == Some(EscalationLevel::Hard) {
+        if covered_by_extension || state.allowed.has(&seen.app, now) {
+            return None;
+        }
+        let phase = FocusPhase {
+            phase: ESCALATION_HARD.into(),
+            ends_at: local_day_end_ms(now, tz),
+            task_name: active_focus_task,
+        };
+        return Some(Ask {
+            rule: None,
+            message: reminder(&state.sync, &phase, Some(&seen.category)),
+            phase: Some(phase),
+            seen,
+            offer: None,
+            hard: true,
+            app_action: state.sync.escalation.app_action,
+        });
+    }
+
     let visit = state.tracker.settled()?;
     let is_new = state.checked_visit != Some(visit);
-    if let Some(phase) = state.sync.cover_phase(now, Some(&seen.category), is_fixed) {
-        // a mesma visita não ganha a pergunta da regra logo em seguida
+
+    // 3. Bloqueio suave de sessão do cronômetro
+    if let Some(phase) = state.sync.soft_phase(now).cloned() {
         state.checked_visit = Some(visit);
         if covered_by_extension || state.allowed.has(&seen.app, now) {
             return None;
@@ -1077,8 +1218,31 @@ fn next_prompt(
             phase: Some(phase),
             seen,
             offer: None,
+            hard: false,
+            app_action: AppAction::Minimize,
         });
     }
+
+    // 4. Escalada nível 1 (bloqueio suave)
+    if escalated == Some(EscalationLevel::Soft) {
+        state.checked_visit = Some(visit);
+        if covered_by_extension || state.allowed.has(&seen.app, now) {
+            return None;
+        }
+        let phase =
+            FocusPhase { phase: ESCALATION_SOFT.into(), ends_at: local_day_end_ms(now, tz), task_name: None };
+        return Some(Ask {
+            rule: None,
+            message: reminder(&state.sync, &phase, Some(&seen.category)),
+            phase: Some(phase),
+            seen,
+            offer: None,
+            hard: false,
+            app_action: AppAction::Minimize,
+        });
+    }
+
+    // 5. Regra Se-Então ou Escalada nível 0 (aviso gentil)
     if !is_new && state.recheck_ms.is_none_or(|at| now < at) {
         return None;
     }
@@ -1088,8 +1252,31 @@ fn next_prompt(
     }
     state.checked_visit = Some(visit);
     state.recheck_ms = None;
-    let rule = rule_for(&state.sync, &seen.category).filter(|rule| state.quiet.allows(rule, now))?;
-    Some(Ask { message: message(rule), rule: Some(rule.clone()), phase: None, seen, offer: None })
+    if let Some(rule) = rule_for(&state.sync, &seen.category).filter(|rule| state.quiet.allows(rule, now)) {
+        return Some(Ask {
+            message: message(rule),
+            rule: Some(rule.clone()),
+            phase: None,
+            seen,
+            offer: None,
+            hard: false,
+            app_action: AppAction::Minimize,
+        });
+    }
+    if escalated == Some(EscalationLevel::Warn) && !state.allowed.has(&seen.app, now) {
+        let phase =
+            FocusPhase { phase: ESCALATION_WARN.into(), ends_at: local_day_end_ms(now, tz), task_name: None };
+        return Some(Ask {
+            rule: None,
+            message: reminder(&state.sync, &phase, Some(&seen.category)),
+            phase: Some(phase),
+            seen,
+            offer: None,
+            hard: false,
+            app_action: AppAction::Minimize,
+        });
+    }
+    None
 }
 
 fn same_connection(a: &Settings, b: &Settings) -> bool {
@@ -1301,7 +1488,7 @@ mod tests {
         assert_eq!(g.prompt().unwrap().message, "Ler 1 página");
         // enquanto a tela está aberta, nem olha a janela
         g.tick(4_000, || panic!("não podia olhar"));
-        assert_eq!(g.choose(Choice::Pass, 63_000), Some(HandBack { window: 7, minimize: false }));
+        assert_eq!(g.choose(Choice::Pass, 63_000), Some(HandBack { window: 7, action: WindowAction::Focus }));
         play(&g, 64, 90);
         assert!(g.prompt().is_none());
         g.finish();
@@ -1351,7 +1538,7 @@ mod tests {
         look(0, 3);
         let view = g.prompt().unwrap();
         assert_eq!((view.message.as_str(), view.phase.as_deref()), ("Capítulo 3", Some("focus")));
-        assert!(g.choose(Choice::Back, 4_000).unwrap().minimize);
+        assert_eq!(g.choose(Choice::Back, 4_000).unwrap().action, WindowAction::Minimize);
         look(20, 23);
         assert!(g.prompt().is_some(), "voltou ao app: cobre de novo");
         g.choose(Choice::Pass, 24_000);
@@ -1497,7 +1684,7 @@ mod tests {
     fn voltar_minimiza_o_app_e_respeita_o_intervalo_mesmo_reabrindo() {
         let (g, dir) = with_rule("voltar");
         play(&g, 0, 3);
-        assert!(g.choose(Choice::Back, 4_000).unwrap().minimize);
+        assert_eq!(g.choose(Choice::Back, 4_000).unwrap().action, WindowAction::Minimize);
         let rules = lock(&g.state).sync.rules.clone();
         let g = Guardian::new(Store::new(&dir).unwrap());
         lock(&g.state).sync.rules = rules;
@@ -1527,7 +1714,7 @@ mod tests {
             || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new(), idle_ms: 0 });
         g.report_tab(report("jogo.com", true), 0);
         (0..=3).for_each(|s| g.tick(s * 1000, front));
-        assert_eq!(g.choose(Choice::Back, 4_000), Some(HandBack { window: 7, minimize: false }));
+        assert_eq!(g.choose(Choice::Back, 4_000), Some(HandBack { window: 7, action: WindowAction::Focus }));
         assert_eq!(g.report_tab(report("jogo.com", false), 4_100), WATCHING);
         assert_eq!(g.report_tab(report("estudo.com", true), 4_200), WATCHING);
         let reply = g.report_tab(report("jogo.com", true), 4_300);
@@ -1567,15 +1754,22 @@ mod tests {
     }
 
     #[test]
-    fn o_contrato_cobre_a_fonte_e_deixar_passar_vale_so_um_tempo() {
+    fn o_contrato_faz_bloqueio_duro_sem_bypass_e_respeita_acao_e_lista_fixa() {
         let (g, dir) = in_contract("contrato");
-        play(&g, 0, 3);
-        assert_eq!(g.prompt().unwrap().phase.as_deref(), Some(CONTRACT));
-        g.choose(Choice::Pass, 4_000);
-        play(&g, 5, 903);
-        assert!(g.prompt().is_none());
-        play(&g, 904, 904);
-        assert!(g.prompt().is_some());
+        g.tick(1_000, window);
+        let view = g.prompt().unwrap();
+        assert_eq!((view.phase.as_deref(), view.hard), (Some(CONTRACT), true));
+        // nenhuma escolha libera a fonte no contrato (item 13)
+        for (s, choice) in [(2, Choice::Pass), (4, Choice::Snooze), (6, Choice::Dismiss), (8, Choice::Back)] {
+            assert_eq!(g.choose(choice, s * 1_000).unwrap().action, WindowAction::Minimize);
+            g.tick((s + 1) * 1_000, window);
+            assert!(g.prompt().is_some(), "{choice:?} não pode abrir fonte sob contrato");
+        }
+        // escolhendo pedir fechamento normal (`WM_CLOSE`), devolve `WindowAction::Close`
+        lock(&g.state).sync.contract.as_mut().unwrap().app_action = AppAction::Close;
+        g.choose(Choice::Back, 10_000);
+        g.tick(11_000, window);
+        assert_eq!(g.choose(Choice::Back, 12_000).unwrap().action, WindowAction::Close);
         std::fs::remove_dir_all(dir).unwrap();
 
         let (g, dir) = in_contract("fixa");
@@ -1583,6 +1777,54 @@ mod tests {
             vec![Pattern { match_type: "app".into(), pattern: "a.exe".into() }];
         play(&g, 0, 30);
         assert!(g.prompt().is_none());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn escalada_no_dia_endurece_aviso_suave_duro_libera_na_emergencia_e_volta_amanha() {
+        // 2026-12-28 12:00 UTC: garante dia local bem distante do epoch 0 em qualquer fuso
+        const BASE: u64 = 1_798_459_200_000;
+        let (g, dir) = guardian("escalada", true);
+        {
+            let mut state = lock(&g.state);
+            state.sync.escalation.enabled = true;
+            state.sync.escalation.app_action = AppAction::Close;
+        }
+        // 1ª vez: aviso (não é duro)
+        (0..=3).for_each(|s| g.tick(BASE + s * 1_000, window));
+        let warn = g.prompt().unwrap();
+        assert_eq!((warn.phase.as_deref(), warn.hard), (Some(ESCALATION_WARN), false));
+        assert_eq!(g.choose(Choice::Pass, BASE + 4_000).unwrap().action, WindowAction::Focus);
+
+        // 2ª vez (após passar o intervalo de 15 min): bloqueio suave
+        let after_first = BASE + 4_000 + crate::escalation::ESCALATION_PASS_MS;
+        (0..=3).for_each(|s| g.tick(after_first + s * 1_000, window));
+        let soft = g.prompt().unwrap();
+        assert_eq!((soft.phase.as_deref(), soft.hard), (Some(ESCALATION_SOFT), false));
+        g.choose(Choice::Snooze, after_first + 4_000);
+
+        // 3ª vez (após 5 min): bloqueio duro com `WM_CLOSE`, sem bypass
+        let after_second = after_first + 4_000 + SNOOZE_MS;
+        g.tick(after_second, window);
+        let hard = g.prompt().unwrap();
+        assert_eq!((hard.phase.as_deref(), hard.hard), (Some(ESCALATION_HARD), true));
+        assert!(g.is_escalated_hard(after_second));
+        assert_eq!(g.choose(Choice::Pass, after_second + 1_000).unwrap().action, WindowAction::Close);
+        g.tick(after_second + 2_000, window);
+        assert!(g.prompt().is_some(), "bloqueio duro da escalada não abre com deixar passar");
+
+        // emergência libera hoje e enfileira EscalationRelease (sem confundir com LockRelease)
+        assert!(g.emergency(Some("urgência".into()), after_second + 3_000));
+        assert!(!g.is_escalated_hard(after_second + 3_000) && g.prompt().is_none());
+        let reopened = Guardian::new(Store::new(&dir).unwrap());
+        let last = lock(&reopened.state).queue.last().cloned();
+        assert!(matches!(last, Some(Outgoing::EscalationRelease(_))));
+
+        // no dia seguinte volta ao nível de aviso
+        let tomorrow = after_second + 24 * 60 * 60_000;
+        (0..=3).for_each(|s| reopened.tick(tomorrow + s * 1_000, window));
+        let reset = reopened.prompt().unwrap();
+        assert_eq!((reset.phase.as_deref(), reset.hard), (Some(ESCALATION_WARN), false));
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1626,7 +1868,7 @@ mod tests {
         assert_eq!(view.message, "Capítulo 3");
         assert_eq!(view.offer.unwrap().free_reward_id.as_deref(), Some("r1"));
         for (s, choice) in [(2, Choice::Dismiss), (4, Choice::Pass), (6, Choice::Snooze), (8, Choice::Back)] {
-            assert!(g.choose(choice, s * 1_000).unwrap().minimize);
+            assert_eq!(g.choose(choice, s * 1_000).unwrap().action, WindowAction::Minimize);
             g.tick((s + 1) * 1_000, reader);
             assert!(g.prompt().is_some(), "{choice:?} não pode abrir a fonte");
         }

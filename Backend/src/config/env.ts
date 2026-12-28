@@ -134,6 +134,10 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   VAPID_PUBLIC_KEY: { kind: 'string', description: 'Chave pública do Web Push (`npm run push:keys`)' },
   VAPID_PRIVATE_KEY: { kind: 'secret', description: 'Chave privada do Web Push' },
   VAPID_SUBJECT: { kind: 'string', description: 'Contato do Web Push (mailto:)' },
+  FCM_SERVICE_ACCOUNT: {
+    kind: 'secret',
+    description: 'Conta de serviço do Firebase em base64: avisos do app Android',
+  },
   REDIS_URL: { kind: 'secret', description: 'Redis opcional; sem ele o cache fica em memória' },
   REDIS_HOST: { kind: 'string', description: 'Redis (forma antiga, sem URL)' },
   REDIS_PORT: { kind: 'number', description: 'Redis (forma antiga, sem URL)' },

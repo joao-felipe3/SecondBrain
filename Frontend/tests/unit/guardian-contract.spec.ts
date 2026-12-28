@@ -86,6 +86,7 @@ describe('contrato de foco (Fase 13, itens 12, 14, 17 e 18)', () => {
     const text = w.text();
     expect(text).toContain('10 minutos de espera e uma frase digitada, até 1 vez');
     expect(text).toContain('Redes sociais, Vídeo curto, Jogos');
+    expect(text).toContain('bloqueio duro');
     expect(text).toContain('Nada é fechado à força');
     expect(text).toContain('até 20 XP');
     expect(text).toContain('15% menos XP por 2 horas');
@@ -98,12 +99,27 @@ describe('contrato de foco (Fase 13, itens 12, 14, 17 e 18)', () => {
         startsAt: at(0),
         endsAt: at(50),
         categories: ['social', 'short-video', 'games'],
+        appAction: 'minimize',
         waitMinutes: 10,
         weeklyExitLimit: 1,
         confirmed: true,
       },
     ]);
     expect(w.text()).toContain('Faltam 1 h 20 min');
+  });
+
+  it('permite escolher pedido normal de fechamento no bloqueio duro (item 13)', async () => {
+    const w = await mountTab();
+    await click('Fazer um contrato');
+    const selects = w.findAll('select');
+    await selects[4]!.setValue('close');
+    await click('Ver o que muda');
+    expect(w.text()).toContain('pedido normal de fechamento');
+    expect(w.text()).toContain('Nada é fechado à força');
+    current = view({ open: [contract({ appAction: 'close' })] });
+    await click('Confirmo este contrato');
+    expect(http.post.mock.calls[0]?.[1]).toMatchObject({ appAction: 'close', confirmed: true });
+    expect(w.text()).toContain('pedido normal de fechamento');
   });
 
   it('mostra o XP do contrato cumprido e até quando vale a penalidade da saída', async () => {

@@ -6,11 +6,11 @@ Consolidado em 27/12/2026 a partir de `FASE-13-CHECKLIST.md`, `FASE-14-CHECKLIST
 ## Fase 13 — Guardião do OS
 
 - [ ] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo. Em 21/12/2026 o cliente rodou com o driver (`vgk`) ativo; falta uma partida aberta, com o `vgc` rodando.
-- [ ] Bloqueio duro: pedir fechamento normal ou minimizar, e domínios pela extensão (13).
-- [ ] Escalada no dia, que volta ao padrão no dia seguinte (15).
-- [ ] Testes dos itens 12 a 19, como pede a ADR-019.
-- [ ] QA no Windows: foco com Guardião, cota, contrato, saída antecipada, emergência e cliente fechado à força.
-- [ ] ADR-019 de "Proposto" para "Aceito" e tabela da Fase 13 atualizada em `REQUISITOS.md`.
+- [x] Bloqueio duro: pedir fechamento normal (`WM_CLOSE`) ou minimizar, e domínios sem bypass pela extensão (13). Feito em 28/12/2026.
+- [x] Escalada no dia (`aviso → bloqueio suave → bloqueio duro`), que volta ao padrão no dia seguinte e aceita emergência (15). Feito em 28/12/2026.
+- [x] Testes automatizados dos itens 12 a 19, como pede a ADR-019 (Backend, Desktop Rust, Extensão e Frontend). Feito em 28/12/2026.
+- [ ] QA no Windows: foco com Guardião, cota, contrato (bloqueio duro), escalada no dia, saída antecipada, emergência e cliente fechado à força.
+- [ ] ADR-019 de "Proposto" para "Aceito" após o QA no Windows (`REQUISITOS.md` já atualizado para 21/21 no código).
 
 ## Fase 14 — Vitais do Herói
 

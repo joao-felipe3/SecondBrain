@@ -7,19 +7,28 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    escalation::{
+        local_day, local_day_end_ms, DailyEscalation, EscalationLevel, ESCALATION_HARD, ESCALATION_PASS_MS,
+        ESCALATION_SOFT, ESCALATION_WARN,
+    },
     intention::{message, rule_for, Choice, SNOOZE_MS},
     lock::{hold, Cover, Hold, Offer, LOCK},
     matcher::{classify, is_fixed, listed_domain, Front},
     model::{FocusPhase, SyncData, CONTRACT},
 };
 
-/// Num contrato, que pode durar o dia, "deixar passar" libera a fonte só por um tempo.
+/// Num bloqueio suave por escalada (ou contrato antigo), "deixar passar" libera a fonte só por um tempo.
 const CONTRACT_PASS_MS: u64 = 15 * 60_000;
+
+/// A fase corresponde a um bloqueio duro (sem "deixar passar" nem "5 min")?
+pub fn is_hard_phase(phase: &str) -> bool {
+    matches!(phase, LOCK | CONTRACT | ESCALATION_HARD)
+}
 
 /// Até quando "deixar passar" libera a fonte.
 pub fn pass_until(phase: &str, ends_at: u64, now: u64) -> u64 {
-    if phase == CONTRACT {
-        ends_at.min(now + CONTRACT_PASS_MS)
+    if matches!(phase, CONTRACT | ESCALATION_WARN | ESCALATION_SOFT) {
+        ends_at.min(now + CONTRACT_PASS_MS.min(ESCALATION_PASS_MS))
     } else {
         ends_at
     }
@@ -56,6 +65,9 @@ pub struct SiteBlock {
     pub phase: String,
     pub ends_at: u64,
     pub message: String,
+    /// `true`: bloqueio duro (sem "deixar passar" nem "5 min").
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hard: bool,
     /// Só na trava das fontes, que não tem "deixar passar".
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offer: Option<Offer>,
@@ -92,6 +104,9 @@ pub fn reminder(sync: &SyncData, phase: &FocusPhase, category: Option<&str>) -> 
             let rest = match phase.phase.as_str() {
                 CONTRACT => "Cumprir o contrato que você fez",
                 LOCK => "Voltar ao que você planejou para hoje",
+                ESCALATION_WARN | ESCALATION_SOFT | ESCALATION_HARD => {
+                    "Voltar para o que você estava fazendo"
+                }
                 _ => "Terminar a sessão de foco",
             };
             rest.into()
@@ -118,7 +133,14 @@ pub fn source_of(sync: &SyncData, exe: &str, host: &str, in_break: bool) -> Opti
     in_break.then(|| listed_domain(sync, &front, &sync.break_domains)).flatten().map(|place| (None, place))
 }
 
-pub fn site_block(sync: &SyncData, allowed: &Allowed, front: &Front, now: u64) -> Option<SiteBlock> {
+pub fn site_block(
+    sync: &SyncData,
+    allowed: &Allowed,
+    escalation: &DailyEscalation,
+    tz_offset_minutes: i32,
+    front: &Front,
+    now: u64,
+) -> Option<SiteBlock> {
     let host = front.host?;
     let exe = front.exe;
     match hold(sync, front, now) {
@@ -133,6 +155,7 @@ pub fn site_block(sync: &SyncData, allowed: &Allowed, front: &Front, now: u64) -
                 category,
                 phase: phase.phase,
                 ends_at: phase.ends_at,
+                hard: true,
                 offer: Some(cover.offer),
                 youtube_channel_id: front.youtube_channel_id.map(str::to_owned),
                 youtube_handle: front.youtube_handle.map(str::to_owned),
@@ -143,17 +166,47 @@ pub fn site_block(sync: &SyncData, allowed: &Allowed, front: &Front, now: u64) -
     let in_break = sync.soft_phase(now).is_some_and(FocusPhase::is_break);
     let (category, place) = source_of(sync, exe, host, in_break)?;
     let fixed = is_fixed(sync, front);
-    let phase = sync.cover_phase(now, category.as_deref(), fixed)?;
-    if allowed.has(&place, now) {
+    let phase = sync.cover_phase(now, category.as_deref(), fixed);
+    let today = local_day(now, tz_offset_minutes);
+    let escalated = (!fixed && sync.may_intervene(now))
+        .then(|| {
+            let cat = category.as_deref()?;
+            escalation.level(&sync.escalation, cat, &today)
+        })
+        .flatten();
+    let chosen = match (phase, escalated) {
+        // contrato é sempre bloqueio duro e vence o resto
+        (Some(p), _) if p.phase == CONTRACT => Some(p),
+        // nível 2 da escalada endurece até durante foco/pausa ou fora do cronômetro
+        (_, Some(EscalationLevel::Hard)) => Some(FocusPhase {
+            phase: ESCALATION_HARD.into(),
+            ends_at: local_day_end_ms(now, tz_offset_minutes),
+            task_name: sync
+                .focus
+                .as_ref()
+                .filter(|f| now < f.ends_at && !f.is_break())
+                .and_then(|f| f.task_name.clone()),
+        }),
+        (Some(p), _) => Some(p),
+        (None, Some(EscalationLevel::Soft)) => Some(FocusPhase {
+            phase: ESCALATION_SOFT.into(),
+            ends_at: local_day_end_ms(now, tz_offset_minutes),
+            task_name: None,
+        }),
+        _ => None,
+    }?;
+    let hard = is_hard_phase(&chosen.phase);
+    if !hard && allowed.has(&place, now) {
         return None;
     }
-    let message = reminder(sync, &phase, category.as_deref());
+    let message = reminder(sync, &chosen, category.as_deref());
     Some(SiteBlock {
         place,
         category,
-        phase: phase.phase,
-        ends_at: phase.ends_at,
+        phase: chosen.phase,
+        ends_at: chosen.ends_at,
         message,
+        hard,
         offer: None,
         youtube_channel_id: front.youtube_channel_id.map(str::to_owned),
         youtube_handle: front.youtube_handle.map(str::to_owned),
@@ -194,6 +247,8 @@ pub mod tests {
         site_block(
             sync,
             &Allowed::default(),
+            &DailyEscalation::default(),
+            0,
             &Front { exe: "chrome.exe", title: "", host: Some(host), ..Default::default() },
             now,
         )
@@ -230,10 +285,21 @@ pub mod tests {
         assert_eq!(block(&sync, "x.com", 99), None);
         let found = block(&sync, "x.com", 100).unwrap();
         assert_eq!(
-            (found.phase.as_str(), found.message.as_str()),
-            (CONTRACT, "Cumprir o contrato que você fez")
+            (found.phase.as_str(), found.message.as_str(), found.hard),
+            (CONTRACT, "Cumprir o contrato que você fez", true)
         );
-        assert_eq!(pass_until(&found.phase, found.ends_at, 100), 100 + CONTRACT_PASS_MS);
+        // "deixar passar" antigo de uma sessão não abre o contrato (bloqueio duro)
+        let mut allowed = Allowed::default();
+        allowed.after("x.com", Choice::Pass, 1_000_000_000, 100);
+        assert!(site_block(
+            &sync,
+            &allowed,
+            &DailyEscalation::default(),
+            0,
+            &Front { exe: "chrome.exe", title: "", host: Some("x.com"), ..Default::default() },
+            100,
+        )
+        .is_some());
 
         sync.fixed_allowlist = vec![Pattern { match_type: "domain".into(), pattern: "chamada.x.com".into() }];
         assert_eq!(block(&sync, "chamada.x.com", 100), None);
@@ -258,11 +324,16 @@ pub mod tests {
         let found = site_block(
             &sync,
             &allowed,
+            &DailyEscalation::default(),
+            0,
             &Front { exe: "chrome.exe", title: "", host: Some("m.x.com"), ..Default::default() },
             0,
         )
         .unwrap();
-        assert_eq!((found.phase.as_str(), found.category.as_deref()), (LOCK, Some("social")));
+        assert_eq!(
+            (found.phase.as_str(), found.category.as_deref(), found.hard),
+            (LOCK, Some("social"), true)
+        );
         assert_eq!((found.message.as_str(), found.offer.unwrap().held_by), ("Capítulo 3", Some("focus")));
 
         sync.focus.as_mut().unwrap().phase = "break".into();
@@ -291,5 +362,31 @@ pub mod tests {
         allowed.after("x.com", Choice::Snooze, 1_000_000, 0);
         assert!(allowed.has("x.com", SNOOZE_MS - 1) && !allowed.has("x.com", SNOOZE_MS));
         assert!(!allowed.has("outro.com", 0));
+    }
+
+    #[test]
+    fn escalada_sobe_para_suave_e_duro_na_extensao_e_respeita_lista_fixa() {
+        let mut sync = session("focus", 0);
+        sync.escalation.enabled = true;
+        sync.escalation.day = "1970-01-01".into();
+        let mut esc = DailyEscalation::default();
+        let front = Front { exe: "chrome.exe", title: "", host: Some("x.com"), ..Default::default() };
+
+        // nível 0 (aviso): não substitui a aba toda ainda
+        assert!(site_block(&sync, &Allowed::default(), &esc, 0, &front, 1_000).is_none());
+
+        // nível 1 (suave): cobre a aba, ainda sem bloqueio duro
+        esc.record_reincidence("social", "1970-01-01");
+        let soft = site_block(&sync, &Allowed::default(), &esc, 0, &front, 1_000).unwrap();
+        assert_eq!((soft.phase.as_str(), soft.hard), (ESCALATION_SOFT, false));
+
+        // nível 2 (duro): cobre sem bypass imediato
+        esc.record_reincidence("social", "1970-01-01");
+        let hard = site_block(&sync, &Allowed::default(), &esc, 0, &front, 1_000).unwrap();
+        assert_eq!((hard.phase.as_str(), hard.hard), (ESCALATION_HARD, true));
+
+        // lista fixa nunca é bloqueada pela escalada
+        sync.fixed_allowlist = vec![Pattern { match_type: "domain".into(), pattern: "x.com".into() }];
+        assert!(site_block(&sync, &Allowed::default(), &esc, 0, &front, 1_000).is_none());
     }
 }

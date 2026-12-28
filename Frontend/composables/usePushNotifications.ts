@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { notifyUser } from '~/composables/ui/browserNotify';
 import { isApple, isStandalone } from '~/composables/ui/useInstallApp';
+import { appNotices, shownByApp, type AppNotices } from '~/composables/utils/appNotices';
 import { getUserId } from '~/composables/utils/userId';
 import { NEEDS_NEW_SUBSCRIPTION, type PUSH_HELD, type PushProblem } from '~/composables/utils/pushText';
 
@@ -17,12 +18,12 @@ const permission = ref<NotificationPermission>(
   typeof Notification !== 'undefined' ? Notification.permission : 'default',
 );
 const subscribed = ref(false);
-const supported = ref(
+const inBrowser = () =>
   typeof window !== 'undefined' &&
-    'serviceWorker' in navigator &&
-    'PushManager' in window &&
-    'Notification' in window,
-);
+  'serviceWorker' in navigator &&
+  'PushManager' in window &&
+  'Notification' in window;
+const supported = ref(!!appNotices() || inBrowser());
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -72,8 +73,25 @@ export function resetPushNotificationsState() {
 export function usePushNotifications() {
   const { get, post, fetch } = useApiFetch();
 
+  /** Inscreve o app Android, ou renova a inscrição, que o sistema pode trocar. */
+  async function subscribeApp(app: AppNotices): Promise<PushProblem | null> {
+    let here: Awaited<ReturnType<AppNotices['register']>>;
+    try {
+      here = await app.register();
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code;
+      if (code === 'denied') return 'app-denied';
+      return code === 'unsupported' ? code : 'push-service';
+    }
+    await post(`/notifications/push/subscribe/${encodeURIComponent(getUserId())}`, {
+      endpoint: here.endpoint,
+      keys: { p256dh: 'fcm', auth: here.key },
+    });
+    return null;
+  }
+
   async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
-    if (!supported.value) return null;
+    if (!supported.value || appNotices()) return null;
     return navigator.serviceWorker.register('/sw.js');
   }
 
@@ -93,12 +111,25 @@ export function usePushNotifications() {
 
   /** O endereço de push deste navegador, quando os avisos do servidor chegam nele. */
   async function endpointHere(): Promise<string | null> {
+    const app = appNotices();
+    if (app) {
+      const here = await app.state();
+      return here.permission === 'granted' ? (here.endpoint ?? null) : null;
+    }
     if (!supported.value || Notification.permission !== 'granted') return null;
     return (await subscriptionHere())?.endpoint ?? null;
   }
 
   /** A opção vale para a conta, e a inscrição para o aparelho: a tela precisa saber das duas. */
   async function checkThisDevice(): Promise<PushProblem | null> {
+    const app = appNotices();
+    if (app) {
+      const here = await app.state();
+      permission.value = here.permission;
+      subscribed.value = here.permission === 'granted' && !!here.endpoint;
+      if (subscribed.value) await subscribeApp(app).catch(() => undefined);
+      return null;
+    }
     if (typeof Notification !== 'undefined') permission.value = Notification.permission;
     const problem = blocker();
     subscribed.value = !problem && !!(await subscriptionHere().catch(() => null));
@@ -159,6 +190,15 @@ export function usePushNotifications() {
     };
     if (!supported.value) return fail(blocker() ?? 'unsupported');
 
+    const app = appNotices();
+    if (app) {
+      const problem = await subscribeApp(app).catch(() => 'server' as const);
+      permission.value = (await app.state()).permission;
+      if (problem) return fail(problem);
+      subscribed.value = true;
+      return { ok: true };
+    }
+
     permission.value = await Notification.requestPermission();
     if (permission.value === 'denied') return fail('denied');
     if (permission.value !== 'granted') return fail('dismissed');
@@ -179,34 +219,51 @@ export function usePushNotifications() {
 
   async function disablePushNotifications(): Promise<void> {
     subscribed.value = false;
+    const app = appNotices();
+    if (app) {
+      const { endpoint } = await app.state();
+      await app.unregister();
+      if (endpoint) {
+        await fetch('/notifications/push/subscribe', {
+          method: 'DELETE',
+          body: { userId: getUserId(), endpoint },
+        });
+      }
+      return;
+    }
     const existing = supported.value ? await subscriptionHere() : null;
     if (existing) await forgetSubscription(existing);
   }
 
   /** Envia um aviso só para este aparelho e espera o service worker dizer que o mostrou. */
   async function sendPushTest(): Promise<PushTestOutcome> {
-    const sub = await subscriptionHere().catch(() => null);
-    if (!sub) {
+    const app = appNotices();
+    const endpoint = app ? await endpointHere() : (await subscriptionHere().catch(() => null))?.endpoint;
+    if (!endpoint) {
       subscribed.value = false;
       return { problem: 'no-subscriptions' };
     }
-    const shown = waitForTest();
+    const since = Date.now();
+    const shown = app ? null : waitForTest();
     try {
       const result = await post<{
         sent: boolean;
         reason?: PushProblem;
         held?: keyof typeof PUSH_HELD;
-      }>('/notifications/push/test', { endpoint: sub.endpoint });
+      }>('/notifications/push/test', { endpoint });
       if (!result.sent) {
         const problem = result.reason ?? 'refused';
         if (NEEDS_NEW_SUBSCRIPTION.includes(problem)) subscribed.value = false;
         return { problem };
       }
-      return { arrived: await shown.promise, held: result.held };
+      const arrived = shown
+        ? await shown.promise
+        : await shownByApp(app!, 'push-test', since, TEST_WAIT_MS);
+      return { arrived, held: result.held };
     } catch {
       return { problem: 'server' };
     } finally {
-      shown.stop();
+      shown?.stop();
     }
   }
 

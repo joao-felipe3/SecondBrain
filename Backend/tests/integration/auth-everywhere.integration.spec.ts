@@ -32,6 +32,8 @@ const PUBLIC = [
 const GUARDIAN = [
   'get /monitoring/:userId/guardian/sync',
   'post /monitoring/:userId/guardian/contract-events',
+  // emergência da escalada no dia também vale sem passar pelo navegador (Fase 13, item 15)
+  'post /monitoring/:userId/guardian/escalation/emergency',
   'post /monitoring/:userId/guardian/interventions',
   // a tela do Guardião abre uma fonte trancada sem passar pelo navegador
   'post /monitoring/:userId/guardian/lock/emergency',

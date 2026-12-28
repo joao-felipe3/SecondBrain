@@ -88,12 +88,12 @@
               persistent-hint
               :color="ACCENT"
             />
-            <p class="cfg-note">
+            <p v-if="!inApp" class="cfg-note">
               Notificações do navegador: <strong>{{ permissionLabel }}</strong
               >. Com o app aberto e sem permissão, os avisos saem em pergaminho.
             </p>
             <button
-              v-if="permission === 'default'"
+              v-if="!inApp && permission === 'default'"
               type="button"
               class="permission-btn cfg-link"
               @click="askPermission"
@@ -499,6 +499,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { appNotices } from '~/composables/utils/appNotices';
 import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
 import VitalsSettingsSection from '~/features/settings/components/VitalsSettingsSection.vue';
@@ -540,6 +541,8 @@ const emit = defineEmits(['settings-updated']);
 
 const { settings, fetchSettings, updateSettings } = useSettings();
 const permission = ref(notificationSupport());
+/** No app Android não há notificação de navegador: os avisos são os do app. */
+const inApp = !!appNotices();
 const permissionLabel = computed(
   () =>
     ({

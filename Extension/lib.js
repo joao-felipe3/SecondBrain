@@ -110,9 +110,18 @@ export async function look(browser, host, fetcher = fetch, context = {}) {
   return reply ? (reply.block ?? null) : undefined;
 }
 
+/** Bloqueio sem "deixar passar" imediato: trava das fontes, contrato de foco (item 13) ou nível 2 da escalada (item 15). */
+export const isHardBlock = (block) =>
+  Boolean(
+    block?.hard ||
+    block?.phase === 'lock' ||
+    block?.phase === 'contract' ||
+    block?.phase === 'escalation-hard',
+  );
+
 /**
- * As fontes trancadas que aparecem sem estar em uso, como um vídeo ao lado do editor. A aba em uso (`inUseId`) já é
- * tratada por `send`. Só a trava entra: a tela da intenção é uma pergunta, e perguntar numa janela parada não ajuda.
+ * Fontes em bloqueio duro que aparecem sem estar em uso, como um vídeo ao lado do editor. A aba em uso (`inUseId`)
+ * já é tratada por `send`. Bloqueios suaves não entram: perguntar numa janela parada não ajuda.
  */
 export async function lockedInView(windows, inUseId, ask) {
   const tabs = windows
@@ -122,7 +131,7 @@ export async function lockedInView(windows, inUseId, ask) {
   const found = await Promise.all(
     tabs.map(async (tab) => ({ tab, block: await ask(hostOf(tab.url), tab.id) })),
   );
-  return found.filter(({ block }) => block?.phase === 'lock');
+  return found.filter(({ block }) => isHardBlock(block));
 }
 
 /** Começa um passe guardado (`{ passId }`) ou o grátis do dia (`{ rewardId }`). Volta o motivo, se não deu. */

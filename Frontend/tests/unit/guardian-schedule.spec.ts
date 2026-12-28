@@ -135,4 +135,44 @@ describe('Guardião: pausa e horário (Fase 13, item 8)', () => {
     const w = await mountSchedule({ mode: 'routine' });
     expect(w.find('.custom').exists()).toBe(false);
   });
+
+  it('escalada no dia nasce desligada, liga sob opt-in, mostra níveis e libera na emergência (item 15)', async () => {
+    const w = await mountSchedule({ mode: 'routine' });
+    expect(w.text()).toContain('Escalada no dia');
+    const toggle = w.find('.escalation input[type="checkbox"]');
+    expect((toggle.element as HTMLInputElement).checked).toBe(false);
+
+    http.patch.mockResolvedValueOnce({
+      ...config({ mode: 'routine' }),
+      escalation: { enabled: true, appAction: 'minimize' },
+    });
+    await toggle.trigger('change');
+    await flushPromises();
+    expect(sent()).toEqual({ escalation: { enabled: true } });
+
+    useMonitoring().guardianEscalation.value = {
+      enabled: true,
+      appAction: 'minimize',
+      day: '2026-12-28',
+      hits: { social: 2, news: 1 },
+      releasedToday: false,
+    };
+    await flushPromises();
+    expect(w.text()).toContain('Redes sociais: Bloqueio duro');
+    expect(w.text()).toContain('Notícias: Bloqueio suave');
+
+    http.post.mockResolvedValueOnce({
+      enabled: true,
+      appAction: 'minimize',
+      day: '2026-12-28',
+      hits: { social: 2, news: 1 },
+      releasedToday: true,
+    });
+    const emergencyBtn = w.findAll('button').find((b) => b.text().includes('liberar a escalada'));
+    expect(emergencyBtn).toBeTruthy();
+    await emergencyBtn!.trigger('click');
+    await flushPromises();
+    expect(http.post.mock.calls[0]?.[0]).toContain('/guardian/escalation/emergency');
+    expect(w.text()).toContain('suspensa até amanhã');
+  });
 });

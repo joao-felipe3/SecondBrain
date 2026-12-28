@@ -16,7 +16,12 @@ import {
   MinLength,
 } from 'class-validator';
 import { DOPAMINE_CATEGORY_IDS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
-import { CONTRACT_EVENT_KINDS, type ContractEventKind } from '../rules/focus-contract.util';
+import {
+  CONTRACT_APP_ACTIONS,
+  CONTRACT_EVENT_KINDS,
+  type ContractAppAction,
+  type ContractEventKind,
+} from '../rules/focus-contract.util';
 
 export class CreateFocusContractDto {
   @IsISO8601()
@@ -43,6 +48,11 @@ export class CreateFocusContractDto {
   @Min(0)
   @Max(7)
   weeklyExitLimit!: number;
+
+  /** O que fazer com programas da lista: minimizar (padrão) ou pedir fechamento normal. */
+  @IsOptional()
+  @IsIn(CONTRACT_APP_ACTIONS)
+  appAction?: ContractAppAction;
 
   /** A pessoa leu o resumo e confirmou. Sem isto, nada liga (ADR-019). */
   @Equals(true)

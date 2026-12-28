@@ -70,8 +70,15 @@ export const INTERVENTION_STATUSES = [
 ] as const;
 export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number];
 
-/** Quando a escolha não vem de uma regra: a fase do cronômetro ou o contrato que cobriu a fonte. */
-export const COVER_PHASES = ['focus', 'break', 'contract'] as const;
+/** Quando a escolha não vem de uma regra: a fase do cronômetro, o contrato ou a escalada do dia. */
+export const COVER_PHASES = [
+  'focus',
+  'break',
+  'contract',
+  'escalation-warn',
+  'escalation-soft',
+  'escalation-hard',
+] as const;
 export type CoverPhase = (typeof COVER_PHASES)[number];
 
 /** O que a pessoa pode escolher na tela da intenção, e o que fica registrado. */

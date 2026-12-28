@@ -1,0 +1,28 @@
+@startuml c4-component-adr-retrieval
+' C4, nível 3: consulta arquitetural a partir das ADRs mantidas no repositório
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "Arial", sans-serif
+skinparam roundCorner 8
+skinparam componentStyle rectangle
+
+left to right direction
+
+folder "Project/adr\n(ADRs versionadas)" as adrs
+component "AiWikiController\n(POST /ai/wiki-query)" as controller
+component "AiWikiService\n(BM25 lexical)" as wiki
+component "GeminiExecutorService" as executor
+cloud "Google Gemini" as gemini
+
+adrs --> wiki : carrega Markdown ao iniciar
+controller --> wiki : consulta e topK
+wiki --> executor : resposta com fontes\n(se configurado)
+executor --> gemini
+
+note bottom of wiki
+  Sem correspondências, retorna fontes vazias.
+  Sem Gemini, responde com as fontes locais.
+end note
+
+@enduml

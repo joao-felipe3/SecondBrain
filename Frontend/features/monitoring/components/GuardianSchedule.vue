@@ -60,14 +60,27 @@
       :soft-block="guardian.softBlock"
       @change="(softBlock) => attempt(() => updateGuardian({ softBlock }))"
     />
+
+    <GuardianEscalationCard
+      :escalation="escalation"
+      :state="guardianEscalation"
+      :busy="busy"
+      @change="(patch) => attempt(() => updateGuardian({ escalation: patch }))"
+      @release="(reason) => attempt(() => releaseGuardianEscalation(reason))"
+    />
   </div>
   <p v-else class="note" role="status">Carregando o horário…</p>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useMonitoring, type GuardianSchedule } from '~/composables/useMonitoring';
+import { computed, onMounted } from 'vue';
+import {
+  useMonitoring,
+  type GuardianEscalationConfig,
+  type GuardianSchedule,
+} from '~/composables/useMonitoring';
 import { parseClock, toClock, WEEKDAYS } from '~/composables/utils/routineEditor';
+import GuardianEscalationCard from '~/features/monitoring/components/GuardianEscalationCard.vue';
 import GuardianSoftBlockCard from '~/features/monitoring/components/GuardianSoftBlockCard.vue';
 import { useAttempt } from '~/features/monitoring/composables/useAttempt';
 
@@ -89,9 +102,22 @@ const MODES: ReadonlyArray<{ id: GuardianSchedule['mode']; label: string; hint: 
   },
 ];
 
-const { guardian, updateGuardian } = useMonitoring();
+const {
+  guardian,
+  guardianEscalation,
+  loadGuardianEscalation,
+  releaseGuardianEscalation,
+  updateGuardian,
+} = useMonitoring();
 const { busy, error, failures, attempt } = useAttempt();
 const schedule = computed(() => guardian.value!.schedule);
+const escalation = computed<GuardianEscalationConfig>(
+  () => guardian.value?.escalation ?? { enabled: false, appAction: 'minimize' },
+);
+
+onMounted(() => {
+  void loadGuardianEscalation();
+});
 
 const change = (patch: Partial<GuardianSchedule>) =>
   attempt(() => updateGuardian({ schedule: { ...schedule.value, ...patch } }));

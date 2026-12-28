@@ -2778,7 +2778,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Consulta semântica e Graph RAG na documentação e código do repositório */
+    /** Consulta as decisões de arquitetura registradas nas ADRs do projeto */
     post: operations['AiWikiController_queryWiki'];
     delete?: never;
     options?: never;
