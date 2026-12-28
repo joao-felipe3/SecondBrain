@@ -1,0 +1,19 @@
+# ADR-048: Sono e passos pelo Health Connect
+
+- **Status:** Proposto
+- **Data:** 2026-12-28
+
+## Contexto
+
+A Fit3 grava no Samsung Health, que repassa ao Health Connect sono, passos e batimentos, mas não HRV nem estresse. A Fase 17
+pedia HRV para o modo do dia e para o estresse (itens 23, 25, 27 e 28).
+
+## Decisão
+
+- Começar só por **sono e passos** (28/12/2026). O sono medido entra na Durabilidade com `source: 'health'` e chega marcado no
+  check-in; a resposta da pessoa vence. Dormir 7 h ou mais é "bem", 6 h ou mais "mais ou menos", menos que isso "mal".
+- **Ao servidor vão só a duração do sono e a hora de acordar.** Os passos só aparecem no celular.
+- **Ligado pela pessoa**, nas configurações do app, e lido só com o app aberto.
+- Health Connect do próprio Android (14 ou mais novo), sem biblioteca nova.
+- Os itens que dependem de HRV ou estresse ficam adiados. Estimar pelo batimento seria um palpite capaz de encurtar o dia sem
+  motivo.

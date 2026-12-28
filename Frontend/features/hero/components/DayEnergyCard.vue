@@ -12,6 +12,8 @@
       </button>
     </div>
 
+    <p v-if="measured" class="note measured">{{ measured }}</p>
+
     <template v-if="asking">
       <div class="ask" role="group" aria-labelledby="day-sleep-label">
         <p id="day-sleep-label" class="ask-label">Como foi o sono?</p>
@@ -88,6 +90,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useCharacter } from '~/composables/useCharacter';
+import { measuredNote, usePhoneHealth } from '~/composables/utils/phoneHealth';
 import { useDurability } from '~/composables/useDurability';
 import {
   DISPOSITION_OPTIONS,
@@ -102,6 +105,8 @@ import { useWellbeingStore } from '~/stores/wellbeing';
 const { snapshot, isActive, dayCheckIn, chooseDayMode } = useCharacter();
 const { state: durability, recordSleep, fetchDurability } = useDurability();
 const view = computed(() => dayEnergyOf(snapshot.value));
+const { reading } = usePhoneHealth();
+const measured = computed(() => measuredNote(reading.value));
 
 const editing = ref(false);
 const busy = ref(false);
@@ -208,6 +213,10 @@ async function choose(choice: DayChoice) {
 .summary {
   margin: 0;
   font-size: 0.92rem;
+}
+
+.measured {
+  margin: 0 0 8px;
 }
 
 .is-survival {

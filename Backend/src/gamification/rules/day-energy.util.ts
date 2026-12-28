@@ -71,6 +71,12 @@ export function checkinEnergy(
   return { level: clamp(base + durabilityBonus), durabilityBonus };
 }
 
+/** O sono medido nas mesmas três respostas: 7 h ou mais é bem, 6 h ou mais é mais ou menos. */
+export function measuredSleepAnswer(minutes: number): SleepAnswer {
+  if (minutes >= 7 * 60) return 'good';
+  return minutes >= 6 * 60 ? 'ok' : 'bad';
+}
+
 /** A resposta do sono a partir da nota guardada no pilar da Durabilidade. */
 export function sleepAnswerOf(value: number): SleepAnswer {
   if (value >= DURABILITY_TUNING.sleep.good) return 'good';
