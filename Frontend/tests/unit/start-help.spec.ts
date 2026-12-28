@@ -2,11 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), remove: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
   useApi: (path: string) => ({
     get: () => http.get(path),
     post: (body: unknown) => http.post(path, body),
+    patch: (body: unknown) => http.patch(path, body),
     remove: () => http.remove(path),
   }),
 }));
@@ -18,7 +19,13 @@ import StartScoreSection from '~/features/mirror/components/StartScoreSection.vu
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { scoreSummary, type StartScoreView } from '~/features/mirror/utils/startHelp';
-import { DEFAULT_SETTINGS, resetSettingsState, useSettings } from '~/composables/useSettings';
+import {
+  DEFAULT_LEARNING_REWARD,
+  DEFAULT_SETTINGS,
+  resetSettingsState,
+  useSettings,
+} from '~/composables/useSettings';
+import { SUGGESTIONS } from '~/composables/utils/suggestions';
 import { useSuggestions } from '~/composables/useSuggestions';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
 import type { TaskLike } from '~/models/Task';
@@ -52,6 +59,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   http.get.mockReset();
   http.post.mockReset();
+  http.patch.mockReset();
+  http.remove.mockReset();
 });
 afterEach(async () => {
   wrapper?.unmount();
@@ -242,5 +251,64 @@ describe('o que ajuda quando você trava (Fase 16, itens 19 e 20)', () => {
     await tap('Zerar');
     expect(http.remove).toHaveBeenCalledWith('/mirror/start-help/score');
     expect(wrapper.text()).toContain('Placar zerado.');
+  });
+
+  it('permite ligar feature flags, ajustar peso e restaurar padrão da função de recompensa (Fase 16, item 16)', async () => {
+    const withReward = view({
+      reward: {
+        config: {
+          explicitFeedback: { enabled: true, weight: 100 },
+          completedSameDay: { enabled: false, weight: 80 },
+          postponedAgain: { enabled: false, weight: 60 },
+          ignoredSuggestion: { enabled: false, weight: 30 },
+        },
+        signals: {
+          explicitFeedback: 3,
+          completedSameDay: 2,
+          postponedAgain: 1,
+          ignoredSuggestion: 1,
+        },
+      },
+    });
+    http.get.mockResolvedValue(ok(withReward));
+    wrapper = mount(StartScoreSection);
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="reward-details"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="reward-count-completedSameDay"]').text()).toContain('2 registros');
+
+    const enabledView = view({
+      reward: {
+        config: {
+          ...withReward.reward!.config,
+          completedSameDay: { enabled: true, weight: 80 },
+        },
+        signals: withReward.reward!.signals,
+      },
+    });
+    http.patch.mockResolvedValue(ok(enabledView));
+    await wrapper.get('[data-testid="reward-flag-completedSameDay"]').setValue(true);
+    await flushPromises();
+    expect(http.patch).toHaveBeenCalledWith('/mirror/start-help/reward', {
+      completedSameDay: { enabled: true, weight: 80 },
+    });
+    expect(wrapper.find('[data-testid="reward-reset"]').exists()).toBe(true);
+
+    http.patch.mockResolvedValue(ok(withReward));
+    await wrapper.get('[data-testid="reward-reset"]').trigger('click');
+    await flushPromises();
+    expect(http.patch).toHaveBeenLastCalledWith('/mirror/start-help/reward', DEFAULT_LEARNING_REWARD);
+
+    // explicação do "Por que sugeriu isso?" acompanha as flags ligadas
+    expect(SUGGESTIONS['start-help-learning'].why(DEFAULT_SETTINGS)).toContain('Ajudou a começar?');
+    expect(
+      SUGGESTIONS['start-help-learning'].why({
+        ...DEFAULT_SETTINGS,
+        learningReward: {
+          ...DEFAULT_LEARNING_REWARD,
+          completedSameDay: { enabled: true, weight: 80 },
+        },
+      }),
+    ).toContain('concluir no mesmo dia');
   });
 });

@@ -7,6 +7,7 @@ import {
   CyclePlanDto,
   DebriefAnswerDto,
   FlowFeedbackDto,
+  LearningRewardDto,
   LightWeekChoiceDto,
   PatternKeyDto,
   RecoveryDayDto,
@@ -145,6 +146,14 @@ export class MirrorController {
   @ApiOperation({ summary: 'Zerar o placar: o aprendizado recomeça' })
   forgetStartScore(@CurrentUser() userId: string) {
     return this.startHelp.forget(userId);
+  }
+
+  @Patch('start-help/reward')
+  @ApiOperation({
+    summary: 'Ajustar feature flags e pesos da função de recompensa do aprendizado (Fase 16, item 16)',
+  })
+  updateStartReward(@CurrentUser() userId: string, @Body() body: LearningRewardDto) {
+    return this.startHelp.updateReward(userId, body as Record<string, unknown>);
   }
 
   @Post('start-help/:taskId')

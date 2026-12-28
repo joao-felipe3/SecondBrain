@@ -142,7 +142,7 @@ describe('Ajuda para começar (Fase 15B, item 18)', () => {
       // de outra pessoa e de mais de 180 dias atrás não contam
       await answered('woop', true, 5, { userId: 'outra' });
       await answered('woop', true, 5, { chosenAt: new Date(Date.now() - 200 * 86_400_000) });
-      expect(await score()).toEqual({
+      expect(await score()).toMatchObject({
         status: 'leading',
         answers: 15,
         missing: 0,
@@ -152,6 +152,20 @@ describe('Ajuda para começar (Fase 15B, item 18)', () => {
           { way: 'preview', helped: 9, total: 10 },
           { way: 'woop', helped: 0, total: 0 },
         ],
+        reward: {
+          config: {
+            explicitFeedback: { enabled: true, weight: 100 },
+            completedSameDay: { enabled: false, weight: 80 },
+            postponedAgain: { enabled: false, weight: 60 },
+            ignoredSuggestion: { enabled: false, weight: 30 },
+          },
+          signals: {
+            explicitFeedback: 15,
+            completedSameDay: 0,
+            postponedAgain: 0,
+            ignoredSuggestion: 0,
+          },
+        },
       });
       await choose('preview');
       const { body } = await http.delete('/mirror/start-help/score').expect(200);
@@ -184,6 +198,106 @@ describe('Ajuda para começar (Fase 15B, item 18)', () => {
       const [offer] = await list();
       expect(offer.ways).toHaveLength(2);
       expect((await score()).ways).toHaveLength(2);
+    });
+
+    it('registra sinais comportamentais (concluir no dia, adiar, dispensar) e aceita feature flags (Fase 16, item 16)', async () => {
+      const until = async (ready: () => Promise<boolean>) => {
+        for (let i = 0; i < 60 && !(await ready()); i += 1) {
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        expect(await ready()).toBe(true);
+      };
+
+      // 1) escolheu um jeito e concluiu a tarefa no mesmo dia (mesmo sem responder "Ajudou?")
+      await choose('preview');
+      await http.patch(`/tasks/${TASK}/status`).send({ status: 'done' }).expect(200);
+      await until(async () => (await score()).reward.signals.completedSameDay === 1);
+
+      // 2) segunda tarefa: escolheu um jeito e adiou a tarefa de novo
+      const task2 = '6b2b29415cd53e45b2c6e52e';
+      await conn.collection('tasks').insertOne({
+        _id: new Types.ObjectId(task2),
+        userId: 'default-user',
+        name: 'Revisar contrato',
+        status: 'todo',
+        isConcluded: false,
+        deadline: new Date(),
+        postponeCount: 2,
+      });
+      await http.post(`/mirror/start-help/${task2}`).send({ choice: 'tiny-step' }).expect(201);
+      await http
+        .patch(`/tasks/${task2}`)
+        .send({ deadline: new Date(Date.now() + 3 * 86_400_000).toISOString() })
+        .expect(200);
+      await until(async () => (await score()).reward.signals.postponedAgain === 1);
+
+      // 3) terceira tarefa: dispensou a sugestão ("Agora não")
+      const task3 = '6b2b29415cd53e45b2c6e52f';
+      await conn.collection('tasks').insertOne({
+        _id: new Types.ObjectId(task3),
+        userId: 'default-user',
+        name: 'Organizar arquivos',
+        status: 'todo',
+        isConcluded: false,
+        deadline: new Date(),
+        postponeCount: 2,
+      });
+      await http.post(`/mirror/start-help/${task3}`).send({ choice: 'not-now' }).expect(201);
+      expect((await score()).reward.signals).toEqual({
+        explicitFeedback: 0,
+        completedSameDay: 1,
+        postponedAgain: 1,
+        ignoredSuggestion: 1,
+      });
+
+      // valida entrada ruim na rota de feature flags
+      await http
+        .patch('/mirror/start-help/reward')
+        .send({ completedSameDay: { weight: 999 } })
+        .expect(400);
+      await http
+        .patch('/mirror/start-help/reward')
+        .send({ desconhecido: { enabled: true } })
+        .expect(400);
+
+      // liga as feature flags e confirma persistência + impacto na contagem de evidências ativas
+      const { body: updated } = await http
+        .patch('/mirror/start-help/reward')
+        .send({
+          completedSameDay: { enabled: true, weight: 120 },
+          postponedAgain: { enabled: true, weight: 70 },
+          ignoredSuggestion: { enabled: true, weight: 40 },
+        })
+        .expect(200);
+      expect(updated.reward.config).toEqual({
+        explicitFeedback: { enabled: true, weight: 100 },
+        completedSameDay: { enabled: true, weight: 120 },
+        postponedAgain: { enabled: true, weight: 70 },
+        ignoredSuggestion: { enabled: true, weight: 40 },
+      });
+      // 3 sinais comportamentais ativos reduzem o `missing` de 8 para 5
+      expect(updated.missing).toBe(5);
+
+      // desligar todas as flags coloca o aprendizado em 'off'
+      const { body: allOff } = await http
+        .patch('/mirror/start-help/reward')
+        .send({
+          explicitFeedback: { enabled: false },
+          completedSameDay: { enabled: false },
+          postponedAgain: { enabled: false },
+          ignoredSuggestion: { enabled: false },
+        })
+        .expect(200);
+      expect(allOff.status).toBe('off');
+
+      // zerar placar limpa também os sinais comportamentais
+      const { body: cleared } = await http.delete('/mirror/start-help/score').expect(200);
+      expect(cleared.reward.signals).toEqual({
+        explicitFeedback: 0,
+        completedSameDay: 0,
+        postponedAgain: 0,
+        ignoredSuggestion: 0,
+      });
     });
   });
 });
