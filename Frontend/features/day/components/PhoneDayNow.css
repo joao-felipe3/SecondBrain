@@ -1,0 +1,321 @@
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* o cartão do agora: a única folha clara grande da tela */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 24px;
+  padding: 32px 16px 20px;
+  border: 2px solid #c99748;
+  border-radius: 12px;
+  background: linear-gradient(#fbf1d9, #eedcb0);
+  box-shadow:
+    0 0 0 3px #2a1407,
+    0 10px 22px rgba(0, 0, 0, 0.5);
+  color: #2c1708;
+  text-align: center;
+}
+
+.medal {
+  position: absolute;
+  top: -27px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  border: 2.5px solid #e1b663;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d0492f, #83200f 62%, #56100a);
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 0 18px rgba(255, 160, 70, 0.6);
+  color: #ffe7b0;
+}
+
+.medal::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed rgba(255, 222, 150, 0.7);
+  border-radius: 50%;
+}
+
+.corner {
+  position: absolute;
+  bottom: 5px;
+  color: rgba(140, 96, 44, 0.65);
+  pointer-events: none;
+}
+
+.corner.is-bl {
+  left: 5px;
+  transform: scaleY(-1);
+}
+
+.corner.is-br {
+  right: 5px;
+  transform: scale(-1);
+}
+
+.hero-eyebrow {
+  margin: 0;
+  color: #83260c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.hero-title {
+  margin: 0;
+  font: 400 1.9rem/1.2 var(--font-guild-title);
+}
+
+.hero-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a5762f;
+  font-size: 0.6rem;
+}
+
+.hero-rule::before,
+.hero-rule::after {
+  content: '';
+  width: 42px;
+  height: 1px;
+  background: #a5762f;
+}
+
+.hero-note {
+  margin: 0;
+  color: #6b451f;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.hero-distribute {
+  align-self: stretch;
+  max-width: none;
+  margin-top: 12px;
+}
+
+/* as linhas: tábuas com rebites, como na Agenda */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 18px;
+  border: 1.5px solid #c99748;
+  border-radius: 10px;
+  background:
+    linear-gradient(rgba(40, 18, 6, 0.15), rgba(20, 8, 2, 0.55)),
+    url(/imagens/phone/plank.webp) center / 300px;
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 4px 9px rgba(0, 0, 0, 0.5);
+  color: #f6e6c2;
+  font: 600 0.92rem var(--font-guild-body);
+  text-align: left;
+}
+
+.row::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background:
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      top / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      top / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      bottom / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      bottom / 7px 7px no-repeat;
+  pointer-events: none;
+}
+
+.row-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid #e9bd62;
+  border-radius: 50%;
+  background: #4a2810;
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 2px 4px rgba(0, 0, 0, 0.5);
+  color: #ffe3a6;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.row-badge.is-wax {
+  background: #83200f;
+}
+
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row-text small {
+  color: #cdb58c;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.row-more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(#fbe4a8, #c99748);
+  color: #3a1d07;
+}
+
+.row[aria-expanded='true'] .row-more {
+  transform: rotate(90deg);
+}
+
+.week {
+  --wp-target: 44px;
+  margin: 0;
+  padding: 10px 14px 4px;
+  font-size: 0.94rem;
+}
+
+.plan-line {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.after-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 8px;
+  color: #ffd98a;
+  font: 400 1.1rem var(--font-guild-title);
+}
+
+.after-title::before,
+.after-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c99748);
+}
+
+.after-title::after {
+  background: linear-gradient(270deg, transparent, #c99748);
+}
+
+.after {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.after li {
+  display: grid;
+  grid-template-columns: 40px 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  color: #d9c39a;
+  font-size: 0.9rem;
+}
+
+/* o fio de latão que liga um sinete ao outro */
+.after li > :nth-child(2) {
+  position: relative;
+}
+
+.after li + li > :nth-child(2)::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 2px;
+  height: 19px;
+  margin-left: -1px;
+  background: #a87c38;
+}
+
+.after time {
+  color: #ffd98a;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.after-name {
+  overflow-wrap: anywhere;
+}
+
+.after .is-free .after-name {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid #d8b878;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fffaf0, #f1e0b8);
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.45);
+  color: #2c1708;
+  font-weight: 700;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid #c99748;
+  border-radius: 999px;
+  background: rgba(20, 8, 2, 0.6);
+  color: #ffe3a6;
+  font: 600 0.86rem var(--font-guild-body);
+}
+
+.row:focus-visible,
+.pill:focus-visible {
+  outline: 3px solid #ffd98a;
+  outline-offset: 2px;
+}

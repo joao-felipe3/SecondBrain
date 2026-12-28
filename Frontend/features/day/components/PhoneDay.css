@@ -1,13 +1,31 @@
+/* o gabinete pede altura para aparecer */
+.day-room-phone {
+  --head-h: calc(min(23dvh, 196px) + env(safe-area-inset-top, 0px));
+}
+
 .day-steps {
   display: flex;
   align-items: center;
+  gap: 8px;
 }
 
+/* setas em medalhão de latão, como na Agenda */
 .day-steps .ph-icon-btn {
-  font-size: 1.9rem;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #e1b663;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7a4b24, #2c1406 72%);
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 4px 5px rgba(0, 0, 0, 0.5);
+  color: #ffe3a6;
+  font-size: 1.5rem;
 }
 
 .day-steps .day-today {
+  width: auto;
   min-height: 36px;
   padding: 0 10px;
   border: 1px solid rgba(255, 217, 138, 0.45);
@@ -15,6 +33,18 @@
   background: rgba(36, 22, 14, 0.72);
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.back-now {
+  align-self: flex-start;
+  min-height: 40px;
+  margin-bottom: 10px;
+  padding: 0 16px;
+  border: 1.5px solid #c99748;
+  border-radius: 999px;
+  background: rgba(20, 8, 2, 0.6);
+  color: #ffe3a6;
+  font: 600 0.86rem var(--font-guild-body);
 }
 
 .away {
@@ -217,28 +247,53 @@
   background: linear-gradient(90deg, rgba(216, 166, 84, 0.56), transparent);
 }
 
-/* a arte do topo com o mesmo recorte do fundo (cover, centralizado), para a chama cair dentro da lanterna */
-.head-art {
+/* "Seu dia" numa tábua com rebites; "Rotina" vira pastilha de latão */
+.agenda-head {
+  position: relative;
+  margin: 12px 0 8px;
+  padding: 6px 16px;
+  border: 1.5px solid #c99748;
+  border-radius: 9px;
+  background:
+    linear-gradient(rgba(40, 18, 6, 0.15), rgba(20, 8, 2, 0.55)),
+    url(/imagens/phone/plank.webp) center / 300px;
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.agenda-head::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  overflow: hidden;
+  inset: 4px;
+  background:
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      top / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      top / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      bottom / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      bottom / 7px 7px no-repeat;
   pointer-events: none;
 }
 
-.head-art :deep(.scene-flames) {
-  inset: auto;
-  top: 50%;
-  left: 50%;
-  width: max(100%, calc(var(--head-h) * 2.4));
-  aspect-ratio: 1080 / 450;
-  transform: translate(-50%, -50%);
+.agenda-head .heading {
+  padding: 8px 0;
+  text-shadow: 0 2px 3px #000;
 }
 
 .routine-link {
-  min-height: 44px;
-  padding: 0 4px;
-  color: #f1dcb4;
-  font: 600 0.88rem var(--font-guild-body);
+  position: relative;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fbe4a8, #c99748 70%, #a9772f);
+  box-shadow:
+    inset 0 1px 0 #fff3cc,
+    0 2px 0 #1c0c04;
+  color: #3a1d07;
+  font: 700 0.84rem var(--font-guild-body);
 }
 
 /* a linha do dia: a hora à esquerda, um veio de latão e o que há naquela hora */
@@ -266,8 +321,7 @@
   align-items: center;
   gap: 5px;
   padding-top: 8px;
-  background: linear-gradient(rgba(201, 151, 72, 0.36), rgba(201, 151, 72, 0.36)) center / 2px 100%
-    no-repeat;
+  background: linear-gradient(#c99748, #8a6228) center / 2px 100% no-repeat;
   color: #ffd98a;
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
@@ -315,12 +369,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 2px 10px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.2);
-  color: #dcc6a0;
-  font-size: 0.88rem;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(201, 151, 72, 0.42);
+  border-left: 4px solid #c99748;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(58, 30, 13, 0.55), rgba(28, 14, 6, 0.8)),
+    url(/imagens/phone/plank.webp) center / 280px auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 184, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+  color: #f3e2be;
+  font-size: 0.9rem;
 }
 
 .routine-block strong {
@@ -329,12 +390,17 @@
 }
 
 .routine-block span {
-  font-size: 0.8rem;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(20, 8, 2, 0.55);
+  color: #e9cc93;
+  font-size: 0.76rem;
 }
 
 .slot.is-commitment .routine-block {
-  min-height: 48px;
-  border: 1.5px solid #c2934c;
+  min-height: 50px;
+  border: 1.5px solid #a470e8;
+  border-left-width: 4px;
   background:
     linear-gradient(180deg, rgba(56, 28, 12, 0.52), rgba(28, 13, 5, 0.72)),
     url(/imagens/phone/plank.webp) center / 320px auto;

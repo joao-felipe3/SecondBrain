@@ -4,13 +4,15 @@
   arrastar) coloca uma na outra.
 -->
 <template>
-  <PhoneRoom art="day" eyebrow="Gabinete do Dia" :title="title" :time-mood="mood">
-    <!-- a vela pintada na lanterna treme -->
-    <template #ambient>
-      <div class="head-art">
-        <SceneFlames :flames="FLAMES" :image="HEAD_ART" />
-      </div>
-    </template>
+  <PhoneRoom
+    class="day-room-phone"
+    art="day-room"
+    art-pos="center top"
+    eyebrow="Gabinete do Dia"
+    :title="title"
+    :time-mood="mood"
+  >
+    <template #ambient><PhoneDayStage /></template>
     <template #status>
       <span class="day-steps">
         <button type="button" class="ph-icon-btn" aria-label="Dia anterior" @click="day.go(-1)">
@@ -35,143 +37,167 @@
       Você está fora até {{ shortDay(day.plan.value.away.to) }}. Nada vence nem é cobrado.
     </p>
 
-    <WeekPriorities class="ph-paper week" />
+    <PhoneDayNow
+      v-if="summary"
+      :day="day"
+      :state="state"
+      :minute="now!"
+      :entries="agenda"
+      :can-distribute="canDistribute"
+      :can-reschedule="hasPlaced"
+      @full-day="$emit('view', 'day')"
+      @distribute="distributeAndShow"
+      @close-day="$emit('close-day')"
+      @reschedule="$emit('reschedule')"
+      @open-plan="$emit('open-plan')"
+      @open-anchor="$emit('open-anchor', $event)"
+      @complete-anchor="$emit('complete-anchor', $event)"
+      @skip-anchor="$emit('skip-anchor', $event)"
+    />
 
-    <!-- sem rotina, o "livre" seria só o tempo acordado: não diz nada -->
-    <details v-if="day.budget.value?.hasRoutine" class="ph-paper budget">
-      <summary class="budget-head">
-        <!-- dentro do summary: fechado, o details esconde o resto -->
-        <PhoneHallFiligree
-          v-for="corner in CORNERS"
-          :key="corner"
-          kind="page-corner"
-          class="corner"
-          :class="`is-${corner}`"
+    <template v-else>
+      <button v-if="hasSummary" type="button" class="back-now" @click="$emit('view', 'now')">
+        ‹ Resumo
+      </button>
+
+      <WeekPriorities class="ph-paper week" />
+
+      <!-- sem rotina, o "livre" seria só o tempo acordado: não diz nada -->
+      <details v-if="day.budget.value?.hasRoutine" class="ph-paper budget">
+        <summary class="budget-head">
+          <!-- dentro do summary: fechado, o details esconde o resto -->
+          <PhoneHallFiligree
+            v-for="corner in CORNERS"
+            :key="corner"
+            kind="page-corner"
+            class="corner"
+            :class="`is-${corner}`"
+          />
+          <span class="budget-text">
+            <strong>{{ freeText }} livres</strong>
+            <span>{{ plannedText }}</span>
+          </span>
+          <span class="budget-more" aria-hidden="true">›</span>
+          <span class="budget-meter" aria-hidden="true">
+            <span :class="`is-${day.overcommit.value.state}`" :style="{ width: `${plannedPercent}%` }" />
+          </span>
+        </summary>
+        <DayBudgetSheet
+          class="budget-rows"
+          :budget="day.budget.value"
+          :planned="day.planned.value"
+          :overcommit="day.overcommit.value"
+          :day-factor="day.dayFactor.value"
+          :light-week="day.lightWeek.value"
+          :energy="day.energyFit.value"
+          roomy
         />
-        <span class="budget-text">
-          <strong>{{ freeText }} livres</strong>
-          <span>{{ plannedText }}</span>
-        </span>
-        <span class="budget-more" aria-hidden="true">›</span>
-        <span class="budget-meter" aria-hidden="true">
-          <span :class="`is-${day.overcommit.value.state}`" :style="{ width: `${plannedPercent}%` }" />
-        </span>
-      </summary>
-      <DayBudgetSheet
-        class="budget-rows"
-        :budget="day.budget.value"
-        :planned="day.planned.value"
-        :overcommit="day.overcommit.value"
-        :day-factor="day.dayFactor.value"
-        :light-week="day.lightWeek.value"
-        :energy="day.energyFit.value"
-        roomy
-      />
-    </details>
+      </details>
 
-    <CyclePlanLine class="ph-paper plan-line" @open="$emit('open-plan')" />
-    <WeekFitLine class="ph-paper plan-line" @open="$emit('open-plan')" />
-    <HeldHeavyLine class="ph-paper plan-line" :light="day.plan.value.lightDay" />
+      <CyclePlanLine class="ph-paper plan-line" @open="$emit('open-plan')" />
+      <WeekFitLine class="ph-paper plan-line" @open="$emit('open-plan')" />
+      <HeldHeavyLine class="ph-paper plan-line" :light="day.plan.value.lightDay" />
 
-    <section
-      class="tray"
-      :class="{ 'is-empty': !day.tray.value.length }"
-      aria-label="Missões para distribuir"
-    >
-      <div class="heading-row">
-        <h2 class="heading">{{ trayTitle }}</h2>
-        <PhoneHallFiligree kind="section-scroll" class="heading-scroll" />
-        <span class="heading-rule" aria-hidden="true" />
-      </div>
-      <p v-if="!day.tray.value.length" class="note">{{ emptyTray }}</p>
-      <div v-day-sortable="traySortable" class="ph-chips" data-zone="tray">
-        <PhoneDayQuest
-          v-for="chip in day.tray.value"
-          :key="chip.id"
-          :chip="chip"
-          :selected="selected === chip.id"
-          @click="$emit('select', chip.id)"
-        />
-      </div>
-    </section>
+      <section
+        class="tray"
+        :class="{ 'is-empty': !day.tray.value.length }"
+        aria-label="Missões para distribuir"
+      >
+        <div class="heading-row">
+          <h2 class="heading">{{ trayTitle }}</h2>
+          <PhoneHallFiligree kind="section-scroll" class="heading-scroll" />
+          <span class="heading-rule" aria-hidden="true" />
+        </div>
+        <p v-if="!day.tray.value.length" class="note">{{ emptyTray }}</p>
+        <div v-day-sortable="traySortable" class="ph-chips" data-zone="tray">
+          <PhoneDayQuest
+            v-for="chip in day.tray.value"
+            :key="chip.id"
+            :chip="chip"
+            :selected="selected === chip.id"
+            @click="$emit('select', chip.id)"
+          />
+        </div>
+      </section>
 
-    <section aria-label="Linha do dia">
-      <div class="agenda-head">
-        <h2 class="heading">Seu dia</h2>
-        <PhoneHallFiligree kind="section-scroll" class="heading-scroll" />
-        <span class="heading-rule" aria-hidden="true" />
-        <button type="button" class="routine-link" @click="$emit('edit-routine')">Rotina ›</button>
-      </div>
+      <section aria-label="Linha do dia">
+        <div class="agenda-head">
+          <h2 class="heading">Seu dia</h2>
+          <PhoneHallFiligree kind="section-scroll" class="heading-scroll" />
+          <span class="heading-rule" aria-hidden="true" />
+          <button type="button" class="routine-link" @click="$emit('edit-routine')">Rotina ›</button>
+        </div>
 
-      <p v-if="!day.budget.value" class="note">
-        {{ offline ? 'As janelas aparecem quando a conexão voltar.' : 'Lendo o dia…' }}
-      </p>
-      <div v-else-if="!day.budget.value.hasRoutine" class="no-routine">
-        <p class="note">Monte a sua rotina para ver os horários livres de cada dia.</p>
-        <button type="button" class="ph-btn is-wood" @click="$emit('edit-routine')">
-          Montar rotina
-        </button>
-      </div>
-      <p v-else-if="!day.windows.value.length" class="note">Sem janela livre neste dia.</p>
+        <p v-if="!day.budget.value" class="note">
+          {{ offline ? 'As janelas aparecem quando a conexão voltar.' : 'Lendo o dia…' }}
+        </p>
+        <div v-else-if="!day.budget.value.hasRoutine" class="no-routine">
+          <p class="note">Monte a sua rotina para ver os horários livres de cada dia.</p>
+          <button type="button" class="ph-btn is-wood" @click="$emit('edit-routine')">
+            Montar rotina
+          </button>
+        </div>
+        <p v-else-if="!day.windows.value.length" class="note">Sem janela livre neste dia.</p>
 
-      <ol class="agenda">
-        <template v-for="entry in agenda" :key="entry.key">
-          <li v-if="entry.key === nextKey" class="now-line">
+        <ol class="agenda">
+          <template v-for="entry in agenda" :key="entry.key">
+            <li v-if="entry.key === nextKey" class="now-line">
+              <span>agora · {{ clock(now!) }}</span>
+            </li>
+            <li class="slot" :class="[`is-${entry.type}`, { 'is-past': isPast(entry) }]">
+              <span class="slot-time">
+                {{ clock(entry.start) }}
+                <PhoneDayMark
+                  :entry="entry"
+                  :quests="entry.type === 'window' ? day.chipsIn(entry.index).length : 0"
+                />
+              </span>
+              <PhoneDayWindow
+                v-if="entry.type === 'window'"
+                :window="entry.window"
+                :past="isPast(entry)"
+                :index="entry.index"
+                :chips="day.chipsIn(entry.index)"
+                :used="day.used(entry.index)"
+                :pending="pending"
+                :selected="selected"
+                :sortable="sortable"
+                @pick="$emit('pick-window', entry.index)"
+                @select="$emit('select', $event)"
+                @move="(chipId, position) => $emit('move', chipId, entry.index, position)"
+                @remove="day.unassign($event)"
+              />
+              <PhoneDayAnchor
+                v-else-if="entry.type === 'anchor'"
+                :anchor="entry.anchor"
+                :future="day.isFuture.value"
+                @complete="$emit('complete-anchor', entry.anchor.blockId)"
+                @skip="$emit('skip-anchor', entry.anchor.blockId)"
+                @open="$emit('open-anchor', entry.anchor.blockId)"
+              />
+              <p v-else class="routine-block">
+                <strong>{{ entry.name }}</strong>
+                <span>até {{ clock(entry.end) }}</span>
+              </p>
+            </li>
+          </template>
+          <li v-if="isAfterAll" class="now-line">
             <span>agora · {{ clock(now!) }}</span>
           </li>
-          <li class="slot" :class="[`is-${entry.type}`, { 'is-past': isPast(entry) }]">
-            <span class="slot-time">
-              {{ clock(entry.start) }}
-              <PhoneDayMark
-                :entry="entry"
-                :quests="entry.type === 'window' ? day.chipsIn(entry.index).length : 0"
-              />
-            </span>
-            <PhoneDayWindow
-              v-if="entry.type === 'window'"
-              :window="entry.window"
-              :past="isPast(entry)"
-              :index="entry.index"
-              :chips="day.chipsIn(entry.index)"
-              :used="day.used(entry.index)"
-              :pending="pending"
-              :selected="selected"
-              :sortable="sortable"
-              @pick="$emit('pick-window', entry.index)"
-              @select="$emit('select', $event)"
-              @move="(chipId, position) => $emit('move', chipId, entry.index, position)"
-              @remove="day.unassign($event)"
-            />
-            <PhoneDayAnchor
-              v-else-if="entry.type === 'anchor'"
-              :anchor="entry.anchor"
-              :future="day.isFuture.value"
-              @complete="$emit('complete-anchor', entry.anchor.blockId)"
-              @skip="$emit('skip-anchor', entry.anchor.blockId)"
-              @open="$emit('open-anchor', entry.anchor.blockId)"
-            />
-            <p v-else class="routine-block">
-              <strong>{{ entry.name }}</strong>
-              <span>até {{ clock(entry.end) }}</span>
-            </p>
-          </li>
-        </template>
-        <li v-if="isAfterAll" class="now-line">
-          <span>agora · {{ clock(now!) }}</span>
-        </li>
-      </ol>
-    </section>
+        </ol>
+      </section>
 
-    <button
-      v-if="day.isToday.value && Object.keys(day.placed.value).length"
-      type="button"
-      class="ph-btn is-wood late-btn"
-      @click="$emit('reschedule')"
-    >
-      Atrasei, reorganizar
-    </button>
+      <button
+        v-if="day.isToday.value && hasPlaced"
+        type="button"
+        class="ph-btn is-wood late-btn"
+        @click="$emit('reschedule')"
+      >
+        Atrasei, reorganizar
+      </button>
+    </template>
 
-    <template #dock>
+    <template v-if="!summary" #dock>
       <div class="dock">
         <button type="button" class="ph-btn is-wood" @click="$emit('close-day')">Encerrar o dia</button>
         <PhoneHeroButton class="distribute" :disabled="!canDistribute" @click="$emit('distribute')">
@@ -188,15 +214,16 @@ import { offline } from '~/composables/offline/connection';
 import PhoneHeroButton from '~/components/phone/PhoneHeroButton.vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import { clock } from '~/composables/utils/dayAllocation';
+import type { NowState } from '~/composables/utils/dayNow';
 import { shortDay } from '~/composables/utils/waiting';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import PhoneDayAnchor from '~/features/day/components/PhoneDayAnchor.vue';
+import PhoneDayNow from '~/features/day/components/PhoneDayNow.vue';
+import PhoneDayStage from '~/features/day/components/PhoneDayStage.vue';
 import PhoneDayMark from '~/features/day/components/PhoneDayMark.vue';
 import PhoneDayQuest from '~/features/day/components/PhoneDayQuest.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
-import SceneFlames from '~/components/scene/SceneFlames.vue';
-import type { LibraryFlame } from '~/composables/scene/useLibraryScene';
 import PhoneDayWindow from '~/features/day/components/PhoneDayWindow.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
@@ -212,10 +239,14 @@ const props = defineProps<{
   /** Minuto do dia, só quando o dia mostrado é hoje. */
   now: number | null;
   selected: string | null;
+  /** A preferência é pelo resumo (o "agora", que só existe hoje). */
+  nowView: boolean;
+  state: NowState;
   sortable: DaySortableOptions;
   traySortable: DaySortableOptions;
 }>();
-defineEmits<{
+const emit = defineEmits<{
+  (e: 'view', view: 'now' | 'day'): void;
   (e: 'select', id: string): void;
   (e: 'move', chipId: string, index: number, position: number): void;
   (e: 'reschedule'): void;
@@ -236,9 +267,6 @@ const agenda = computed(() =>
     (index) => props.day.chipsIn(index).length > 0,
   ),
 );
-/** A arte do topo e a vela pintada nela, em px da imagem (`public/imagens/phone/day.webp`). */
-const HEAD_ART = { w: 1080, h: 450 };
-const FLAMES: LibraryFlame[] = [{ kind: 'candle', x: 284, top: 58, base: 105 }];
 const CORNERS = ['tl', 'tr', 'bl', 'br'] as const;
 
 const mood = computed(() => {
@@ -284,6 +312,18 @@ const emptyTray = computed(() => {
     : 'Nenhuma missão no plano deste dia.';
 });
 const canDistribute = computed(() => !!props.day.chips.value.length && !!props.day.windows.value.length);
+/** Sem rotina ou sem janela não há o que resumir: fica o dia inteiro, que explica o porquê. */
+const hasSummary = computed(
+  () =>
+    props.day.isToday.value && !!props.day.budget.value?.hasRoutine && !!props.day.windows.value.length,
+);
+const summary = computed(() => props.nowView && props.now !== null && hasSummary.value);
+const hasPlaced = computed(() => Object.keys(props.day.placed.value).length > 0);
+/** Quem distribui quer ver onde cada missão caiu. */
+function distributeAndShow() {
+  emit('distribute');
+  emit('view', 'day');
+}
 </script>
 
 <style scoped src="./PhoneDay.css"></style>
