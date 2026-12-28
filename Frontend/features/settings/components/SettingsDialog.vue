@@ -447,6 +447,7 @@
               :active="section === 'vigilia'"
               :accent="ACCENT"
             />
+            <PhoneGuardianSection />
             <GuardianDevices :active="dialog && section === 'vigilia'" />
             <OutsideKeys :active="dialog && section === 'vigilia'" />
             <MemorySettings :active="dialog && section === 'vigilia'" />
@@ -500,6 +501,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { appNotices } from '~/composables/utils/appNotices';
+import PhoneGuardianSection from '~/features/settings/components/PhoneGuardianSection.vue';
 import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
 import VitalsSettingsSection from '~/features/settings/components/VitalsSettingsSection.vue';

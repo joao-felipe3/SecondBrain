@@ -4,4 +4,5 @@
     <string name="title_activity_main">SecondBrain</string>
     <string name="package_name">br.secondbrain.app</string>
     <string name="custom_url_scheme">br.secondbrain.app</string>
+    <string name="guardian_browser_description">Lê só o endereço na barra do Chrome, para o Guardião do SecondBrain mostrar a sua intenção nos sites que você escolheu evitar. O endereço não sai do celular.</string>
 </resources>

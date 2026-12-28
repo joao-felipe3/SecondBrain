@@ -237,6 +237,11 @@ export class GuardianHistoryQueryDto {
 }
 
 export class GuardianSyncQueryDto {
+  /** O app do celular: não conta como o computador na trava das fontes. */
+  @IsOptional()
+  @IsIn(['phone'])
+  client?: 'phone';
+
   /** A extensão do navegador está respondendo ao Guardião? Ausente nas versões antigas dele. */
   @IsOptional()
   @IsIn(['on', 'off'])
