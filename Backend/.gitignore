@@ -1,3 +1,6 @@
 
 # números dos testes de carga (npm run test:load)
 tests/load/results.json
+
+# conta de serviço do Firebase: manda avisos em nome da pessoa
+firebase-service-account.json

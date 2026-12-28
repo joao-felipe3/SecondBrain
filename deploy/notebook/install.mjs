@@ -2,7 +2,7 @@
 // Do `Backend/.env`, leva só o que o app precisa. Mostra os nomes, nunca os valores.
 // Uso, na raiz do repositório: node deploy/notebook/install.mjs [distribuição]
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +19,12 @@ const wanted = Object.entries(parse(readFileSync(new URL('.env', backend)))).fil
 );
 const broken = wanted.filter(([, value]) => /[\r\n]/.test(value)).map(([name]) => name);
 if (broken.length) throw new Error(`Valor com quebra de linha: ${broken.join(', ')}`);
+
+// a conta de serviço do Firebase (avisos do app Android) vem do arquivo, fora do git
+const firebase = new URL('firebase-service-account.json', backend);
+if (existsSync(firebase)) {
+  wanted.push(['FCM_SERVICE_ACCOUNT', readFileSync(firebase).toString('base64')]);
+}
 
 // a pasta é a de dentro do contêiner; onde ela fica no computador, quem diz é o compose.yml
 const hasBackup = wanted.some(([name]) => name === 'BACKUP_PASSPHRASE');

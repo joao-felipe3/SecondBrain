@@ -110,6 +110,15 @@ Os comandos são do PowerShell, na raiz do repositório.
 Instalado em 26/12/2026: abre pelo endereço do Tailscale e volta sozinho depois de reiniciar o Windows, em uns 5 minutos. O GitHub testa a
 cada PR a instalação, a atualização, a volta de uma versão quebrada e o backup do dia.
 
+### Avisos no app Android
+
+1. No [console do Firebase](https://console.firebase.google.com), abra o projeto e vá em **Configurações do projeto →
+   Contas de serviço → Gerar nova chave privada**.
+2. Essa chave manda avisos em seu nome: não a envie a ninguém nem a ponha no git. Renomeie o arquivo para
+   `firebase-service-account.json` e coloque na pasta `Backend` do repositório, no notebook.
+3. Na raiz do repositório, rode `node deploy/notebook/install.mjs` e depois a atualização
+   (`wsl -d Ubuntu-22.04 -u root --exec sh /opt/secondbrain/update.sh`).
+
 ## Lightsail (reserva)
 
 O Lightsail é um computador alugado, sempre ligado, com preço fixo por mês. Começar pelo plano de **US$ 5** (512 MB de memória, 20 GB de
