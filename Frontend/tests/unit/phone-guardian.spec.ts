@@ -52,6 +52,13 @@ describe('Guardião neste celular', () => {
     expect(button(wrapper, 'Ligar o Guardião').attributes('disabled')).toBeUndefined();
   });
 
+  it('com um contrato valendo, avisa que desligar é quebra', async () => {
+    plugin.status.mockResolvedValue({ ...off, on: true, contract: true });
+    const wrapper = mount(PhoneGuardianSection);
+    await flushPromises();
+    expect(wrapper.text()).toContain('fica registrado como quebra');
+  });
+
   it('ligar cria a credencial do aparelho e a entrega ao app', async () => {
     http.post.mockResolvedValue({ id: 'd1', token: 'segredo' });
     const wrapper = mount(PhoneGuardianSection);

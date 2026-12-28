@@ -8,6 +8,7 @@ export const MUTABLE_SUGGESTIONS = [
   'time-deviation',
   'next-step',
   'task-flow',
+  'flow-leveling',
   'techniques',
   'vague-task',
   'start-help',

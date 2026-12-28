@@ -21,6 +21,8 @@
 - **Bloqueio duro**: trava das fontes (com passes), contrato de foco e escalada no dia, sempre com a **emergência**, que vale
   na hora, mesmo sem rede. Fechar a tela não abre o app: ela volta.
 - Fila no aparelho para o que não chegou ao servidor.
+- **Quebras do contrato** (registra, não impede): desligar no app, tirar uma permissão, forçar a parada, pausar o
+  monitoramento ou mexer no relógio. O Android encerrar o serviço por conta própria, ou o celular reiniciar, não conta.
 - **Sites no Chrome**, com a permissão de Acessibilidade, opcional e escolhida pela pessoa (28/12/2026). A VPN local prevista no
   requisito não cabe aqui: o Android aceita uma VPN por vez, e o Tailscale, que leva o app ao servidor, já é uma. O serviço recebe só
   os eventos do Chrome, lê só a barra de endereço, guarda o domínio em memória e não o envia, nem com os detalhes ligados.
@@ -29,7 +31,6 @@
 
 - Sites fora do Chrome, e o canal de estudo do YouTube, que o celular não sabe reconhecer: uma fonte `youtube.com` cobre o
   site inteiro.
-- Antiburla do contrato (registrar quando o Guardião é desligado no meio dele).
 - Fechar o app bloqueado: o Android não deixa; a tela volta por cima.
 
 ## Consequências

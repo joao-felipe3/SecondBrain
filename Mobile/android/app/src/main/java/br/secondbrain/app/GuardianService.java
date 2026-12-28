@@ -1,5 +1,7 @@
 package br.secondbrain.app;
 
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -17,6 +19,8 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
 import androidx.core.app.NotificationCompat;
@@ -27,6 +31,7 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
 import java.util.TimeZone;
 import java.util.UUID;
 import javax.net.ssl.HttpsURLConnection;
@@ -45,6 +50,9 @@ public class GuardianService extends Service {
     private static final int MAX_QUEUE = 500;
 
     static final String CHOICE = "br.secondbrain.app.CHOICE";
+    static final String TURN_OFF = "br.secondbrain.app.TURN_OFF";
+    /** Quem pediu para desligar espera o registro sair: a credencial é cancelada logo depois. */
+    static volatile Runnable afterOff;
     static volatile boolean running;
     /** A tela da intenção está aberta. */
     static volatile boolean showing;
@@ -53,6 +61,7 @@ public class GuardianService extends Service {
     private HandlerThread thread;
     private Handler handler;
     private GuardianMemory memory;
+    private GuardianContract contracts;
     private JSONObject sync;
     private long syncedAt;
     private long lookedAt;
@@ -79,6 +88,7 @@ public class GuardianService extends Service {
         thread.start();
         handler = new Handler(thread.getLooper());
         memory = new GuardianMemory(prefs(this).getString("memory", null));
+        contracts = new GuardianContract(prefs(this).getString("watch", null));
         try {
             String saved = prefs(this).getString("sync", null);
             if (saved != null) sync = new JSONObject(saved);
@@ -91,12 +101,17 @@ public class GuardianService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
         ServiceCompat.startForeground(this, 1, notice(), type);
+        if (intent != null && TURN_OFF.equals(intent.getAction())) {
+            handler.post(this::turnOff);
+            return START_NOT_STICKY;
+        }
         if (intent != null && CHOICE.equals(intent.getAction())) {
             String choice = intent.getStringExtra("choice");
             String value = intent.getStringExtra("value");
             handler.post(() -> decide(choice, value));
         } else if (!running) {
             running = true;
+            handler.post(this::comeBack);
             handler.post(this::tick);
         }
         return START_STICKY;
@@ -132,7 +147,67 @@ public class GuardianService extends Service {
             .build();
     }
 
+    private JSONObject contractNow(long now) {
+        return sync == null ? null : GuardianRules.contractAt(sync, now, memory);
+    }
+
+    private int boot() {
+        return Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+    }
+
+    /** O Android diz por que o app parou. Antes do 11 não dá para saber, e nada é registrado. */
+    private boolean stoppedByPerson(long since) {
+        if (Build.VERSION.SDK_INT < 30) return false;
+        for (ApplicationExitInfo exit : getSystemService(ActivityManager.class)
+            .getHistoricalProcessExitReasons(getPackageName(), 0, 5)) {
+            if (exit.getTimestamp() < since) break;
+            int reason = exit.getReason();
+            if (reason == ApplicationExitInfo.REASON_USER_REQUESTED) return true;
+            if (reason == ApplicationExitInfo.REASON_USER_STOPPED) return true;
+            if (reason == ApplicationExitInfo.REASON_PERMISSION_CHANGE) return true;
+        }
+        return false;
+    }
+
+    private void comeBack() {
+        long since = contracts.watchedAt();
+        if (since == 0) return;
+        breaches(contracts.back(stoppedByPerson(since), System.currentTimeMillis(), SystemClock.elapsedRealtime(), boot()));
+    }
+
+    private void watchContract(long now) {
+        JSONObject contract = contractNow(now);
+        boolean allowed = GuardianPlugin.seesApps(this) && Settings.canDrawOverlays(this);
+        if (!allowed) {
+            breaches(contracts.off(contract, "permissao", now));
+            return;
+        }
+        boolean active = sync == null || sync.optBoolean("active");
+        breaches(contracts.look(contract, active, GuardianBrowser.enabled(this), now, SystemClock.elapsedRealtime(), boot()));
+    }
+
+    private void breaches(List<JSONObject> events) {
+        if (contracts.changed()) prefs(this).edit().putString("watch", contracts.save()).apply();
+        for (JSONObject event : events) add("guardian/contract-events", event);
+    }
+
+    /** Desligado no app: com um contrato valendo, fica registrado antes de a credencial sumir. */
+    private void turnOff() {
+        handler.removeCallbacksAndMessages(null);
+        long now = System.currentTimeMillis();
+        breaches(contracts.off(contractNow(now), "desligado", now));
+        flush();
+        // o que não saiu fica na fila para a próxima vez
+        prefs(this).edit().remove("on").remove("userId").remove("token").remove("deviceId").remove("sync")
+            .remove("needsLogin").apply();
+        Runnable done = afterOff;
+        afterOff = null;
+        if (done != null) done.run();
+        stopSelf();
+    }
+
     private void tick() {
+        watchContract(System.currentTimeMillis());
         // com a tela apagada não há o que olhar nem por que gastar bateria
         if (getSystemService(PowerManager.class).isInteractive()) {
             long now = System.currentTimeMillis();

@@ -46,6 +46,7 @@ export const EXPORTED: Record<string, string> = {
   focoCombates: 'combat_sessions',
   focoContratos: 'focus_contracts',
   esforco: 'effort_logs',
+  calibracaoDeFlow: 'flow_feedback',
   ajudasParaComecar: 'start_helps',
   humor: 'player_checkins',
   checkins: 'ema_checkins',

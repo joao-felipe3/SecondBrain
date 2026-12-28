@@ -128,10 +128,11 @@ describe('aba Tarefas', () => {
       'Estou prevendo melhor?',
       'Onde minhas tarefas travam?',
       'Onde eu mais erro a previsão?',
+      'O desafio está na medida?',
       'Que tarefas estão fora da medida?',
     ]);
     // as correções não responderam: cada painel falha sozinho
-    expect(wrapper.findAll('.evo-retry')).toHaveLength(2);
+    expect(wrapper.findAll('.evo-retry')).toHaveLength(3);
     expect(wrapper.text()).toContain('até 20 de dezembro');
   });
 

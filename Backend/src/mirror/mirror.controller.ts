@@ -6,6 +6,7 @@ import {
   ConversationQueryDto,
   CyclePlanDto,
   DebriefAnswerDto,
+  FlowFeedbackDto,
   LightWeekChoiceDto,
   PatternKeyDto,
   RecoveryDayDto,
@@ -15,6 +16,7 @@ import {
 } from './dto/mirror.dto';
 import { CyclePlanService } from './services/cycle-plan.service';
 import { DebriefService } from './services/debrief.service';
+import { FlowLevelingService } from './services/flow-leveling.service';
 import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
 import { PortraitService } from './services/portrait.service';
@@ -33,6 +35,7 @@ export class MirrorController {
     private readonly portrait: PortraitService,
     private readonly startHelp: StartHelpService,
     private readonly cyclePlan: CyclePlanService,
+    private readonly flowLeveling: FlowLevelingService,
   ) {}
 
   @Get('conversation')
@@ -164,6 +167,26 @@ export class MirrorController {
   @ApiOperation({ summary: 'Aceitar, recusar ou encerrar a semana leve' })
   chooseLightWeek(@CurrentUser() userId: string, @Body() body: LightWeekChoiceDto) {
     return this.load.chooseLightWeek(userId, body.choice);
+  }
+
+  @Get('flow')
+  @ApiOperation({
+    summary: 'Nivelamento dinâmico para Flow e auditoria dos sinais (Fase 16, itens 18 e 21)',
+  })
+  flowView(@CurrentUser() userId: string) {
+    return this.flowLeveling.view(userId);
+  }
+
+  @Post('flow/feedback')
+  @ApiOperation({ summary: 'Registrar correção rápida ("foi fácil / na medida / foi difícil")' })
+  flowFeedback(@CurrentUser() userId: string, @Body() body: FlowFeedbackDto) {
+    return this.flowLeveling.recordFeedback(userId, body);
+  }
+
+  @Delete('flow/feedback')
+  @ApiOperation({ summary: 'Zerar a calibração de Flow: o aprendizado recomeça' })
+  forgetFlowFeedback(@CurrentUser() userId: string) {
+    return this.flowLeveling.forget(userId);
   }
 
   @Get('patterns')
