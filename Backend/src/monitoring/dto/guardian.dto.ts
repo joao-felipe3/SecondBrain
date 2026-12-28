@@ -29,6 +29,7 @@ import {
 import {
   DOPAMINE_CATEGORY_IDS,
   DOPAMINE_MATCH_TYPES,
+  MAX_YOUTUBE_STUDY_CHANNELS,
   MAX_PATTERN_LENGTH,
   MAX_SOURCES_PER_CATEGORY,
   type DopamineCategoryId,
@@ -135,6 +136,14 @@ export class UpdateGuardianConfigDto {
   @IsOptional()
   @IsBoolean()
   shareDetails?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_YOUTUBE_STUDY_CHANNELS)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  studyChannels?: string[];
 
   @IsOptional()
   @IsArray()

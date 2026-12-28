@@ -174,7 +174,7 @@ mod tests {
     }
 
     fn found(links: &[WorkLink], exe: &str, title: &str, host: Option<&str>) -> Option<String> {
-        task_in_front(links, &Front { exe, title, host })
+        task_in_front(links, &Front { exe, title, host, ..Default::default() })
     }
 
     /// Uma leitura por segundo, de `from` até `to`, inclusive.

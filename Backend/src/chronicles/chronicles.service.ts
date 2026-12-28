@@ -1,7 +1,7 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { PomodoroSession } from '../pomodoro/pomodoro-session.schema';
-import { requireAiValue } from '../ai/guardrails/validated-generation';
+import { generateValidated } from '../ai/guardrails/validated-generation';
 import { Model } from 'mongoose';
 import { PROMPT_CATALOG } from '../ai/registry/prompt-catalog';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
@@ -42,6 +42,8 @@ const REGIONS: Record<string, { name: string; from: string }> = {
 
 @Injectable()
 export class ChroniclesService {
+  private readonly logger = new Logger(ChroniclesService.name);
+
   constructor(
     @InjectModel(ChronicleEntry.name)
     private readonly entryModel: Model<ChronicleEntry>,
@@ -137,18 +139,17 @@ export class ChroniclesService {
 
     if (this.gemini) {
       try {
-        const raw = await this.gemini.generateContent(promptText, {
-          promptId: 'chronicles.bard-weekly',
+        const parsed = await generateValidated(this.gemini, 'chronicles.bard-weekly', promptText, {
           responseMimeType: 'application/json',
         });
-        const parsed = requireAiValue('chronicles.bard-weekly', JSON.parse(raw));
         title = parsed.title;
         body = `${parsed.narrative}\n\nDestaque: ${parsed.highlight}`;
         highlight = parsed.highlight;
         lyrics = usableLyrics(parsed.lyrics);
         generationSource = 'ai';
-      } catch {
-        // Fallback determinístico local já preenchido acima
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        this.logger.warn(`Crônica semanal do Bardo caiu na reserva local: ${reason}`);
       }
     }
 

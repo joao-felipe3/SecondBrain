@@ -30,6 +30,8 @@ export interface DopamineCategoryConfig {
   dailyQuotaMinutes: number | null;
 }
 
+export const MAX_YOUTUBE_STUDY_CHANNELS = 100;
+
 export const MAX_SOURCES_PER_CATEGORY = 60;
 export const MAX_PATTERN_LENGTH = 80;
 

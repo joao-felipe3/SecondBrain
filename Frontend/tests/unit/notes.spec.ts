@@ -1,4 +1,4 @@
-// As notas (Fase 17B, itens 6, 15 e 19): o texto, guardar sozinha, sem internet e em dois aparelhos.
+// As notas (Fase 17B, itens 6, 15, 17 e 19): o texto, guardar sozinha, sem internet e em dois aparelhos.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,11 +25,14 @@ import {
 } from '~/composables/useNotes';
 import {
   addCheck,
+  addTag,
+  allTags,
   boldText,
   continueList,
   markLines,
   noteDay,
   noteSummary,
+  pinnedFirst,
   readNote,
   searchNotes,
   toggleCheck,
@@ -79,9 +82,18 @@ beforeEach(() => {
     const id = path.slice('/notes/'.length);
     server.puts.push({ id, ...options.body });
     if (reply) return reply(id, options.body);
-    const { title, body, isPrivate, areaId, at, deleted } = options.body;
+    const { title, body, isPrivate, areaId, tags, pinned, at, deleted } = options.body;
     const version = (server.notes.get(id)?.version ?? 0) + 1;
-    const saved = note(id, { title, body, isPrivate, areaId, version, updatedAt: at });
+    const saved = note(id, {
+      title,
+      body,
+      isPrivate,
+      areaId,
+      tags,
+      pinned,
+      version,
+      updatedAt: at,
+    });
     if (deleted) saved.deletedAt = at;
     server.notes.set(id, saved);
     return { note: saved, other: null };
@@ -131,6 +143,15 @@ describe('o texto', () => {
     expect(searchNotes(notes, 'oleo').map(({ id }) => id)).toEqual(['1', '2']);
     expect(searchNotes(notes, 'CARRO óleo').map(({ id }) => id)).toEqual(['1']);
     expect(searchNotes(notes, ' ')).toHaveLength(2);
+  });
+
+  it('etiquetas sem repetir, a busca as acha e as fixadas vêm primeiro', () => {
+    expect(addTag(['Casa'], '  casa ')).toEqual(['Casa']);
+    expect(addTag(['Casa'], ' ideias  soltas ')).toEqual(['Casa', 'ideias soltas']);
+    const list = [note('1', { tags: ['Saúde'] }), note('2', { tags: ['saude', 'Casa'], pinned: true })];
+    expect(allTags(list)).toEqual(['Casa', 'saude']);
+    expect(searchNotes(list, 'casa').map(({ id }) => id)).toEqual(['2']);
+    expect(pinnedFirst(list).map(({ id }) => id)).toEqual(['2', '1']);
   });
 
   it('marca um item sem mexer no resto e acrescenta no fim da lista', () => {
@@ -352,6 +373,34 @@ describe('a janela', () => {
     await w.find('select').setValue('');
     await w.find('input[type="search"]').setValue('portao');
     expect(w.findAll('.note .name').map((n) => n.text())).toEqual(['Senha do portão']);
+  });
+
+  it('fixa, põe e tira etiqueta, e a lista filtra por ela', async () => {
+    server.notes.set('n1', note('n1', { body: 'Trocar o óleo', tags: ['Carro'] }));
+    server.notes.set('n2', note('n2', { body: 'Pão e leite' }));
+    openNotes();
+    await show();
+    await w.find('.chip').trigger('click');
+    expect(w.findAll('.note .name').map((n) => n.text())).toEqual(['Trocar o óleo']);
+    await w.find('.chip').trigger('click');
+
+    await w.findAll('.note')[1]!.trigger('click');
+    await button('Fixar').trigger('click');
+    const field = w.find('input[aria-label="Nova etiqueta"]');
+    await field.setValue('Mercado');
+    await field.trigger('blur');
+    await settle();
+    expect(server.puts.at(-1)).toMatchObject({ id: 'n2', tags: ['Mercado'], pinned: true });
+
+    await button('Todas as notas').trigger('click');
+    await flushPromises();
+    expect(w.findAll('.note .name').map((n) => n.text())).toEqual(['Pão e leite', 'Trocar o óleo']);
+    expect(w.findAll('.chip').map((chip) => chip.text())).toEqual(['Carro', 'Mercado']);
+
+    await w.findAll('.note')[0]!.trigger('click');
+    await w.find('[aria-label="Tirar a etiqueta “Mercado”"]').trigger('click');
+    await settle();
+    expect(server.puts.at(-1)).toMatchObject({ id: 'n2', tags: [], pinned: true });
   });
 
   it('a tecla N abre uma nota nova, menos em campo de texto', () => {

@@ -28,6 +28,9 @@ pub struct Front<'a> {
     pub exe: &'a str,
     pub title: &'a str,
     pub host: Option<&'a str>,
+    pub youtube_channel_id: Option<&'a str>,
+    pub youtube_handle: Option<&'a str>,
+    pub youtube_surface: Option<&'a str>,
 }
 
 /// Fonte encontrada: a categoria e o app ou domínio, nunca o título.
@@ -123,11 +126,11 @@ mod tests {
     }
 
     fn category(data: &SyncData, exe: &str, title: &str) -> Option<String> {
-        classify(data, &Front { exe, title, host: None }).map(|m| m.category)
+        classify(data, &Front { exe, title, host: None, ..Default::default() }).map(|m| m.category)
     }
 
     fn site(data: &SyncData, host: &str) -> Option<Match> {
-        classify(data, &Front { exe: "chrome.exe", title: "", host: Some(host) })
+        classify(data, &Front { exe: "chrome.exe", title: "", host: Some(host), ..Default::default() })
     }
 
     #[test]

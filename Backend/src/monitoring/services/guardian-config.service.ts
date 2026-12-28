@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import type { DocumentView, WorkLinkView } from '../../progress/services/guardian-progress.service';
@@ -6,9 +6,11 @@ import type { UpdateGuardianConfigDto } from '../dto/guardian.dto';
 import {
   defaultDopamineCategories,
   normalizeSources,
+  MAX_YOUTUBE_STUDY_CHANNELS,
   type DopamineCategoryConfig,
   type DopamineCategoryId,
 } from '../rules/dopamine-sources.util';
+import { normalizeYoutubeChannels } from '../rules/youtube-channel.util';
 import type { ContractSyncView } from '../rules/focus-contract.util';
 import type { PrivacyMatchType } from '../rules/signal-sanitizer.util';
 import type { IfThenAction, IfThenTrigger } from '../schemas/if-then-rule.schema';
@@ -31,6 +33,7 @@ export interface GuardianConfigView {
   softBlock: GuardianSoftBlock;
   schedule: GuardianSchedule;
   categories: DopamineCategoryConfig[];
+  studyChannels: string[];
   shareDetails: boolean;
 }
 
@@ -93,6 +96,7 @@ export class GuardianConfigService {
     const byId = new Map((saved?.categories ?? []).map((c) => [c.id, c]));
     return {
       categories: defaultDopamineCategories().map((base) => ({ ...base, ...byId.get(base.id) })),
+      studyChannels: saved?.studyChannels ?? [],
       shareDetails: saved?.shareDetails === true,
       schedule: { ...DEFAULT_SCHEDULE, ...saved?.schedule },
       softBlock: { ...DEFAULT_SOFT_BLOCK, ...saved?.softBlock },
@@ -105,6 +109,7 @@ export class GuardianConfigService {
     const changes = new Map((patch.categories ?? []).map((c) => [c.id, c]));
     const next: GuardianConfigView = {
       shareDetails: patch.shareDetails ?? current.shareDetails,
+      studyChannels: current.studyChannels,
       softBlock: {
         focus: patch.softBlock?.focus ?? current.softBlock.focus,
         breaks: patch.softBlock?.breaks ?? current.softBlock.breaks,
@@ -125,12 +130,18 @@ export class GuardianConfigService {
           enabled: change.enabled ?? category.enabled,
           sources: change.sources ? normalizeSources(change.sources) : category.sources,
           dailyQuotaMinutes:
-            change.dailyQuotaMinutes === undefined
-              ? category.dailyQuotaMinutes
-              : change.dailyQuotaMinutes,
+            change.dailyQuotaMinutes === undefined ? category.dailyQuotaMinutes : change.dailyQuotaMinutes,
         };
       }),
     };
+    if (patch.studyChannels !== undefined) {
+      if (patch.studyChannels.length > MAX_YOUTUBE_STUDY_CHANNELS) {
+        throw new BadRequestException(
+          `Cadastre no máximo ${MAX_YOUTUBE_STUDY_CHANNELS} canais de estudo.`,
+        );
+      }
+      next.studyChannels = normalizeYoutubeChannels(patch.studyChannels);
+    }
     await this.model
       .findOneAndUpdate({ userId: String(userId) }, { $set: next }, { upsert: true })
       .exec();

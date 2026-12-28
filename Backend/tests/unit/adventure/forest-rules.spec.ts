@@ -105,6 +105,16 @@ describe('Floresta, versão 2: o roteiro', () => {
     );
     expect(warned).toEqual(['help', 'tell', 'spare']);
   });
+
+  it('Nara aparece em convívio e diálogo antes do risco no foco 9 (AV28)', () => {
+    const beforeRisk = FOREST_V2.scenes.filter((s) => s.focus < 9);
+    const campLines = beforeRisk.find((s) => s.focus === 4)!.variants[0].lines;
+    expect(campLines.map((l) => l.text).join(' ')).toContain('Nara');
+    const trailVariants = beforeRisk.find((s) => s.focus === 6)!.variants;
+    for (const variant of trailVariants) {
+      expect(variant.lines.some((l) => l.who === 'nara')).toBe(true);
+    }
+  });
 });
 
 describe('Floresta, versão 2: ervas e lamparina', () => {
@@ -214,6 +224,12 @@ describe('Floresta, versão 2: Grolm', () => {
     expect(camp.bossOutcome).toBe(outcome);
     expect(camp.decision).toBe(outcome === 'surrendered' ? 'grolm' : null);
     expect(state.marks.includes('badalo-levado')).toBe(outcome === 'fled-with-clapper');
+  });
+
+  it('a decisão de Grolm dá indício em cena e no vislumbre da lamparina (AV26)', () => {
+    const surrendered = after(10, ['fiapo']);
+    expect(surrendered.camp.scene!.lines.map((l) => l.text).join(' ')).toContain('Minas');
+    expect(viewDecision(at('grolm', { lampLit: true }))!.omen).toContain('Orvalho');
   });
 
   it('a decisão deixada em aberto vira a de Bram no foco seguinte', () => {

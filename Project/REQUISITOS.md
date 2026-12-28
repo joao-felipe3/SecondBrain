@@ -1,6 +1,6 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 26/12/2026
+> **Última atualização:** 28/12/2026
 > **Status do Projeto:** Fases 0 a 12 completas, com QA concluído (a Fase 12 fechou em 19/12/2026); Aventura e Fases 13 a 16 quase todas no código, faltando QA; Fases 17 e 17B em andamento, com o app no ar em casa desde 26/12/2026; Fases 17A e 18 a 20 planejadas
 
 ---
@@ -21,7 +21,7 @@
 | Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%     |
 | Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%     |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 46/47      | 46/47      | —          | 🟡 Falta QA |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47      | —          | 🟡 Falta QA |
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 19/21       | 19/21      | 18/20      | 0/21       | 🟡 Fatia 5  |
@@ -663,7 +663,7 @@
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------- |
 | RF1 | Ao criar ou editar uma recompensa, escolher entre "fora da tela" (café especial, passeio), que continua como hoje, e "abre uma fonte", com um ou mais sites ou apps e a duração em minutos                                                      | Funcional   | 🟡 no código, falta QA |
 | RF2 | Só fica trancada a fonte que pertence a uma recompensa ativa: tudo o que se tranca tem um jeito de abrir. As outras fontes do Guardião seguem como hoje, com "deixar passar"                                                                    | Funcional   | 🟡 no código, falta QA |
-| RF3 | O cadastro recusa o que está na lista fixa da Fase 13 (sistema, chamadas, trabalho essencial) e avisa, ao incluir `youtube.com`, que o site inteiro fecha, inclusive os canais de estudo, até a Etapa 2                                         | Funcional   | 🟡 no código, falta QA |
+| RF3 | O cadastro recusa o que está na lista fixa da Fase 13 (sistema, chamadas, trabalho essencial) e avisa, ao incluir `youtube.com`, que o site inteiro fecha, exceto os canais de estudo cadastrados na Etapa 2                                         | Funcional   | 🟡 no código, falta QA |
 | RF4 | O formulário pergunta se o hábito é para manter ou diminuir e sugere o preço pela duração (1 moeda por minuto para manter, 1,25 para diminuir), e o usuário pode mudar. A Taverna mostra cada preço também em trabalho (tarefas médias e focos) | Gamificação | 🟡 no código, falta QA |
 
 #### Trava das fontes
@@ -701,14 +701,14 @@
 
 ### Etapa 2: YouTube por canal
 
-> Só depois de alguns dias de uso real da Etapa 1. É a parte mais trabalhosa: a extensão hoje enxerga apenas o domínio, e o YouTube muda de página sem recarregar.
+> Esta etapa foi antecipada como recurso opt-in, sem esperar alguns dias de uso real da Etapa 1. A permissão do YouTube só é solicitada quando a pessoa ativa a proteção por canal.
 
 | #    | Requisito                                                                                                                                                         | Tipo          | Estado |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ |
-| RF23 | A extensão reconhece o canal do vídeo aberto. Pede permissão só para `youtube.com`, e o nome do canal não sai do computador, a não ser os que o usuário cadastrou | Funcional     | ⬜     |
-| RF24 | Três grupos: canais de recompensa (trancados até o resgate), canais de estudo (sempre livres) e o resto, que segue a trava                                        | Funcional     | ⬜     |
-| RF25 | Página inicial, Shorts e vídeos recomendados ficam cobertos enquanto a trava vale. Busca, vídeo aberto por link e a página de um canal de estudo funcionam        | Funcional     | ⬜     |
-| RF26 | Se o canal não puder ser identificado (o YouTube mudou a página), o vídeo abre e o Guardião avisa que a regra por canal parou de funcionar                        | Não Funcional | ⬜     |
+| RF23 | A extensão reconhece o canal do vídeo aberto. Pede permissão só para `youtube.com`, e o nome do canal não sai do computador, a não ser os que o usuário cadastrou | Funcional     | 🟡 no código, falta QA |
+| RF24 | Três grupos: canais de recompensa (trancados até o resgate), canais de estudo (sempre livres) e o resto, que segue a trava                                        | Funcional     | 🟡 no código, falta QA |
+| RF25 | Página inicial, Shorts e vídeos recomendados ficam cobertos enquanto a trava vale. Busca, vídeo aberto por link e a página de um canal de estudo funcionam        | Funcional     | 🟡 no código, falta QA |
+| RF26 | Se o canal não puder ser identificado (o YouTube mudou a página), o vídeo abre e o Guardião avisa que a regra por canal parou de funcionar                        | Não Funcional | 🟡 no código, falta QA |
 
 ### Como saber que ficou pronto
 
@@ -1024,7 +1024,7 @@
 
 > **Objetivo:** Transformar o trabalho real numa campanha de fantasia: no foco você assiste, na pausa você decide, e as decisões mudam a história. A referência de design está em [FASE-10-AVENTURA-REQUISITOS](FASE-10-AVENTURA-REQUISITOS.md), [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md) e [FASE-10-AVENTURA-ROTEIRO-FLORESTA](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
 >
-> **Andamento (20/12/2026):** as cinco regiões estão no código, no branch `feat/adventure-regions` (a `main` tem só a Floresta v1, PR #67). Os estados abaixo vêm de leitura do código, não de QA no app.
+> **Andamento (28/12/2026):** as cinco regiões estão integradas na `main` (Floresta v2, Minas, Pântano, Ruínas e Salão Vazio). Os estados abaixo vêm de leitura do código e testes automatizados, faltando QA no app rodando.
 
 ### Fatia 1: a floresta, jogável de ponta a ponta
 
@@ -1095,28 +1095,28 @@
 
 ### Revisão de 19/12/2026: decisões com peso
 
-| #    | Requisito                                                                                                                                                                          | Estado                                                  |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| AV24 | Toda escolha que muda o caminho grava uma marca ou mexe num laço. Recusar e só olhar podem ser neutros                                                                             | 🟡 no código, falta QA                                  |
-| AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  | 🟡 no código, falta QA                                  |
-| AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         | 🟡 no código, falta QA                                  |
-| AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      | 🟡 no código, falta QA                                  |
-| AV28 | Um companheiro só corre risco depois de pelo menos 2 cenas de convívio com ele                                                                                                     | 🟡 no código, falta QA; Nara só é citada antes do risco |
-| AV29 | Pular a decisão vira "a guilda decide": um companheiro escolhe pela personalidade dele, numa cena curta. Não pune e não conta como escolha sua (substitui o jeito de pular do AV6) | 🟡 no código, falta QA                                  |
-| AV30 | Cada região tem no máximo 3 gargalos escritos à mão; entre eles, storylets com pré-requisitos, texto curto e efeitos                                                               | 🟡 no código, falta QA                                  |
-| AV31 | Só cerca de metade das pausas traz decisão; as outras trazem uma cena curta ou só o saque                                                                                          | 🟡 no código, falta QA                                  |
-| AV32 | Cada região testa pelo menos 2 marcas antigas e planta 1 que só aparece duas regiões depois                                                                                        | 🟡 no código, falta QA                                  |
-| AV33 | O chefe de cada região tem pelo menos 3 desfechos, decididos pelas marcas, e todos deixam avançar                                                                                  | 🟡 no código, falta QA                                  |
-| AV34 | O Cavaleiro Vazio tem 3 formas (inteiro, rachado, Aldren desarmado), decididas pelo Eco de Aldren e pelos laços                                                                    | 🟡 no código, falta QA                                  |
-| AV35 | Mapa de Destinos ao fim de cada região: o caminho tomado aceso, os outros em silhueta com uma pista, as marcas como selos                                                          | 🟡 no código, falta QA                                  |
-| AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      | 🟡 no código, falta QA                                  |
-| AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              | 🟡 no código, falta QA                                  |
-| AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    | 🟡 no código, falta QA                                  |
-| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | 🟡 no código, falta QA                                  |
-| AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              | 🟡 no código, falta QA                                  |
-| AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       | 🟡 no código, falta QA                                  |
-| AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            | 🟡 no código, falta QA                                  |
-| AV43 | Planilha de estado no conteúdo: cada marca, laço e qualidade com onde é definida e onde é testada. Marca nunca testada é bug                                                       | 🟡 no código, falta QA                                  |
+| #    | Requisito                                                                                                                                                                          | Estado                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| AV24 | Toda escolha que muda o caminho grava uma marca ou mexe num laço. Recusar e só olhar podem ser neutros                                                                             | 🟡 no código, falta QA |
+| AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  | 🟡 no código, falta QA |
+| AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         | 🟡 no código, falta QA |
+| AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      | 🟡 no código, falta QA |
+| AV28 | Um companheiro só corre risco depois de pelo menos 2 cenas de convívio com ele                                                                                                     | 🟡 no código, falta QA |
+| AV29 | Pular a decisão vira "a guilda decide": um companheiro escolhe pela personalidade dele, numa cena curta. Não pune e não conta como escolha sua (substitui o jeito de pular do AV6) | 🟡 no código, falta QA |
+| AV30 | Cada região tem no máximo 3 gargalos escritos à mão; entre eles, storylets com pré-requisitos, texto curto e efeitos                                                               | 🟡 no código, falta QA |
+| AV31 | Só cerca de metade das pausas traz decisão; as outras trazem uma cena curta ou só o saque                                                                                          | 🟡 no código, falta QA |
+| AV32 | Cada região testa pelo menos 2 marcas antigas e planta 1 que só aparece duas regiões depois                                                                                        | 🟡 no código, falta QA |
+| AV33 | O chefe de cada região tem pelo menos 3 desfechos, decididos pelas marcas, e todos deixam avançar                                                                                  | 🟡 no código, falta QA |
+| AV34 | O Cavaleiro Vazio tem 3 formas (inteiro, rachado, Aldren desarmado), decididas pelo Eco de Aldren e pelos laços                                                                    | 🟡 no código, falta QA |
+| AV35 | Mapa de Destinos ao fim de cada região: o caminho tomado aceso, os outros em silhueta com uma pista, as marcas como selos                                                          | 🟡 no código, falta QA |
+| AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      | 🟡 no código, falta QA |
+| AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              | 🟡 no código, falta QA |
+| AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    | 🟡 no código, falta QA |
+| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | 🟡 no código, falta QA |
+| AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              | 🟡 no código, falta QA |
+| AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       | 🟡 no código, falta QA |
+| AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            | 🟡 no código, falta QA |
+| AV43 | Planilha de estado no conteúdo: cada marca, laço e qualidade com onde é definida e onde é testada. Marca nunca testada é bug                                                       | 🟡 no código, falta QA |
 
 ---
 
@@ -1980,6 +1980,7 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 27/12/2026 | Fase 17B, item 17: notas fixadas e com etiquetas, filtro por etiqueta e notas na busca do app ([ADR-039](adr/039-notes.md)). |
 | 27/12/2026 | Projetos no celular: a lista diz quanto falta para o prazo, o livro abre num índice com as etapas em três grupos, e as etapas foram refeitas para uma folha só (um assunto por vez; as dependências viram passos em lista).                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 27/12/2026 | Fase 17, itens 11 e 14 (parcial): [auditoria no celular simulado](FASE-17-AUDITORIA-MOBILE.md), com matriz e pendências; corrigidos os alertas de risco que não eram criados com mais de 12 h livres, alvos de toque e textos cortados, e o combate começa simplificado em celular fraco. Faltam iPhone, aparelho real e a meta de carregamento do Saguão.                                                                                                                                                                                                                                                                             |
 | 27/12/2026 | Meu dia no celular: rotina, compromissos, âncoras e janelas numa linha do tempo só, em ordem de hora; a janela vazia ocupa uma linha e acende quando há uma missão escolhida; o resumo do tempo livre ganhou uma barra; e as telas sem missão, sem rotina ou sem conexão passaram a dizer o que falta. A linha ganhou sinetes e o fio do "agora", e as missões sem horário viraram contratos com o selo de prioridade.                                                                                                                                                                                                                 |

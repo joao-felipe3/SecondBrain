@@ -170,7 +170,7 @@ impl State {
     /// tira. Devolve a janela que ela cobria, se já não cobre.
     fn refresh_offer(&mut self, now: u64) -> Option<isize> {
         let prompt = self.prompt.as_mut().filter(|prompt| prompt.offer.is_some())?;
-        let front = Front { exe: &prompt.exe, title: "", host: prompt.host.as_deref() };
+        let front = Front { exe: &prompt.exe, title: "", host: prompt.host.as_deref(), ..Default::default() };
         if let Hold::Covered(cover) = hold(&self.sync, &front, now) {
             prompt.offer = Some(cover.offer);
             return None;
@@ -336,7 +336,8 @@ impl Guardian {
             state.work.close().into_iter().collect()
         } else {
             let task = front.as_ref().filter(|f| f.idle_ms < IDLE_MS).and_then(|f| {
-                let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref() };
+                let front =
+                    Front { exe: &f.exe, title: &f.title, host: host.as_deref(), ..Default::default() };
                 task_in_front(&state.sync.work_links, &front)
             });
             state.work.observe(now, task)
@@ -346,7 +347,7 @@ impl Guardian {
         let mut locked = Hold::Free;
         let exe = front.as_ref().map(|f| f.exe.clone()).unwrap_or_default();
         let seen = front.and_then(|f| {
-            let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref() };
+            let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref(), ..Default::default() };
             fixed = is_fixed(&state.sync, &front);
             locked = hold(&state.sync, &front, now);
             classify(&state.sync, &front).map(|found| Seen { category: found.category, app: found.place })
@@ -481,6 +482,9 @@ impl Guardian {
     /// Aviso da extensão. Pausado, o domínio é jogado fora; a resposta diz a ela o que mostrar.
     pub fn report_tab(&self, report: TabReport, now: u64) -> Reply {
         let mut state = lock(&self.state);
+        let youtube_channel_id = report.youtube_channel_id.clone();
+        let youtube_handle = report.youtube_handle.clone();
+        let youtube_surface = report.youtube_surface.clone();
         let leaving = state.leave.as_ref().is_some_and(|leave| {
             report.focused
                 && now < leave.until_ms
@@ -514,8 +518,15 @@ impl Guardian {
             answer.pass = state.sync.lock.as_ref().and_then(|lock| lock.running(now));
         }
         if let Some(host) = host.filter(|_| reply == "watching") {
-            answer.block = site_block(&state.sync, &state.allowed, browser.exe(), &host, now);
-            let front = Front { exe: browser.exe(), title: "", host: Some(&host) };
+            let front = Front {
+                exe: browser.exe(),
+                title: "",
+                host: Some(&host),
+                youtube_channel_id: youtube_channel_id.as_deref(),
+                youtube_handle: youtube_handle.as_deref(),
+                youtube_surface: youtube_surface.as_deref(),
+            };
+            answer.block = site_block(&state.sync, &state.allowed, &front, now);
             let known = source_of(&state.sync, browser.exe(), &host, true).is_some()
                 || state.sync.lock.as_ref().is_some_and(|lock| lock.has_source(&front));
             // também com sessão conhecida: ela pode ter passado do foco para a pausa
@@ -523,12 +534,34 @@ impl Guardian {
                 answer.again = true;
                 self.wake();
             }
+            answer.youtube_warning = youtube_surface.as_deref() == Some("video")
+                && youtube_channel_id.is_none()
+                && youtube_handle.is_none()
+                && state.sync.lock.as_ref().is_some_and(|lock| {
+                    lock.window_at(now).is_some()
+                        && lock.sources.iter().any(|source| source.source.match_type == "youtube-channel")
+                        && !lock.sources.iter().any(|source| {
+                            source.source.match_type == "domain"
+                                && crate::matcher::same_domain(
+                                    "youtube.com",
+                                    &source.source.pattern.to_lowercase(),
+                                )
+                        })
+                });
         }
         answer
     }
 
     /// A página que cobre o site pergunta se ainda precisa cobrir, e o que oferecer. Não conta como visita.
-    pub fn look_at_site(&self, browser: Browser, host: &str, now: u64) -> Option<SiteBlock> {
+    pub fn look_at_site(
+        &self,
+        browser: Browser,
+        host: &str,
+        youtube_channel_id: Option<&str>,
+        youtube_handle: Option<&str>,
+        youtube_surface: Option<&str>,
+        now: u64,
+    ) -> Option<SiteBlock> {
         let state = lock(&self.state);
         if state.settings.paused || !state.sync.active {
             return None;
@@ -536,7 +569,19 @@ impl Guardian {
         if state.is_stale(now) {
             self.wake();
         }
-        site_block(&state.sync, &state.allowed, browser.exe(), host, now)
+        site_block(
+            &state.sync,
+            &state.allowed,
+            &Front {
+                exe: browser.exe(),
+                title: "",
+                host: Some(host),
+                youtube_channel_id,
+                youtube_handle,
+                youtube_surface,
+            },
+            now,
+        )
     }
 
     /// Começa um passe pela tela daqui ou pela página da extensão. A rede fica fora da trava do estado.
@@ -1062,7 +1107,14 @@ mod tests {
         model::{Category, Document, Pass, Pattern, Window, WorkLink},
     };
 
-    const WATCHING: Reply = Reply { state: "watching", leave: None, block: None, pass: None, again: false };
+    const WATCHING: Reply = Reply {
+        state: "watching",
+        leave: None,
+        block: None,
+        pass: None,
+        again: false,
+        youtube_warning: false,
+    };
 
     fn guardian(name: &str, active: bool) -> (Guardian, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("guardian-{name}-{}", std::process::id()));
@@ -1110,6 +1162,9 @@ mod tests {
             host: Some(host.into()),
             focused: true,
             can_block: false,
+            youtube_channel_id: None,
+            youtube_handle: None,
+            youtube_surface: None,
         };
         let front =
             |exe: &str| Some(Foreground { window: 7, exe: exe.into(), title: String::new(), idle_ms: 0 });
@@ -1335,6 +1390,9 @@ mod tests {
             host: Some("m.x.com".into()),
             focused: true,
             can_block,
+            youtube_channel_id: None,
+            youtube_handle: None,
+            youtube_surface: None,
         };
         let front =
             || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new(), idle_ms: 0 });
@@ -1374,6 +1432,9 @@ mod tests {
             host: Some(host.into()),
             focused: true,
             can_block: true,
+            youtube_channel_id: None,
+            youtube_handle: None,
+            youtube_surface: None,
         };
         assert!(g.report_tab(report("youtube.com"), 10_000).again);
         assert!(!g.report_tab(report("estudo.com"), 10_000).again);
@@ -1458,6 +1519,9 @@ mod tests {
             host: Some(host.into()),
             focused,
             can_block: false,
+            youtube_channel_id: None,
+            youtube_handle: None,
+            youtube_surface: None,
         };
         let front =
             || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new(), idle_ms: 0 });
@@ -1611,6 +1675,9 @@ mod tests {
             host: Some("manga.com".into()),
             focused: true,
             can_block: true,
+            youtube_channel_id: None,
+            youtube_handle: None,
+            youtube_surface: None,
         };
         let reply = g.report_tab(report(), 1_000);
         let block = reply.block.unwrap();
@@ -1624,11 +1691,11 @@ mod tests {
             choice: Choice::Pass,
         };
         assert_eq!(g.choose_site(forged, 1_500), None);
-        assert!(g.look_at_site(Browser::Chrome, "manga.com", 2_000).is_some());
-        assert!(g.look_at_site(Browser::Chrome, "estudo.com", 2_000).is_none());
+        assert!(g.look_at_site(Browser::Chrome, "manga.com", None, None, None, 2_000).is_some());
+        assert!(g.look_at_site(Browser::Chrome, "estudo.com", None, None, None, 2_000).is_none());
 
         lock(&g.state).sync.lock = locked(vec![pass("p1", Some(600_000))]).lock;
-        assert!(g.look_at_site(Browser::Chrome, "manga.com", 3_000).is_none());
+        assert!(g.look_at_site(Browser::Chrome, "manga.com", None, None, None, 3_000).is_none());
         let reply = g.report_tab(report(), 3_000);
         assert_eq!(reply.pass.map(|pass| pass.until), Some(600_000));
         // o foco pode ter começado agora no app, e ele ganha do passe

@@ -11,6 +11,8 @@ export interface NoteView {
   body: string;
   isPrivate: boolean;
   areaId: string | null;
+  tags: string[];
+  pinned: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -103,6 +105,8 @@ export class NotesService {
         _id: id,
         ...blank(userId, at),
         ...contentOf(dto),
+        tags: cleanTags(dto.tags ?? []),
+        pinned: dto.pinned ?? false,
         editor: dto.editor,
         deletedAt: dto.deleted ? new Date() : null,
       });
@@ -114,7 +118,11 @@ export class NotesService {
   }
 
   private async change(stored: Note, dto: SaveNoteDto): Promise<SavedNote | null> {
-    const next = contentOf(dto);
+    const next = {
+      ...contentOf(dto),
+      tags: dto.tags ? cleanTags(dto.tags) : (stored.tags ?? []),
+      pinned: dto.pinned ?? stored.pinned ?? false,
+    };
     const sameText = next.title === stored.title && next.body === stored.body;
     // a última gravação foi de outra aba, e quem escreveu agora ainda não a tinha visto
     const unseen = stored.editor !== dto.editor && stored.version !== dto.base;
@@ -126,6 +134,8 @@ export class NotesService {
       sameText &&
       next.isPrivate === stored.isPrivate &&
       next.areaId === stored.areaId &&
+      next.pinned === Boolean(stored.pinned) &&
+      next.tags.join('\n') === (stored.tags ?? []).join('\n') &&
       Boolean(dto.deleted) === Boolean(stored.deletedAt);
     if (same) return { note: toView(stored), other: null };
 
@@ -182,6 +192,8 @@ export const blank = (userId: string, at: Date): Omit<Note, '_id'> => ({
   isPrivate: false,
   areaId: null,
   projectId: null,
+  tags: [],
+  pinned: false,
   version: 1,
   editor: null,
   createdAt: at,
@@ -196,6 +208,17 @@ const contentOf = ({ title, body, isPrivate, areaId }: SaveNoteDto) => ({
   areaId: areaId || null,
 });
 
+/** Sem espaços sobrando, vazias ou repetidas ("Casa" e "casa" são a mesma). */
+function cleanTags(tags: string[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const raw of tags) {
+    const tag = raw.replace(/\s+/g, ' ').trim();
+    const key = tag.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    if (key && !byKey.has(key)) byKey.set(key, tag);
+  }
+  return [...byKey.values()];
+}
+
 /** Um relógio adiantado no aparelho não põe a nota no futuro. */
 const writtenAt = ({ at }: SaveNoteDto): Date => new Date(Math.min(Date.parse(at), Date.now()));
 
@@ -205,6 +228,8 @@ const toView = (note: Note): NoteView => ({
   body: note.body,
   isPrivate: note.isPrivate,
   areaId: note.areaId,
+  tags: note.tags ?? [],
+  pinned: note.pinned ?? false,
   version: note.version,
   createdAt: note.createdAt.toISOString(),
   updatedAt: note.updatedAt.toISOString(),

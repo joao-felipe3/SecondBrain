@@ -194,6 +194,9 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Apagar uma nota, desfazer, apagar de novo e restaurar pela lixeira
 - [ ] As notas antigas da Descarga estão nas Notas, com a data certa, e não aparecem mais nas Crônicas
 - [ ] Pôr uma área em uma nota e filtrar por ela
+- [ ] Fixar uma nota: ela sobe para o alto da lista, e desafixar a devolve
+- [ ] Pôr duas etiquetas numa nota, filtrar por uma e tirar a outra
+- [ ] Buscar (`/`, Ctrl+K ou "Buscar" no Mais) uma palavra ou etiqueta de uma nota e abrir pelo resultado
 - [ ] Criar a chave do Claude, colar o comando no terminal e perguntar "o que tenho para hoje?"
 - [ ] Pedir "anota isso" e achar o item na Descarga
 - [ ] Pedir uma nota: ele diz que não pode ler. Ligar a leitura e pedir de novo; uma nota particular não aparece
@@ -220,7 +223,7 @@ por isso não aparecem abaixo.
 ### Fatia 5: notas ligadas ao resto
 
 - [ ] Ligar a nota a projeto, tarefa e outra nota, e mostrar a volta em cada um (16).
-- [ ] Fixadas, recentes, etiquetas e notas na busca do app, que hoje só acha tarefas e projetos (17).
+- [x] Fixadas, recentes, etiquetas e notas na busca do app (17). Feito em 27/12/2026: "recentes" é a própria ordem da lista.
 - [ ] Um trecho vira tarefa com 1 toque e fica ligado (18).
 - [ ] Notas na memória da conversa do projeto, menos as particulares. Fecha a pendência da [Fase 16](FASE-16-CHECKLIST.md) (19).
 

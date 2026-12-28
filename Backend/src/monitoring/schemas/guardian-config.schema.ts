@@ -24,6 +24,10 @@ export class GuardianConfig extends Document {
   @Prop({ type: [Object], default: [] })
   categories!: DopamineCategoryConfig[];
 
+  /** Handles e IDs cadastrados que ficam livres durante a trava do YouTube. */
+  @Prop({ type: [String], default: [] })
+  studyChannels!: string[];
+
   /** Opt-in: guardar também o domínio ou o app de cada sinal. URL e título de janela nunca são guardados. */
   @Prop({ type: Boolean, default: false })
   shareDetails!: boolean;

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import {
   adjustmentOf,
   answerSuggestions,
@@ -126,7 +127,9 @@ describe('Cena com o Mestre: contas e fala local', () => {
   });
 });
 
-function buildMentor(opts: { notes?: Array<Record<string, unknown>>; gemini?: string | Error } = {}) {
+function buildMentor(
+  opts: { notes?: Array<Record<string, unknown>>; gemini?: string | Error | Array<string | Error> } = {},
+) {
   const notes = [...(opts.notes ?? [])];
   const fromMentor = (note: Record<string, unknown>) =>
     !(note.metadata as { brainDumpId?: string } | undefined)?.brainDumpId;
@@ -179,13 +182,16 @@ function buildMentor(opts: { notes?: Array<Record<string, unknown>>; gemini?: st
       }),
     })),
   };
+  const responses =
+    opts.gemini === undefined ? [] : Array.isArray(opts.gemini) ? [...opts.gemini] : [opts.gemini];
   const gemini =
     opts.gemini === undefined
       ? undefined
       : {
           generateContent: jest.fn(async () => {
-            if (opts.gemini instanceof Error) throw opts.gemini;
-            return opts.gemini as string;
+            const next = responses.length > 1 ? responses.shift()! : responses[0];
+            if (next instanceof Error) throw next;
+            return next;
           }),
         };
   const service = new MentorService(
@@ -306,9 +312,41 @@ describe('Cena com o Mestre: serviço', () => {
     expect(prompt[0]).toContain('200 min de foco');
     expect(prompt[0]).toContain('"Reuniões cansam"');
 
-    const torta = buildMentor({ gemini: JSON.stringify({ counsel: 'x', suggestion: 'tudo' }) });
-    const fallback = await torta.service.recordScene('u1', { learned: 'a', adjustment: 'b' }, NOW);
-    expect(fallback.entry.generationSource).toBe('local');
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const fenced = buildMentor({
+        gemini: `\`\`\`json\n${JSON.stringify({
+          counsel: 'Os prazos acumularam; limpe o que venceu antes de abrir novas frentes.',
+          suggestion: 'deadline',
+          reason: '4 tarefas vencidas',
+        })}\n\`\`\``,
+      });
+      const fencedRes = await fenced.service.recordScene('u1', { learned: 'a', adjustment: 'b' }, NOW);
+      expect(fencedRes.entry.generationSource).toBe('ai');
+      expect(fenced.gemini!.generateContent).toHaveBeenCalledTimes(1);
+
+      const retried = buildMentor({
+        gemini: [
+          JSON.stringify({ counsel: 'x', suggestion: 'tudo' }),
+          JSON.stringify({
+            counsel: 'Diminua o peso do dia para fechar o que já está aberto.',
+            suggestion: 'lighter',
+            reason: 'foco quebrado',
+          }),
+        ],
+      });
+      const retriedRes = await retried.service.recordScene('u1', { learned: 'a', adjustment: 'b' }, NOW);
+      expect(retriedRes.entry.generationSource).toBe('ai');
+      expect(retried.gemini!.generateContent).toHaveBeenCalledTimes(2);
+
+      const torta = buildMentor({ gemini: JSON.stringify({ counsel: 'x', suggestion: 'tudo' }) });
+      const fallback = await torta.service.recordScene('u1', { learned: 'a', adjustment: 'b' }, NOW);
+      expect(fallback.entry.generationSource).toBe('local');
+      expect(torta.gemini!.generateContent).toHaveBeenCalledTimes(2);
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('reserva local'));
+    } finally {
+      warnSpy.mockRestore();
+    }
 
     process.env.MENTOR_AI_ENABLED = 'false';
     const off = buildMentor({ gemini: new Error('não devia chamar') });

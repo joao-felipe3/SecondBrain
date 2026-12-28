@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import {
   badgeOf,
   browserOf,
@@ -23,6 +24,49 @@ import {
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const bridge = read('../../Desktop/src-tauri/src/bridge.rs');
 
+function youtubePageMessages(path, channelId = null) {
+  const messages = [];
+  const element = () => ({ style: {}, setAttribute() {}, remove() {}, textContent: '' });
+  const body = { classList: { toggle() {} }, append() {} };
+  const document = {
+    body,
+    documentElement: { append() {} },
+    querySelector: (selector) =>
+      selector === 'meta[itemprop="channelId"]' && channelId ? { content: channelId } : null,
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    createElement: element,
+    addEventListener() {},
+  };
+  const chrome = {
+    runtime: {
+      sendMessage: async (message) => {
+        messages.push(JSON.parse(JSON.stringify(message)));
+        return { blocked: false };
+      },
+    },
+  };
+  runInNewContext(read('../youtube-content.js'), {
+    chrome,
+    document,
+    location: {
+      href: `https://www.youtube.com${path}`,
+      origin: 'https://www.youtube.com',
+      pathname: path.split('?')[0],
+    },
+    URL,
+    Date,
+    MutationObserver: class {
+      observe() {}
+    },
+    window: { addEventListener() {} },
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0,
+  });
+  return new Promise((resolve) => setImmediate(() => resolve(messages)));
+}
+
 test('só o domínio sai da URL', () => {
   assert.equal(hostOf('https://www.instagram.com/direct/ana?t=1#x'), 'instagram.com');
   assert.equal(hostOf('https://ana:senha@m.x.com:8443/a'), 'm.x.com');
@@ -43,6 +87,11 @@ test('o endereço e o id são os que o cliente espera', () => {
   const hash = createHash('sha256').update(key).digest('hex').slice(0, 32);
   const id = hash.replace(/./g, (x) => String.fromCharCode(97 + parseInt(x, 16)));
   assert.ok(bridge.includes(`"chrome-extension://${id}"`));
+  const manifest = JSON.parse(read('../manifest.json'));
+  assert.deepEqual(manifest.optional_host_permissions, [
+    'https://youtube.com/*',
+    'https://www.youtube.com/*',
+  ]);
 });
 
 test('cada resposta do cliente tem um texto, e o resto é "fechado"', async () => {
@@ -138,6 +187,75 @@ test('a trava: pergunta se ainda cobre, começa o passe e diz por que não deu',
     ['/pass', { rewardId: 'r1' }],
   ]);
   for (const path of ['"/look"', '"/pass"']) assert.ok(bridge.includes(path), path);
+});
+
+test('o canal identificado vai apenas ao Guardião local, e falha de identificação é avisada', async () => {
+  let sent;
+  const fetcher = async (url, init) => {
+    sent = [url, JSON.parse(init.body)];
+    return Response.json({ state: 'watching', youtubeWarning: true });
+  };
+  const reply = await send(
+    {
+      browser: 'chrome',
+      host: 'youtube.com',
+      youtubeChannelId: 'UCabcdefghijABCDEFGHIJ12',
+      youtubeHandle: '@study',
+      youtubeSurface: 'video',
+      focused: true,
+      canBlock: true,
+    },
+    fetcher,
+  );
+  assert.equal(reply.youtubeWarning, true);
+  assert.equal(sent[0], `${ENDPOINT}/tab`);
+  assert.deepEqual(sent[1], {
+    browser: 'chrome',
+    host: 'youtube.com',
+    youtubeChannelId: 'UCabcdefghijABCDEFGHIJ12',
+    youtubeHandle: '@study',
+    youtubeSurface: 'video',
+    focused: true,
+    canBlock: true,
+  });
+
+  await look(
+    'chrome',
+    'youtube.com',
+    fetcher,
+    { channelId: 'UCabcdefghijABCDEFGHIJ12', handle: '@study', surface: 'video' },
+  );
+  assert.deepEqual(sent[1], {
+    browser: 'chrome',
+    host: 'youtube.com',
+    youtubeChannelId: 'UCabcdefghijABCDEFGHIJ12',
+    youtubeHandle: '@study',
+    youtubeSurface: 'video',
+  });
+  assert.deepEqual(badgeOf({ state: 'watching', youtubeWarning: true }), {
+    text: '?',
+    title: 'O Guardião não identificou o canal deste vídeo do YouTube.',
+  });
+});
+
+test('a extensão reconhece o canal do vídeo sem transmitir URL ou título', async () => {
+  const messages = await youtubePageMessages('/watch?v=private-video', 'UCabcdefghijABCDEFGHIJ12');
+  assert.deepEqual(messages[0], {
+    type: 'youtube-context',
+    context: {
+      channelId: 'UCabcdefghijABCDEFGHIJ12',
+      handle: null,
+      surface: 'video',
+    },
+  });
+  assert.equal(messages[1]?.type, 'youtube-recommendations');
+  assert.ok(messages.every((message) => !JSON.stringify(message).includes('private-video')));
+});
+
+test('a proteção não esconde resultados de busca nem vídeos do canal aberto', async () => {
+  const messages = await youtubePageMessages('/results?search_query=study');
+  assert.equal(messages[0]?.context.surface, 'search');
+  assert.ok(messages.every((message) => message.type !== 'youtube-recommendations'));
 });
 
 test('a trava alcança a página à vista numa janela que não está em uso', async () => {

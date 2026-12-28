@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { trackChanges } from '../shared/live/change-feed';
 
-export const NOTE_LIMITS = { title: 200, body: 50_000 } as const;
+export const NOTE_LIMITS = { title: 200, body: 50_000, tags: 10, tag: 30 } as const;
 /** Por quanto tempo a nota apagada ainda pode voltar. */
 export const NOTE_TRASH_DAYS = 30;
 
@@ -34,6 +34,13 @@ export class Note {
   /** Só as que vieram da Descarga com projeto têm. */
   @Prop({ type: String, default: null })
   projectId!: string | null;
+
+  /** Etiquetas e nota fixada no alto da lista (Fase 17B, item 17). */
+  @Prop({ type: [String], default: [] })
+  tags!: string[];
+
+  @Prop({ type: Boolean, default: false })
+  pinned!: boolean;
 
   /** Sobe a cada gravação. É por ela que se percebe a mudança feita em outro aparelho. */
   @Prop({ type: Number, default: 1 })

@@ -59,7 +59,8 @@
           Com a trava das fontes ligada, isso fica fechado durante o dia e só abre com a recompensa.
         </p>
         <p v-if="opensYouTube(sources)" class="rm-hint" role="status">
-          O YouTube fecha inteiro, inclusive os canais de estudo. A escolha por canal ainda vai chegar.
+          youtube.com fecha o site inteiro. Para uma recompensa de canal, use youtube.com/@canal ou o ID UC do
+          canal.
         </p>
         <fieldset class="rm-goal">
           <legend>Esse hábito, você quer…</legend>

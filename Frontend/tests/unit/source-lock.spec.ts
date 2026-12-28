@@ -5,7 +5,7 @@ import PassShelf from '~/features/shop/components/PassShelf.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import { purchaseBlocker, resetRewardsState, useRewards, type Reward } from '~/composables/useRewards';
 import { resetSourceLockState, type RewardPass, type SourceLockView } from '~/composables/useSourceLock';
-import { opensYouTube, parseSources, suggestedPrice } from '~/composables/utils/lockSources';
+import { opensYouTube, parseSources, sourcesText, suggestedPrice } from '~/composables/utils/lockSources';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -92,6 +92,14 @@ describe('fontes escritas pela pessoa', () => {
     expect(suggestedPrice(20, 'reduce')).toBe(25);
     expect(opensYouTube(parseSources('https://www.youtube.com/watch'))).toBe(true);
     expect(opensYouTube(parseSources('meuyoutube.com'))).toBe(false);
+  });
+
+  it('distingue o YouTube inteiro de um canal específico e preserva o cadastro ao editar', () => {
+    const channel = parseSources('https://www.youtube.com/@Study.Canal/videos')[0];
+    expect(channel).toEqual({ matchType: 'youtube-channel', pattern: '@study.canal' });
+    expect(parseSources('youtube.com/@Study.Canal')).toEqual([channel]);
+    expect(sourcesText([channel!])).toBe('youtube.com/@study.canal');
+    expect(opensYouTube([channel!])).toBe(false);
   });
 
   it('a recompensa que espera o dia seguinte não pode ser resgatada', () => {
@@ -228,7 +236,7 @@ describe('cadastro da recompensa', () => {
     await form.get('[name="name"]').setValue('Vídeos');
     await form.get('input[value="screen"]').setValue();
     await form.get('[name="sources"]').setValue('youtube.com');
-    expect(form.text()).toContain('O YouTube fecha inteiro');
+    expect(form.text()).toContain('youtube.com fecha o site inteiro');
     await form.get('input[value="keep"]').setValue();
     await form.get('.rm-link').trigger('click');
     http.post.mockResolvedValue({ ...manga, id: 'r2' });

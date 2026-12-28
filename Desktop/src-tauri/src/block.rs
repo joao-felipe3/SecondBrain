@@ -59,6 +59,12 @@ pub struct SiteBlock {
     /// Só na trava das fontes, que não tem "deixar passar".
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offer: Option<Offer>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub youtube_channel_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub youtube_handle: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub youtube_surface: Option<String>,
 }
 
 /// A escolha feita na página da extensão. Traz tudo, então vale mesmo se o Guardião reabriu no meio.
@@ -105,15 +111,17 @@ pub fn lock_phase(sync: &SyncData, cover: &Cover, now: u64) -> FocusPhase {
 
 /// A fonte que o domínio representa nesta sessão: `(categoria, domínio da lista)`.
 pub fn source_of(sync: &SyncData, exe: &str, host: &str, in_break: bool) -> Option<(Option<String>, String)> {
-    let front = Front { exe, title: "", host: Some(host) };
+    let front = Front { exe, title: "", host: Some(host), ..Default::default() };
     if let Some(found) = classify(sync, &front) {
         return Some((Some(found.category), found.place));
     }
     in_break.then(|| listed_domain(sync, &front, &sync.break_domains)).flatten().map(|place| (None, place))
 }
 
-pub fn site_block(sync: &SyncData, allowed: &Allowed, exe: &str, host: &str, now: u64) -> Option<SiteBlock> {
-    match hold(sync, &Front { exe, title: "", host: Some(host) }, now) {
+pub fn site_block(sync: &SyncData, allowed: &Allowed, front: &Front, now: u64) -> Option<SiteBlock> {
+    let host = front.host?;
+    let exe = front.exe;
+    match hold(sync, front, now) {
         Hold::Free => {}
         Hold::Opened => return None,
         Hold::Covered(cover) => {
@@ -126,18 +134,31 @@ pub fn site_block(sync: &SyncData, allowed: &Allowed, exe: &str, host: &str, now
                 phase: phase.phase,
                 ends_at: phase.ends_at,
                 offer: Some(cover.offer),
+                youtube_channel_id: front.youtube_channel_id.map(str::to_owned),
+                youtube_handle: front.youtube_handle.map(str::to_owned),
+                youtube_surface: front.youtube_surface.map(str::to_owned),
             });
         }
     }
     let in_break = sync.soft_phase(now).is_some_and(FocusPhase::is_break);
     let (category, place) = source_of(sync, exe, host, in_break)?;
-    let fixed = is_fixed(sync, &Front { exe, title: "", host: Some(host) });
+    let fixed = is_fixed(sync, front);
     let phase = sync.cover_phase(now, category.as_deref(), fixed)?;
     if allowed.has(&place, now) {
         return None;
     }
     let message = reminder(sync, &phase, category.as_deref());
-    Some(SiteBlock { place, category, phase: phase.phase, ends_at: phase.ends_at, message, offer: None })
+    Some(SiteBlock {
+        place,
+        category,
+        phase: phase.phase,
+        ends_at: phase.ends_at,
+        message,
+        offer: None,
+        youtube_channel_id: front.youtube_channel_id.map(str::to_owned),
+        youtube_handle: front.youtube_handle.map(str::to_owned),
+        youtube_surface: front.youtube_surface.map(str::to_owned),
+    })
 }
 
 #[cfg(test)]
@@ -170,7 +191,12 @@ pub mod tests {
     }
 
     fn block(sync: &SyncData, host: &str, now: u64) -> Option<SiteBlock> {
-        site_block(sync, &Allowed::default(), "chrome.exe", host, now)
+        site_block(
+            sync,
+            &Allowed::default(),
+            &Front { exe: "chrome.exe", title: "", host: Some(host), ..Default::default() },
+            now,
+        )
     }
 
     #[test]
@@ -229,7 +255,13 @@ pub mod tests {
         // o que se liberou numa sessão não abre a fonte trancada
         let mut allowed = Allowed::default();
         allowed.after("x.com", Choice::Pass, 1_000_000, 0);
-        let found = site_block(&sync, &allowed, "chrome.exe", "m.x.com", 0).unwrap();
+        let found = site_block(
+            &sync,
+            &allowed,
+            &Front { exe: "chrome.exe", title: "", host: Some("m.x.com"), ..Default::default() },
+            0,
+        )
+        .unwrap();
         assert_eq!((found.phase.as_str(), found.category.as_deref()), (LOCK, Some("social")));
         assert_eq!((found.message.as_str(), found.offer.unwrap().held_by), ("Capítulo 3", Some("focus")));
 
