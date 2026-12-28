@@ -9,8 +9,8 @@
 ## Decidir antes de escrever código
 
 - [x] Nome da cidade: **Athenodora**. Orvalho continua sendo a vila da floresta na campanha.
-- [ ] Orçamento de arte (12). Nada é gerado com crédito pago antes do seu ok.
-  - Escopo inicial aprovado: Fatia 1, sem gerar arte nem gastar créditos. Definir o orçamento antes da Fatia 2.
+- [x] Orçamento original de arte (12): estudo vetorial manual, sem novas gerações nem créditos pagos; fachadas de fundo adicionadas em edição: [city-plaza-study.svg](../Frontend/art-source/mockups/city-plaza-study.svg).
+- [x] Orçamento Gemini adicional autorizado em 28/12: no máximo duas chamadas. Foram usadas 2/2; a primeira não retornou imagem recuperável e a segunda gerou [city-plaza-gemini-02.png](../Frontend/art-source/mockups/city-plaza-gemini-02.png). Nenhuma outra geração deve ser feita sem nova autorização.
 
 ## Fatia 1: navegar sem arte nova
 
@@ -31,27 +31,35 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 | Celular: abas visíveis da PhoneBar | 1 toque | 1 toque; continuam disponíveis sem passar pelo mapa |
 | Celular: destino agrupado em "Mais" | 2 toques (abrir "Mais", escolher destino) | 2 toques; o fluxo existente é preservado |
 | Abrir um destino a partir do mapa, em qualquer tela | Não disponível | 2 toques (abrir o mapa global, escolher destino) |
+| Abrir a praça diretamente do Saguão | Não disponível | 1 toque no desktop ou celular |
 
 **Parada:** usar por alguns dias. Se o mapa atrapalhar, ajustar aqui, antes da arte.
 
 ## Fatia 2: praça
 
-- [ ] Estudo da praça em uma imagem, para aprovar estilo e posição dos prédios (11, 12).
-- [ ] Cena da praça em desktop e mobile, no estilo pintado das salas (2, 11).
-- [ ] Porta no Saguão com ida, volta, transição e som. `pages/index.vue` já passa de 400 linhas: usar componente próprio (1).
-- [ ] Luz conforme a hora real (2).
-- [ ] Cena carregada só ao abrir, com modo leve e "reduzir movimento" (13).
+- [x] Estudo da praça em uma imagem, para aprovar estilo e posição dos prédios (11, 12).
+- [x] Cena responsiva da praça usando a imagem gerada via Gemini, preservando o arranjo aprovado dos lugares (2, 11).
+- [x] Porta no Saguão com ida, volta, transição e som, em componente próprio (1).
+- [x] Luz conforme a hora local real (2).
+- [x] Cena carregada só ao abrir a rota, com modo leve e "reduzir movimento" (13).
 
 ## Fatia 3: portão e vida
 
-- [ ] Portão da cidade leva às Crônicas pela rota atual (9).
+- [x] Portão da cidade leva às Crônicas pela rota atual (9).
 - [ ] Marcas da campanha na praça, sem revelar região ainda não vista (9).
-- [ ] Poucos habitantes em movimento, com o motor de bonecos do Saguão (2).
-- [ ] Entrada guiada em até 3 passos, que pode ser pulada (10).
+- [x] Poucos habitantes em movimento, com o motor de bonecos do Saguão (2).
+- [x] Entrada guiada em até 3 passos, que pode ser pulada (10).
 
 ## Fechamento
 
-- [ ] ADR-024 revisada com o que mudou: catálogo, rotas, camadas e regra dos 2 toques (14).
-- [ ] Testes de navegação, tipos e build do `Frontend`.
+- [x] ADR-024 revisada com o que mudou: catálogo, rotas, camadas e regra dos 2 toques (14).
+- [x] Testes unitários direcionados de navegação e praça (33 testes em 4 arquivos).
+- [x] Build de produção do `Frontend` com a imagem Gemini e seus recursos visuais.
+- [ ] Typecheck do `Frontend`.
 - [ ] QA em desktop e celular, a partir de 360px, inclusive no notebook com Intel HD 520 (13, 15).
-- [ ] Tabela da Fase 17A em `REQUISITOS.md` atualizada.
+- [x] Tabela da Fase 17A em `REQUISITOS.md` atualizada.
+
+**Validação parcial (28/12/2026):** rota `/city/plaza` conferida visualmente em desktop e em viewport
+móvel de 360px; imagem carregada e sem overflow horizontal. ESLint direcionado e build de produção
+passaram; os 33 testes direcionados passaram. O typecheck foi interrompido após mais de 12 minutos
+sem saída. QA em aparelho real e no Intel HD 520 continua pendente.

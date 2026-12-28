@@ -13,7 +13,7 @@
         :aria-label="
           room.id === current?.id ? `${room.label} (você está aqui)` : `Ir para ${room.label}`
         "
-        :title="`${room.label} (Alt+${GUILD_ROOMS.indexOf(room) + 1})`"
+        :title="shortcutFor(room) ? `${room.label} (Alt+${shortcutFor(room)})` : room.label"
         @click="onGo(room)"
       >
         <span class="room-icon" aria-hidden="true">{{ room.icon }}</span>
@@ -84,6 +84,11 @@ const { playFootstepsStoneSound } = useGuildAudio();
 
 const here = computed(() => guildPathOf(route.path));
 const current = computed(() => roomOf(route.path));
+const shortcutFor = (room: GuildRoomLink) => {
+  const index = GUILD_ROOMS.indexOf(room);
+  if (index === 9) return '0';
+  return index >= 0 && index < 9 ? String(index + 1) : null;
+};
 /** no saguão as salas já estão nos portais */
 const inHall = computed(() => current.value?.id === 'hall');
 const { isPhone } = usePhoneLayout();
@@ -92,7 +97,7 @@ function onGo(room: GuildRoomLink) {
   if (room.id !== current.value?.id) playFootstepsStoneSound();
 }
 
-// Alt+1..8 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
+// Alt+1 a Alt+9 e Alt+0 navegam as dez primeiras salas, sem competir com outros modificadores.
 function onKeydown(event: KeyboardEvent) {
   // H abre o dia, de qualquer sala
   if (here.value && here.value !== '/day' && isDayShortcut(event)) {

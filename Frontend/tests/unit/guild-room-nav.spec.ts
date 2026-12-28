@@ -39,7 +39,7 @@ describe('salas da guilda', () => {
     expect(roomOf('/chronicles')!.id).toBe('chronicles');
     expect(roomOf('/evolution')!.id).toBe('evolution');
     expect(roomOf('/city')!.id).toBe('city');
-    expect(roomOf('/city/plaza')).toBeNull();
+    expect(roomOf('/city/plaza')!.id).toBe('plaza');
     expect(roomOf('/outra-coisa')).toBeNull();
   });
 
@@ -49,7 +49,7 @@ describe('salas da guilda', () => {
     expect(guildPathOf('/outra-coisa')).toBeNull();
   });
 
-  it('mantém Alt+1..8 e acrescenta Alt+9 para o mapa', () => {
+  it('mantém Alt+1..9 e acrescenta Alt+0 para a décima sala aberta', () => {
     expect(roomOfShortcut(key('1'))!.id).toBe('hall');
     expect(roomOfShortcut(key('4'))!.id).toBe('calendar');
     expect(roomOfShortcut(key('5'))!.id).toBe('shop');
@@ -57,7 +57,7 @@ describe('salas da guilda', () => {
     expect(roomOfShortcut(key('7'))!.id).toBe('chronicles');
     expect(roomOfShortcut(key('8'))!.id).toBe('evolution');
     expect(roomOfShortcut(key('9'))!.id).toBe('city');
-    expect(roomOfShortcut(key('0'))).toBeNull();
+    expect(roomOfShortcut(key('0'))!.id).toBe('plaza');
     expect(roomOfShortcut(key('a'))).toBeNull();
     expect(roomOfShortcut(key('2', { altKey: false }))).toBeNull();
     expect(roomOfShortcut(key('2', { ctrlKey: true }))).toBeNull();
@@ -79,12 +79,12 @@ describe('salas da guilda', () => {
     expect(GUILD_ROOMS.filter(({ state }) => state === 'construction').every(({ path }) => !path)).toBe(
       true,
     );
-    expect(roomOfShortcut(key('0'))).toBeNull();
-    expect(roomsFor(true).some(({ id }) => id === 'plaza')).toBe(false);
+    expect(roomsFor(true).some(({ id }) => id === 'plaza')).toBe(true);
   });
 
   it('o modo sem gamificação mantém o mapa e oculta a Taverna', () => {
     expect(roomsFor(false).map(({ id }) => id)).toContain('city');
+    expect(roomsFor(false).map(({ id }) => id)).toContain('plaza');
     expect(roomsFor(false).map(({ id }) => id)).not.toContain('shop');
   });
 });
@@ -159,7 +159,7 @@ describe('GuildRoomNav', () => {
     }
   });
 
-  it('em cada sala mantém as rotas antigas e acrescenta o mapa', () => {
+  it('em cada sala mantém as rotas antigas e acrescenta os destinos da cidade', () => {
     const nav = mountNav();
     const links = nav.findAll('.room-link');
 
@@ -174,6 +174,7 @@ describe('GuildRoomNav', () => {
       '/chronicles',
       '/evolution',
       '/city',
+      '/city/plaza',
     ]);
     expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
       false,
@@ -185,12 +186,14 @@ describe('GuildRoomNav', () => {
       false,
       false,
       false,
+      false,
     ]);
     expect(links[4]!.attributes('title')).toBe('Taverna (Alt+5)');
     expect(links[3]!.attributes('aria-current')).toBe('page');
     expect(links[0]!.attributes('aria-current')).toBeUndefined();
     expect(links[1]!.attributes('title')).toBe('Mural de Contratos (Alt+2)');
     expect(links[8]!.attributes('title')).toBe('Athenodora (Alt+9)');
+    expect(links[9]!.attributes('title')).toBe('Praça Central (Alt+0)');
   });
 
   it('a tecla H abre o dia, mas não dentro de um campo de texto nem no próprio dia', async () => {
@@ -265,6 +268,10 @@ describe('GuildRoomNav', () => {
 
     document.dispatchEvent(key('9'));
     expect(push).toHaveBeenCalledWith('/city');
+
+    push.mockClear();
+    document.dispatchEvent(key('0'));
+    expect(push).toHaveBeenCalledWith('/city/plaza');
   });
 
   it('para de ouvir o teclado quando sai da tela', () => {

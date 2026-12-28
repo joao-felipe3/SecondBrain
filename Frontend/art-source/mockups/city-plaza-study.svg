@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">Athenodora — estudo 2.5D da praça</title>
+  <desc id="description">Mapa em perspectiva superior 2.5D. A Guilda fica a oeste, o Portão das Crônicas ao norte e os prédios futuros cercam a praça central.</desc>
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#e5c99b"/>
+      <stop offset="1" stop-color="#a77950"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#536a69"/>
+      <stop offset="1" stop-color="#bb8962"/>
+    </linearGradient>
+    <linearGradient id="ground" x2=".3" y2="1">
+      <stop stop-color="#ad8a63"/>
+      <stop offset=".54" stop-color="#87674e"/>
+      <stop offset="1" stop-color="#58463b"/>
+    </linearGradient>
+    <linearGradient id="roof" x2=".2" y2="1">
+      <stop stop-color="#93624a"/>
+      <stop offset="1" stop-color="#412e2b"/>
+    </linearGradient>
+    <linearGradient id="stone" x2="0" y2="1">
+      <stop stop-color="#d1ae7e"/>
+      <stop offset="1" stop-color="#745744"/>
+    </linearGradient>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#b77b4b"/>
+      <stop offset="1" stop-color="#513329"/>
+    </linearGradient>
+    <radialGradient id="warm-light">
+      <stop stop-color="#ffe2a6" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#f1ad68" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="cobble" width="74" height="42" patternUnits="userSpaceOnUse">
+      <path d="M0 1h74M0 41h74M37 1v20M10 21v20M64 21v20" fill="none" stroke="#332824" stroke-opacity=".3" stroke-width="2"/>
+      <path d="M3 4h31M40 4h30M13 25h46" fill="none" stroke="#f4d9aa" stroke-opacity=".14" stroke-width="2"/>
+    </pattern>
+    <pattern id="roof-lines" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="skewY(-25)">
+      <path d="M0 0h20M0 10h20" stroke="#e6b47d" stroke-opacity=".23" stroke-width="2"/>
+    </pattern>
+    <filter id="shadow" x="-.35" y="-.35" width="1.7" height="1.8">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="glow" x="-.8" y="-.8" width="2.6" height="2.6">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#241b19"/>
+  <rect x="24" y="24" width="1552" height="952" rx="24" fill="url(#paper)"/>
+  <rect x="40" y="40" width="1520" height="920" rx="18" fill="#342723"/>
+  <rect x="54" y="54" width="1492" height="892" rx="12" fill="url(#sky)"/>
+
+  <path d="M54 319 195 224l145 73 150-104 151 112 155-91 166 95 145-88 139 104 145-95v214H54Z" fill="#43544f" opacity=".7"/>
+  <path d="M54 366 205 284l177 64 148-82 187 90 152-72 172 70 146-73 177 98 182-87v154H54Z" fill="#776051" opacity=".8"/>
+  <path d="M54 421h1492v527H54z" fill="url(#ground)"/>
+
+  <path d="M800 116 1458 435 800 796 142 435Z" fill="#332723" opacity=".68" filter="url(#shadow)"/>
+  <path d="M800 96 1435 411 800 758 165 411Z" fill="#57443a" stroke="#352a27" stroke-width="18"/>
+  <path d="M800 118 1400 414 800 735 200 414Z" fill="url(#ground)" stroke="#d1ad7b" stroke-width="5"/>
+  <path d="M800 118 1400 414 800 735 200 414Z" fill="url(#cobble)" opacity=".62"/>
+
+  <path d="M800 157 800 416M800 416 404 416M800 416 1195 416M800 416 800 690" fill="none" stroke="#d3ae7b" stroke-width="76" stroke-linecap="round" opacity=".58"/>
+  <path d="M800 157 800 416M800 416 404 416M800 416 1195 416M800 416 800 690" fill="none" stroke="#c5a078" stroke-width="62" stroke-linecap="round"/>
+  <path d="M800 157 800 416M800 416 404 416M800 416 1195 416M800 416 800 690" fill="none" stroke="url(#cobble)" stroke-width="62" stroke-linecap="round" opacity=".58"/>
+
+  <g opacity=".92">
+    <ellipse cx="642" cy="303" rx="82" ry="24" fill="#211918" opacity=".5"/>
+    <path d="m576 264 64-37 69 34v43l-67 39-66-34Z" fill="#80624a" stroke="#302724" stroke-width="6"/>
+    <path d="m576 264 66 35v44l-66-34Z" fill="#a27a54" stroke="#302724" stroke-width="5"/>
+    <path d="m642 299 67-38v43l-67 39Z" fill="#5f4739" stroke="#302724" stroke-width="5"/>
+    <path d="m568 260 72-49 77 46-75 43Z" fill="url(#roof)" stroke="#302724" stroke-width="7"/>
+    <path d="m568 260 72-49 77 46-75 43Z" fill="url(#roof-lines)" opacity=".62"/>
+    <path d="M601 274v27m26-31v44m42-33v31" stroke="#d1a16d" stroke-width="5"/>
+
+    <ellipse cx="958" cy="304" rx="82" ry="24" fill="#211918" opacity=".5"/>
+    <path d="m891 265 65-38 68 34v43l-66 39-67-34Z" fill="#80624a" stroke="#302724" stroke-width="6"/>
+    <path d="m891 265 67 35v43l-67-34Z" fill="#9a7552" stroke="#302724" stroke-width="5"/>
+    <path d="m958 300 66-39v43l-66 39Z" fill="#5f4739" stroke="#302724" stroke-width="5"/>
+    <path d="m883 261 73-49 76 46-74 43Z" fill="url(#roof)" stroke="#302724" stroke-width="7"/>
+    <path d="m883 261 73-49 76 46-74 43Z" fill="url(#roof-lines)" opacity=".62"/>
+    <path d="M916 275v27m27-31v44m42-33v31" stroke="#d1a16d" stroke-width="5"/>
+
+    <ellipse cx="640" cy="374" rx="57" ry="18" fill="#211918" opacity=".48"/>
+    <path d="m594 345 47-27 51 25v33l-50 29-48-25Z" fill="#72563f" stroke="#302724" stroke-width="5"/>
+    <path d="m588 341 53-36 57 34-55 32Z" fill="#784d3a" stroke="#302724" stroke-width="6"/>
+    <path d="m588 341 53-36 57 34-55 32Z" fill="url(#roof-lines)" opacity=".6"/>
+    <path d="M618 351v27m26-35v40" stroke="#d1a16d" stroke-width="4"/>
+
+    <ellipse cx="960" cy="374" rx="57" ry="18" fill="#211918" opacity=".48"/>
+    <path d="m912 345 48-27 51 25v33l-50 29-49-25Z" fill="#72563f" stroke="#302724" stroke-width="5"/>
+    <path d="m906 341 54-36 57 34-56 32Z" fill="#784d3a" stroke="#302724" stroke-width="6"/>
+    <path d="m906 341 54-36 57 34-56 32Z" fill="url(#roof-lines)" opacity=".6"/>
+    <path d="M936 351v27m26-35v40" stroke="#d1a16d" stroke-width="4"/>
+  </g>
+
+  <g fill="#493a33" stroke="#2c2523" stroke-width="5">
+    <path d="M164 400h92v30h-92zM1344 400h92v30h-92z"/>
+    <path d="M779 97h42v46h-42zM761 77h22v45h-22zM817 77h22v45h-22z"/>
+    <path d="M777 720h46v40h-46zM763 744h22v32h-22zM817 744h22v32h-22z"/>
+  </g>
+  <path d="M176 394 235 365l38 22v54h-97ZM1364 386l40-24 42 24v55h-82Z" fill="url(#stone)" stroke="#302724" stroke-width="7"/>
+  <path d="M176 393 235 359l59 34-59 33Z" fill="url(#roof)" stroke="#302724" stroke-width="6"/>
+  <path d="M1364 385 1406 356l42 29-42 29Z" fill="url(#roof)" stroke="#302724" stroke-width="6"/>
+
+  <g>
+    <ellipse cx="800" cy="442" rx="190" ry="70" fill="#211918" opacity=".52"/>
+    <path d="m800 355 123 60v86l-123 62-123-62v-86Z" fill="#5b493d" stroke="#d0aa76" stroke-width="7"/>
+    <path d="m800 375 100 48v65l-100 50-100-50v-65Z" fill="#927451" stroke="#332925" stroke-width="5"/>
+    <path d="m800 395 72 34v43l-72 37-72-37v-43Z" fill="#66817b" stroke="#342b28" stroke-width="6"/>
+    <path d="M800 345v53M785 363h30M789 378h22" fill="none" stroke="#f5d49a" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="800" cy="371" r="38" fill="url(#warm-light)" filter="url(#glow)"/>
+    <path d="M800 347c-15 18-12 30 0 36 12-7 15-19 0-36Z" fill="#ffd789"/>
+  </g>
+
+  <g>
+    <ellipse cx="418" cy="369" rx="178" ry="50" fill="#211918" opacity=".6" filter="url(#shadow)"/>
+    <path d="m272 313 142-80 148 70v96l-144 83-146-74Z" fill="#735541" stroke="#2e2725" stroke-width="8"/>
+    <path d="m272 313 144 75v94l-144-73Z" fill="url(#stone)" stroke="#2e2725" stroke-width="6"/>
+    <path d="m416 388 146-85v96l-146 83Z" fill="#664b3c" stroke="#2e2725" stroke-width="6"/>
+    <path d="m253 304 160-108 167 88-164 104Z" fill="url(#roof)" stroke="#302623" stroke-width="9"/>
+    <path d="m253 304 160-108 167 88-164 104Z" fill="url(#roof-lines)" opacity=".72"/>
+    <path d="m392 475 24-13v-81c0-21-20-33-41-22s-35 31-35 51v42Z" fill="#392a27" stroke="#d5ae78" stroke-width="6"/>
+    <path d="M405 382v82M382 394v75" stroke="#bd8b5d" stroke-width="5"/>
+    <path d="m308 315 47-28 52 28-52 28Z" fill="#50362e" stroke="#d4ab75" stroke-width="4"/>
+    <text x="358" y="321" fill="#f3d8ad" font-family="Georgia,serif" font-size="16" font-weight="bold" text-anchor="middle" letter-spacing="2">GUILDA</text>
+    <path d="M295 345v49m42-30v52m156-108v48" stroke="#d7ad72" stroke-width="6" opacity=".7"/>
+    <circle cx="295" cy="345" r="15" fill="url(#warm-light)"/>
+  </g>
+
+  <g>
+    <ellipse cx="800" cy="193" rx="135" ry="34" fill="#211918" opacity=".45" filter="url(#shadow)"/>
+    <path d="M706 146h188v69l-94 48-94-48Z" fill="#614b3e" stroke="#2e2725" stroke-width="7"/>
+    <path d="M706 146 800 91l94 55-94 50Z" fill="url(#roof)" stroke="#302623" stroke-width="8"/>
+    <path d="M735 156v53m130-53v53" stroke="#caa174" stroke-width="7"/>
+    <path d="m765 200 35-18 35 18v42l-35 18-35-18Z" fill="#352927" stroke="#d8b17f" stroke-width="5"/>
+    <path d="M800 198v62" stroke="#d1a472" stroke-width="5"/>
+    <path d="m756 127 44-26 44 26-44 26Z" fill="#50362e" stroke="#d4ab75" stroke-width="4"/>
+    <text x="800" y="132" fill="#f3d8ad" font-family="Georgia,serif" font-size="14" font-weight="bold" text-anchor="middle" letter-spacing="1">PORTÃO · CRÔNICAS</text>
+  </g>
+
+  <g opacity=".96">
+    <ellipse cx="1168" cy="338" rx="162" ry="38" fill="#211918" opacity=".55" filter="url(#shadow)"/>
+    <path d="m1040 283 127-72 135 67v82l-131 74-131-67Z" fill="#65503f" stroke="#302724" stroke-width="7"/>
+    <path d="m1040 283 131 67v84l-131-66Z" fill="#826349" stroke="#302724" stroke-width="6"/>
+    <path d="m1171 350 131-72v82l-131 74Z" fill="#584237" stroke="#302724" stroke-width="6"/>
+    <path d="m1024 277 143-91 151 83-147 91Z" fill="url(#roof)" stroke="#302724" stroke-width="8"/>
+    <path d="M1060 289v62m61-95v74m60-67v68m62-37v41M1055 326l241-9m-212 45 181-5" fill="none" stroke="#d0a272" stroke-width="6"/>
+    <path d="M1067 276v-36m51 7v-39m55 41v-39m56 44v-36m-179 0h197" fill="none" stroke="#c28c5e" stroke-width="7"/>
+    <path d="m1119 234 48-29 50 27-49 29Z" fill="#50362e" stroke="#d4ab75" stroke-width="4"/>
+    <text x="1168" y="240" fill="#f3d8ad" font-family="Georgia,serif" font-size="13" font-weight="bold" text-anchor="middle">ACADEMIA</text>
+  </g>
+
+  <g>
+    <ellipse cx="1190" cy="529" rx="168" ry="37" fill="#211918" opacity=".52" filter="url(#shadow)"/>
+    <path d="m1062 482 128-71 135 66v76l-131 75-132-67Z" fill="#68513f" stroke="#302724" stroke-width="7"/>
+    <path d="m1062 482 132 67v79l-132-66Z" fill="#806147" stroke="#302724" stroke-width="6"/>
+    <path d="m1194 549 131-72v76l-131 75Z" fill="#594236" stroke="#302724" stroke-width="6"/>
+    <path d="m1045 476 145-91 151 84-147 91Z" fill="#443432" stroke="#302724" stroke-width="8"/>
+    <path d="M1091 461v50m54-81v61m57-66v63m55-38v42m-164-2 191-5" fill="none" stroke="#c28e60" stroke-width="7"/>
+    <path d="M1135 479c0-24 23-42 47-42s47 18 47 42v42h-94Z" fill="#48352e" stroke="#e0b27b" stroke-width="6"/>
+    <path d="M1182 438v83" stroke="#d0a070" stroke-width="5"/>
+    <path d="m1127 432 63-38 65 37-64 39Z" fill="#50362e" stroke="#d4ab75" stroke-width="4"/>
+    <text x="1190" y="434" fill="#f3d8ad" font-family="Georgia,serif" font-size="13" font-weight="bold" text-anchor="middle">CAMPO DE TREINO</text>
+  </g>
+
+  <g>
+    <ellipse cx="470" cy="554" rx="155" ry="39" fill="#211918" opacity=".5" filter="url(#shadow)"/>
+    <path d="m345 509 124-70 132 66v70l-128 73-128-65Z" fill="#76583e" stroke="#302724" stroke-width="7"/>
+    <path d="m345 509 128 65v72l-128-65Z" fill="#a2734d" stroke="#302724" stroke-width="6"/>
+    <path d="m473 574 128-69v70l-128 71Z" fill="#624534" stroke="#302724" stroke-width="6"/>
+    <path d="m329 503 140-91 148 86-143 85Z" fill="#9a6342" stroke="#302724" stroke-width="8"/>
+    <path d="M358 499v50m44-76v68m59-89v107m62-86v85" stroke="#603d30" stroke-width="7"/>
+    <path d="m406 464 63-38 64 37-63 38Z" fill="#50362e" stroke="#d4ab75" stroke-width="4"/>
+    <text x="470" y="465" fill="#f3d8ad" font-family="Georgia,serif" font-size="14" font-weight="bold" text-anchor="middle">MERCADO</text>
+  </g>
+
+  <g>
+    <ellipse cx="800" cy="641" rx="138" ry="34" fill="#211918" opacity=".48" filter="url(#shadow)"/>
+    <path d="m694 594 105-58 113 55v66l-109 63-109-57Z" fill="#70553f" stroke="#302724" stroke-width="7"/>
+    <path d="m694 594 109 57v69l-109-57Z" fill="#93704e" stroke="#302724" stroke-width="6"/>
+    <path d="m803 651 109-60v66l-109 63Z" fill="#5c4336" stroke="#302724" stroke-width="6"/>
+    <path d="m679 589 120-79 127 75-123 79Z" fill="url(#roof)" stroke="#302724" stroke-width="8"/>
+    <path d="m755 566 44-29 47 27-45 29Z" fill="#50362e" stroke="#d4ab75" stroke-width="4"/>
+    <text x="800" y="568" fill="#f3d8ad" font-family="Georgia,serif" font-size="13" font-weight="bold" text-anchor="middle">CASA DO HERÓI</text>
+    <path d="M721 615v35m41-13v40m125-90v48" stroke="#d0a070" stroke-width="6"/>
+  </g>
+
+  <g fill="#293331" stroke="#b8895d" stroke-width="5">
+    <path d="M613 309c-24-22-56-7-56 22v34h59v-36c0-8-1-14-3-20Z"/>
+    <circle cx="587" cy="302" r="19"/>
+    <path d="M973 309c-23-20-53-7-53 21v35h57v-36c0-8-1-14-4-20Z"/>
+    <circle cx="950" cy="301" r="18"/>
+  </g>
+  <g fill="#d49b61">
+    <circle cx="581" cy="297" r="6"/>
+    <circle cx="945" cy="296" r="6"/>
+  </g>
+
+  <g fill="#34433b" stroke="#d2a16e" stroke-width="4">
+    <path d="M616 461c-3-32 17-50 41-48 5-25 34-26 43-4 20-7 34 9 27 29 15 22 3 44-19 45h-69c-13 0-22-9-23-22Z"/>
+    <path d="M910 590c-3-27 13-43 34-40 5-22 29-23 37-3 17-7 29 8 23 25 13 19 2 37-17 38h-58c-11 0-19-8-19-20Z"/>
+  </g>
+  <g fill="#f2c982">
+    <circle cx="654" cy="432" r="6"/>
+    <circle cx="983" cy="574" r="6"/>
+    <circle cx="226" cy="474" r="6"/>
+    <circle cx="1375" cy="471" r="6"/>
+  </g>
+  <g fill="url(#warm-light)">
+    <circle cx="226" cy="474" r="30"/>
+    <circle cx="1375" cy="471" r="30"/>
+    <circle cx="654" cy="432" r="24"/>
+    <circle cx="983" cy="574" r="24"/>
+  </g>
+
+  <path d="M78 854h1444" stroke="#e6c48e" stroke-opacity=".35" stroke-width="2"/>
+  <rect x="78" y="870" width="1444" height="50" rx="9" fill="#271f1e" opacity=".94"/>
+  <text x="102" y="903" fill="#f2d9af" font-family="Georgia,serif" font-size="23" font-weight="bold" letter-spacing="2">ATHENODORA</text>
+</svg>

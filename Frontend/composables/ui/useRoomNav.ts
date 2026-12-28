@@ -71,7 +71,7 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   guildRoom('chronicles', '/chronicles', 'Salão de Crônicas', '📖'),
   guildRoom('evolution', '/evolution', 'Evolução', '⚗️'),
   cityPlace('city', '/city', 'Athenodora', '🗺️', 'open', 'city-map'),
-  cityPlace('plaza', null, 'Praça Central', '🏛️', 'construction', 'city-plaza'),
+  cityPlace('plaza', '/city/plaza', 'Praça Central', '🏛️', 'open', 'city-plaza'),
   cityPlace('gate', null, 'Portão', '🚪', 'construction', 'city-gate'),
   cityPlace('academy', null, 'Academia dos Sábios', '📖', 'construction', 'city-academy'),
   cityPlace('training', null, 'Campo de Treino', '⚔️', 'construction', 'city-training'),
@@ -116,12 +116,12 @@ export function isDayShortcut(
   return !(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable);
 }
 
-/** Atalho Alt+número segue a ordem do catálogo; os oito atalhos existentes não mudam. */
+/** Atalho Alt+número segue a ordem do catálogo; Alt+0 alcança o décimo lugar. */
 export function roomOfShortcut(
   event: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
 ) {
   if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
-  const index = Number(event.key) - 1;
+  const index = event.key === '0' ? 9 : Number(event.key) - 1;
   const room = Number.isInteger(index) ? GUILD_ROOMS[index] : undefined;
   return room?.state === 'open' && room.path ? room : null;
 }

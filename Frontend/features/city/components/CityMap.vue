@@ -25,17 +25,26 @@
       <section aria-labelledby="city-places-heading">
         <h2 id="city-places-heading">Cidade</h2>
         <ul class="place-list">
-          <li
-            v-for="place in cityPlaces"
-            :key="place.id"
-            class="place-card is-construction"
-            data-place-state="construction"
-          >
-            <span class="place-icon" aria-hidden="true">{{ place.icon }}</span>
-            <span class="place-copy">
-              <strong>{{ place.label }}</strong>
-              <span>Em construção</span>
-            </span>
+          <li v-for="place in cityPlaces" :key="place.id">
+            <NuxtLink
+              v-if="place.state === 'open' && place.path"
+              :to="place.path"
+              class="place-card"
+              data-place-state="open"
+            >
+              <span class="place-icon" aria-hidden="true">{{ place.icon }}</span>
+              <span class="place-copy">
+                <strong>{{ place.label }}</strong>
+                <span>Visitar este lugar</span>
+              </span>
+            </NuxtLink>
+            <div v-else class="place-card is-construction" data-place-state="construction">
+              <span class="place-icon" aria-hidden="true">{{ place.icon }}</span>
+              <span class="place-copy">
+                <strong>{{ place.label }}</strong>
+                <span>Em construção</span>
+              </span>
+            </div>
           </li>
         </ul>
       </section>
