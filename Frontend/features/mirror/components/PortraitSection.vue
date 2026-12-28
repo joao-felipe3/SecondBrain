@@ -140,7 +140,7 @@ summary {
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: #ffe19a;
+  color: var(--evo-accent, #ffe19a);
   font-size: 0.94rem;
   cursor: pointer;
 }

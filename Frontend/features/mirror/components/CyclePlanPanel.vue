@@ -216,9 +216,9 @@ onMounted(load);
 .track {
   height: 14px;
   overflow: hidden;
-  border: 1px solid #0a0709;
+  border: 1px solid var(--evo-line, #0a0709);
   border-radius: 3px;
-  background: #120d0f;
+  background: var(--evo-field, #120d0f);
 }
 .fill {
   display: block;

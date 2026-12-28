@@ -7,7 +7,7 @@
   <div class="evolution">
     <!-- só depois de saber se é celular, para não montar a tela errada antes da certa -->
     <component :is="isPhone ? EvolutionPhone : EvolutionStage" v-if="isPhone !== null" v-model="tab">
-      <template v-if="hasPeriod || (tab === 'month' && month.data.value)" #controls>
+      <template v-if="hasControls" #controls>
         <template v-if="hasPeriod">
           <EvolutionSwitch v-model="period" label="Período" :options="PERIODS" />
           <!-- a linha já ocupa o lugar antes da data chegar: sem isto os painéis pulam -->
@@ -18,7 +18,12 @@
 
       <main>
         <template v-if="tab === 'time'">
-          <TimePanel :view="time.data.value" :state="time.state.value" @retry="time.load" />
+          <TimePanel :view="time.data.value" :state="time.state.value" @retry="time.load">
+            <!-- no celular o período mora no painel; a data vai na fita sob a média -->
+            <template v-if="isPhone" #head>
+              <EvolutionSwitch v-model="period" label="Período" :options="PERIODS" />
+            </template>
+          </TimePanel>
           <WherePanel :view="time.data.value" :state="time.state.value" @retry="time.load" />
           <ProjectsPanel
             :view="projects.data.value"
@@ -59,6 +64,7 @@
           <PortraitSection />
         </template>
         <TrainingLog v-else />
+        <LearningPanel :items="learning" />
       </main>
     </component>
     <ChartTip />
@@ -77,6 +83,7 @@ import EvolutionSwitch from '~/features/evolution/components/EvolutionSwitch.vue
 import FlowPanel from '~/features/evolution/components/FlowPanel.vue';
 import FocusPanels from '~/features/evolution/components/FocusPanels.vue';
 import HelpPanel from '~/features/evolution/components/HelpPanel.vue';
+import LearningPanel from '~/features/evolution/components/LearningPanel.vue';
 import MonthPager from '~/features/evolution/components/MonthPager.vue';
 import MonthPanels from '~/features/evolution/components/MonthPanels.vue';
 import ProjectsPanel from '~/features/evolution/components/ProjectsPanel.vue';
@@ -84,6 +91,7 @@ import TasksPanels from '~/features/evolution/components/TasksPanels.vue';
 import TimePanel from '~/features/evolution/components/TimePanel.vue';
 import WherePanel from '~/features/evolution/components/WherePanel.vue';
 import { useEvolution } from '~/features/evolution/composables/useEvolution';
+import { provideLearning } from '~/features/evolution/composables/useLearning';
 import { PERIODS, longDay } from '~/features/evolution/utils/evolution';
 import TrainingLog from '~/features/journal/components/TrainingLog.vue';
 import CyclePlanPanel from '~/features/mirror/components/CyclePlanPanel.vue';
@@ -96,11 +104,19 @@ import CheckinPanel from '~/features/monitoring/components/CheckinPanel.vue';
 import GuardianWeekPanels from '~/features/monitoring/components/GuardianWeekPanels.vue';
 
 const { isPhone } = usePhoneLayout();
+/** Só no celular os gráficos sem dados se juntam num painel. */
+const learning = provideLearning(() => isPhone.value === true);
 /** A Vigília ligada: sem ela, não há Guardião nem check-in para mostrar. */
 const { isEnabled } = useMonitoring();
 const { tab, period, askedMonth, month, time, projects, focus, tasks, until } = useEvolution();
 /** As outras visões mostram o de agora, sem período. */
 const hasPeriod = computed(() => ['time', 'focus', 'tasks'].includes(tab.value));
+/** No celular a aba Tempo leva o período dentro do painel. */
+const hasControls = computed(() =>
+  hasPeriod.value
+    ? !(isPhone.value && tab.value === 'time')
+    : tab.value === 'month' && !!month.data.value,
+);
 /** Quantos padrões viraram técnica aqui: a lista ao lado se atualiza. */
 const techniquesSaved = ref(0);
 </script>

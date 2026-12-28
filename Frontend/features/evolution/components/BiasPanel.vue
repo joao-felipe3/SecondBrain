@@ -132,7 +132,7 @@ li {
   gap: 2px 14px;
   align-items: center;
   padding: 0.7rem 0;
-  border-bottom: 1px solid #3a3238;
+  border-bottom: 1px solid var(--evo-line, #3a3238);
 }
 
 li .btn {

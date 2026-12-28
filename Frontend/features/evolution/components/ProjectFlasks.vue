@@ -108,7 +108,7 @@ li {
 }
 
 li:focus-visible {
-  outline: 3px solid #ffe19a;
+  outline: 3px solid var(--evo-accent, #ffe19a);
   outline-offset: 3px;
 }
 
@@ -128,7 +128,7 @@ svg {
 
 .text p {
   margin-top: 2px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 

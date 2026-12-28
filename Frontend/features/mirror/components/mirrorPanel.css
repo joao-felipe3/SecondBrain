@@ -10,7 +10,7 @@
 }
 h4 {
   margin: 0;
-  color: #f0d9a4;
+  color: var(--evo-heading, #f0d9a4);
   font: 400 1.2rem/1.25 var(--font-guild-title);
 }
 p {
@@ -26,7 +26,7 @@ ul {
   list-style: none;
 }
 .hint {
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 .card {
@@ -34,9 +34,9 @@ ul {
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.8rem 0.95rem;
-  border: 1px solid #4d444c;
+  border: 1px solid var(--evo-line, #4d444c);
   border-radius: 6px;
-  background: #2b2428;
+  background: var(--evo-box, #2b2428);
   overflow-wrap: anywhere;
 }
 /* uma linha de lista: o nome de um lado e o número do outro */
@@ -46,7 +46,7 @@ ul {
   justify-content: space-between;
   gap: 0 1rem;
   padding: 0.4rem 0;
-  border-bottom: 1px solid #3a3238;
+  border-bottom: 1px solid var(--evo-line, #3a3238);
   font-variant-numeric: tabular-nums;
 }
 ul:has(> .row) {
@@ -64,23 +64,23 @@ ul:has(> .row) {
 }
 .numbers div {
   padding: 0.5rem 0.25rem;
-  border: 1px solid #4d444c;
+  border: 1px solid var(--evo-line, #4d444c);
   border-radius: 6px;
-  background: #2b2428;
+  background: var(--evo-box, #2b2428);
   text-align: center;
 }
 .numbers dt {
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 .numbers dd {
   margin: 0;
-  color: #ffd98a;
+  color: var(--evo-value, #ffd98a);
   font-size: 1.15rem;
   font-weight: 600;
 }
 .active {
-  color: #a9d48a;
+  color: var(--evo-good, #a9d48a);
   font-size: 0.94rem;
   font-weight: 600;
 }
@@ -93,7 +93,7 @@ ul:has(> .row) {
 .btn {
   min-height: 44px;
   padding: 0 1rem;
-  border: 1px solid #8a7a62;
+  border: 1px solid var(--evo-line, #8a7a62);
   border-radius: 8px;
   background: #e8d2a2;
   color: #2a1a0e;
@@ -111,7 +111,7 @@ ul:has(> .row) {
   padding: 0;
   border: 0;
   background: none;
-  color: #ffe19a;
+  color: var(--evo-accent, #ffe19a);
   font: inherit;
   font-size: 0.94rem;
   text-decoration: underline;
@@ -120,10 +120,10 @@ ul:has(> .row) {
 .chip {
   min-height: 44px;
   padding: 0.2rem 0.9rem;
-  border: 1px solid #8a7a62;
+  border: 1px solid var(--evo-line, #8a7a62);
   border-radius: 999px;
-  background: #171214;
-  color: #f5ecd6;
+  background: var(--evo-field, #171214);
+  color: var(--evo-ink, #f5ecd6);
   font: inherit;
   font-size: 0.94rem;
   cursor: pointer;
@@ -138,13 +138,13 @@ ul:has(> .row) {
   width: 100%;
   min-height: 44px;
   padding: 0.25rem 0.6rem;
-  border: 1px solid #8a7a62;
+  border: 1px solid var(--evo-line, #8a7a62);
   border-radius: 6px;
-  background: #171214;
-  color: #f5ecd6;
+  background: var(--evo-field, #171214);
+  color: var(--evo-ink, #f5ecd6);
   font: inherit;
 }
 :is(.btn, .link, .chip, input, select, summary):focus-visible {
-  outline: 2px solid #ffe19a;
+  outline: 2px solid var(--evo-accent, #ffe19a);
   outline-offset: 2px;
 }

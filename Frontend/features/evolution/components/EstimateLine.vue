@@ -2,7 +2,13 @@
 <template>
   <svg ref="svg" :height="HEIGHT" role="group" aria-label="Tempo real dividido pelo tempo previsto">
     <g v-for="tick in ticks" :key="tick">
-      <line :x1="LEFT" :x2="width - RIGHT" :y1="y(tick)" :y2="y(tick)" stroke="#443b41" />
+      <line
+        :x1="LEFT"
+        :x2="width - RIGHT"
+        :y1="y(tick)"
+        :y2="y(tick)"
+        style="stroke: var(--evo-line, #443b41)"
+      />
       <text :x="LEFT - 6" :y="y(tick) + 4" text-anchor="end">{{ timesText(tick) }}</text>
     </g>
     <g class="target">
@@ -97,12 +103,12 @@ svg {
 }
 
 svg text {
-  fill: #c9bfb6;
+  fill: var(--evo-muted, #c9bfb6);
   font: 13px var(--font-guild-body);
 }
 
 .target line {
-  stroke: #c9bfb6;
+  stroke: var(--evo-muted, #c9bfb6);
   stroke-width: 1.5;
   stroke-dasharray: 6 4;
 }
@@ -119,6 +125,6 @@ svg text {
 }
 
 .mark:focus-visible {
-  outline: 3px solid #ffe19a;
+  outline: 3px solid var(--evo-accent, #ffe19a);
 }
 </style>
