@@ -17,6 +17,8 @@ OUT = ART / 'phone'
 CROPS = {
     'hall': ('Entrada-expandida', 0.27, 0.17, 0.40, 360 / 330, 1080),
     'mural': ('Mural-expandido', 0.14, 0.0, 0.42, 2.4, 1080),
+    # a parede inteira do mural; `PhoneMuralStage.vue` prende as chamas a este mesmo corte
+    'mural-room': ('Mural-expandido', 200 / 4800, 0.0, 3750 / 4800, 3750 / 2010, 1440),
     'library': ('Projects-expandido', 0.29, 0.0, 0.42, 2.4, 1080),
     'calendar': ('Calendar-expandido', 0.0, 0.44, 0.30, 2.4, 1080),
     'day': ('Day-expandido', 0.66, 0.17, 0.33, 2.4, 1080),
