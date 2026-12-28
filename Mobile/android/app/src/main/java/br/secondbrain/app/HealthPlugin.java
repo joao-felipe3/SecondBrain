@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.concurrent.Executor;
 
 /**
- * Sono e passos do Health Connect (ADR-048), lidos só com o app aberto e só se a pessoa ligou. O pedido usa o Health
+ * Sono e passos do Health Connect (ADR-049), lidos só com o app aberto e só se a pessoa ligou. O pedido usa o Health
  * Connect do próprio Android, que existe do 14 em diante.
  */
 @CapacitorPlugin(

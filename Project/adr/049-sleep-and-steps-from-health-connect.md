@@ -1,4 +1,4 @@
-# ADR-048: Sono e passos pelo Health Connect
+# ADR-049: Sono e passos pelo Health Connect
 
 - **Status:** Proposto
 - **Data:** 2026-12-28

@@ -1,4 +1,4 @@
-// Sono e passos lidos pelo app Android (ADR-048). Ao servidor vai só o sono; os passos ficam no celular.
+// Sono e passos lidos pelo app Android (ADR-049). Ao servidor vai só o sono; os passos ficam no celular.
 import { ref } from 'vue';
 import { useApiFetch } from '../useApiFetch';
 import { scheduleCharacterRefresh } from '../useCharacter';

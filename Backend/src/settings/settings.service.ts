@@ -27,6 +27,7 @@ import {
   type ProductivityNumericKey,
   type SavedView,
 } from './settings.defaults';
+import { sanitizeLearningReward } from './learning-reward';
 import { sanitizeMutedSuggestions } from './muted-suggestions';
 
 const PRODUCTIVITY_NUMERIC_KEYS = Object.keys(PRODUCTIVITY_LIMITS) as ProductivityNumericKey[];
@@ -270,16 +271,7 @@ export class SettingsService {
       const ema = sanitizeEmaQuestions(updateDto.emaQuestions);
       if (ema) sanitizedUpdate.emaQuestions = ema;
     }
-    if (updateDto?.enabledModules !== undefined) {
-      const current = await this.settingsModel.findOne({ userId: String(userId) }).lean();
-      const modules = sanitizeEnabledModules(updateDto.enabledModules, current?.enabledModules);
-      if (modules) sanitizedUpdate.enabledModules = modules;
-    }
-    if (updateDto?.progressSources !== undefined) {
-      const current = await this.settingsModel.findOne({ userId: String(userId) }).lean();
-      const sources = mergeProgressSources(updateDto.progressSources, current?.progressSources);
-      if (sources) sanitizedUpdate.progressSources = sources;
-    }
+    await this.applyNestedSettings(String(userId), updateDto, sanitizedUpdate);
     const notifyAnchors = ANCHOR_NOTICES.find((v) => v === updateDto?.notifyAnchors);
     if (notifyAnchors) sanitizedUpdate.notifyAnchors = notifyAnchors;
     const defaultView = DEFAULT_TASKS_VIEWS.find((v) => v === updateDto?.defaultTasksView);
@@ -320,15 +312,6 @@ export class SettingsService {
       if (!Number.isNaN(date.getTime())) sanitizedUpdate.lastWeeklyReviewAt = date;
     }
 
-    if (updateDto?.learnedPreferences !== undefined) {
-      const current = await this.settingsModel.findOne({ userId: String(userId) }).lean();
-      const learned = sanitizeLearnedPreferences(
-        updateDto.learnedPreferences,
-        current?.learnedPreferences,
-      );
-      if (learned) sanitizedUpdate.learnedPreferences = learned;
-    }
-
     const watched = WATCHED_SETTING_KEYS.filter((key) => key in sanitizedUpdate);
     // garante que o documento existe: um `upsert` simultâneo criaria outro
     const before = await this.getSettings(String(userId));
@@ -355,6 +338,39 @@ export class SettingsService {
       }
     }
     return keepPlanAiChoice(settings);
+  }
+
+  private async applyNestedSettings(
+    userId: string,
+    updateDto: UpdateSettingsDto,
+    target: Record<string, unknown>,
+  ): Promise<void> {
+    const needsCurrent =
+      updateDto?.enabledModules !== undefined ||
+      updateDto?.progressSources !== undefined ||
+      updateDto?.learnedPreferences !== undefined ||
+      updateDto?.learningReward !== undefined;
+    if (!needsCurrent) return;
+    const current = await this.settingsModel.findOne({ userId }).lean();
+    if (updateDto?.enabledModules !== undefined) {
+      const modules = sanitizeEnabledModules(updateDto.enabledModules, current?.enabledModules);
+      if (modules) target.enabledModules = modules;
+    }
+    if (updateDto?.progressSources !== undefined) {
+      const sources = mergeProgressSources(updateDto.progressSources, current?.progressSources);
+      if (sources) target.progressSources = sources;
+    }
+    if (updateDto?.learnedPreferences !== undefined) {
+      const learned = sanitizeLearnedPreferences(
+        updateDto.learnedPreferences,
+        current?.learnedPreferences,
+      );
+      if (learned) target.learnedPreferences = learned;
+    }
+    if (updateDto?.learningReward !== undefined) {
+      const reward = sanitizeLearningReward(updateDto.learningReward, current?.learningReward);
+      if (reward) target.learningReward = reward;
+    }
   }
 
   async toggleSilenceNotifications(userId: string): Promise<Settings> {

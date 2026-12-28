@@ -15,6 +15,7 @@ import {
   type VariableRewardTier,
 } from './settings.defaults';
 import { Document } from 'mongoose';
+import { normalizeLearningReward, type LearningRewardConfig } from './learning-reward';
 import type { MutableSuggestion } from './muted-suggestions';
 import type { ProgressSourcesMap } from '../progress/rules/progress-sources';
 
@@ -231,6 +232,10 @@ export class Settings extends Document {
   /** Fase 17: sugestões que a pessoa desligou de vez (as de cima só ficam quietas por um tempo). */
   @Prop({ type: [String], default: [] })
   mutedSuggestions: MutableSuggestion[];
+
+  /** Fase 16 (item 16): sinais e pesos configuráveis da função de recompensa do aprendizado. */
+  @Prop({ type: Object, default: () => normalizeLearningReward(null) })
+  learningReward: LearningRewardConfig;
 
   @Prop({
     type: Object,

@@ -1,5 +1,5 @@
 <template>
-  <!-- Sono e passos do Health Connect (ADR-048). Só aparece no app Android. -->
+  <!-- Sono e passos do Health Connect (ADR-049). Só aparece no app Android. -->
   <section v-if="state?.available" class="phone-health" aria-labelledby="phone-health-title">
     <h3 id="phone-health-title" class="title">Sono e passos</h3>
     <p class="note">
