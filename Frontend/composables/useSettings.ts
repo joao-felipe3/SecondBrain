@@ -114,8 +114,27 @@ export interface Settings {
   breakBlockedDomains: string[];
   /** Fase 17: sugestões desligadas que não têm chave própria (ver `utils/suggestions.ts`). */
   mutedSuggestions: string[];
+  /** Fase 16 (item 16): sinais e pesos configuráveis da função de recompensa do aprendizado. */
+  learningReward?: LearningRewardConfig;
   learnedPreferences?: LearnedPreferences;
 }
+
+export type RewardSignalKey =
+  'explicitFeedback' | 'completedSameDay' | 'postponedAgain' | 'ignoredSuggestion';
+
+export interface LearningRewardSignalConfig {
+  enabled: boolean;
+  weight: number;
+}
+
+export type LearningRewardConfig = Record<RewardSignalKey, LearningRewardSignalConfig>;
+
+export const DEFAULT_LEARNING_REWARD: LearningRewardConfig = {
+  explicitFeedback: { enabled: true, weight: 100 },
+  completedSameDay: { enabled: false, weight: 80 },
+  postponedAgain: { enabled: false, weight: 60 },
+  ignoredSuggestion: { enabled: false, weight: 30 },
+};
 
 export interface LearnedPreferences {
   tagMultipliers: Record<string, number>;
@@ -224,6 +243,12 @@ export const DEFAULT_SETTINGS: Settings = {
   microCelebrationEnabled: true,
   breakBlockedDomains: ['instagram.com', 'tiktok.com', 'x.com', 'reddit.com', 'youtube.com'],
   mutedSuggestions: [],
+  learningReward: {
+    explicitFeedback: { ...DEFAULT_LEARNING_REWARD.explicitFeedback },
+    completedSameDay: { ...DEFAULT_LEARNING_REWARD.completedSameDay },
+    postponedAgain: { ...DEFAULT_LEARNING_REWARD.postponedAgain },
+    ignoredSuggestion: { ...DEFAULT_LEARNING_REWARD.ignoredSuggestion },
+  },
   learnedPreferences: {
     tagMultipliers: {},
     peakHour: null,

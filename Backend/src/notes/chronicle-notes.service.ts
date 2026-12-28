@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ChronicleEntry } from '../chronicles/schemas/chronicle-entry.schema';
+import { DomainEventBus, DomainEvents, NoteChangedEvent } from '../shared/events';
 import { Note } from './note.schema';
 import { blank } from './notes.service';
 
@@ -16,6 +17,7 @@ export class ChronicleNotesService implements OnApplicationBootstrap {
   constructor(
     @InjectModel(ChronicleEntry.name) private readonly entries: Model<ChronicleEntry>,
     @InjectModel(Note.name) private readonly notes: Model<Note>,
+    private readonly events: DomainEventBus,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -40,6 +42,7 @@ export class ChronicleNotesService implements OnApplicationBootstrap {
       };
       await this.notes.updateOne({ _id: id }, { $setOnInsert: note }, { upsert: true });
       await this.entries.deleteOne({ _id: entry._id });
+      this.events.publish(DomainEvents.NoteChanged, new NoteChangedEvent(entry.userId, id, false));
     }
     return old.length;
   }

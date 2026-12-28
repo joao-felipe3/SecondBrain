@@ -151,6 +151,12 @@
           </section>
         </v-card-text>
 
+        <!-- correção rápida do nível de desafio para calibrar o Flow (Fase 16, item 21) -->
+        <FlowFeedbackBar
+          :task-id="task?._id ? String(task._id) : null"
+          :difficulty="typeof task?.difficult === 'number' ? task.difficult : null"
+        />
+
         <!-- fora da parte que rola: a pergunta chega um instante depois e não empurra o que está sendo lido -->
         <section
           v-if="effort || effortGiven"
@@ -208,6 +214,7 @@ import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { useSettings } from '~/composables/useSettings';
 import { useSuggestions } from '~/composables/useSuggestions';
 import EffortScale from '~/features/hero/components/EffortScale.vue';
+import FlowFeedbackBar from '~/features/mirror/components/FlowFeedbackBar.vue';
 import type { MaybeTask, TaskLike } from '~/models/Task';
 
 interface Props {

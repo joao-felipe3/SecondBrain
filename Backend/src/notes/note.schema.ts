@@ -7,7 +7,7 @@ export const NOTE_TRASH_DAYS = 30;
 
 /**
  * Nota livre (Fase 17B, item 6, ADR-039). O texto é guardado como a pessoa escreveu, com marcas simples (`- [ ]`, `**`):
- * nunca vira HTML. Nenhuma nota vai para a IA.
+ * nunca vira HTML. Só entra na memória da conversa se a pessoa ligar a memória e a nota não for particular.
  */
 @Schema({ collection: 'notes', versionKey: false })
 export class Note {

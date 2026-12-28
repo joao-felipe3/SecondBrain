@@ -100,7 +100,7 @@ const figures = computed(() => {
 .figures dt,
 .figures .before,
 .note {
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
   line-height: 1.35;
 }
@@ -128,7 +128,7 @@ h3 {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: #f6e3b8;
+  color: var(--evo-heading, #f6e3b8);
   font-size: 1rem;
   font-weight: 600;
   break-after: avoid;

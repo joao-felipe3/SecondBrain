@@ -1,14 +1,18 @@
-// O que ajuda quando você trava (Fase 16, itens 15, 19 e 20).
+// O que ajuda quando você trava (Fase 16, itens 15, 16, 19 e 20).
 import type { Way } from '@src/mirror/rules/debrief.util';
 import {
   beatsFixed,
+  isIgnored,
   leaderOf,
   orderWays,
   pickWay,
+  rewardOf,
+  signalCounts,
   startSituation,
   type StartAnswer,
   type StartSituation,
 } from '@src/mirror/rules/start-learning.util';
+import { DEFAULT_LEARNING_REWARD, normalizeLearningReward } from '@src/settings/learning-reward';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
 const WAYS: Way[] = ['tiny-step', 'preview', 'woop'];
@@ -110,5 +114,83 @@ describe('o que dá para afirmar', () => {
     expect(pickWay({ ...base, answers: same, seed: 'x' })).toBeNull();
     const better = [...some('tiny-step', 2, 8), ...some('preview', 9, 2)];
     expect(beatsFixed(better, WAYS, NOW)).toBe(true);
+  });
+});
+
+describe('função de recompensa configurável com feature flags (Fase 16, item 16)', () => {
+  const row = (way: Way, extra: Partial<StartAnswer> = {}): StartAnswer => ({
+    way,
+    helped: null,
+    situation: 'usual',
+    at: new Date(NOW.getTime() - 2 * 3_600_000),
+    ...extra,
+  });
+
+  it('no padrão conservador, sinais comportamentais não alteram a nota até ligar a flag', () => {
+    const completed = row('preview', { completedSameDay: true });
+    const postponed = row('tiny-step', { postponedAgain: true });
+    const dismissed = row('woop', { dismissed: true });
+    expect(rewardOf(completed, DEFAULT_LEARNING_REWARD, NOW)).toEqual({ success: 0, failure: 0 });
+    expect(rewardOf(postponed, DEFAULT_LEARNING_REWARD, NOW)).toEqual({ success: 0, failure: 0 });
+    expect(rewardOf(dismissed, DEFAULT_LEARNING_REWARD, NOW)).toEqual({ success: 0, failure: 0 });
+  });
+
+  it('com flags ligadas, concluir no dia reforça e adiar/ignorar reduzem a chance', () => {
+    const config = normalizeLearningReward({
+      explicitFeedback: { enabled: true, weight: 100 },
+      completedSameDay: { enabled: true, weight: 120 },
+      postponedAgain: { enabled: true, weight: 80 },
+      ignoredSuggestion: { enabled: true, weight: 40 },
+    });
+    // explícito + conclusão no dia é limitado ao teto de 2.0 por evento
+    expect(rewardOf(row('preview', { helped: true, completedSameDay: true }), config, NOW)).toEqual({
+      success: 2,
+      failure: 0,
+    });
+    // sem resposta explícita, concluir no dia ainda conta
+    expect(rewardOf(row('preview', { completedSameDay: true }), config, NOW)).toEqual({
+      success: 1.2,
+      failure: 0,
+    });
+    // adiar de novo penaliza
+    expect(rewardOf(row('tiny-step', { postponedAgain: true }), config, NOW)).toEqual({
+      success: 0,
+      failure: 0.8,
+    });
+    // dispensar ou deixar sem resposta/ação por 24 h conta como ignorado; recente (< 24 h) não
+    const stale = row('woop', { at: new Date(NOW.getTime() - 26 * 3_600_000) });
+    const fresh = row('woop', { at: new Date(NOW.getTime() - 2 * 3_600_000) });
+    expect(isIgnored(stale, NOW)).toBe(true);
+    expect(isIgnored(fresh, NOW)).toBe(false);
+    expect(rewardOf(stale, config, NOW)).toEqual({ success: 0, failure: 0.4 });
+    expect(rewardOf(fresh, config, NOW)).toEqual({ success: 0, failure: 0 });
+
+    // sinais comportamentais sozinhos já diferenciam o melhor jeito quando as flags estão ligadas
+    const behavioralOnly = [
+      ...Array.from({ length: 8 }, () => row('preview', { completedSameDay: true })),
+      ...Array.from({ length: 8 }, () => row('tiny-step', { postponedAgain: true })),
+      ...Array.from({ length: 6 }, () => row('woop', { dismissed: true })),
+    ];
+    expect(leaderOf(behavioralOnly, WAYS, NOW, DEFAULT_LEARNING_REWARD)).toBeNull();
+    expect(leaderOf(behavioralOnly, WAYS, NOW, config)).toBe('preview');
+    expect(signalCounts(behavioralOnly, WAYS, NOW)).toEqual({
+      explicitFeedback: 0,
+      completedSameDay: 8,
+      postponedAgain: 8,
+      ignoredSuggestion: 6,
+    });
+  });
+
+  it('com todas as flags desligadas, não afirma líder e volta para a ordem fixa', () => {
+    const allOff = normalizeLearningReward({
+      explicitFeedback: { enabled: false, weight: 100 },
+      completedSameDay: { enabled: false, weight: 80 },
+      postponedAgain: { enabled: false, weight: 60 },
+      ignoredSuggestion: { enabled: false, weight: 30 },
+    });
+    const answers = [...some('preview', 9, 1), ...some('tiny-step', 1, 7)];
+    expect(leaderOf(answers, WAYS, NOW, allOff)).toBeNull();
+    expect(beatsFixed(answers, WAYS, NOW, allOff)).toBe(false);
+    expect(pickWay({ ...base, answers, seed: 'x', rewardConfig: allOff })).toBeNull();
   });
 });

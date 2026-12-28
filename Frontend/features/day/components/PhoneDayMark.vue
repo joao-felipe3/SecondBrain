@@ -10,11 +10,29 @@
 </template>
 
 <script setup lang="ts">
-import { Anchor, CalendarClock, Check, SkipForward, Utensils } from 'lucide-vue-next';
+import {
+  Anchor,
+  BookOpen,
+  Briefcase,
+  CalendarClock,
+  Check,
+  Dumbbell,
+  Footprints,
+  Hourglass,
+  Moon,
+  SkipForward,
+  Sparkle,
+  Utensils,
+} from 'lucide-vue-next';
 import { computed, type Component } from 'vue';
 import type { AgendaEntry } from '~/features/day/utils/dayAgenda';
 
-const props = defineProps<{ entry: AgendaEntry; quests?: number }>();
+const props = defineProps<{
+  entry: AgendaEntry;
+  quests?: number;
+  /** No resumo, a janela livre tem ampulheta; na linha do dia, é só um rebite no veio. */
+  hourglass?: boolean;
+}>();
 
 const count = computed(() => (props.entry.type === 'window' ? (props.quests ?? 0) : 0));
 
@@ -25,12 +43,32 @@ const anchorIcon = computed<Component | null>(() => {
   if (status === 'skipped') return SkipForward;
   return kind === 'meal' ? Utensils : Anchor;
 });
-const icon = computed(() => (props.entry.type === 'commitment' ? CalendarClock : anchorIcon.value));
+const ROUTINE_ICONS: Record<string, Component> = {
+  sleep: Moon,
+  meal: Utensils,
+  commute: Footprints,
+  class: BookOpen,
+  work: Briefcase,
+  workout: Dumbbell,
+  other: Sparkle,
+};
+
+const icon = computed(() => {
+  const { entry } = props;
+  if (entry.type === 'commitment') return CalendarClock;
+  if (entry.type === 'routine') return ROUTINE_ICONS[entry.kind] ?? Sparkle;
+  if (entry.type === 'window') return props.hourglass ? Hourglass : null;
+  return anchorIcon.value;
+});
 
 const tone = computed(() => {
   const { entry } = props;
   if (entry.type === 'commitment') return 'is-commitment';
-  if (entry.type === 'window') return count.value ? 'is-wax is-quests' : 'is-rivet';
+  if (entry.type === 'window') {
+    if (props.hourglass) return 'is-routine';
+    return count.value ? 'is-wax is-quests' : 'is-rivet';
+  }
+  if (entry.type === 'routine') return 'is-routine';
   if (entry.type !== 'anchor') return 'is-rivet';
   if (entry.anchor.status === 'done') return 'is-wax is-done';
   return entry.anchor.status === 'due' ? 'is-wax is-due' : 'is-wax';
@@ -43,8 +81,8 @@ const tone = computed(() => {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 1px solid rgba(20, 8, 2, 0.7);
   /* cera: a borda não é um círculo certo */
   border-radius: 52% 48% 54% 46% / 47% 53% 47% 53%;
@@ -66,6 +104,13 @@ const tone = computed(() => {
   inset: 2.5px;
   border: 1px solid rgba(255, 236, 194, 0.4);
   border-radius: 50%;
+}
+
+.mark.is-routine {
+  border: 1.5px solid #d8a654;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6d431f, #2c1406 72%);
+  color: #ffe3a6;
 }
 
 .mark.is-commitment {

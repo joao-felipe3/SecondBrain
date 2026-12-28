@@ -38,6 +38,9 @@
       <button type="button" class="action" @click="ask('sites')">Cobrir sites no Chrome</button>
     </template>
     <p v-else-if="state.sites" class="note">Os sites no Chrome também são cobertos.</p>
+    <p v-if="state.on && state.contract" class="note">
+      Há um contrato de foco valendo: desligar o Guardião agora fica registrado como quebra.
+    </p>
     <p v-if="problem" class="note" role="alert">{{ problem }}</p>
   </div>
 </template>

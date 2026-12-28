@@ -154,6 +154,53 @@ public class GuardianRulesTest {
     }
 
     @Test
+    public void oUsuarioSemLoginTemHifenEOCaminhoNaoAceitaBarra() {
+        assertTrue(GuardianRules.safeId("default-user"));
+        assertTrue(GuardianRules.safeId("507f1f77bcf86cd799439011"));
+        assertFalse(GuardianRules.safeId("a/../b"));
+        assertFalse(GuardianRules.safeId(""));
+    }
+
+    private static JSONObject contract() throws Exception {
+        return new JSONObject("{'id':'c1','startsAt':0,'endsAt':3600000}");
+    }
+
+    @Test
+    public void pausarOuMexerNoRelogioNoContratoFicaRegistradoUmaVez() throws Exception {
+        GuardianContract watch = new GuardianContract(null);
+        assertTrue(watch.look(contract(), false, false, 0, 0, 1).isEmpty());
+        assertTrue(watch.look(contract(), false, false, 59_000, 59_000, 1).isEmpty());
+        assertEquals("paused", watch.look(contract(), false, false, 60_000, 60_000, 1).get(0).getString("kind"));
+        assertTrue(watch.look(contract(), false, false, 61_000, 61_000, 1).isEmpty());
+        // dormir não é mexer no relógio
+        assertTrue(watch.look(contract(), true, false, 600_000, 600_000, 1).isEmpty());
+        assertEquals("clock-changed", watch.look(null, true, false, 9_000_000, 601_000, 1).get(0).getString("kind"));
+    }
+
+    @Test
+    public void soContaOGuardiaoParadoPorAcaoDaPessoa() throws Exception {
+        GuardianContract watch = new GuardianContract(null);
+        watch.look(contract(), true, false, 0, 0, 1);
+        String saved = watch.save();
+        assertEquals("client-closed", new GuardianContract(saved).back(true, 300_000, 300_000, 1).get(0).getString("kind"));
+        // o Android encerrou, o celular reiniciou ou foi coisa de instantes
+        assertTrue(new GuardianContract(saved).back(false, 300_000, 300_000, 1).isEmpty());
+        assertTrue(new GuardianContract(saved).back(true, 300_000, 300_000, 2).isEmpty());
+        assertTrue(new GuardianContract(saved).back(true, 30_000, 30_000, 1).isEmpty());
+    }
+
+    @Test
+    public void desligarOuPerderOsSitesNoContratoFicaRegistrado() throws Exception {
+        GuardianContract watch = new GuardianContract(null);
+        watch.look(contract(), true, true, 0, 0, 1);
+        assertEquals("extension-off", watch.look(contract(), true, false, 1000, 1000, 1).get(0).getString("kind"));
+        assertEquals("client-closed", watch.off(contract(), "desligado", 2000).get(0).getString("kind"));
+        assertTrue(watch.off(contract(), "desligado", 3000).isEmpty());
+        assertTrue(watch.off(null, "desligado", 4000).isEmpty());
+        assertEquals(0, watch.watchedAt());
+    }
+
+    @Test
     public void asVisitasViramSinaisEmPartes() throws Exception {
         GuardianVisits visits = new GuardianVisits();
         assertNull(visits.observe(0, "social", INSTAGRAM, false, 0));

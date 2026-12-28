@@ -9,7 +9,9 @@ import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { CyclePlanModule } from './cycle-plan.module';
+import { FlowLevelingModule } from './flow-leveling.module';
 import { LightWeekModule } from './light-week.module';
+import { StartHelpOutcomeListener } from './listeners/start-help-outcome.listener';
 import { MirrorController } from './mirror.controller';
 import { Debrief, DebriefSchema } from './schemas/debrief.schema';
 import { PatternChoice, PatternChoiceSchema } from './schemas/pattern-choice.schema';
@@ -27,6 +29,7 @@ import { TechniquesService } from './services/techniques.service';
 @Module({
   imports: [
     CyclePlanModule,
+    FlowLevelingModule,
     GamificationModule,
     JournalModule,
     LightWeekModule,
@@ -50,6 +53,7 @@ import { TechniquesService } from './services/techniques.service';
     LoadService,
     PatternsService,
     PortraitService,
+    StartHelpOutcomeListener,
     StartHelpService,
     TechniquesService,
   ],

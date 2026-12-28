@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { REWARD_SIGNAL_KEYS, type RewardSignalKey } from '../../settings/learning-reward';
 import { AVOIDANCE_WAYS, type Way } from '../rules/debrief.util';
 import { START_SITUATIONS, type StartSituation } from '../rules/start-learning.util';
 
@@ -38,6 +39,20 @@ export class StartHelp extends Document {
   /** A pessoa zerou o placar: a resposta continua no Espelho, mas não ensina mais. */
   @Prop({ type: Boolean, default: false })
   forgotten?: boolean;
+
+  /** Sinais comportamentais opcionais (Fase 16, item 16, ADR-048): só entram se a flag estiver ligada. */
+  @Prop({ type: Boolean, default: false })
+  completedSameDay?: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  postponedAgain?: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  dismissed?: boolean;
+
+  /** Quais feature flags de recompensa estavam ativas quando o destaque foi escolhido. */
+  @Prop({ type: [String], enum: REWARD_SIGNAL_KEYS, default: [] })
+  rewardFlags?: RewardSignalKey[];
 }
 
 export const StartHelpSchema = SchemaFactory.createForClass(StartHelp);

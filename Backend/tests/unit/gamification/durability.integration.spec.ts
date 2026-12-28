@@ -44,6 +44,19 @@ describe('DurabilityService & integration (Fase 9, Fatia 4)', () => {
     expect(order?.value).toBe(80);
   });
 
+  it('o sono medido entra como `health`, só o de hoje, e a resposta da pessoa vence', async () => {
+    const ended = new Date('2026-12-09T09:00:00.000Z');
+    expect(await h.durability.recordMeasuredSleep(U, 430, ended, NOW)).toEqual({ recorded: true });
+    expect(await h.durability.sleepOn(U, '2026-12-09')).toBe('good');
+
+    await h.durability.recordSignal(U, 'sleep', 30, 'manual', '2026-12-09');
+    expect(await h.durability.sleepOn(U, '2026-12-09')).toBe('bad');
+
+    const old = new Date('2026-12-06T09:00:00.000Z');
+    expect(await h.durability.recordMeasuredSleep(U, 430, old, NOW)).toEqual({ recorded: false });
+    expect(await h.durability.sleepOn(U, '2026-12-06')).toBeNull();
+  });
+
   it('records upkeep signal on task completion without granting XP', async () => {
     await completeTask({ kind: 'upkeep', pillar: 'food' });
     const rows = await h.durabilitySignalModel.find({ userId: U, pillar: 'food' }).lean();

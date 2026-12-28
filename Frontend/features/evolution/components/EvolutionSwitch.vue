@@ -8,6 +8,7 @@
       :aria-pressed="option.value === modelValue"
       @click="emit('update:modelValue', option.value)"
     >
+      <slot name="icon" :value="option.value" />
       {{ option.label }}
     </button>
   </span>

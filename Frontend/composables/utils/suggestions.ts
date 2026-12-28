@@ -84,6 +84,11 @@ const TELAS = {
     why: () =>
       'Decompor: tarefa difícil, com 4 pomodoros ou mais, ou adiada 2 vezes. Batch: tarefa fácil, curta ou repetitiva.',
   },
+  'flow-leveling': {
+    name: 'Nivelamento dinâmico de Flow',
+    why: () =>
+      'Cruza suas correções (“foi fácil”, “na medida”, “foi difícil”), o esforço percebido e adiamentos dos últimos 28 dias para sugerir o nível de desafio ideal. Nada muda sem você.',
+  },
   techniques: {
     name: 'Suas técnicas na tarefa',
     why: () => 'Uma técnica que você escreveu combina com a situação desta tarefa.',
@@ -99,8 +104,18 @@ const TELAS = {
   },
   'start-help-learning': {
     name: 'Destacar o que ajuda você a começar',
-    why: () =>
-      'Usa as suas respostas de “Ajudou a começar?” e a situação do momento. Às vezes destaca um jeito menos usado, para conhecer. O placar fica na Evolução, em “Sobre mim”.',
+    why: (s) => {
+      const r = s.learningReward;
+      const extras = [
+        r?.completedSameDay?.enabled && 'concluir no mesmo dia',
+        r?.postponedAgain?.enabled && 'adiar de novo',
+        r?.ignoredSuggestion?.enabled && 'dispensar sugestão',
+      ].filter(Boolean);
+      const signals = extras.length
+        ? `as respostas de “Ajudou?” e ${extras.join(', ')}`
+        : 'as suas respostas de “Ajudou a começar?”';
+      return `Usa ${signals} e a situação do momento. Às vezes destaca um jeito menos usado, para conhecer. O placar e os sinais ficam na Evolução e em Configurações → Cognitivo.`;
+    },
   },
   'effort-forecast': {
     name: 'Quanto a missão deve gastar',

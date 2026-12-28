@@ -9,6 +9,8 @@ export interface PhoneGuardianStatus {
   /** O servidor não aceita mais a credencial deste aparelho. */
   needsLogin: boolean;
   deviceId?: string | null;
+  /** Há um contrato de foco valendo. */
+  contract?: boolean;
 }
 
 export interface PhoneGuardian {

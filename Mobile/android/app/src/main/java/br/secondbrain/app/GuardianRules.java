@@ -93,6 +93,11 @@ final class GuardianRules {
 
     private GuardianRules() {}
 
+    /** O que pode entrar no caminho de um endereço. Sem login, o usuário é `default-user`. */
+    static boolean safeId(String id) {
+        return id != null && id.matches("[A-Za-z0-9_-]+");
+    }
+
     static Cover cover(JSONObject sync, String packageName, long now, int tz, GuardianMemory memory) {
         if (sync == null || packageName == null || !sync.optBoolean("active")) return null;
         String category = categoryOf(sync, packageName);
@@ -152,7 +157,7 @@ final class GuardianRules {
         return soft.optBoolean("break".equals(focus.optString("phase")) ? "breaks" : "focus") ? focus : null;
     }
 
-    private static JSONObject contractAt(JSONObject sync, long now, GuardianMemory memory) {
+    static JSONObject contractAt(JSONObject sync, long now, GuardianMemory memory) {
         JSONObject contract = sync.optJSONObject("contract");
         if (contract == null || now < contract.optLong("startsAt") || now >= contract.optLong("endsAt")) return null;
         return memory.contractReleased(contract.optString("id")) ? null : contract;

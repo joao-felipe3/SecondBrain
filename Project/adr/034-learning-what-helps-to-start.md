@@ -42,6 +42,5 @@ de um terço das vezes quando os jeitos ajudavam quase igual (70% contra 50%). C
 ## Consequências
 
 - No começo o destaque é quase um sorteio. A diferença só deve aparecer depois de algumas semanas.
-- A recompensa é só a resposta "Ajudou". Usar também "concluiu no dia" ou "adiou de novo" (item 16) fica para depois de ver se as
-  respostas bastam.
+- A recompensa começa só com a resposta "Ajudou"; sinais comportamentais extras ("concluiu no dia", "adiou de novo" e "dispensou/ignorou") passaram a ser configuráveis por feature flags e pesos em 28/12/2026 ([ADR-048](048-configurable-learning-reward-flags.md), item 16).
 - Uma segunda pergunta só entra depois de avaliar esta com uso real.

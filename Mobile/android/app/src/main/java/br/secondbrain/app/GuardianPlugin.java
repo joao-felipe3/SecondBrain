@@ -12,6 +12,8 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** O que a página usa para ligar o Guardião: as duas permissões do Android e a credencial deste aparelho. */
 @CapacitorPlugin(name = "Guardian")
@@ -30,6 +32,17 @@ public class GuardianPlugin extends Plugin {
         ContextCompat.startForegroundService(context, new Intent(context, GuardianService.class));
     }
 
+    private static boolean contractHolds(Context context) {
+        try {
+            String sync = GuardianService.prefs(context).getString("sync", null);
+            if (sync == null) return false;
+            GuardianMemory memory = new GuardianMemory(GuardianService.prefs(context).getString("memory", null));
+            return GuardianRules.contractAt(new JSONObject(sync), System.currentTimeMillis(), memory) != null;
+        } catch (JSONException broken) {
+            return false;
+        }
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         startIfOn(getContext());
@@ -40,6 +53,7 @@ public class GuardianPlugin extends Plugin {
         result.put("on", GuardianService.prefs(getContext()).getBoolean("on", false));
         result.put("needsLogin", GuardianService.prefs(getContext()).getBoolean("needsLogin", false));
         result.put("deviceId", GuardianService.prefs(getContext()).getString("deviceId", null));
+        result.put("contract", contractHolds(getContext()));
         call.resolve(result);
     }
 
@@ -62,7 +76,9 @@ public class GuardianPlugin extends Plugin {
     public void start(PluginCall call) {
         GuardianService.prefs(getContext())
             .edit()
-            .clear()
+            // a fila, a vigia e o que a emergência abriu continuam
+            .remove("sync")
+            .remove("needsLogin")
             .putBoolean("on", true)
             .putString("userId", call.getString("userId", ""))
             .putString("token", call.getString("token"))
@@ -74,8 +90,8 @@ public class GuardianPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
-        getContext().stopService(new Intent(getContext(), GuardianService.class));
-        GuardianService.prefs(getContext()).edit().clear().apply();
-        call.resolve();
+        GuardianService.afterOff = call::resolve;
+        Intent off = new Intent(getContext(), GuardianService.class).setAction(GuardianService.TURN_OFF);
+        ContextCompat.startForegroundService(getContext(), off);
     }
 }

@@ -51,17 +51,17 @@ const unknown = computed(() =>
 .more {
   min-height: 44px;
   margin-top: 8px;
-  color: #ffe19a;
+  color: var(--evo-accent, #ffe19a);
   text-decoration: underline;
 }
 
 .more:focus-visible {
-  outline: 3px solid #ffe19a;
+  outline: 3px solid var(--evo-accent, #ffe19a);
 }
 
 .hint {
   margin-top: 14px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 </style>

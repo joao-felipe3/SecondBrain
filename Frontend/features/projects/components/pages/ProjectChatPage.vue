@@ -95,7 +95,7 @@
             v-else-if="chat.memory.value === false"
             type="button"
             class="chat-memory"
-            title="Para a conversa lembrar das tarefas que você já concluiu"
+            title="Para a conversa lembrar das tarefas concluídas, da Descarga e das notas (exceto particulares)"
             data-testid="chat-memory-off"
             @click="openSettings('vigilia', 'memory')"
           >

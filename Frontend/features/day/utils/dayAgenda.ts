@@ -9,6 +9,8 @@ export type AgendaEntry =
       start: number;
       end: number;
       name: string;
+      /** sono, refeição, aula...: escolhe o desenho do sinete */
+      kind: string;
     }
   | { type: 'anchor'; key: string; start: number; anchor: AnchorDayItem }
   | { type: 'window'; key: string; start: number; index: number; window: DayWindow };
@@ -33,6 +35,7 @@ export function dayAgenda(
         start: block.start,
         end: block.end,
         name: block.name,
+        kind: block.kind,
       })),
     ...anchors.map((anchor) => ({
       type: 'anchor' as const,

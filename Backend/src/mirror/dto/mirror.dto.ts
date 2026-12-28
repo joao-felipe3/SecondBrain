@@ -1,4 +1,4 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -13,7 +13,9 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { LEARNING_REWARD_LIMITS } from '../../settings/learning-reward';
 import {
   CYCLE_TUNING,
   CYCLE_WEEKS,
@@ -21,6 +23,7 @@ import {
   type CycleWeeks,
   type WeekIntensity,
 } from '../rules/cycle-plan.util';
+import { FLOW_VERDICTS, type FlowVerdict } from '../rules/flow-leveling.util';
 import {
   BOTTLENECKS,
   ESTIMATE_MISSES,
@@ -60,6 +63,41 @@ export class LightWeekChoiceDto {
 export class StartHelpDto {
   @IsIn(START_HELP_CHOICES)
   choice!: StartHelpChoice;
+}
+
+export class LearningRewardSignalDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(LEARNING_REWARD_LIMITS.minWeight)
+  @Max(LEARNING_REWARD_LIMITS.maxWeight)
+  weight?: number;
+}
+
+/** Feature flags e pesos da função de recompensa do aprendizado (Fase 16, item 16, ADR-048). */
+export class LearningRewardDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  explicitFeedback?: LearningRewardSignalDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  completedSameDay?: LearningRewardSignalDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  postponedAgain?: LearningRewardSignalDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  ignoredSuggestion?: LearningRewardSignalDto;
 }
 
 /** O plano de algumas semanas. Metas em minutos de foco por semana. */
@@ -115,6 +153,21 @@ export class RecoveryDayDto {
   @IsOptional()
   @Matches(DAY)
   day?: string;
+}
+
+/** Correção rápida da pessoa ("foi fácil / na medida / foi difícil") para calibrar o Flow (Fase 16, itens 18 e 21). */
+export class FlowFeedbackDto {
+  @IsMongoId()
+  taskId!: string;
+
+  @IsIn(FLOW_VERDICTS)
+  verdict!: FlowVerdict;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  difficulty?: number | null;
 }
 
 /** As três perguntas, todas opcionais. O que não vier fica sem resposta. */

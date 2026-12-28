@@ -139,12 +139,12 @@ onMounted(() => load(null));
 }
 h4 {
   margin: 0;
-  color: #f0d9a4;
+  color: var(--evo-heading, #f0d9a4);
   font: 400 1.2rem/1.25 var(--font-guild-title);
 }
 .hint {
   margin: 0;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 ul {
@@ -160,10 +160,10 @@ ul {
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.7rem 0.85rem;
-  border: 1px solid #4d444c;
+  border: 1px solid var(--evo-line, #4d444c);
   border-left: 4px solid #7fae5b;
   border-radius: 6px;
-  background: #2b2428;
+  background: var(--evo-box, #2b2428);
   overflow-wrap: anywhere;
 }
 .entry.is-confirmed {
@@ -179,25 +179,25 @@ ul {
   gap: 0.3rem 0.9rem;
 }
 .tools :deep(.step) {
-  border-color: #6b5f58;
-  background: #171214;
-  color: #f5ecd6;
+  border-color: var(--evo-line, #6b5f58);
+  background: var(--evo-field, #171214);
+  color: var(--evo-ink, #f5ecd6);
 }
 .tools :deep(.step:hover:not(:disabled)) {
-  background: #4d444c;
+  background: var(--evo-line, #4d444c);
 }
 .tools :deep(.step.is-on) {
-  border-color: #ffe19a;
+  border-color: var(--evo-accent, #ffe19a);
   background: #e8d2a2;
   color: #2a1a0e;
 }
 .tools :deep(.step:focus-visible) {
-  outline-color: #ffe19a;
+  outline-color: var(--evo-accent, #ffe19a);
 }
 .story {
   gap: 0.15rem;
   padding: 0.35rem 0 0;
-  border-top: 1px solid #4d444c;
+  border-top: 1px solid var(--evo-line, #4d444c);
   font-size: 0.94rem;
 }
 .link,
@@ -205,7 +205,7 @@ ul {
   min-height: 44px;
   border: 0;
   background: none;
-  color: #ffe19a;
+  color: var(--evo-accent, #ffe19a);
   font: inherit;
   font-size: 0.94rem;
   text-decoration: underline;
@@ -213,7 +213,7 @@ ul {
 }
 .link:focus-visible,
 .more:focus-visible {
-  outline: 2px solid #ffe19a;
+  outline: 2px solid var(--evo-accent, #ffe19a);
   outline-offset: 2px;
 }
 </style>

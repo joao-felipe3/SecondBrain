@@ -26,6 +26,7 @@
         </li>
       </ul>
       <WhyLink v-if="fromCycle" id="cycle-plan" />
+      <WhyLink v-if="fromFlow && plan.flowHint" id="flow-leveling" :detail="plan.flowHint.detail" />
       <button
         v-if="settings.dayPlanAiEnabled"
         type="button"
@@ -81,6 +82,12 @@ const { plan, explanation, explainNote, explaining, explain } = useDayPlan(toRef
 const isEmpty = computed(() => !plan.value.top.length && !plan.value.risks.length);
 /** Alguma tarefa subiu por causa do plano de algumas semanas? */
 const fromCycle = computed(() => plan.value.top.some(({ reasons }) => reasons.includes('Do seu plano')));
+/** Alguma tarefa subiu pelo nivelamento dinâmico de Flow? */
+const fromFlow = computed(() =>
+  plan.value.top.some(({ reasons }) =>
+    reasons.some((r) => r === 'Desafio na medida' || r === 'Mais leve para o ritmo atual'),
+  ),
+);
 const openDay = () => void router?.push('/day');
 
 const shortDay = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;

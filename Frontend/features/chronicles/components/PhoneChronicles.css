@@ -1,8 +1,50 @@
+/* o salão pede altura para os dois caberem em pé */
+.chron-room {
+  --head-h: calc(min(63.3vw, 36dvh) + env(safe-area-inset-top, 0px));
+}
+
+/* o nome da sala numa placa ao centro, entre o Bardo e o Mestre */
+.chron-room :deep(.phone-head-row) {
+  justify-content: center;
+  text-align: center;
+}
+
+.chron-room :deep(.phone-head-titles) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 26px 7px;
+  border: 1.5px solid #e1b663;
+  border-radius: 10px;
+  background:
+    linear-gradient(rgba(40, 18, 6, 0.25), rgba(20, 8, 2, 0.65)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 6px 12px rgba(0, 0, 0, 0.6);
+}
+
+.chron-room :deep(.phone-head-titles)::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background:
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      top / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      top / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      bottom / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      bottom / 7px 7px no-repeat;
+}
+
 .chron-tabs {
   gap: 5px;
   padding: 5px;
   margin-bottom: 12px;
-  border: 1.5px solid rgba(196, 148, 72, 0.48);
+  border: 1.5px solid #c99748;
   border-radius: 9px;
   background:
     linear-gradient(180deg, rgba(255, 224, 168, 0.08) 0%, transparent 32%),
@@ -30,21 +72,83 @@
 }
 
 .chron-tab[aria-selected='true'] {
-  border-color: #f4ca72;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 236, 168, 0.36), transparent 68%),
-    linear-gradient(180deg, #be802c 0%, #804912 100%);
+  border-color: #ffe3a6;
+  background: linear-gradient(#f4d488, #c99037 55%, #9a6320);
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 214, 0.56),
-    0 2px 6px rgba(0, 0, 0, 0.4);
-  color: #fff8e6;
-  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.68);
+    inset 0 1px 0 #fff3cc,
+    0 0 14px rgba(255, 190, 90, 0.55);
+  color: #2c1503;
 }
 
 .tab-icon {
   flex: none;
-  width: 15px;
-  height: 15px;
+  box-sizing: border-box;
+  width: 27px;
+  height: 27px;
+  padding: 5px;
+  border: 1.5px solid #c99748;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6d431f, #2c1406 72%);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+  color: #ffe3a6;
+}
+
+/* a barra é uma tábua rebitada; a aba aberta desce numa ponta, como um marcador */
+.chron-tabs.chron-tabs {
+  position: relative;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow: visible;
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 0 0 3.5px rgba(201, 151, 72, 0.45),
+    0 6px 12px rgba(0, 0, 0, 0.5);
+}
+
+.chron-tabs::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background:
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      top / 6px 6px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      top / 6px 6px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) left
+      bottom / 6px 6px no-repeat,
+    radial-gradient(circle at 35% 32%, #fff0c4 0 18%, #c08f3e 45%, #4a2a0c 70%, transparent 74%) right
+      bottom / 6px 6px no-repeat;
+  pointer-events: none;
+}
+
+/* um losango de latão no lugar do friso entre as abas */
+.chron-tab.chron-tab + .chron-tab::before {
+  top: 50%;
+  bottom: auto;
+  left: -8px;
+  width: 7px;
+  height: 7px;
+  background: #c99748;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.chron-tab[aria-selected='true'] .tab-icon {
+  border-color: #ffe3a6;
+  background: radial-gradient(circle at 35% 30%, #d0492f, #83200f 62%, #56100a);
+  color: #ffe7b0;
+  text-shadow: none;
+}
+
+.chron-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 16px;
+  height: 8px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: #ffe3a6;
+  transform: translateX(-50%);
 }
 
 .diary {
@@ -53,14 +157,44 @@
 
 .filters {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
-  margin: 0 0 13px;
+  margin: 0;
+}
+
+/* os filetes dos lados terminam num losango */
+.filters::before,
+.filters::after {
+  content: '';
+  flex: 1;
+  height: 9px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l5 5-5 5-5-5z' fill='%23c99748'/%3E%3C/svg%3E")
+      right center / 9px 9px no-repeat,
+    linear-gradient(90deg, transparent, #c99748) left center / 100% 1px no-repeat;
+}
+
+.filters::after {
+  transform: scaleX(-1);
+}
+
+.filter-icon {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .filters button {
-  flex: 1 1 auto;
-  min-height: 44px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid rgba(196, 148, 72, 0.42);
   border-radius: 999px;
@@ -80,6 +214,8 @@
 
 .filters button[aria-pressed='true'] {
   border-color: #d4a14c;
+  outline: 1.5px solid #d4a14c;
+  outline-offset: 2px;
   background: linear-gradient(180deg, #f6e9cb 0%, #e1c794 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 253, 244, 0.9),
@@ -93,91 +229,175 @@
   outline-offset: 1px;
 }
 
-/* Fólios diários de pergaminho iluminado */
-.diary :deep(.day) {
+/* a folha de cada dia: algodão claro, borda de latão */
+.diary :deep(.day),
+.chron-folio {
   position: relative;
-  margin-bottom: 12px;
-  padding: 13px 15px 12px;
-  border: 1.5px solid #9e733e;
-  border-radius: 8px;
-  background:
-    radial-gradient(ellipse at 20% 6%, rgba(255, 252, 240, 0.72), transparent 52%),
-    radial-gradient(ellipse at 86% 96%, rgba(124, 74, 24, 0.22), transparent 54%),
-    repeating-linear-gradient(0deg, rgba(112, 74, 28, 0.02) 0 1px, transparent 1px 5px),
-    linear-gradient(180deg, #f5e9ce 0%, #e3ce9f 100%);
+  border: 2px solid #c99748;
+  border-radius: 10px;
+  background: url(/imagens/phone/cotton.webp) 0 0 / 256px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 253, 244, 0.9),
-    inset 0 0 20px rgba(120, 74, 24, 0.16),
-    0 3px 0 #1c0c04,
-    0 8px 18px rgba(0, 0, 0, 0.48);
+    inset 0 0 26px rgba(150, 104, 44, 0.22),
+    0 0 0 3px #2a1407,
+    0 10px 22px rgba(0, 0, 0, 0.55);
   color: #241307;
 }
 
-.diary :deep(.day)::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(146, 104, 48, 0.24);
-  border-radius: 5px;
-  pointer-events: none;
+.diary :deep(.day) {
+  margin: 22px 0 16px;
+  padding: 30px 12px 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 150'%3E%3Cg opacity='.16' fill='%238c602c'%3E%3Cpath d='M150 14C118 20 82 44 62 82l-8 26 22-18c40-10 66-42 74-76z'/%3E%3Cpath d='M56 112l52-58' stroke='%238c602c' stroke-width='3'/%3E%3Cellipse cx='50' cy='128' rx='26' ry='16'/%3E%3Cpath d='M38 116h24v-10H38z'/%3E%3C/g%3E%3C/svg%3E")
+      right 10px bottom 8px / 120px no-repeat,
+    url(/imagens/phone/cotton.webp) 0 0 / 256px;
 }
 
+/* um dia só não deixa metade da tela em madeira lisa */
+.diary :deep(.day:only-of-type) {
+  min-height: max(0px, calc(100dvh - 565px));
+}
+
+/* a data numa fita com as pontas dobradas para trás e pesponto dourado, a cavalo na borda */
 .diary :deep(h2) {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px dashed rgba(138, 94, 40, 0.4);
-  color: #7d190e;
-  font: 400 1.06rem/1.18 var(--font-guild-title);
-  letter-spacing: 0.015em;
+  position: absolute;
+  z-index: 2;
+  top: -20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 176px;
+  margin: 0;
+  padding: 9px 28px;
+  color: #ffe9bd;
+  font: 400 1.1rem/1.18 var(--font-guild-title);
+  text-shadow: 0 1px 2px #3a0802;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* as pontas, atrás e um pouco abaixo */
+.diary :deep(h2)::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  top: 8px;
+  right: -20px;
+  bottom: -7px;
+  left: -20px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%, 11px 50%);
+  background: linear-gradient(#7d1a0d, #4f0d05);
+}
+
+.diary :deep(h2)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 3px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l5 5-5 5-5-5z' fill='%23f2cd7c'/%3E%3C/svg%3E")
+      11px center / 8px 8px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l5 5-5 5-5-5z' fill='%23f2cd7c'/%3E%3C/svg%3E")
+      calc(100% - 11px) center / 8px 8px no-repeat,
+    repeating-linear-gradient(90deg, #f2cd7c 0 5px, transparent 5px 9px) 0 3px / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, #f2cd7c 0 5px, transparent 5px 9px) 0 calc(100% - 3px) / 100% 1px
+      no-repeat,
+    linear-gradient(#c23a24, #8a1f10);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.diary :deep(h2:focus-visible) {
+  text-decoration: underline;
 }
 
 .diary :deep(small) {
-  padding: 2px 8px;
-  border: 1px solid rgba(146, 104, 48, 0.36);
+  padding: 2px 9px;
+  border: 1.5px solid #c99748;
   border-radius: 999px;
-  background: rgba(140, 96, 44, 0.12);
-  color: #4f2f12;
+  background: linear-gradient(#fff3cc, #f0cf86);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color: #4a1c08;
+  text-shadow: none;
   font: 700 0.72rem/1.2 var(--font-guild-body);
   font-variant-numeric: tabular-nums;
 }
 
 .diary :deep(ul) {
   position: relative;
-  z-index: 1;
+}
+
+.diary :deep(ul)::after {
+  content: '';
+  display: block;
+  width: 180px;
+  height: 20px;
+  margin: 12px auto 4px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 20'%3E%3Cpath d='M4 10h64M112 10h64' stroke='%23a5762f' stroke-width='1.2'/%3E%3Cpath d='M90 2l8 8-8 8-8-8z' fill='none' stroke='%23a5762f' stroke-width='1.6'/%3E%3Cpath d='M90 6l4 4-4 4-4-4z' fill='%2383200f'/%3E%3Cpath d='M80 10c-6-7-12-2-8 2M100 10c6-7 12-2 8 2' fill='none' stroke='%23a5762f' stroke-width='1.3'/%3E%3C/svg%3E")
+    center / 180px no-repeat;
 }
 
 .diary :deep(li) {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px solid rgba(138, 94, 40, 0.16);
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 8px 4px;
+  border-radius: 10px;
   font: 400 0.94rem/1.38 var(--font-guild-body);
 }
 
-.diary :deep(li:last-child) {
-  padding-bottom: 2px;
-  border-bottom: 0;
+.diary :deep(li:nth-child(odd)) {
+  background: rgba(165, 118, 47, 0.1);
+}
+
+/* o fio de latão que liga um medalhão ao outro */
+.diary :deep(li:not(:last-child))::before {
+  content: '';
+  position: absolute;
+  top: 48px;
+  bottom: -14px;
+  left: 23px;
+  width: 2px;
+  background: #b08438;
 }
 
 .diary :deep(li svg) {
+  z-index: 1;
   flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 4px;
-  margin-top: 1px;
   box-sizing: border-box;
-  border: 1px solid rgba(154, 110, 48, 0.44);
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border: 2px solid #e1b663;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255, 246, 222, 0.8), rgba(214, 182, 124, 0.56));
-  box-shadow: inset 0 1px 0 rgba(255, 253, 244, 0.7);
+  background: radial-gradient(circle at 35% 30%, #57be84, #1c6b3d 56%, #0a341c);
+  box-shadow:
+    0 0 0 1.5px #4a2a0c,
+    0 3px 5px rgba(0, 0, 0, 0.4);
   fill: none;
-  stroke: #7a2612;
-  stroke-width: 2.1;
+  stroke: #fff6e4;
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.diary :deep(li.is-memory svg) {
+  background: radial-gradient(circle at 35% 30%, #e0ac48, #9c6a18 56%, #4a2e06);
+}
+
+.diary :deep(li.is-bard svg) {
+  background: radial-gradient(circle at 35% 30%, #d0492f, #83200f 56%, #4a0d06);
+}
+
+.diary :deep(li.is-mentor svg) {
+  background: radial-gradient(circle at 35% 30%, #a470e8, #6333a3 56%, #33155c);
+}
+
+.diary :deep(li.is-relic svg) {
+  background: radial-gradient(circle at 35% 30%, #5d92d8, #2a5690 56%, #112a4c);
 }
 
 .diary :deep(strong) {
@@ -185,9 +405,21 @@
   font-weight: 700;
 }
 
+/* o projeto numa etiqueta; o ponto que o separa no computador sobra aqui */
 .diary :deep(.aside) {
+  display: block;
+  width: fit-content;
+  margin-top: 3px;
+  padding: 0 8px;
+  border: 1px solid rgba(165, 118, 47, 0.6);
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.7);
   color: #6b451f;
-  font-size: 0.82rem;
+  font-size: 0.74rem;
+}
+
+.diary :deep(.sep) {
+  display: none;
 }
 
 .diary :deep(li p) {
@@ -232,38 +464,53 @@
   text-decoration: none;
 }
 
-/* Fólios do Bardo e do Mestre com cantoneiras botânicas */
+/* as folhas do Bardo e do Mestre, com o medalhão a cavalo na borda */
 .chron-folio {
-  position: relative;
-  padding: 20px 18px 22px;
-  overflow: hidden;
-  border: 1.5px solid #9e733e;
-  border-radius: 8px;
-  background:
-    radial-gradient(ellipse at 22% 4%, rgba(255, 252, 240, 0.72), transparent 52%),
-    radial-gradient(ellipse at 86% 96%, rgba(124, 74, 24, 0.24), transparent 54%),
-    repeating-linear-gradient(0deg, rgba(112, 74, 28, 0.02) 0 1px, transparent 1px 5px),
-    linear-gradient(180deg, #f5e9ce 0%, #e3ce9f 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 253, 244, 0.9),
-    inset 0 0 22px rgba(120, 74, 24, 0.18),
-    0 3px 0 #1c0c04,
-    0 10px 22px rgba(0, 0, 0, 0.52);
-  color: #241307;
+  min-height: max(0px, calc(100dvh - 565px));
+  margin-top: 30px;
+  padding: 36px 18px 22px;
 }
 
-.chron-folio::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(146, 104, 48, 0.26);
-  border-radius: 5px;
-  pointer-events: none;
-}
-
-.chron-folio > :not(.folio-corner) {
+.chron-folio > :not(.folio-corner, .folio-medal) {
   position: relative;
   z-index: 1;
+}
+
+.folio-medal {
+  position: absolute;
+  top: -29px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  border: 2.5px solid #e1b663;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d0492f, #83200f 62%, #56100a);
+  box-shadow:
+    0 0 0 2px #2a1407,
+    0 0 18px rgba(255, 160, 70, 0.6);
+  color: #ffe7b0;
+}
+
+.folio-medal::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed rgba(255, 222, 150, 0.7);
+  border-radius: 50%;
+}
+
+.folio-medal svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .folio-corner {
@@ -273,10 +520,25 @@
   pointer-events: none;
 }
 
-.folio-corner.is-tl { top: 4px; left: 4px; }
-.folio-corner.is-tr { top: 4px; right: 4px; transform: scaleX(-1); }
-.folio-corner.is-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
-.folio-corner.is-br { right: 4px; bottom: 4px; transform: scale(-1); }
+.folio-corner.is-tl {
+  top: 4px;
+  left: 4px;
+}
+.folio-corner.is-tr {
+  top: 4px;
+  right: 4px;
+  transform: scaleX(-1);
+}
+.folio-corner.is-bl {
+  bottom: 4px;
+  left: 4px;
+  transform: scaleY(-1);
+}
+.folio-corner.is-br {
+  right: 4px;
+  bottom: 4px;
+  transform: scale(-1);
+}
 
 .folio-crest {
   display: flex;
@@ -293,8 +555,18 @@
   letter-spacing: 0.02em;
 }
 
-.folio-scroll {
-  color: rgba(140, 94, 40, 0.62);
+.folio-rule,
+.mentor-folio :deep(.sheet--mentor h2)::after {
+  display: block;
+  width: 180px;
+  height: 20px;
+  margin: 4px auto 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 20'%3E%3Cpath d='M4 10h64M112 10h64' stroke='%23a5762f' stroke-width='1.2'/%3E%3Cpath d='M90 2l8 8-8 8-8-8z' fill='none' stroke='%23a5762f' stroke-width='1.6'/%3E%3Cpath d='M90 6l4 4-4 4-4-4z' fill='%2383200f'/%3E%3Cpath d='M80 10c-6-7-12-2-8 2M100 10c6-7 12-2 8 2' fill='none' stroke='%23a5762f' stroke-width='1.3'/%3E%3C/svg%3E")
+    center / 180px no-repeat;
+}
+
+.mentor-folio :deep(.sheet--mentor h2)::after {
+  content: '';
 }
 
 .bard {
