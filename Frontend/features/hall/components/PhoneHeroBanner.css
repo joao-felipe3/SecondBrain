@@ -103,7 +103,7 @@
   background: linear-gradient(180deg, #5e381c, #341b0c);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   color: #fff3da;
-  font: 700 0.56rem/1.28 var(--font-guild-body);
+  font: 700 0.69rem/1.2 var(--font-guild-body);
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;

@@ -257,4 +257,13 @@ onMounted(() => (host.value?.$el as HTMLElement | undefined)?.showPopover?.());
     transform: scale(1);
   }
 }
+
+/* no celular os avisos empilhados cobriam meia tela: só o mais novo abre inteiro, os de cima ficam numa linha */
+html.is-phone .notice:not(:last-child) .notice-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
 </style>

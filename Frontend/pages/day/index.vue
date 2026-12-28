@@ -1,5 +1,5 @@
 <template>
-  <RoomWait v-if="isPhone === null" desktop="Day-expandido" phone="day" />
+  <RoomWait v-if="isPhone === null" desktop="Day-expandido" phone="day-room" />
   <DayRoom v-else />
 </template>
 
