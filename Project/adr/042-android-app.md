@@ -1,6 +1,6 @@
 # ADR-042: O app Android é o app de casa dentro do Capacitor
 
-- **Status**: 🟡 Proposto (28/12/2026), até instalar no aparelho
+- **Status**: ✅ Aceito (28/12/2026): instalado e conferido no Moto Edge 50 Pro (entrar, barra de cima, voltar e continuar logado)
 - **Domínio**: Mobile
 
 ## Contexto
