@@ -259,44 +259,19 @@ export class CyclePlanService {
       : undefined;
     if (input.habitId && !habit) throw new BadRequestException('Esse hábito não está mais ativo.');
 
-    if (input.weekKinds && input.weekKinds.length !== input.weeks) {
-      throw new BadRequestException('Informe a intensidade de cada semana do plano.');
-    }
-    if (
-      input.recoveryWeekdays &&
-      new Set(input.recoveryWeekdays).size > CYCLE_TUNING.maxRecoveryWeekdays
-    ) {
-      throw new BadRequestException('Escolha até 3 dias fixos de recuperação por semana.');
-    }
+    assertPeriodInput(input);
 
     const [last, tz] = await Promise.all([this.planOf(userId), this.character.tzOf(userId)]);
     const today = localDayKey(now, tz);
     const goesOn = last?.mainId === main.id && today <= lastDayOf(last.from, last.weeks);
     const from = goesOn ? last.from : today;
-    const to = lastDayOf(from, input.weeks);
-    const weekKinds = input.weekKinds
-      ? normalizeWeekKinds(input.weeks, input.weekKinds)
-      : goesOn
-        ? normalizeWeekKinds(input.weeks, last.weekKinds)
-        : uniformWeekKinds(input.weeks);
-    const recoveryWeekdays =
-      input.recoveryWeekdays !== undefined
-        ? normalizeRecoveryWeekdays(input.recoveryWeekdays)
-        : goesOn
-          ? normalizeRecoveryWeekdays(last.recoveryWeekdays)
-          : [];
-    const inRange = (dates?: readonly string[]) =>
-      (dates ?? []).filter((day) => day >= from && day <= to);
     await this.plans.updateOne(
       { userId: { $eq: userId } },
       {
         $set: {
           from,
           weeks: input.weeks,
-          weekKinds,
-          recoveryWeekdays,
-          recoveryDates: goesOn ? inRange(last.recoveryDates) : [],
-          skipRecoveryDates: goesOn ? inRange(last.skipRecoveryDates) : [],
+          ...periodFields(input, last, from, goesOn),
           mainId: main.id,
           mainGoal: input.mainGoal,
           supportId: support?.id ?? null,
@@ -505,3 +480,42 @@ const goalOf = (
 
 const isOpenProject = ({ kind, status }: ProjectRecord): boolean =>
   kind !== 'routine' && !CLOSED.includes(status);
+
+function assertPeriodInput(input: CyclePlanInput): void {
+  if (input.weekKinds && input.weekKinds.length !== input.weeks) {
+    throw new BadRequestException('Informe a intensidade de cada semana do plano.');
+  }
+  if (
+    input.recoveryWeekdays &&
+    new Set(input.recoveryWeekdays).size > CYCLE_TUNING.maxRecoveryWeekdays
+  ) {
+    throw new BadRequestException('Escolha até 3 dias fixos de recuperação por semana.');
+  }
+}
+
+function periodFields(
+  input: CyclePlanInput,
+  last: Pick<CyclePlan, 'weekKinds' | 'recoveryWeekdays' | 'recoveryDates' | 'skipRecoveryDates'> | null,
+  from: string,
+  goesOn: boolean,
+) {
+  const to = lastDayOf(from, input.weeks);
+  const inRange = (dates?: readonly string[]) => (dates ?? []).filter((day) => day >= from && day <= to);
+  const weekKinds = input.weekKinds
+    ? normalizeWeekKinds(input.weeks, input.weekKinds)
+    : goesOn
+      ? normalizeWeekKinds(input.weeks, last?.weekKinds)
+      : uniformWeekKinds(input.weeks);
+  const recoveryWeekdays =
+    input.recoveryWeekdays !== undefined
+      ? normalizeRecoveryWeekdays(input.recoveryWeekdays)
+      : goesOn
+        ? normalizeRecoveryWeekdays(last?.recoveryWeekdays)
+        : [];
+  return {
+    weekKinds,
+    recoveryWeekdays,
+    recoveryDates: goesOn ? inRange(last?.recoveryDates) : [],
+    skipRecoveryDates: goesOn ? inRange(last?.skipRecoveryDates) : [],
+  };
+}
