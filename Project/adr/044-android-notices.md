@@ -1,7 +1,7 @@
-# ADR-043: Avisos no app Android pelo Firebase
+# ADR-044: Avisos no app Android pelo Firebase
 
 - **Status**: 🟡 Proposto (28/12/2026), até um aviso chegar no aparelho
-- **Contexto**: o WebView do Android não tem Web Push ([ADR-042](042-android-app.md)). Sem outro caminho, o app novo não avisa.
+- **Contexto**: o WebView do Android não tem Web Push ([ADR-043](043-android-app.md)). Sem outro caminho, o app novo não avisa.
 
 ## Decisão
 

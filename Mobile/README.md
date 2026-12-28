@@ -1,6 +1,6 @@
 # App Android do SecondBrain
 
-O app de casa dentro do Capacitor ([ADR-042](../Project/adr/042-android-app.md)).
+O app de casa dentro do Capacitor ([ADR-043](../Project/adr/043-android-app.md)).
 
 ## Gerar o APK
 
@@ -22,7 +22,7 @@ O arquivo sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Avisos
 
-Chegam pelo Firebase ([ADR-043](../Project/adr/043-android-notices.md)). Para isso, o APK precisa do
+Chegam pelo Firebase ([ADR-044](../Project/adr/044-android-notices.md)). Para isso, o APK precisa do
 `android/app/google-services.json` do seu projeto (fora do git), e o servidor, da conta de serviço
 ([DEPLOY.md](../Project/DEPLOY.md#avisos-no-app-android)). Sem o arquivo, o APK monta, e o app diz que não recebe avisos.
 

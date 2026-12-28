@@ -1,4 +1,4 @@
-// Avisos do app Android (ADR-043). Quem entrega é o Firebase, que só vê um texto cifrado: a chave nasce no celular.
+// Avisos do app Android (ADR-044). Quem entrega é o Firebase, que só vê um texto cifrado: a chave nasce no celular.
 import { createCipheriv, createSign, randomBytes } from 'node:crypto';
 
 /** A inscrição do app entra no lugar da do navegador, com este começo no endereço. */

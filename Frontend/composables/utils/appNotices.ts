@@ -1,4 +1,4 @@
-// Os avisos no app Android (ADR-043): a parte nativa faz o que, no navegador, é do service worker.
+// Os avisos no app Android (ADR-044): a parte nativa faz o que, no navegador, é do service worker.
 
 export interface AppNotices {
   state(): Promise<{
