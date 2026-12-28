@@ -11,7 +11,13 @@
       aria-label="Tempo por semana, em missões e em manutenção"
     >
       <g v-for="tick in ticks" :key="tick">
-        <line :x1="left" :x2="width - RIGHT" :y1="y(tick)" :y2="y(tick)" stroke="#443b41" />
+        <line
+          :x1="left"
+          :x2="width - RIGHT"
+          :y1="y(tick)"
+          :y2="y(tick)"
+          style="stroke: var(--evo-line, #443b41)"
+        />
         <text :x="left - 6" :y="y(tick) + 4" text-anchor="end">{{ tick ? clock(tick) : '0' }}</text>
       </g>
       <g
@@ -123,7 +129,7 @@ svg {
 }
 
 svg text {
-  fill: #c9bfb6;
+  fill: var(--evo-muted, #c9bfb6);
   font: 13px var(--font-guild-body);
 }
 
@@ -132,7 +138,7 @@ svg text {
 }
 
 .mark:focus-visible {
-  outline: 3px solid #ffe19a;
+  outline: 3px solid var(--evo-accent, #ffe19a);
 }
 
 .usual {
@@ -140,7 +146,7 @@ svg text {
 }
 
 .usual line {
-  stroke: #c9bfb6;
+  stroke: var(--evo-muted, #c9bfb6);
   stroke-width: 1.5;
   stroke-dasharray: 6 4;
 }
@@ -150,7 +156,7 @@ svg text {
   flex-wrap: wrap;
   gap: 4px 16px;
   margin-top: 10px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 

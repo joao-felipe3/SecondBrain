@@ -26,6 +26,8 @@ CROPS = {
     'agenda-room': ('Calendar-expandido', 696 / 3840, 0.0, 2448 / 3840, 2448 / 1693, 1224),
     # o gabinete da mesa para cima, com a tocha e o braseiro; `PhoneDayStage.vue` prende as chamas a este mesmo corte
     'day-room': ('Day-expandido', 427 / 3840, 600 / 2161, 2983 / 3840, 2983 / 1420, 1224),
+    # a lousa da oficina entre os estandartes, com a placa em cima; `PhoneEvolutionStage.vue` usa este mesmo corte
+    'evolution-room': ('Evolution-expandido', 390 / 3840, 30 / 2160, 3060 / 3840, 3060 / 1557, 1224),
     'shop': ('Shop-expandido', 0.13, 0.43, 0.36, 2.4, 1080),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }

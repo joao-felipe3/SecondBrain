@@ -48,7 +48,7 @@ const table = computed(() => props.rows.map(({ label, minutes }) => [label, ...m
   grid-template-columns: 54px repeat(7, minmax(0, 1fr));
   gap: 2px;
   align-items: center;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.82rem;
   text-align: center;
 }
@@ -89,13 +89,13 @@ const table = computed(() => props.rows.map(({ label, minutes }) => [label, ...m
 
 .gems .cell i.is-none {
   border-radius: 50%;
-  background: #5a4f56;
+  background: var(--evo-empty, #5a4f56);
   clip-path: none;
 }
 
 .hint {
   margin-top: 14px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 

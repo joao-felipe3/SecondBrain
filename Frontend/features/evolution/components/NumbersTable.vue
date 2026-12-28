@@ -38,13 +38,13 @@ summary {
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   cursor: pointer;
   text-decoration: underline;
 }
 
 summary:focus-visible {
-  outline: 3px solid #ffe19a;
+  outline: 3px solid var(--evo-accent, #ffe19a);
 }
 
 table {
@@ -56,7 +56,7 @@ table {
 td,
 th {
   padding: 5px 6px;
-  border-bottom: 1px solid #443b41;
+  border-bottom: 1px solid var(--evo-line, #443b41);
   font-weight: 400;
   text-align: right;
 }
@@ -65,8 +65,33 @@ th:first-child {
   text-align: left;
 }
 
+/* no celular, "Ver os números" é um botão de verdade */
+html.is-phone details {
+  text-align: center;
+}
+
+html.is-phone summary {
+  display: inline-flex;
+  gap: 8px;
+  padding: 0 22px;
+  border: 1px solid #a98248;
+  border-radius: 99px;
+  background: #fff6dc;
+  box-shadow:
+    inset 0 0 0 3px #f3e3c0,
+    0 2px 5px rgba(0, 0, 0, 0.2);
+  color: #4a3520;
+  font-weight: 600;
+  list-style: none;
+  text-decoration: none;
+}
+
+html.is-phone table {
+  text-align: left;
+}
+
 .note {
   margin-top: 8px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
 }
 </style>

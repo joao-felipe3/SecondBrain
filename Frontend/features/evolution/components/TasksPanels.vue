@@ -5,6 +5,7 @@
     :state="state"
     :finding="estimate?.finding"
     :unknown="estimate?.unknown"
+    :progress="view && progress(view.estimates.now.tasks, view.needs.minEstimates, 'tarefas')"
     @retry="emit('retry')"
   >
     <template v-if="view">
@@ -23,6 +24,7 @@
     :state="state"
     :finding="stuck?.finding"
     :unknown="stuck?.unknown"
+    :progress="view && progress(answers, view.needs.minAnswers, 'respostas')"
     @retry="emit('retry')"
   >
     <template v-if="view">
@@ -60,6 +62,8 @@ const table = computed(() =>
     ratio === null ? [label, '–', '–', '–'] : [label, clock(planned), clock(actual), timesText(ratio)],
   ),
 );
+const answers = computed(() => (props.view?.stuck ?? []).reduce((sum, { count }) => sum + count, 0));
+const progress = (have: number, need: number, label: string) => ({ have, need, label });
 const stuck = computed(
   () =>
     props.view && answerReading(stuckRows(props.view), props.view.needs.minAnswers, 'O que mais trava'),
@@ -69,7 +73,7 @@ const stuck = computed(
 <style scoped>
 .hint {
   margin-top: 14px;
-  color: #c9bfb6;
+  color: var(--evo-muted, #c9bfb6);
   font-size: 0.875rem;
 }
 </style>
