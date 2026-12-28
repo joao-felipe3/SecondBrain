@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SecondBrain</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>SecondBrain</h1>
+      <p id="status" role="status">Abrindo…</p>
+      <form id="form" hidden>
+        <label for="address">Endereço do seu servidor</label>
+        <input
+          id="address"
+          type="text"
+          inputmode="url"
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="https://nome-do-computador.sua-rede.ts.net"
+          required
+        />
+        <button type="submit">Abrir</button>
+      </form>
+      <div id="offline" hidden>
+        <button type="button" id="retry">Tentar de novo</button>
+        <button type="button" id="change" class="plain">Trocar o endereço</button>
+      </div>
+    </main>
+    <script src="address.js"></script>
+    <script src="setup.js"></script>
+  </body>
+</html>
