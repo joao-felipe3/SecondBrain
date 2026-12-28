@@ -8,6 +8,7 @@ import {
   DebriefAnswerDto,
   LightWeekChoiceDto,
   PatternKeyDto,
+  RecoveryDayDto,
   SelfProfileDto,
   StartHelpDto,
   TechniqueDto,
@@ -74,6 +75,12 @@ export class MirrorController {
   @ApiOperation({ summary: 'Montar ou mudar o plano; trocar o principal recomeça as semanas' })
   savePlan(@CurrentUser() userId: string, @Body() body: CyclePlanDto) {
     return this.cyclePlan.save(userId, body);
+  }
+
+  @Post('plan/recovery-day')
+  @ApiOperation({ summary: 'Marcar ou desmarcar um dia específico como recuperação deliberada' })
+  setRecoveryDay(@CurrentUser() userId: string, @Body() body: RecoveryDayDto) {
+    return this.cyclePlan.setRecoveryDay(userId, body.active, body.day);
   }
 
   @Delete('plan')

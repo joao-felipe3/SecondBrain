@@ -6,7 +6,12 @@ import { currentCharacter } from '~/composables/useCharacter';
 import { capacityFactorFor } from '~/composables/utils/dayEnergy';
 import { lightDayFor, type LightDayView } from '~/composables/utils/effort';
 import { absenceOn, absences, type DaySpan } from '~/composables/utils/absence';
-import { cyclePlanVersion } from '~/composables/useCyclePlan';
+import {
+  cyclePlanVersion,
+  type CycleWeeks,
+  type MakerSuggestedMinutes,
+  type WeekIntensity,
+} from '~/composables/useCyclePlan';
 import { currentLightWeek, withLightWeek } from '~/composables/useLightWeek';
 import { useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
@@ -28,6 +33,18 @@ import {
 import { todayKey } from '~/composables/utils/dayKeys';
 import type { Task } from '~/models/Task';
 
+export interface CycleDayView {
+  week: number;
+  weeks: CycleWeeks;
+  intensity: WeekIntensity;
+  recoveryDay: boolean;
+  capacityFactor: number;
+  makerMinutes: MakerSuggestedMinutes;
+  workType: string | null;
+  weekFrom: string;
+  weekTo: string;
+}
+
 export interface DayPlanView {
   date: string;
   capacityMinutes: number;
@@ -39,8 +56,10 @@ export interface DayPlanView {
   blocks: Block[];
   risks: RiskItem[];
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
-  /** Survival, Sanidade crítica ou dívida de manutenção: as missões pesadas que saíram das sugestões. */
+  /** Survival, Sanidade crítica, dívida de manutenção ou dia de recuperação: missões pesadas fora das sugestões. */
   lightDay: LightDayView | null;
+  /** O ritmo do plano de ciclo neste dia (semana pesada/média/leve, recuperação e sugestão de Bloco Maker). */
+  cycleDay?: CycleDayView | null;
   /** A ausência que cobre o dia: o plano fica vazio. */
   away: DaySpan | null;
   /** De onde veio: o servidor (mais completo) ou o cálculo local. */
@@ -96,6 +115,7 @@ function fromServer(data: ServerPlan): DayPlanView {
       hidden: (data.today?.hidden ?? []).map(withIds),
     },
     lightDay: data.lightDay ?? null,
+    cycleDay: data.cycleDay ?? null,
     away: data.away ?? null,
     source: 'server',
   };
@@ -105,10 +125,17 @@ export function useDayPlan(date: Ref<string>) {
   const taskStore = useTaskStore();
   const { effective, ensureSettings } = useSettings();
   const capacity = computed(() => effective.value.dailyCapacityMinutes);
-  /** Survival encolhe e o Berserk aceito aumenta a capacidade, só no dia da leitura; a semana leve encolhe todos os dela. */
-  const dayFactor = computed(() =>
-    withLightWeek(capacityFactorFor(currentCharacter.value, date.value), date.value),
-  );
+  const server = ref<DayPlanView | null>(null);
+  /** Survival encolhe e o Berserk aceito aumenta a capacidade; a semana leve e o dia de recuperação também reduzem. */
+  const dayFactor = computed(() => {
+    const mode = capacityFactorFor(currentCharacter.value, date.value);
+    const withLight = withLightWeek(mode, date.value);
+    const cycleFactor =
+      server.value?.date === date.value ? (server.value.cycleDay?.capacityFactor ?? 1) : 1;
+    if (cycleFactor >= 1) return withLight;
+    const base = mode > 1 ? mode * cycleFactor : Math.min(mode, cycleFactor);
+    return Math.min(withLight, base);
+  });
   const lightDay = computed(() => lightDayFor(currentCharacter.value, date.value));
   /** Tamanho da lista "Hoje": 7 no "Hoje curto"; desligado, todas. */
   const todayMax = computed(() => (effective.value.minimalToday ? MINIMAL_TODAY_MAX : TODAY_UNLIMITED));
@@ -128,12 +155,12 @@ export function useDayPlan(date: Ref<string>) {
       risks: atRisk(tasks, date.value, capacity.value),
       today: minimalToday(tasks, date.value, todayMax.value),
       lightDay: reason && { reason, heldBack: heldIds.length, heldIds },
+      cycleDay: null,
       away,
       source: 'local',
     };
   });
 
-  const server = ref<DayPlanView | null>(null);
   /** Com o que o plano do servidor foi pedido (tamanho do Hoje): se mudou, vale o local até chegar o novo. */
   let serverTodayMax = 0;
   const loading = ref(false);

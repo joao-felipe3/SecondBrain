@@ -10,6 +10,7 @@
     </p>
 
     <HeldHeavyLine class="more held" :light="plan.lightDay" />
+    <RecoveryDayLine class="more held" :cycle-day="plan.cycleDay" :light="plan.lightDay" />
 
     <section v-if="plan.top.length" class="section" aria-label="Para o dia">
       <h3 class="heading">Para fazer primeiro</h3>
@@ -60,6 +61,7 @@ import { computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
+import RecoveryDayLine from '~/features/mirror/components/RecoveryDayLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { useSettings } from '~/composables/useSettings';

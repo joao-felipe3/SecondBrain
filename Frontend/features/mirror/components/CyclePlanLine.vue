@@ -12,6 +12,10 @@
       <span>Semana {{ cyclePlan.week }} de {{ cyclePlan.weeks }} ·&nbsp;</span>
       <span class="name">{{ sideName(cyclePlan.main) }}</span>
       <span>: {{ progressText(cyclePlan.main) }}</span>
+      <span v-if="cyclePlan.recoveryToday">&nbsp;· Recuperação</span>
+      <span v-else-if="cyclePlan.currentIntensity && cyclePlan.currentIntensity !== 'medium'">
+        &nbsp;· {{ INTENSITY_SHORT[cyclePlan.currentIntensity] }}
+      </span>
     </template>
   </button>
 </template>
@@ -19,7 +23,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { cyclePlan, loadCyclePlan } from '~/composables/useCyclePlan';
-import { planLine, progressText, sideName } from '~/features/mirror/utils/cyclePlan';
+import { INTENSITY_SHORT, planLine, progressText, sideName } from '~/features/mirror/utils/cyclePlan';
 
 const emit = defineEmits<{ open: [] }>();
 onMounted(() => void loadCyclePlan());

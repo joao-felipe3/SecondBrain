@@ -2,7 +2,7 @@ import { ConflictException, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { localDayKey } from '../../../gamification/rules/game-days.util';
-import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
+import { cycleDayOn, type PlanRole } from '../../../mirror/rules/cycle-plan.util';
 import { inLightWeek } from '../../../mirror/rules/light-week.util';
 import { CyclePlanService } from '../../../mirror/services/cycle-plan.service';
 import { RoutineService } from '../../../routine/routine.service';
@@ -153,7 +153,7 @@ export class WeekFitService implements OnModuleInit {
     { date, nowMinute, capacityMinutes: asked = DEFAULT_CAPACITY_MINUTES }: WeekFitQueryDto,
     context: PlanContext,
   ): Promise<{ capacity: number[]; leftToday: number }> {
-    const { capacityMinutes, todayCapacityMinutes, lightWeek, away } = context;
+    const { capacityMinutes, todayCapacityMinutes, lightWeek, cycleSchedule, away } = context;
     const mode = capacityMinutes ? (todayCapacityMinutes ?? capacityMinutes) / capacityMinutes : 1;
     const routine = await this.routine.freeTimeFrom(userId, date, WEEK_FIT_SPAN, nowMinute);
     // sem rotina, o número fixo das configurações, menos os compromissos de cada dia
@@ -161,7 +161,9 @@ export class WeekFitService implements OnModuleInit {
     const share = (day: string, i: number) => {
       if (away?.has(day)) return 0;
       if (i === 0) return mode;
-      return lightWeek && inLightWeek(lightWeek, day) ? lightWeek.factor : 1;
+      const lightFactor = lightWeek && inLightWeek(lightWeek, day) ? lightWeek.factor : 1;
+      const cycleFactor = cycleDayOn(cycleSchedule, day)?.capacityFactor ?? 1;
+      return Math.min(lightFactor, cycleFactor);
     };
     const capacity = Array.from({ length: WEEK_FIT_SPAN }, (_, i) =>
       Math.round((routine?.days[i] ?? Math.max(0, asked - taken[i])) * share(addDays(date, i), i)),

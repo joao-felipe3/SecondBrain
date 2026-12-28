@@ -154,5 +154,10 @@ describe('Capacidade pelo modo do dia', () => {
       props: { ...props, dayFactor: 0.7, lightWeek: true } as any,
     });
     expect(light.text()).toContain('Semana leve: 70%');
+    const recovery = mount(DayBudgetSheet, {
+      props: { ...props, dayFactor: 0.5, recoveryDay: true } as any,
+    });
+    expect(recovery.text()).toContain('Recuperação: 50%');
+    expect(capacityNote(0.5, false, false, true)).toBe('Dia de recuperação: 50% da capacidade hoje');
   });
 });

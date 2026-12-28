@@ -406,4 +406,46 @@ describe('dia leve (Fase 14, item 12)', () => {
     expect(plan.top).toEqual([]);
     expect(plan.lightDay).toEqual({ reason: 'debt', heldBack: 1, heldIds: ['do-plano'] });
   });
+
+  it('dia de recuperação deliberada e semana leve planejada encolhem a capacidade futura e seguram pesadas', () => {
+    const schedule = {
+      from: TODAY,
+      weeks: 4 as const,
+      weekKinds: ['light' as const, 'medium' as const, 'heavy' as const, 'light' as const],
+      recoveryWeekdays: [],
+      recoveryDates: ['2026-12-04'],
+      skipRecoveryDates: [],
+      workType: 'study' as const,
+    };
+    // 2026-12-04 é dia de recuperação (capacidade 50% = 120 min): tarefa de 6 pomodoros (180 min) pula para 2026-12-05
+    // 2026-12-05 ainda está na semana leve (70% = 168 min): também não cabe 180 min, então pula para 2026-12-10 (semana 2, média = 240 min)
+    const big = task('grande', '2026-12-01', { pomodorosPlanned: 6 });
+    expect(
+      suggestDay(big, [big], '2026-12-04', ctx({ capacityMinutes: 240, cycleSchedule: schedule })),
+    ).toBe('2026-12-10');
+
+    const built = buildDayPlan(
+      tasks,
+      ctx({
+        cycleSchedule: schedule,
+        lightDay: {
+          reason: 'recovery',
+          heavy: new Set(['pesada-hoje', 'pesada-depois']),
+          light: new Set(['manutencao']),
+        },
+      }),
+    );
+    expect(built.cycleDay).toMatchObject({
+      week: 1,
+      intensity: 'light',
+      recoveryDay: false,
+      makerMinutes: 60,
+      workType: 'study',
+    });
+    expect(built.lightDay).toEqual({
+      reason: 'recovery',
+      heldBack: 1,
+      heldIds: ['pesada-depois'],
+    });
+  });
 });

@@ -1,8 +1,13 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-import { CYCLE_WEEKS, type CycleWeeks } from '../rules/cycle-plan.util';
+import {
+  CYCLE_WEEKS,
+  WEEK_INTENSITIES,
+  type CycleWeeks,
+  type WeekIntensity,
+} from '../rules/cycle-plan.util';
 
-/** O plano em curso, um por pessoa. Guarda só as escolhas: o andamento é sempre recalculado (ADR-031). */
+/** O plano em curso, um por pessoa. Guarda só as escolhas: o andamento é sempre recalculado (ADR-031, item 22). */
 @Schema({ collection: 'cycle_plans', timestamps: true })
 export class CyclePlan extends Document {
   @Prop({ type: String, required: true, unique: true })
@@ -14,6 +19,22 @@ export class CyclePlan extends Document {
 
   @Prop({ type: Number, enum: CYCLE_WEEKS, required: true })
   weeks!: CycleWeeks;
+
+  /** Intensidade planejada de cada semana do ciclo (`light`, `medium`, `heavy`). Vazio equivale a todas médias. */
+  @Prop({ type: [String], enum: WEEK_INTENSITIES, default: [] })
+  weekKinds!: WeekIntensity[];
+
+  /** Dias fixos de recuperação deliberada na semana (0 = domingo … 6 = sábado, até 3). */
+  @Prop({ type: [Number], default: [] })
+  recoveryWeekdays!: number[];
+
+  /** Dias pontuais (AAAA-MM-DD) marcados como recuperação deliberada dentro do ciclo. */
+  @Prop({ type: [String], default: [] })
+  recoveryDates!: string[];
+
+  /** Dias pontuais (AAAA-MM-DD) que caem em `recoveryWeekdays` mas a pessoa escolheu trabalhar normalmente. */
+  @Prop({ type: [String], default: [] })
+  skipRecoveryDates!: string[];
 
   @Prop({ type: String, required: true })
   mainId!: string;

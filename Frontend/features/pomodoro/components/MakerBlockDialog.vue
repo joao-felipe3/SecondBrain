@@ -26,6 +26,13 @@
         </button>
       </div>
 
+      <p v-if="rhythmNote || recoveryDay" class="maker-note maker-rhythm">
+        {{ rhythmNote || 'Hoje é seu dia de recuperação deliberada.' }}
+        <button v-if="recoveryDay" type="button" class="maker-use" @click="emit('openRecovery')">
+          Fazer Quest de Recuperação
+        </button>
+      </p>
+
       <p v-if="nextStep" class="maker-note">
         Da última vez, você deixou anotado: “{{ nextStep }}”
         <button
@@ -103,6 +110,10 @@ const props = defineProps<{
   warmupRemaining: number;
   /** O próximo passo anotado no último bloco desta tarefa. */
   nextStep?: string;
+  /** Dica do ritmo de periodização do ciclo (semana pesada/leve ou dia de recuperação). */
+  rhythmNote?: string;
+  /** Hoje é dia de recuperação deliberada: oferece atalho para Quest de Recuperação. */
+  recoveryDay?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -112,6 +123,7 @@ const emit = defineEmits<{
   next: [];
   launch: [];
   cancel: [];
+  openRecovery: [];
 }>();
 
 const hasIncompleteKit = computed(() => props.kit.some((item) => !item.ready));

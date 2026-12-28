@@ -305,10 +305,13 @@
     :phase="maker.phase.value"
     :kit="maker.kitItems.value"
     :next-step="maker.nextStep.value?.text"
+    :rhythm-note="maker.rhythmNote.value"
+    :recovery-day="maker.isRecoveryDay.value"
     :warmup-remaining="maker.warmupRemaining.value"
     @next="maker.beginWarmup()"
     @launch="onLaunchMaker"
     @cancel="maker.cancelSetup()"
+    @open-recovery="onMakerOpenRecovery"
   />
   <MakerCooldownDialog
     :open="maker.phase.value === 'cooldown'"
@@ -367,6 +370,7 @@ import { vibrate } from '~/composables/ui/useHaptics';
 import { useSettings } from '~/composables/useSettings';
 import { isOutOfPlay } from '~/composables/utils/waiting';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { useRecovery } from '~/composables/useRecovery';
 import { useNextStep } from '~/features/pomodoro/composables/useNextStep';
 import { sessionMode } from '~/features/pomodoro/makerMode';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
@@ -469,6 +473,11 @@ async function onExecutionDebrief(payload: { progress: string; blocker: string }
   exit();
 }
 const maker = useMakerBlock();
+const { open: openRecovery } = useRecovery();
+function onMakerOpenRecovery() {
+  maker.cancelSetup();
+  openRecovery();
+}
 const adventure = useAdventure();
 const hasCamp = computed(() => !!(adventure.view.value?.quest && adventure.view.value.camp));
 const campRegion = computed(() => regionOf(adventure.view.value?.region));

@@ -44,7 +44,7 @@ export function energyFit(
   return { reserved, available: level, fits: reserved <= level, estimated };
 }
 
-export type LightDayReason = 'survival' | 'sanity' | 'debt';
+export type LightDayReason = 'survival' | 'sanity' | 'debt' | 'recovery';
 
 export interface LightDayView {
   reason: LightDayReason;
@@ -66,6 +66,16 @@ export function debtNote(light: LightDayView | null | undefined, short = false):
   if (light?.reason !== 'debt' || !light.heldBack) return '';
   const what = light.heldBack === 1 ? '1 pesada' : `${light.heldBack} pesadas`;
   return short ? `${what} fora hoje.` : `Manutenção em dívida: ${what} fora das sugestões.`;
+}
+
+/** Texto curto para um dia de recuperação deliberada do plano de ciclo. */
+export function recoveryDayNote(light: LightDayView | null | undefined, short = false): string {
+  if (light?.reason !== 'recovery') return '';
+  if (!light.heldBack) return short ? 'Dia de recuperação.' : 'Dia de recuperação deliberada.';
+  const what = light.heldBack === 1 ? '1 pesada' : `${light.heldBack} pesadas`;
+  return short
+    ? `Dia de recuperação · ${what} fora.`
+    : `Dia de recuperação: ${what} fora das sugestões.`;
 }
 
 /** "5,5" */

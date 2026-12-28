@@ -48,6 +48,7 @@
 | **ADR-042** | Consulta de arquitetura diretamente nas ADRs                                                    | Backend                             |   ✅ Aceito    | [042-adr-based-architecture-query.md](042-adr-based-architecture-query.md)                                               |
 | **ADR-043** | O app Android é o app de casa dentro do Capacitor                                               | Mobile                              |   ✅ Aceito    | [043-android-app.md](043-android-app.md)                                                                                 |
 | **ADR-044** | Avisos no app Android pelo Firebase                                                             | Backend, Frontend e Mobile          |   ✅ Aceito    | [044-android-notices.md](044-android-notices.md)                                                                         |
+| **ADR-045** | Periodização de semanas e dias de recuperação no plano de ciclo (Fase 15B)                      | Backend e Frontend                  |   ✅ Aceito    | [045-work-periodization-and-recovery-days.md](045-work-periodization-and-recovery-days.md)                               |
 
 ---
 
