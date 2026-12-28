@@ -37,7 +37,9 @@ O Chrome mostra no máximo dois botões por aviso.
 - "Mais 10 min" do foco e "Pausar" mexem no relógio, que vive no app: o toque abre o app. O "Mais 10 min" do foco só aparece no aparelho
   que está contando.
 - A nota de esforço (1 a 5) não cabe em dois botões e continua no app. O Bloco Maker não tem botões.
-- O widget do Android, para o caso de a Fit3 não mostrar os botões, depende do app nativo (item 17). Por isso o item 31 continua em aberto.
+- **Testado em 27/12/2026** no Moto Edge 50 Pro com a Galaxy Fit3: o aviso chega com a tela bloqueada (foi preciso liberar a bateria e as
+  notificações no Android), mas a Fit3 **não oferece os botões**. Eles ficam no aviso do celular.
+- O widget do Android, a saída prevista para esse caso, depende do app nativo (item 17). Por isso o item 31 continua em aberto.
 
 ## O que mudou junto
 

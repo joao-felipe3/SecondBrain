@@ -188,7 +188,7 @@ h1 {
 }
 
 .tabs :deep(button) {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 2px;
   border: 1px solid rgba(192, 144, 72, 0.2);
   border-radius: 7px;
@@ -220,6 +220,11 @@ h1 {
   padding: 10px 12px 2px;
   color: #e8d2ab;
   font-size: 0.84rem;
+}
+
+/* a data fica sempre na linha dela: o lugar já existe antes de o texto chegar */
+.controls > :deep(span) {
+  flex-basis: 100%;
 }
 
 /* celular deitado */

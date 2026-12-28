@@ -77,6 +77,8 @@
 <script setup lang="ts">
 import { regionOf } from '~/features/adventure/composables/regions';
 import { computed, onMounted, ref } from 'vue';
+import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
+import { getBrowserHallFallbackProfile } from '~/features/hall/composables/useHallLife';
 import { useForestStage } from '~/features/adventure/composables/useForestStage';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
@@ -142,7 +144,8 @@ const backdropStyle = computed(() =>
 );
 
 const combat = useCombatStore();
-const minimal = ref(false);
+// celular fraco (ou com economia de dados) começa com a cena simplificada; o botão mostra a arena
+const minimal = ref(isPhoneLayout() && getBrowserHallFallbackProfile().conservative);
 const breakingTask = ref(false);
 const tacticalSteps = ref<string[]>([]);
 const tacticalError = ref('');

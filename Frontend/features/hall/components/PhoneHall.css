@@ -946,6 +946,9 @@
 
 .hall-see-all {
   flex: none;
+  /* alvo de 44px sem empurrar o título */
+  margin: -15px 0;
+  padding: 15px 0 15px 8px;
   color: #4f3114;
   font: 600 0.75rem/1.2 var(--font-guild-body);
   text-decoration: none;
