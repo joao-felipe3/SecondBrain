@@ -93,6 +93,11 @@ final class GuardianRules {
 
     private GuardianRules() {}
 
+    /** O que pode entrar no caminho de um endereço. Sem login, o usuário é `default-user`. */
+    static boolean safeId(String id) {
+        return id != null && id.matches("[A-Za-z0-9_-]+");
+    }
+
     static Cover cover(JSONObject sync, String packageName, long now, int tz, GuardianMemory memory) {
         if (sync == null || packageName == null || !sync.optBoolean("active")) return null;
         String category = categoryOf(sync, packageName);

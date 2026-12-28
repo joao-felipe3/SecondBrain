@@ -154,6 +154,14 @@ public class GuardianRulesTest {
     }
 
     @Test
+    public void oUsuarioSemLoginTemHifenEOCaminhoNaoAceitaBarra() {
+        assertTrue(GuardianRules.safeId("default-user"));
+        assertTrue(GuardianRules.safeId("507f1f77bcf86cd799439011"));
+        assertFalse(GuardianRules.safeId("a/../b"));
+        assertFalse(GuardianRules.safeId(""));
+    }
+
+    @Test
     public void asVisitasViramSinaisEmPartes() throws Exception {
         GuardianVisits visits = new GuardianVisits();
         assertNull(visits.observe(0, "social", INSTAGRAM, false, 0));
