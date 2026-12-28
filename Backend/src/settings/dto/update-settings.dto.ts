@@ -276,6 +276,11 @@ export class UpdateSettingsDto {
   @IsString({ each: true })
   mutedSuggestions?: string[];
 
+  /** Fase 16 (item 16): feature flags e pesos da função de recompensa do aprendizado. */
+  @IsOptional()
+  @IsObject()
+  learningReward?: Record<string, unknown>;
+
   @IsOptional()
   @IsObject()
   learnedPreferences?: Record<string, unknown>;

@@ -1,4 +1,4 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -13,7 +13,9 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { LEARNING_REWARD_LIMITS } from '../../settings/learning-reward';
 import {
   CYCLE_TUNING,
   CYCLE_WEEKS,
@@ -61,6 +63,41 @@ export class LightWeekChoiceDto {
 export class StartHelpDto {
   @IsIn(START_HELP_CHOICES)
   choice!: StartHelpChoice;
+}
+
+export class LearningRewardSignalDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(LEARNING_REWARD_LIMITS.minWeight)
+  @Max(LEARNING_REWARD_LIMITS.maxWeight)
+  weight?: number;
+}
+
+/** Feature flags e pesos da função de recompensa do aprendizado (Fase 16, item 16, ADR-048). */
+export class LearningRewardDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  explicitFeedback?: LearningRewardSignalDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  completedSameDay?: LearningRewardSignalDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  postponedAgain?: LearningRewardSignalDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LearningRewardSignalDto)
+  ignoredSuggestion?: LearningRewardSignalDto;
 }
 
 /** O plano de algumas semanas. Metas em minutos de foco por semana. */

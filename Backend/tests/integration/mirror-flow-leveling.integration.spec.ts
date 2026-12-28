@@ -69,7 +69,10 @@ describe('Nivelamento dinâmico de Flow (Fase 16, itens 18 e 21)', () => {
       .expect(400);
 
     // 5 tarefas marcadas como "foi fácil" (Nv. 2) -> entra na zona `bored` e sugere desafio mais alto
-    const created = await Promise.all([1, 2, 3, 4, 5].map((i) => makeTask(`Tarefa rápida ${i}`, 2, 10)));
+    const created: Array<{ _id: string; name: string }> = [];
+    for (let i = 1; i <= 5; i += 1) {
+      created.push(await makeTask(`Tarefa rápida ${i}`, 2, 10));
+    }
     let lastView!: FlowLevelingView;
     for (const t of created) {
       const { body } = await http

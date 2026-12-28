@@ -65,15 +65,32 @@
       :model-value="learnedPreferences"
       @update:model-value="emit('update:learnedPreferences', $event)"
     />
+
+    <div class="cog-reward">
+      <p class="cfg-label">Função de recompensa do aprendizado</p>
+      <LearningRewardControls
+        :config="effective.learningReward"
+        :busy="savingReward"
+        tone="light"
+        @update="saveReward"
+        @reset="saveReward(DEFAULT_LEARNING_REWARD)"
+      />
+      <p v-if="rewardError" class="cfg-hint" role="alert">{{ rewardError }}</p>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
+import LearningRewardControls from '~/features/mirror/components/LearningRewardControls.vue';
 import LearnedPreferencesCard from '~/features/settings/components/LearnedPreferencesCard.vue';
-import type {
-  CognitiveModuleKey,
-  EnabledModulesMap,
-  LearnedPreferences,
+import {
+  DEFAULT_LEARNING_REWARD,
+  useSettings,
+  type CognitiveModuleKey,
+  type EnabledModulesMap,
+  type LearnedPreferences,
+  type LearningRewardConfig,
 } from '~/composables/useSettings';
 
 const props = defineProps<{
@@ -100,8 +117,26 @@ const MODULE_LABELS: Array<{ key: CognitiveModuleKey; label: string }> = [
   { key: 'freshStart', label: 'Marcos de Recomeço (Fresh Start)' },
 ];
 
+const { effective, updateSettings } = useSettings();
+const savingReward = ref(false);
+const rewardError = ref('');
+
 function toggleModule(key: CognitiveModuleKey, checked: boolean) {
   emit('update:enabledModules', { ...props.enabledModules, [key]: checked });
+}
+
+async function saveReward(patch: Partial<LearningRewardConfig>) {
+  savingReward.value = true;
+  rewardError.value = '';
+  try {
+    await updateSettings(undefined, {
+      learningReward: { ...effective.value.learningReward, ...patch } as LearningRewardConfig,
+    });
+  } catch {
+    rewardError.value = 'Não foi possível salvar os sinais agora.';
+  } finally {
+    savingReward.value = false;
+  }
 }
 </script>
 
@@ -115,5 +150,12 @@ function toggleModule(key: CognitiveModuleKey, checked: boolean) {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+}
+.cog-reward {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(139, 69, 19, 0.2);
 }
 </style>

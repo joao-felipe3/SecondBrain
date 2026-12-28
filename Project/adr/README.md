@@ -51,6 +51,7 @@
 | **ADR-045** | O Guardião no Android                                                                           | Mobile, Backend e Frontend          |  📝 Proposto   | [045-guardian-on-android.md](045-guardian-on-android.md)                                                                 |
 | **ADR-046** | Periodização de semanas e dias de recuperação no plano de ciclo (Fase 15B)                      | Backend e Frontend                  |   ✅ Aceito    | [046-work-periodization-and-recovery-days.md](046-work-periodization-and-recovery-days.md)                               |
 | **ADR-047** | Nivelamento dinâmico para Flow e correção "foi fácil / foi difícil" (Fase 16)                   | Backend e Frontend                  |   ✅ Aceito    | [047-dynamic-flow-leveling-and-audit.md](047-dynamic-flow-leveling-and-audit.md)                                         |
+| **ADR-048** | Função de recompensa configurável com feature flags no aprendizado (Fase 16)                    | Backend e Frontend                  |   ✅ Aceito    | [048-configurable-learning-reward-flags.md](048-configurable-learning-reward-flags.md)                                   |
 
 ---
 
