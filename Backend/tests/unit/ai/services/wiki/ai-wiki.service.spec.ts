@@ -24,27 +24,25 @@ describe('AiWikiService', () => {
       ],
     }).compile();
 
+    await module.init();
     service = module.get<AiWikiService>(AiWikiService);
-    service.onModuleInit();
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  it('should process a wiki query in offline/local mode and return structured response', async () => {
+  it('consulta o conteúdo atual das ADRs em modo offline', async () => {
     const dto: WikiQueryDto = {
-      query: 'Quais são os serviços de análise do SecondBrain?',
-      topK: 3,
-      maxDepth: 1,
+      query: 'sessão de um dono só',
+      topK: 2,
     };
 
     const response = await service.queryWiki(dto);
 
-    expect(response).toBeDefined();
-    expect(response.answer).toContain('Encontradas');
-    expect(Array.isArray(response.sources)).toBe(true);
-    expect(Array.isArray(response.graphNodes)).toBe(true);
-    expect(Array.isArray(response.graphEdges)).toBe(true);
+    expect(response.answer).toContain('[Modo offline]');
+    expect(response.sources[0]?.path).toBe('Project/adr/025-single-owner-session.md');
+    expect(response).not.toHaveProperty('graphNodes');
+    expect(response).not.toHaveProperty('graphEdges');
   });
 });

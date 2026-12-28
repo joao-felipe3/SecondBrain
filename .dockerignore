@@ -2,6 +2,11 @@
 *
 !Backend
 !Frontend
+!Project
+Project/*
+!Project/adr
+Project/adr/*
+!Project/adr/*.md
 **/node_modules
 **/dist
 **/.nuxt

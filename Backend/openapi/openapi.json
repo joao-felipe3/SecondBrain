@@ -5054,10 +5054,10 @@
         },
         "responses": {
           "200": {
-            "description": "Resposta sintetizada com fontes e subgrafo"
+            "description": "Resposta sintetizada com as ADRs usadas como fontes"
           }
         },
-        "summary": "Consulta semântica e Graph RAG na documentação e código do repositório",
+        "summary": "Consulta as decisões de arquitetura registradas nas ADRs do projeto",
         "tags": ["ai-wiki"]
       }
     }
