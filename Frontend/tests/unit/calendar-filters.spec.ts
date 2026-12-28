@@ -260,12 +260,12 @@ describe('CalendarFilters (painel)', () => {
 });
 
 describe('PhoneCalendar', () => {
-  it('mostra filtros no cabeçalho, lacre 3D nos itens e CTA heráldico', async () => {
+  it('mostra filtros no cabeçalho, lacre 3D nos itens e botão de compromisso', async () => {
     const calendar = setup([task('a', '2026-12-16')]);
     const w = mount(PhoneCalendar, { props: { calendar } });
     expect(w.find('.phone-status .cf-root.is-inline').exists()).toBe(true);
     expect(w.find('.seal-svg-wrap').exists()).toBe(true);
-    await w.find('.ph-hero-btn.add').trigger('click');
+    await w.find('.agenda-wood-btn.add').trigger('click');
     expect(w.emitted('add')).toHaveLength(1);
     await w.find('.agenda-card').trigger('click');
     expect(w.emitted('open')).toHaveLength(1);
