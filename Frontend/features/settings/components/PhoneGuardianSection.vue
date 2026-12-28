@@ -4,7 +4,8 @@
     <h3 class="title">Guardião neste celular</h3>
     <p class="note">
       Num foco, numa pausa ou por uma regra sua, abrir um app das fontes de dopamina mostra a sua
-      intenção. Usa as mesmas listas, regras e horários do computador.
+      intenção. Usa as mesmas listas, regras e horários do computador. Também conta as cotas e vale para
+      a trava, o contrato e a escalada.
     </p>
 
     <template v-if="!state.on">

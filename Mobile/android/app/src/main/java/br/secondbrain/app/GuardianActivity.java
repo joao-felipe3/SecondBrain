@@ -10,8 +10,13 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** A tela da intenção: lembra o que a pessoa quer fazer e deixa escolher. Ela lembra, não prende. */
 public class GuardianActivity extends Activity {
@@ -28,23 +33,82 @@ public class GuardianActivity extends Activity {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setGravity(Gravity.CENTER);
-        page.setBackgroundColor(Color.parseColor("#26170E"));
         page.setPadding(dp(28), dp(28), dp(28), dp(28));
 
-        page.addView(text("Antes de continuar", 16, "#BBA98A"));
-        page.addView(text(getIntent().getStringExtra("message"), 26, "#F5E6C4"));
-        page.addView(button("Voltar para a tarefa", "back", true));
-        page.addView(button("5 minutos e volto", "snooze", false));
-        page.addView(button("Deixar passar", "pass", false));
-        setContentView(page);
-        handler.postDelayed(() -> answer("dismiss"), TIMEOUT_MS);
+        JSONObject cover;
+        try {
+            cover = new JSONObject(getIntent().getStringExtra("cover"));
+        } catch (JSONException | NullPointerException broken) {
+            finishAndRemoveTask();
+            return;
+        }
+        String phase = cover.optString("phase");
+        boolean hard = cover.optBoolean("hard");
+        page.addView(text(heading(phase), 16, "#BBA98A"));
+        page.addView(text(cover.optString("message"), 26, "#F5E6C4"));
+        page.addView(button("Voltar para a tarefa", "back", null, true));
+        if (hard) {
+            addPasses(page, cover);
+            addEmergency(page, phase);
+        } else {
+            page.addView(button("5 minutos e volto", "snooze", null, false));
+            page.addView(button(phase.startsWith("escalation") ? "Deixar passar por 15 min" : "Deixar passar", "pass", null, false));
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(Color.parseColor("#26170E"));
+        scroll.addView(page);
+        setContentView(scroll);
+        handler.postDelayed(() -> answer("dismiss", null), TIMEOUT_MS);
+    }
+
+    private static String heading(String phase) {
+        if (phase.equals(GuardianRules.LOCK)) return "Esta fonte está trancada";
+        if (phase.equals(GuardianRules.CONTRACT)) return "Você fez um contrato de foco";
+        if (phase.equals(GuardianRules.ESCALATION_HARD)) return "Reincidência de hoje. Sua intenção era:";
+        return "Antes de continuar";
+    }
+
+    private void addPasses(LinearLayout page, JSONObject cover) {
+        if (!GuardianRules.LOCK.equals(cover.optString("phase"))) return;
+        if (!cover.isNull("heldBy")) {
+            page.addView(text("O passe fica guardado enquanto há foco ou contrato.", 14, "#BBA98A"));
+            return;
+        }
+        JSONArray passes = cover.optJSONArray("passes");
+        for (int i = 0; passes != null && i < passes.length(); i++) {
+            JSONObject pass = passes.optJSONObject(i);
+            String label = "Usar " + pass.optString("name") + " (" + pass.optLong("minutes") + " min)";
+            page.addView(button(label, "use-pass", pass.optString("id"), false));
+        }
+        if (!cover.isNull("freeRewardId")) {
+            page.addView(button("Passe grátis de hoje", "free-pass", cover.optString("freeRewardId"), false));
+        }
+    }
+
+    private void addEmergency(LinearLayout page, String phase) {
+        EditText reason = new EditText(this);
+        reason.setHint("Emergência? Se quiser, conte o motivo");
+        reason.setTextColor(Color.parseColor("#F5E6C4"));
+        reason.setHintTextColor(Color.parseColor("#8C7B5E"));
+        reason.setSingleLine(true);
+        reason.setPadding(0, dp(24), 0, dp(8));
+        page.addView(reason, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, -2));
+        String label = phase.equals(GuardianRules.CONTRACT)
+            ? "Emergência: encerrar o contrato"
+            : phase.equals(GuardianRules.LOCK)
+                ? "Emergência: abrir as fontes até o fim do dia"
+                : "Emergência: liberar a escalada até amanhã";
+        Button button = button(label, "emergency", null, false);
+        button.setOnClickListener((view) -> answer("emergency", reason.getText().toString()));
+        page.addView(button);
     }
 
     /** Saiu da frente sem escolher (gesto de voltar, tela apagada, outro app). */
     @Override
     protected void onStop() {
         super.onStop();
-        if (!isChangingConfigurations()) answer("dismiss");
+        if (!isChangingConfigurations()) answer("dismiss", null);
     }
 
     @Override
@@ -53,10 +117,15 @@ public class GuardianActivity extends Activity {
         super.onDestroy();
     }
 
-    private void answer(String choice) {
+    private void answer(String choice, String value) {
         if (answered) return;
         answered = true;
-        startService(new Intent(this, GuardianService.class).setAction(GuardianService.CHOICE).putExtra("choice", choice));
+        startService(
+            new Intent(this, GuardianService.class)
+                .setAction(GuardianService.CHOICE)
+                .putExtra("choice", choice)
+                .putExtra("value", value)
+        );
         if (choice.equals("back")) {
             startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
@@ -73,7 +142,7 @@ public class GuardianActivity extends Activity {
         return view;
     }
 
-    private Button button(String label, String choice, boolean main) {
+    private Button button(String label, String choice, String value, boolean main) {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
@@ -83,7 +152,7 @@ public class GuardianActivity extends Activity {
         back.setColor(main ? Color.parseColor("#882416") : Color.TRANSPARENT);
         back.setStroke(dp(1), Color.parseColor(main ? "#882416" : "#7A6A50"));
         button.setBackground(back);
-        button.setOnClickListener((view) -> answer(choice));
+        button.setOnClickListener((view) -> answer(choice, value));
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
         layout.topMargin = dp(12);
         button.setLayoutParams(layout);

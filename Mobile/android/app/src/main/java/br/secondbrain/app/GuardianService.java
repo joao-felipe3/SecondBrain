@@ -15,7 +15,9 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
+import android.widget.Toast;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import java.io.ByteArrayOutputStream;
@@ -24,31 +26,32 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.TimeZone;
 import java.util.UUID;
 import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** O Guardião no celular: olha o app que está na frente e, quando as regras pedem, abre a tela da intenção. */
+/** O Guardião no celular: olha o app que está na frente, conta o tempo e abre a tela da intenção. */
 public class GuardianService extends Service {
 
     private static final String CHANNEL = "guardiao";
     private static final long LOOK_MS = 1_000;
     private static final long SYNC_MS = 30_000;
-    private static final long SNOOZE_MS = 5 * 60_000;
     private static final int TIMEOUT_MS = 8_000;
+    /** Sem o servidor por muito tempo, os registros mais velhos saem primeiro. */
+    private static final int MAX_QUEUE = 500;
 
     static final String CHOICE = "br.secondbrain.app.CHOICE";
     static volatile boolean running;
     /** A tela da intenção está aberta. */
     static volatile boolean showing;
 
-    private final Map<String, Long> quiet = new HashMap<>();
+    private final GuardianVisits visits = new GuardianVisits();
     private HandlerThread thread;
     private Handler handler;
+    private GuardianMemory memory;
     private JSONObject sync;
     private long syncedAt;
     private long lookedAt;
@@ -61,12 +64,18 @@ public class GuardianService extends Service {
         return context.getSharedPreferences("guardian", Context.MODE_PRIVATE);
     }
 
+    private static int tz() {
+        // o sinal é o do `getTimezoneOffset` do navegador
+        return -TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
         thread = new HandlerThread("guardiao");
         thread.start();
         handler = new Handler(thread.getLooper());
+        memory = new GuardianMemory(prefs(this).getString("memory", null));
         try {
             String saved = prefs(this).getString("sync", null);
             if (saved != null) sync = new JSONObject(saved);
@@ -81,7 +90,8 @@ public class GuardianService extends Service {
         ServiceCompat.startForeground(this, 1, notice(), type);
         if (intent != null && CHOICE.equals(intent.getAction())) {
             String choice = intent.getStringExtra("choice");
-            handler.post(() -> decide(choice));
+            String value = intent.getStringExtra("value");
+            handler.post(() -> decide(choice, value));
         } else if (!running) {
             running = true;
             handler.post(this::tick);
@@ -125,11 +135,18 @@ public class GuardianService extends Service {
             long now = System.currentTimeMillis();
             if (now - syncedAt >= SYNC_MS) {
                 syncedAt = now;
+                flush();
                 synchronize();
             }
             look(now);
+        } else {
+            add("signals", visits.close(shares(), tz()));
         }
         handler.postDelayed(this::tick, LOOK_MS);
+    }
+
+    private boolean shares() {
+        return sync != null && sync.optBoolean("shareDetails");
     }
 
     private void look(long now) {
@@ -140,54 +157,147 @@ public class GuardianService extends Service {
         while (events != null && events.getNextEvent(event)) {
             if (event.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) front = event.getPackageName();
         }
-        if (front == null || front.equals(getPackageName())) return;
+        if (front == null) return;
+        String category = sync != null && sync.optBoolean("active") ? GuardianRules.categoryOf(sync, front) : null;
+        add("signals", visits.observe(now, category, front, shares(), tz()));
+        if (front.equals(getPackageName())) return;
         if (!front.equals(dismissed)) dismissed = null;
         if (showing || dismissed != null) return;
-        GuardianRules.Cover cover = GuardianRules.cover(sync, front, now, quiet);
+        GuardianRules.Cover cover = GuardianRules.cover(sync, front, now, tz(), memory);
         if (cover == null) return;
         open = cover;
         showing = true;
         startActivity(
             new Intent(this, GuardianActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra("message", cover.message)
+                .putExtra("cover", cover.json().toString())
         );
     }
 
-    private void decide(String choice) {
+    private void decide(String choice, String value) {
         showing = false;
         GuardianRules.Cover cover = open;
         open = null;
         if (cover == null || choice == null) return;
         long now = System.currentTimeMillis();
-        if (choice.equals("snooze")) quiet.put(cover.key, now + SNOOZE_MS);
-        // "voltar" numa sessão não cala: quem voltar ao app vê a tela de novo
-        else if (choice.equals("pass") || cover.ruleId != null) quiet.put(cover.key, cover.passUntil);
-        if (choice.equals("dismiss")) dismissed = front;
-        report(cover, choice);
+        if (choice.equals("emergency")) {
+            release(cover, value, now);
+        } else if (choice.equals("use-pass") || choice.equals("free-pass")) {
+            startPass(choice, value);
+        } else {
+            memory.answer(cover, choice, sync, now, tz());
+            // no bloqueio duro a tela volta: fechar não abre o app
+            if (choice.equals("dismiss") && !cover.hard) dismissed = front;
+            report(cover, choice);
+        }
+        prefs(this).edit().putString("memory", memory.save()).apply();
     }
 
-    /** O registro no histórico do Guardião. Sem rede, se perde: a escolha na tela já valeu. */
+    /** O registro no histórico do Guardião. A trava não entra: o passe e a emergência têm o seu. */
     private void report(GuardianRules.Cover cover, String choice) {
+        if (GuardianRules.LOCK.equals(cover.phase)) return;
         try {
-            JSONObject body = new JSONObject()
-                .put("clientEventId", UUID.randomUUID().toString())
-                .put("category", cover.category)
-                .put("choice", choice)
-                .put("occurredAt", Instant.now().toString());
+            JSONObject body = event().put("choice", choice);
+            if (cover.category != null) body.put("category", cover.category);
             if (cover.ruleId != null) body.put("ruleId", cover.ruleId);
             else body.put("phase", cover.phase);
-            call("guardian/interventions", body);
-        } catch (Exception offline) {
-            // nada a fazer
+            add("guardian/interventions", body);
+        } catch (JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static JSONObject event() throws JSONException {
+        return new JSONObject().put("clientEventId", UUID.randomUUID().toString()).put("occurredAt", Instant.now().toString());
+    }
+
+    /** A emergência vale na hora, com ou sem rede; o motivo é opcional. */
+    private void release(GuardianRules.Cover cover, String reason, long now) {
+        memory.release(cover, now, tz());
+        try {
+            JSONObject body = event();
+            String why = reason == null ? "" : reason.trim();
+            if (!why.isEmpty()) body.put("reason", why.substring(0, Math.min(200, why.length())));
+            if (GuardianRules.CONTRACT.equals(cover.phase)) {
+                add("guardian/contract-events", body.put("contractId", cover.contractId).put("kind", "emergency"));
+            } else if (GuardianRules.LOCK.equals(cover.phase)) {
+                add("guardian/lock/emergency", body);
+            } else {
+                add("guardian/escalation/emergency", body.put("tzOffsetMinutes", tz()));
+            }
+        } catch (JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    /** Só com rede: é o servidor que confere o limite do dia. */
+    private void startPass(String kind, String id) {
+        if (id == null || !id.matches("[A-Za-z0-9]+")) return;
+        try {
+            if (kind.equals("use-pass")) call("guardian/lock/passes/" + id + "/start", new JSONObject());
+            else call("guardian/lock/free-pass", new JSONObject().put("rewardId", id));
+            synchronize();
+        } catch (Exception refused) {
+            String why = refused instanceof Refused ? refused.getMessage() : "O passe precisa do servidor para começar.";
+            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(this, why, Toast.LENGTH_LONG).show());
+        }
+    }
+
+    private JSONArray queue() {
+        try {
+            return new JSONArray(prefs(this).getString("queue", "[]"));
+        } catch (JSONException broken) {
+            return new JSONArray();
+        }
+    }
+
+    /** Guarda para enviar e já tenta. */
+    private void add(String path, JSONObject body) {
+        if (body == null) return;
+        try {
+            JSONArray queue = queue().put(new JSONObject().put("path", path).put("body", body));
+            while (queue.length() > MAX_QUEUE) queue.remove(0);
+            prefs(this).edit().putString("queue", queue.toString()).apply();
+        } catch (JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+        flush();
+    }
+
+    private void flush() {
+        JSONArray queue = queue();
+        while (queue.length() > 0) {
+            JSONObject item = queue.optJSONObject(0);
+            try {
+                announce(call(item.getString("path"), item.getJSONObject("body")));
+            } catch (Refused refused) {
+                // mandar de novo daria no mesmo
+            } catch (Exception offline) {
+                break;
+            }
+            queue.remove(0);
+        }
+        prefs(this).edit().putString("queue", queue.toString()).apply();
+    }
+
+    /** Os avisos de cota que um registro causou. */
+    private void announce(String answer) {
+        try {
+            JSONArray notices = new JSONObject(answer).optJSONArray("notices");
+            for (int i = 0; notices != null && i < notices.length(); i++) {
+                JSONObject notice = notices.getJSONObject(i);
+                String tag = "quota-" + notice.optString("category");
+                Notices.post(this, tag, Notices.builder(this, tag, notice.optString("title"), notice.optString("message"), null));
+            }
+        } catch (JSONException notJson) {
+            // a resposta sem corpo não traz aviso
         }
     }
 
     private void synchronize() {
         try {
-            // o sinal do fuso é o do `getTimezoneOffset` do navegador; `client` não se passa pelo computador
-            int offset = -TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000;
-            String answer = call("guardian/sync?client=phone&tzOffsetMinutes=" + offset, null);
+            // `client` não se passa pelo computador
+            String answer = call("guardian/sync?client=phone&tzOffsetMinutes=" + tz(), null);
             sync = new JSONObject(answer);
             prefs(this).edit().putString("sync", answer).putBoolean("needsLogin", false).apply();
         } catch (Unauthorized refused) {
@@ -199,6 +309,14 @@ public class GuardianService extends Service {
     }
 
     private static final class Unauthorized extends Exception {}
+
+    /** O servidor recusou o pedido em si, e diz por quê. */
+    private static final class Refused extends Exception {
+
+        Refused(String message) {
+            super(message);
+        }
+    }
 
     private String call(String path, JSONObject body) throws Exception {
         String host = ServerAddressPlugin.savedHost(this);
@@ -223,15 +341,28 @@ public class GuardianService extends Service {
             }
             int status = connection.getResponseCode();
             if (status == 401) throw new Unauthorized();
+            if (status == 400 || status == 404 || status == 409) throw new Refused(reasonOf(connection.getErrorStream()));
             if (status < 200 || status >= 300) throw new IllegalStateException("resposta " + status);
-            ByteArrayOutputStream read = new ByteArrayOutputStream();
-            try (InputStream in = connection.getInputStream()) {
-                byte[] part = new byte[8192];
-                for (int size = in.read(part); size > 0; size = in.read(part)) read.write(part, 0, size);
-            }
-            return new String(read.toByteArray(), StandardCharsets.UTF_8);
+            return read(connection.getInputStream());
         } finally {
             connection.disconnect();
+        }
+    }
+
+    private static String reasonOf(InputStream error) {
+        try {
+            return new JSONObject(read(error)).optString("message", "Não deu certo agora.");
+        } catch (Exception unreadable) {
+            return "Não deu certo agora.";
+        }
+    }
+
+    private static String read(InputStream in) throws Exception {
+        try (InputStream stream = in) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            byte[] part = new byte[8192];
+            for (int size = stream.read(part); size > 0; size = stream.read(part)) bytes.write(part, 0, size);
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 }

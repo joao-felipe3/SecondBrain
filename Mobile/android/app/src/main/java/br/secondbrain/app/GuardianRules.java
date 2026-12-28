@@ -5,13 +5,24 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Quando mostrar a tela da intenção no celular (ADR-045). Lê a mesma resposta de sincronização que o Guardião do
- * computador e não depende do Android, para ser testada sozinha.
+ * Quando mostrar a tela da intenção no celular (ADR-045), na mesma ordem do Guardião do computador: trava das fontes,
+ * contrato, escalada dura, sessão do cronômetro, escalada leve e regra. Não depende do Android, para ser testada
+ * sozinha.
  */
 final class GuardianRules {
+
+    static final String CONTRACT = "contract";
+    static final String LOCK = "lock";
+    static final String ESCALATION_WARN = "escalation-warn";
+    static final String ESCALATION_SOFT = "escalation-soft";
+    static final String ESCALATION_HARD = "escalation-hard";
+
+    private static final long ESCALATION_PASS_MS = 15 * 60_000;
+    private static final long DAY_MS = 24 * 60 * 60_000;
 
     /** O que a lista conhece pelo site, o celular conhece pelo app. */
     private static final Map<String, List<String>> APPS = new HashMap<>();
@@ -40,62 +51,205 @@ final class GuardianRules {
         APPS.put(domain, Arrays.asList(packages));
     }
 
-    /** A tela a mostrar. `ruleId` nulo: é o bloqueio suave de uma sessão do cronômetro. */
+    /** A tela a mostrar. */
     static final class Cover {
 
-        final String category;
-        final String message;
-        final String phase;
-        final String ruleId;
+        /** Nulo num app que só está na lista da Pausa Limpa. */
+        String category;
+        String message;
+        /** Nulo quando é uma regra. */
+        String phase;
+        String ruleId;
+        String contractId;
         /** Onde a escolha fica guardada. */
-        final String key;
+        String key;
         /** Até quando "deixar passar" e "voltar" calam a tela. */
-        final long passUntil;
+        long passUntil;
+        /** Sem "deixar passar": as saídas são voltar, um passe e a emergência. */
+        boolean hard;
+        /** Só na trava: `{id, name, minutes}`. */
+        JSONArray passes = new JSONArray();
+        String freeRewardId;
+        /** `focus` ou `contract`: o passe fica guardado. */
+        String heldBy;
 
-        private Cover(String category, String message, String phase, String ruleId, String key, long passUntil) {
-            this.category = category;
-            this.message = message;
-            this.phase = phase;
-            this.ruleId = ruleId;
-            this.key = key;
-            this.passUntil = passUntil;
+        JSONObject json() {
+            try {
+                return new JSONObject()
+                    .put("message", message)
+                    .put("phase", phase)
+                    .put("hard", hard)
+                    .put("passes", passes)
+                    .put("freeRewardId", freeRewardId)
+                    .put("heldBy", heldBy);
+            } catch (JSONException impossible) {
+                throw new IllegalStateException(impossible);
+            }
         }
     }
 
     private GuardianRules() {}
 
-    static Cover cover(JSONObject sync, String packageName, long now, Map<String, Long> quiet) {
+    static Cover cover(JSONObject sync, String packageName, long now, int tz, GuardianMemory memory) {
         if (sync == null || packageName == null || !sync.optBoolean("active")) return null;
-        if (listed(sync.optJSONArray("ignored"), packageName) || listed(sync.optJSONArray("fixedAllowlist"), packageName)) {
-            return null;
-        }
         String category = categoryOf(sync, packageName);
-        if (category == null) return null;
-        JSONObject rule = ruleFor(sync, category);
-        String message = rule == null ? null : messageOf(rule);
+        boolean fixed = listed(sync.optJSONArray("fixedAllowlist"), packageName);
 
-        JSONObject focus = sync.optJSONObject("focus");
-        JSONObject soft = sync.optJSONObject("softBlock");
-        if (focus != null && focus.optLong("endsAt") > now) {
-            boolean pause = "break".equals(focus.optString("phase"));
-            // a sessão foi pedida pela pessoa, então não depende do horário
-            if (soft != null && soft.optBoolean(pause ? "breaks" : "focus")) {
-                if (pause) message = "Descansar a vista: levante, beba água, olhe para longe";
-                else if (message == null) message = text(focus, "taskName", "Terminar a sessão de foco");
-                String key = "phase:" + category + ":" + focus.optLong("endsAt");
-                if (quiet.getOrDefault(key, 0L) > now) return null;
-                return new Cover(category, message, pause ? "break" : "focus", null, key, focus.optLong("endsAt"));
-            }
+        // a lista de ignorados da pessoa não abre a fonte que ela mesma trancou
+        Cover locked = fixed ? null : locked(sync, packageName, category, now, memory);
+        if (locked != null) return locked.key == null ? null : locked;
+        if (listed(sync.optJSONArray("ignored"), packageName)) return null;
+
+        JSONObject session = softPhase(sync, now);
+        boolean pause = session != null && "break".equals(session.optString("phase"));
+        if (category == null && !(pause && domainListed(sync.optJSONArray("breakDomains"), packageName))) return null;
+
+        JSONObject contract = contractAt(sync, now, memory);
+        if (contract != null && !fixed && contains(contract.optJSONArray("categories"), category)) {
+            Cover cover = phase(sync, category, CONTRACT, session, contract.optLong("endsAt"), packageName);
+            cover.contractId = contract.optString("id");
+            cover.hard = true;
+            return cover;
         }
 
+        String escalated = fixed || category == null ? null : escalation(sync, category, now, tz, memory);
+        long dayEnd = ((now - tz * 60_000L) / DAY_MS + 1) * DAY_MS + tz * 60_000L;
+        if (ESCALATION_HARD.equals(escalated)) {
+            Cover cover = phase(sync, category, ESCALATION_HARD, session, dayEnd, packageName);
+            cover.hard = true;
+            return cover;
+        }
+        if (session != null) {
+            String name = pause ? "break" : "focus";
+            Cover cover = phase(sync, category, name, session, session.optLong("endsAt"), packageName);
+            return memory.quiet(cover.key, now) ? null : cover;
+        }
+        if (escalated != null) {
+            Cover cover = phase(sync, category, escalated, null, now + ESCALATION_PASS_MS, packageName);
+            cover.key = "esc:" + category;
+            return memory.quiet(cover.key, now) ? null : cover;
+        }
+
+        JSONObject rule = ruleFor(sync, category);
         if (rule == null || !mayIntervene(sync, now)) return null;
-        String id = rule.optString("id");
-        if (quiet.getOrDefault(id, 0L) > now) return null;
-        long wait = (long) (Math.max(0, rule.optDouble("cooldownMinutes", 0)) * 60_000);
-        return new Cover(category, message, null, id, id, now + wait);
+        Cover cover = new Cover();
+        cover.category = category;
+        cover.message = messageOf(rule);
+        cover.ruleId = rule.optString("id");
+        cover.key = cover.ruleId;
+        cover.passUntil = now + (long) (Math.max(0, rule.optDouble("cooldownMinutes", 0)) * 60_000);
+        return memory.quiet(cover.key, now) ? null : cover;
     }
 
-    private static String categoryOf(JSONObject sync, String packageName) {
+    /** A sessão em que o bloqueio suave vale. Ela foi pedida pela pessoa, então não depende do horário. */
+    private static JSONObject softPhase(JSONObject sync, long now) {
+        JSONObject focus = sync.optJSONObject("focus");
+        JSONObject soft = sync.optJSONObject("softBlock");
+        if (focus == null || soft == null || focus.optLong("endsAt") <= now) return null;
+        return soft.optBoolean("break".equals(focus.optString("phase")) ? "breaks" : "focus") ? focus : null;
+    }
+
+    private static JSONObject contractAt(JSONObject sync, long now, GuardianMemory memory) {
+        JSONObject contract = sync.optJSONObject("contract");
+        if (contract == null || now < contract.optLong("startsAt") || now >= contract.optLong("endsAt")) return null;
+        return memory.contractReleased(contract.optString("id")) ? null : contract;
+    }
+
+    private static String escalation(JSONObject sync, String category, long now, int tz, GuardianMemory memory) {
+        JSONObject escalation = sync.optJSONObject("escalation");
+        if (escalation == null || !escalation.optBoolean("enabled")) return null;
+        if (memory.escalationReleased(sync, now, tz) || !mayIntervene(sync, now)) return null;
+        int hits = memory.hits(sync, category, now, tz);
+        if (hits == 0) return ESCALATION_WARN;
+        return hits == 1 ? ESCALATION_SOFT : ESCALATION_HARD;
+    }
+
+    /** `null`: a trava não diz nada. Sem `key`: um passe abriu a fonte. */
+    private static Cover locked(JSONObject sync, String packageName, String category, long now, GuardianMemory memory) {
+        JSONObject lock = sync.optJSONObject("lock");
+        if (lock == null) return null;
+        JSONObject window = windowAt(lock.optJSONArray("windows"), now);
+        if (window == null || memory.lockReleased(window.optLong("startsAt"), window.optLong("endsAt"))) return null;
+        JSONObject source = sourceOf(lock.optJSONArray("sources"), packageName);
+        if (source == null) return null;
+
+        String heldBy = null;
+        JSONObject focus = sync.optJSONObject("focus");
+        if (contractAt(sync, now, memory) != null) heldBy = CONTRACT;
+        else if (focus != null && focus.optLong("endsAt") > now && !"break".equals(focus.optString("phase"))) heldBy = "focus";
+
+        Cover cover = new Cover();
+        cover.heldBy = heldBy;
+        JSONArray passes = lock.optJSONArray("passes");
+        for (int i = 0; passes != null && i < passes.length(); i++) {
+            JSONObject pass = passes.optJSONObject(i);
+            if (pass == null || !listed(pass.optJSONArray("sources"), packageName)) continue;
+            boolean started = !pass.isNull("runningUntil");
+            if (started && now >= pass.optLong("runningUntil")) continue;
+            if (started && heldBy == null) return new Cover();
+            if (pass.optLong("remainingMs") <= 0) continue;
+            try {
+                cover.passes.put(
+                    new JSONObject()
+                        .put("id", pass.optString("id"))
+                        .put("name", pass.optString("name"))
+                        .put("minutes", (pass.optLong("remainingMs") + 59_999) / 60_000)
+                );
+            } catch (JSONException impossible) {
+                throw new IllegalStateException(impossible);
+            }
+        }
+        cover.category = category;
+        cover.phase = LOCK;
+        cover.key = LOCK;
+        cover.hard = true;
+        cover.passUntil = window.optLong("endsAt");
+        cover.message = reminder(sync, category, LOCK, focus != null && focus.optLong("endsAt") > now ? focus : null);
+        if (lock.optBoolean("freeAvailable")) cover.freeRewardId = text(source, "rewardId", null);
+        return cover;
+    }
+
+    private static JSONObject windowAt(JSONArray windows, long now) {
+        for (int i = 0; windows != null && i < windows.length(); i++) {
+            JSONObject window = windows.optJSONObject(i);
+            if (window != null && now >= window.optLong("startsAt") && now < window.optLong("endsAt")) return window;
+        }
+        return null;
+    }
+
+    private static Cover phase(
+        JSONObject sync,
+        String category,
+        String phase,
+        JSONObject session,
+        long endsAt,
+        String packageName
+    ) {
+        Cover cover = new Cover();
+        cover.category = category;
+        cover.phase = phase;
+        cover.key = "phase:" + (category == null ? packageName : category) + ":" + endsAt;
+        cover.passUntil = endsAt;
+        cover.message = reminder(sync, category, phase, session);
+        return cover;
+    }
+
+    /** A frase da tela: a da regra da pessoa, a tarefa em foco ou, na pausa, um descanso sem tela. */
+    private static String reminder(JSONObject sync, String category, String phase, JSONObject session) {
+        boolean pause = session != null && "break".equals(session.optString("phase"));
+        if (phase.equals("break")) return "Descansar a vista: levante, beba água, olhe para longe";
+        JSONObject rule = category == null ? null : ruleFor(sync, category);
+        if (rule != null) return messageOf(rule);
+        String task = pause ? null : text(session, "taskName", null);
+        if (task == null && phase.equals(LOCK)) task = text(sync.optJSONObject("lock"), "task", null);
+        if (task != null) return task;
+        if (phase.equals(CONTRACT)) return "Cumprir o contrato que você fez";
+        if (phase.equals(LOCK)) return "Voltar ao que você planejou para hoje";
+        if (phase.startsWith("escalation")) return "Voltar para o que você estava fazendo";
+        return "Terminar a sessão de foco";
+    }
+
+    static String categoryOf(JSONObject sync, String packageName) {
         JSONArray categories = sync.optJSONArray("categories");
         for (int i = 0; categories != null && i < categories.length(); i++) {
             JSONObject category = categories.optJSONObject(i);
@@ -106,17 +260,38 @@ final class GuardianRules {
     }
 
     /** Fonte `app` com o nome do pacote, ou um site que tem app conhecido. */
-    private static boolean listed(JSONArray sources, String packageName) {
+    private static JSONObject sourceOf(JSONArray sources, String packageName) {
         for (int i = 0; sources != null && i < sources.length(); i++) {
             JSONObject source = sources.optJSONObject(i);
             if (source == null) continue;
             String pattern = source.optString("pattern");
             String type = source.optString("matchType");
-            if ("app".equals(type) && pattern.equalsIgnoreCase(packageName)) return true;
-            if ("domain".equals(type)) {
-                List<String> packages = APPS.get(pattern);
-                if (packages != null && packages.contains(packageName)) return true;
-            }
+            if ("app".equals(type) && pattern.equalsIgnoreCase(packageName)) return source;
+            if ("domain".equals(type) && siteApp(pattern, packageName)) return source;
+        }
+        return null;
+    }
+
+    private static boolean listed(JSONArray sources, String packageName) {
+        return sourceOf(sources, packageName) != null;
+    }
+
+    private static boolean siteApp(String domain, String packageName) {
+        List<String> packages = APPS.get(domain);
+        return packages != null && packages.contains(packageName);
+    }
+
+    /** A lista da Pausa Limpa é só de domínios. */
+    private static boolean domainListed(JSONArray domains, String packageName) {
+        for (int i = 0; domains != null && i < domains.length(); i++) {
+            if (siteApp(domains.optString(i), packageName)) return true;
+        }
+        return false;
+    }
+
+    private static boolean contains(JSONArray values, String value) {
+        for (int i = 0; value != null && values != null && i < values.length(); i++) {
+            if (value.equals(values.optString(i))) return true;
         }
         return false;
     }
@@ -125,7 +300,7 @@ final class GuardianRules {
     private static JSONObject ruleFor(JSONObject sync, String category) {
         JSONArray rules = sync.optJSONArray("rules");
         JSONObject general = null;
-        for (int i = 0; rules != null && i < rules.length(); i++) {
+        for (int i = 0; category != null && rules != null && i < rules.length(); i++) {
             JSONObject rule = rules.optJSONObject(i);
             if (rule == null) continue;
             JSONObject action = rule.optJSONObject("action");
@@ -153,11 +328,6 @@ final class GuardianRules {
     /** Fora do trabalho e da rotina, nada aparece. `activeWindows` nulo: a qualquer hora. */
     private static boolean mayIntervene(JSONObject sync, long now) {
         JSONArray windows = sync.optJSONArray("activeWindows");
-        if (windows == null) return true;
-        for (int i = 0; i < windows.length(); i++) {
-            JSONObject window = windows.optJSONObject(i);
-            if (window != null && now >= window.optLong("startsAt") && now < window.optLong("endsAt")) return true;
-        }
-        return false;
+        return windows == null || windowAt(windows, now) != null;
     }
 }

@@ -14,16 +14,20 @@
 - **Credencial de aparelho**, a mesma do computador (ADR-025): criada ao ligar, cancelada ao desligar, guardada na área privada do app.
 - `client=phone` na sincronização: o celular não se passa pelo computador na trava das fontes.
 
-## Primeira parte
+## O que faz
 
-Tela da intenção no foco, na pausa e nas regras "mostrar a intenção", dentro do horário, com as três saídas e o registro da escolha.
+- Tela da intenção no foco, na pausa (com a lista da Pausa Limpa) e nas regras, dentro do horário, com as três saídas.
+- **Cotas**: conta o tempo por categoria, envia como o computador e mostra o aviso de cota.
+- **Bloqueio duro**: trava das fontes (com passes), contrato de foco e escalada no dia, sempre com a **emergência**, que vale
+  na hora, mesmo sem rede. Fechar a tela não abre o app: ela volta.
+- Fila no aparelho para o que não chegou ao servidor.
 
 ## Ainda não
 
-- Bloqueio duro (contrato, trava das fontes, escalada), passes e emergência.
-- Cotas e tempo por categoria (o celular não envia sinais).
-- Bloqueio de sites no navegador (VPN local).
-- Fila para o registro sem rede.
+- Bloqueio de sites no navegador. A VPN local prevista no requisito não cabe aqui: o Android aceita uma VPN por vez, e o
+  Tailscale, que leva o app ao servidor, já é uma.
+- Antiburla do contrato (registrar quando o Guardião é desligado no meio dele).
+- Fechar o app bloqueado: o Android não deixa; a tela volta por cima.
 
 ## Consequências
 
