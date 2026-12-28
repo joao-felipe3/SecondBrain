@@ -157,7 +157,7 @@ final class GuardianRules {
         return soft.optBoolean("break".equals(focus.optString("phase")) ? "breaks" : "focus") ? focus : null;
     }
 
-    private static JSONObject contractAt(JSONObject sync, long now, GuardianMemory memory) {
+    static JSONObject contractAt(JSONObject sync, long now, GuardianMemory memory) {
         JSONObject contract = sync.optJSONObject("contract");
         if (contract == null || now < contract.optLong("startsAt") || now >= contract.optLong("endsAt")) return null;
         return memory.contractReleased(contract.optString("id")) ? null : contract;
