@@ -30,14 +30,14 @@ export const DEFAULT_CONTRACT_APP_ACTION: ContractAppAction = 'minimize';
 /** `kept` e `broken`: chegou ao fim, sem ou com quebra registrada. */
 export type ContractState = 'scheduled' | 'active' | 'kept' | 'broken' | ContractOutcome;
 
-/** O que o cliente do computador percebe. Só fica registrado: nada é impedido. */
+/** O que o cliente do computador ou do celular percebe. Só fica registrado: nada é impedido. */
 export const BREACH_KINDS = ['client-closed', 'extension-off', 'clock-changed', 'paused'] as const;
 export type BreachKind = (typeof BREACH_KINDS)[number];
 
 export const BREACH_LABELS: Record<BreachKind, string> = {
   'client-closed': 'O Guardião foi fechado durante o contrato',
-  'extension-off': 'A extensão do navegador deixou de responder',
-  'clock-changed': 'O relógio do computador mudou',
+  'extension-off': 'O Guardião deixou de ver o navegador',
+  'clock-changed': 'O relógio do aparelho mudou',
   paused: 'O Guardião ficou pausado',
 };
 
