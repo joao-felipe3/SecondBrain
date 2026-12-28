@@ -151,21 +151,9 @@
             </p>
 
             <div class="hall-focus-row">
-              <button type="button" class="hall-focus-banner hall-focus" @click="onFocus">
-                <span class="focus-plate">
-                  <span class="focus-sheen" aria-hidden="true" />
-                  <PhoneHallFiligree kind="focus-cap" class="focus-cap is-left" />
-                  <PhoneHallFiligree kind="focus-cap" class="focus-cap is-right" />
-                  <PhoneHallFiligree kind="focus-crest" class="focus-crest is-top" />
-                  <PhoneHallFiligree kind="focus-crest" class="focus-crest is-bottom" />
-                  <span class="focus-content">
-                    <PhoneIcon name="focus" :size="15" tone="light" />
-                    <span>{{
-                      isIdle ? `Iniciar Foco · ${focusMinutes} min` : `Voltar ao foco · ${display}`
-                    }}</span>
-                  </span>
-                </span>
-              </button>
+              <PhoneFocusBanner class="hall-focus" @click="onFocus">
+                {{ isIdle ? `Iniciar Foco · ${focusMinutes} min` : `Voltar ao foco · ${display}` }}
+              </PhoneFocusBanner>
             </div>
           </section>
 
@@ -231,6 +219,7 @@ import { computed, onMounted, ref, toRef } from 'vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
 import PhoneHallChromeOrn from '~/features/hall/components/PhoneHallChromeOrn.vue';
+import PhoneFocusBanner from '~/features/hall/components/PhoneFocusBanner.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import PhoneHallSeals from '~/features/hall/components/PhoneHallSeals.vue';
 import PhoneHallStage from '~/features/hall/components/PhoneHallStage.vue';

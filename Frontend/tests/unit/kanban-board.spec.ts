@@ -495,7 +495,8 @@ describe('KanbanBoard: celular', () => {
     await flushPromises();
     expect(setStatus).toHaveBeenCalledWith('a', 'doing');
 
-    await w.find('.task-row[data-task-id="a"] .row-cta.is-complete').trigger('click');
+    await w.find('.task-row[data-task-id="a"] .row-more-btn').trigger('click');
+    await w.find('.task-row[data-task-id="a"] [data-move-to="done"]').trigger('click');
     await flushPromises();
     expect(setStatus).toHaveBeenCalledWith('a', 'done');
   });

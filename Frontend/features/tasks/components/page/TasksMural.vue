@@ -98,8 +98,6 @@
       <div v-else-if="layoutMode === 'phone'" class="phone-room is-mural-room has-dock">
         <div class="mural-phone-scroll">
           <PhoneMuralHeader
-            :pending-count="ledger.pending.count"
-            :pending-time="ledger.pending.time"
             :search-query="extraFilterState.searchQuery"
             :active-filter-count="activeFilterCount"
             :filters-open="filtersOpen"
@@ -128,7 +126,8 @@
             />
           </main>
         </div>
-        <div class="mural-float-cta">
+        <!-- o "+" da barra já cria missão; durante o foco ele vira o relógio, e o botão volta -->
+        <div v-if="!isIdle" class="mural-float-cta">
           <PhoneHeroButton icon="plus" class="mural-float-btn" @click="handleTaskCreated()">
             Novo Contrato
           </PhoneHeroButton>
@@ -198,6 +197,7 @@ import { summarizeTasks } from '~/features/tasks/composables/taskStats';
 import { archivedProjectIds, withoutArchivedOpenTasks } from '~/features/tasks/composables/kanbanRules';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
+import { usePomodoro } from '~/composables/usePomodoro';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { describeActiveFilters } from '~/composables/utils/taskFilterOptions';
@@ -234,6 +234,7 @@ const backgroundUrl = TASKS_BG_URL;
 const ledger = computed(() => summarizeTasks(allTasks.value));
 const boardVars = boardCssVars();
 const filtersOpen = ref(false);
+const { isIdle } = usePomodoro();
 // tochas apagadas por um clique voltam acesas ao reabrir a tela
 const torches = ref(litTorches());
 const { isMuted, toggleMute } = useGuildAudio();

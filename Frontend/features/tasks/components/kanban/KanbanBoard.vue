@@ -11,6 +11,38 @@
         :highlight-column="swipeTargetColumn"
         @select="selectColumn"
       />
+      <div class="mural-panel">
+        <PhoneHallFiligree
+          v-for="corner in ['is-tl', 'is-tr', 'is-bl', 'is-br']"
+          :key="corner"
+          kind="page-corner"
+          class="panel-corner"
+          :class="corner"
+        />
+        <p v-if="!tasksByStatus[activeColumn].length" class="ph-empty">
+          {{ columns.find((c) => c.status === activeColumn)?.empty }}
+        </p>
+        <PhoneTaskRow
+          v-for="(task, idx) in visibleTasksByStatus[activeColumn]"
+          :key="getTaskId(task) ?? undefined"
+          :task="task"
+          :projects="projects"
+          :featured="idx === 0 && activeColumn !== 'done'"
+          @open="openSheet(task)"
+          @move="(to) => moveTask(task, to)"
+          @swipe-target="swipeTargetColumn = $event"
+          @habit-complete="handleHabitComplete"
+          @habit-skip="handleHabitSkip"
+        />
+        <button
+          v-if="tasksByStatus[activeColumn].length > visibleTasksByStatus[activeColumn].length"
+          type="button"
+          class="ph-btn is-wood phone-more"
+          @click="bumpVisible(activeColumn)"
+        >
+          Ver mais {{ tasksByStatus[activeColumn].length - visibleTasksByStatus[activeColumn].length }}
+        </button>
+      </div>
       <CognitiveNextStepBar
         v-show="!isLocked"
         :scene-dock="false"
@@ -24,29 +56,7 @@
         @select-chunk="activeChunkKey = $event"
         @dismiss="dismissSuggestion($event)"
       />
-      <p v-if="!tasksByStatus[activeColumn].length" class="ph-empty">
-        {{ columns.find((c) => c.status === activeColumn)?.empty }}
-      </p>
-      <PhoneTaskRow
-        v-for="(task, idx) in visibleTasksByStatus[activeColumn]"
-        :key="getTaskId(task) ?? undefined"
-        :task="task"
-        :projects="projects"
-        :show-hint="idx === 0 && activeColumn !== 'done'"
-        @open="openSheet(task)"
-        @move="(to) => moveTask(task, to)"
-        @swipe-target="swipeTargetColumn = $event"
-        @habit-complete="handleHabitComplete"
-        @habit-skip="handleHabitSkip"
-      />
-      <button
-        v-if="tasksByStatus[activeColumn].length > visibleTasksByStatus[activeColumn].length"
-        type="button"
-        class="ph-btn is-wood phone-more"
-        @click="bumpVisible(activeColumn)"
-      >
-        Ver mais {{ tasksByStatus[activeColumn].length - visibleTasksByStatus[activeColumn].length }}
-      </button>
+      <PhoneSwipeTip />
       <PhoneContractSheet
         v-if="zoomedTask"
         :key="getTaskId(zoomedTask) ?? 'novo'"
@@ -236,6 +246,8 @@ import { lastUndone } from '~/stores/task.held';
 import PhoneContractSheet from '~/features/tasks/components/phone/PhoneContractSheet.vue';
 import PhoneKanbanTabs from '~/features/tasks/components/phone/PhoneKanbanTabs.vue';
 import PhoneTaskRow from '~/features/tasks/components/phone/PhoneTaskRow.vue';
+import PhoneSwipeTip from '~/features/tasks/components/phone/PhoneSwipeTip.vue';
+import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
 import CognitiveNextStepBar from '~/features/tasks/components/kanban/CognitiveNextStepBar.vue';
 import { useCognitiveSummary } from '~/features/tasks/composables/useCognitiveSummary';
