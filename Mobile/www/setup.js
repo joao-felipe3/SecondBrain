@@ -37,6 +37,10 @@ async function open(origin) {
   // o app só abre o endereço liberado; um endereço novo faz a tela recarregar
   const server = window.Capacitor?.Plugins?.ServerAddress;
   if (server && (await server.allow({ host: new URL(origin).hostname })).restarting) return;
+  // aviso tocado com o app fechado: abre direto na tela do assunto
+  const notices = window.Capacitor?.Plugins?.Notices;
+  const path = notices ? (await notices.takeTapped()).url : null;
+  if (path) return window.location.replace(origin + path);
   // `replace`: o botão voltar não traz esta tela de novo
   window.location.replace(origin);
 }

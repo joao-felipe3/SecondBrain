@@ -20,4 +20,13 @@ O arquivo sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
 2. Abra o arquivo e permita instalar de fonte desconhecida.
 3. Com o Tailscale ligado, abra o app e escreva o endereço do servidor.
 
-**Os avisos ainda não chegam por este app.** Deixe instalado também o app do Chrome, que é quem avisa.
+## Avisos
+
+Chegam pelo Firebase ([ADR-043](../Project/adr/043-android-notices.md)). Para isso, o APK precisa do
+`android/app/google-services.json` do seu projeto (fora do git), e o servidor, da conta de serviço
+([DEPLOY.md](../Project/DEPLOY.md#avisos-no-app-android)). Sem o arquivo, o APK monta, e o app diz que não recebe avisos.
+
+Ative em **Configurações → Avisos → Avisar também com o app fechado**. Se o app do Chrome também estiver inscrito, o aviso
+chega duas vezes: desligue lá.
+
+Ainda não há os botões no aviso (concluir, adiar, pausar).

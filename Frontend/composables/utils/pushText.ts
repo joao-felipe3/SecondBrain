@@ -7,6 +7,7 @@ export type PushProblem =
   | 'denied'
   | 'dismissed'
   | 'vapid-not-configured'
+  | 'fcm-not-configured'
   | 'sw-failed'
   | 'push-service'
   | 'server'
@@ -28,6 +29,8 @@ export const PUSH_PROBLEMS: Record<PushProblem, string> = {
   dismissed: 'A permissão não foi dada. Tente de novo e escolha "Permitir".',
   'vapid-not-configured':
     'Faltam as chaves de envio no servidor. Na pasta Backend, rode "npm run push:keys" e reinicie o Backend.',
+  'fcm-not-configured':
+    'Falta a conta de serviço do Firebase no servidor (Project/DEPLOY.md, "Avisos no app Android").',
   'sw-failed': 'O navegador não conseguiu preparar o recebimento. Recarregue a página e tente de novo.',
   'push-service':
     'O serviço de avisos do navegador não respondeu a tempo. Espere um minuto e tente de novo. No Brave, ligue "Usar serviços do Google para mensagens push" nas configurações dele.',

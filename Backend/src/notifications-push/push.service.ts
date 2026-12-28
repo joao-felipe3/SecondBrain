@@ -9,6 +9,7 @@ import { RoutineService } from '../routine/routine.service';
 import { SettingsService } from '../settings/settings.service';
 import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
+import { AppPush, isAppEndpoint, readServiceAccount } from './app-push';
 import { isInQuietHours, type QuietHoursSettingsInput } from './rules/quiet-hours.util';
 import { PushSubscription } from './schemas/push-subscription.schema';
 
@@ -34,7 +35,7 @@ export type PushFailure =
 
 export interface PushTestResult {
   sent: boolean;
-  reason?: PushFailure | 'vapid-not-configured' | 'no-subscriptions';
+  reason?: PushFailure | 'vapid-not-configured' | 'fcm-not-configured' | 'no-subscriptions';
   held?: 'silenced' | 'away' | 'quiet-hours';
 }
 
@@ -82,6 +83,7 @@ export class PushService {
   private readonly publicKey: string | null;
   private readonly privateKey: string | null;
   private readonly subject: string;
+  private readonly appPush: AppPush | null;
 
   constructor(
     @InjectModel(PushSubscription.name)
@@ -95,6 +97,8 @@ export class PushService {
     this.privateKey = envString('VAPID_PRIVATE_KEY') ?? null;
     this.subject = envString('VAPID_SUBJECT') ?? 'mailto:admin@secondbrain.local';
     this.vapidConfigured = Boolean(this.publicKey && this.privateKey);
+    const account = readServiceAccount(envString('FCM_SERVICE_ACCOUNT'));
+    this.appPush = account ? new AppPush(account) : null;
   }
 
   private async loadWebPush(): Promise<typeof WebPushType | null> {
@@ -162,7 +166,7 @@ export class PushService {
       return { sent: 0, deferred: true, reason: 'quiet-hours' };
     }
 
-    if (!this.vapidConfigured) {
+    if (!this.vapidConfigured && !this.appPush) {
       return { sent: 0, deferred: false, reason: 'vapid-not-configured' };
     }
 
@@ -173,7 +177,9 @@ export class PushService {
     }
 
     const webPush = await this.loadWebPush();
-    if (!webPush) {
+    // cada aparelho tem o seu caminho, e só entra quem tem as chaves do caminho dele
+    const reachable = subs.filter(({ endpoint }) => (isAppEndpoint(endpoint) ? this.appPush : webPush));
+    if (reachable.length === 0) {
       return { sent: 0, deferred: false, reason: 'vapid-not-configured' };
     }
 
@@ -191,7 +197,7 @@ export class PushService {
     };
     let sent = 0;
     let failure: PushFailure | undefined;
-    for (const sub of subs) {
+    for (const sub of reachable) {
       const problem = await this.deliver(webPush, sub, bodyFor(sub.endpoint), options);
       if (problem) failure ??= problem;
       else sent += 1;
@@ -204,8 +210,10 @@ export class PushService {
    * conta que os avisos de verdade estão esperando agora.
    */
   async sendTest(userId: string, endpoint: string, now: Date = new Date()): Promise<PushTestResult> {
-    const webPush = await this.loadWebPush();
-    if (!webPush) return { sent: false, reason: 'vapid-not-configured' };
+    const app = isAppEndpoint(String(endpoint));
+    const webPush = app ? null : await this.loadWebPush();
+    if (app && !this.appPush) return { sent: false, reason: 'fcm-not-configured' };
+    if (!app && !webPush) return { sent: false, reason: 'vapid-not-configured' };
     const sub = await this.subModel
       .findOne({ userId: String(userId), endpoint: String(endpoint) })
       .lean()
@@ -263,16 +271,26 @@ export class PushService {
 
   /** Entrega a um aparelho. Devolve o motivo quando não dá, ou `undefined`. */
   private async deliver(
-    webPush: typeof WebPushType,
+    webPush: typeof WebPushType | null,
     sub: Pick<PushSubscription, '_id' | 'endpoint' | 'keys'>,
     body: string,
     options: WebPushType.RequestOptions = {},
   ): Promise<PushFailure | undefined> {
     try {
-      await webPush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, body, {
-        timeout: DELIVERY_TIMEOUT_MS,
-        ...options,
-      });
+      if (isAppEndpoint(sub.endpoint)) {
+        await this.appPush!.send({
+          endpoint: sub.endpoint,
+          key: sub.keys.auth,
+          body,
+          ttlSeconds: options.TTL,
+          timeoutMs: DELIVERY_TIMEOUT_MS,
+        });
+      } else {
+        await webPush!.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, body, {
+          timeout: DELIVERY_TIMEOUT_MS,
+          ...options,
+        });
+      }
       return undefined;
     } catch (err: unknown) {
       const status = (err as { statusCode?: number })?.statusCode;
