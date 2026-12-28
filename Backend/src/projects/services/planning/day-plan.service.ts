@@ -27,6 +27,7 @@ import {
   type PlanRole,
 } from '../../../mirror/rules/cycle-plan.util';
 import { CyclePlanService } from '../../../mirror/services/cycle-plan.service';
+import { FlowLevelingService } from '../../../mirror/services/flow-leveling.service';
 import { LightWeekService } from '../../../mirror/services/light-week.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
@@ -106,6 +107,7 @@ export class DayPlanService {
     private readonly effort?: EffortService,
     private readonly lightWeeks?: LightWeekService,
     private readonly cyclePlans?: CyclePlanService,
+    private readonly flowLeveling?: FlowLevelingService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
@@ -252,6 +254,7 @@ export class DayPlanService {
       capacity,
       { factor, week, schedule },
       cycleFocus,
+      flowTarget,
       threatRadar,
       { tasks, ...fromTasks },
     ] = await Promise.all([
@@ -259,6 +262,7 @@ export class DayPlanService {
       this.capacityOf(query),
       this.dayFactor(userId, query.date, reading, schedulePromise),
       this.cycleFocus(query, reading),
+      this.flowTarget(userId, reading),
       this.hasThreatRadar(userId),
       this.loadTasks(query, reading, schedulePromise),
     ]);
@@ -270,6 +274,7 @@ export class DayPlanService {
       lightWeek: week,
       cycleSchedule: schedule,
       cycleFocus,
+      flowTarget,
       weightPercent: {
         deadline: query.weightDeadline,
         priority: query.weightPriority,
@@ -330,6 +335,23 @@ export class DayPlanService {
   ): Promise<Map<string, PlanRole> | undefined> {
     if (isMuted(await reading, 'cycle-plan')) return undefined;
     return this.cyclePlans?.focusOn(userIdOr(query.userId), query.date, query.tzOffsetMinutes ?? 0);
+  }
+
+  /** Alvo de nivelamento de Flow (Fase 16, itens 18 e 21), quando ligado e fora da zona neutra. */
+  private async flowTarget(
+    userId: string,
+    reading: Promise<Settings | null>,
+  ): Promise<PlanContext['flowTarget']> {
+    if (!this.flowLeveling || isMuted(await reading, 'flow-leveling')) return null;
+    const view = await this.flowLeveling.view(userId);
+    if (view.zone !== 'bored' && view.zone !== 'anxious') return null;
+    return {
+      zone: view.zone,
+      recommendedDifficulty: view.recommendedDifficulty,
+      dailyGoalFactor: view.dailyGoalFactor,
+      summary: view.summary,
+      detail: view.whyDetail,
+    };
   }
 
   /** A habilidade "Radar de Ameaça" está desbloqueada? */

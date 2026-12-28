@@ -50,6 +50,7 @@
 | **ADR-044** | Avisos no app Android pelo Firebase                                                             | Backend, Frontend e Mobile          |   ✅ Aceito    | [044-android-notices.md](044-android-notices.md)                                                                         |
 | **ADR-045** | O Guardião no Android                                                                           | Mobile, Backend e Frontend          |  📝 Proposto   | [045-guardian-on-android.md](045-guardian-on-android.md)                                                                 |
 | **ADR-046** | Periodização de semanas e dias de recuperação no plano de ciclo (Fase 15B)                      | Backend e Frontend                  |   ✅ Aceito    | [046-work-periodization-and-recovery-days.md](046-work-periodization-and-recovery-days.md)                               |
+| **ADR-047** | Nivelamento dinâmico para Flow e correção "foi fácil / foi difícil" (Fase 16)                   | Backend e Frontend                  |   ✅ Aceito    | [047-dynamic-flow-leveling-and-audit.md](047-dynamic-flow-leveling-and-audit.md)                                         |
 
 ---
 

@@ -84,6 +84,11 @@ const TELAS = {
     why: () =>
       'Decompor: tarefa difícil, com 4 pomodoros ou mais, ou adiada 2 vezes. Batch: tarefa fácil, curta ou repetitiva.',
   },
+  'flow-leveling': {
+    name: 'Nivelamento dinâmico de Flow',
+    why: () =>
+      'Cruza suas correções (“foi fácil”, “na medida”, “foi difícil”), o esforço percebido e adiamentos dos últimos 28 dias para sugerir o nível de desafio ideal. Nada muda sem você.',
+  },
   techniques: {
     name: 'Suas técnicas na tarefa',
     why: () => 'Uma técnica que você escreveu combina com a situação desta tarefa.',

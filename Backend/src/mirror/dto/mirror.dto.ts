@@ -21,6 +21,7 @@ import {
   type CycleWeeks,
   type WeekIntensity,
 } from '../rules/cycle-plan.util';
+import { FLOW_VERDICTS, type FlowVerdict } from '../rules/flow-leveling.util';
 import {
   BOTTLENECKS,
   ESTIMATE_MISSES,
@@ -115,6 +116,21 @@ export class RecoveryDayDto {
   @IsOptional()
   @Matches(DAY)
   day?: string;
+}
+
+/** Correção rápida da pessoa ("foi fácil / na medida / foi difícil") para calibrar o Flow (Fase 16, itens 18 e 21). */
+export class FlowFeedbackDto {
+  @IsMongoId()
+  taskId!: string;
+
+  @IsIn(FLOW_VERDICTS)
+  verdict!: FlowVerdict;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  difficulty?: number | null;
 }
 
 /** As três perguntas, todas opcionais. O que não vier fica sem resposta. */
