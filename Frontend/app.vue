@@ -6,6 +6,7 @@
     <ClientOnly>
       <!-- pede a senha quando a sessão falta ou vence; a página continua montada por baixo -->
       <LoginGate />
+      <CityMapAccess />
       <GuildRoomNav v-if="!isFocusMode" />
       <PhoneBar v-if="isPhone && !isFocusMode" />
       <NoticeHost />
@@ -78,6 +79,7 @@ import VigilTowerDrawer from '~/features/monitoring/components/VigilTowerDrawer.
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import PhoneBar from '~/components/phone/PhoneBar.vue';
+import CityMapAccess from '~/features/city/components/CityMapAccess.vue';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 import { useCharacter } from '~/composables/useCharacter';

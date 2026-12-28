@@ -102,7 +102,7 @@ function onKeydown(event: KeyboardEvent) {
   }
   const room = roomOfShortcut(event);
   if (room?.id === 'shop' && !gameOn.value) return;
-  if (!room || !here.value || room.path === here.value) return;
+  if (!room?.path || !here.value || room.path === here.value) return;
   event.preventDefault();
   onGo(room);
   void router.push(room.path);
