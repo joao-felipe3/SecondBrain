@@ -96,6 +96,7 @@ describe('capítulo Conversa', () => {
           memories: [
             { kind: 'task', title: 'Renovar o certificado', at: '2026-11-20T12:00:00Z' },
             { kind: 'dump', title: 'Trocar de servidor', at: '2026-11-21T12:00:00Z' },
+            { kind: 'note', title: 'Guia de deploy', at: '2026-11-22T12:00:00Z' },
           ],
         },
       ],
@@ -107,6 +108,7 @@ describe('capítulo Conversa', () => {
     const memories = wrapper.get('[data-testid="chat-memories"]').text();
     expect(memories).toContain('Tarefa: Renovar o certificado, concluída em 20/11/2026');
     expect(memories).toContain('Descarga de 21/11/2026: Trocar de servidor');
+    expect(memories).toContain('Nota de 22/11/2026: Guia de deploy');
     expect(wrapper.find('[data-testid="chat-memory-on"]').exists()).toBe(true);
   });
 

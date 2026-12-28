@@ -136,6 +136,30 @@ describe('ProjectChatService', () => {
     expect(out.message.basis).toContain('memoria');
   });
 
+  it('formata nota livre como lembrança sem duplicar o título quando o texto é igual', async () => {
+    const at = new Date('2026-11-22T10:00:00Z');
+    const { service, executor } = setup({
+      memories: [
+        {
+          kind: 'note',
+          title: 'Ligar para o contador',
+          text: 'Ligar para o contador',
+          at,
+          project: null,
+        },
+        { kind: 'note', title: 'Guia de deploy', text: 'Rodar build antes', at, project: 'Site' },
+      ],
+    });
+    const out = await service.send('u1', pid, 'O que conferi no deploy?');
+    const prompt = executor.generateContent.mock.calls[0][0] as string;
+    expect(prompt).toContain('Nota em 2026-11-22:\nLigar para o contador');
+    expect(prompt).not.toContain('Ligar para o contador\nLigar para o contador');
+    expect(prompt).toContain(
+      'Nota em 2026-11-22, no projeto "Site":\nGuia de deploy\nRodar build antes',
+    );
+    expect(out.message.memories).toEqual([{ kind: 'note', title: 'Guia de deploy', at }]);
+  });
+
   it('sem lembranças o pedido não fala delas, e uma falha na memória não impede a resposta', async () => {
     const { service, executor, memory } = setup();
     memory.search.mockRejectedValue(new Error('fora do ar'));

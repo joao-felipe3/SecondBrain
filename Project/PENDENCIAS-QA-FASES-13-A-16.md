@@ -38,6 +38,6 @@ Consolidado em 27/12/2026 a partir de `FASE-13-CHECKLIST.md`, `FASE-14-CHECKLIST
 ## Fase 16 — Contexto Ligado e Aprendizado
 
 - [ ] Usar mais do que a resposta "Ajudou", como concluir no dia ou adiar de novo (16): decidir depois de algumas semanas de uso.
-- [ ] Notas livres, quando a Fase 17B existir.
+- [x] Notas livres, quando a Fase 17B existir. Feito em 28/12/2026 (notas não particulares na memória da conversa, com remoção imediata ao marcar como particular ou apagar; fecha o item 19 da Fase 17B, falta QA com uso real).
 - [x] Ajustar desafio e metas pelo histórico (18). Feito em 28/12/2026 (`ADR-047`, falta QA com uso real).
 - [x] Corrigir com "foi fácil" ou "foi difícil" (21). Feito em 28/12/2026 (`ADR-047`, falta QA com uso real).

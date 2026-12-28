@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AIModule } from '../ai/ai.module';
 import { BrainDumpItem, BrainDumpItemSchema } from '../cognitive/schemas/brain-dump-item.schema';
+import { Note, NoteSchema } from '../notes/note.schema';
 import { ProjectStoreModule } from '../projects/repositories/project-store.module';
 import { JobsModule } from '../shared/jobs/jobs.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
@@ -20,6 +21,7 @@ import { MemoryService } from './memory.service';
       { name: MemoryItem.name, schema: MemoryItemSchema },
       { name: MemoryState.name, schema: MemoryStateSchema },
       { name: BrainDumpItem.name, schema: BrainDumpItemSchema },
+      { name: Note.name, schema: NoteSchema },
     ]),
   ],
   controllers: [MemoryController],

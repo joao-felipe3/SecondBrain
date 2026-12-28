@@ -117,7 +117,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Nota nova em dois toques de qualquer sala: Descarga → "Nova nota" no computador, ou a tecla N; Mais → "Nova nota" no celular.
   - Guarda sozinha, também sem internet. Se a mesma nota mudou em dois aparelhos, as duas versões ficam e o app avisa.
   - Busca, filtro por área, "Particular" e lixeira de 30 dias. Entram no "Exportar tudo" e no backup.
-  - Nenhuma nota vai para a IA. A Descarga que vira nota sai da memória da conversa do projeto até a Fatia 5.
+  - Notas não particulares entram na memória da conversa do projeto quando a memória está ligada ([ADR-035](adr/035-memory-of-what-was-done.md)); notas marcadas como particulares ou apagadas saem da memória na hora (mesmo com ela desligada) e nunca vão para a IA. A Descarga que vira nota sai como Descarga e passa a responder como nota.
   - As que nasceram na Descarga saem das Crônicas e vão para as Notas sozinhas, ao abrir a versão nova.
   - Nada conta notas nem pede que se escreva uma: servem para quando bater a necessidade.
 - **25 e parte do 13, entradas de fora** (decisão 6, [ADR-040](adr/040-outside-keys.md)). Cada entrada tem a sua chave, criada e cancelada em
@@ -197,6 +197,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Fixar uma nota: ela sobe para o alto da lista, e desafixar a devolve
 - [ ] Pôr duas etiquetas numa nota, filtrar por uma e tirar a outra
 - [ ] Buscar (`/`, Ctrl+K ou "Buscar" no Mais) uma palavra ou etiqueta de uma nota e abrir pelo resultado
+- [ ] Com a memória ligada em Configurações, perguntar na conversa de um projeto sobre uma nota não particular (aparece como fonte `Nota de ...`) e conferir que uma nota marcada como Particular nunca aparece e sai da memória na hora ao marcar
 - [ ] Criar a chave do Claude, colar o comando no terminal e perguntar "o que tenho para hoje?"
 - [ ] Pedir "anota isso" e achar o item na Descarga
 - [ ] Pedir uma nota: ele diz que não pode ler. Ligar a leitura e pedir de novo; uma nota particular não aparece
@@ -225,7 +226,7 @@ por isso não aparecem abaixo.
 - [ ] Ligar a nota a projeto, tarefa e outra nota, e mostrar a volta em cada um (16).
 - [x] Fixadas, recentes, etiquetas e notas na busca do app (17). Feito em 27/12/2026: "recentes" é a própria ordem da lista.
 - [ ] Um trecho vira tarefa com 1 toque e fica ligado (18).
-- [ ] Notas na memória da conversa do projeto, menos as particulares. Fecha a pendência da [Fase 16](FASE-16-CHECKLIST.md) (19).
+- [x] Notas na memória da conversa do projeto, menos as particulares. Fecha a pendência da [Fase 16](PENDENCIAS-QA-FASES-13-A-16.md) (19). Feito em 28/12/2026.
 
 ### Fatia 8: entradas de fora
 

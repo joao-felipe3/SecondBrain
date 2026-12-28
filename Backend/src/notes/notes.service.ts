@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { DomainEventBus, DomainEvents, NoteChangedEvent } from '../shared/events';
 import { NOTE_LIMITS, Note } from './note.schema';
 import type { SaveNoteDto } from './notes.dto';
 
@@ -31,7 +32,10 @@ const OTHER_VERSION = '(outra versão)';
 
 @Injectable()
 export class NotesService {
-  constructor(@InjectModel(Note.name) private readonly model: Model<Note>) {}
+  constructor(
+    @InjectModel(Note.name) private readonly model: Model<Note>,
+    private readonly events: DomainEventBus,
+  ) {}
 
   async list(userId: string): Promise<NoteView[]> {
     const found = await this.model
@@ -76,17 +80,20 @@ export class NotesService {
     dump: { id: string; text: string; projectId: string | null },
   ): Promise<string> {
     const now = new Date();
-    await this.model.findOneAndUpdate(
-      { _id: { $eq: dump.id } },
-      {
-        $setOnInsert: {
-          ...blank(userId, now),
-          body: dump.text.trim(),
-          projectId: dump.projectId,
+    const saved = await this.model
+      .findOneAndUpdate(
+        { _id: { $eq: dump.id } },
+        {
+          $setOnInsert: {
+            ...blank(userId, now),
+            body: dump.text.trim(),
+            projectId: dump.projectId,
+          },
         },
-      },
-      { upsert: true },
-    );
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean<Note>();
+    if (saved) this.notify(saved);
     return dump.id;
   }
 
@@ -110,7 +117,9 @@ export class NotesService {
         editor: dto.editor,
         deletedAt: dto.deleted ? new Date() : null,
       });
-      return { note: toView(created.toObject()), other: null };
+      const doc = created.toObject();
+      this.notify(doc);
+      return { note: toView(doc), other: null };
     } catch (error) {
       if ((error as { code?: number }).code === DUPLICATE_KEY) return null;
       throw error;
@@ -155,7 +164,15 @@ export class NotesService {
         { returnDocument: 'after' },
       )
       .lean<Note>();
-    return saved && { note: toView(saved), other: other && toView(other) };
+    if (!saved) return null;
+    this.notify(saved);
+    if (other) this.notify(other);
+    return { note: toView(saved), other: other && toView(other) };
+  }
+
+  private notify(note: Pick<Note, 'userId' | '_id' | 'isPrivate' | 'deletedAt'>): void {
+    const removed = note.isPrivate || Boolean(note.deletedAt);
+    this.events.publish(DomainEvents.NoteChanged, new NoteChangedEvent(note.userId, note._id, removed));
   }
 
   /** O id vem da nota e da versão: tentar de novo não faz outra cópia. Se uma é particular, a outra também é. */

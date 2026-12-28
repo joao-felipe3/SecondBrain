@@ -12,10 +12,11 @@ const off = {
   enabled: false,
   tasks: 0,
   dumps: 0,
+  notes: 0,
   waiting: 0,
   estimate: { texts: 340, usd: 0.0042 },
 };
-const on = { enabled: true, tasks: 300, dumps: 1, waiting: 12, estimate: null };
+const on = { enabled: true, tasks: 300, dumps: 1, notes: 4, waiting: 12, estimate: null };
 const open = async (active = true) => {
   const wrapper = mount(MemorySettings, { props: { active } });
   await flushPromises();
@@ -47,8 +48,16 @@ describe('MemorySettings', () => {
       method: 'PUT',
       body: { enabled: true },
     });
-    expect(wrapper.text()).toContain('300 tarefas e 1 anotação');
+    expect(wrapper.text()).toContain('notas particulares ficam de fora');
+    expect(wrapper.text()).toContain('300 tarefas, 1 anotação e 4 notas.');
     expect(wrapper.text()).toContain('12 textos ainda estão sendo preparados');
+  });
+
+  it('com só notas guardadas e memória desligada, ainda permite apagar', async () => {
+    http.apiRequest.mockResolvedValue({ ...off, notes: 2 });
+    const wrapper = await open();
+    expect(wrapper.text()).toContain('0 tarefas, 0 anotações e 2 notas.');
+    expect(wrapper.text()).toContain('Apagar a memória');
   });
 
   it('desligada com coisas guardadas, ainda dá para apagar, e pede confirmação', async () => {
