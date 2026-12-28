@@ -420,7 +420,10 @@ const headSub = computed(() => {
 /** A chave só aparece lendo: editando, as duas folhas vêm uma embaixo da outra. */
 const halves = computed(() => {
   if (!hasIndex.value || atIndex.value || editing.value) return null;
-  return BOOK_HALVES[GRIMOIRE_CHAPTERS[currentIndex.value]!.id] ?? null;
+  const { id } = GRIMOIRE_CHAPTERS[currentIndex.value]!;
+  // sem objetivo não há critérios: a folha é só o convite para planejar
+  if (id === 'smart' && !renderProject.value?.smartObjective) return null;
+  return BOOK_HALVES[id] ?? null;
 });
 async function openChapter(id: string) {
   showIndex.value = false;

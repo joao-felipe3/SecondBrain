@@ -237,3 +237,131 @@
   width: 100%;
   min-height: 48px;
 }
+
+/* ---------- folhas únicas: o título repetiria o topo ---------- */
+.is-phone-book .page-container :is(.risk-page, .schedule-page) > .page-title {
+  display: none;
+}
+
+/* ---------- Objetivo SMART: o texto primeiro, "Replanejar" no fim ---------- */
+.is-phone-book.is-half-0 .page-container .smart-page > .smart-head {
+  order: 5;
+  border: 0;
+}
+
+.is-phone-book.is-half-0 .page-container .smart-head .replan-btn {
+  width: 100%;
+  min-height: 46px;
+}
+
+.is-phone-book .page-container .reality-list {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.is-phone-book .page-container .reality-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.is-phone-book .page-container .reality-list dd {
+  text-align: right;
+}
+
+.is-phone-book .page-container .go-risks {
+  min-height: 44px;
+}
+
+/* ---------- Riscos: os riscos primeiro, a pesquisa na web no fim ---------- */
+.is-phone-book .page-container .risk-page > .research-panel {
+  order: 2;
+}
+
+.is-phone-book .page-container .ledger-head .assess-btn {
+  width: 100%;
+  min-height: 46px;
+}
+
+.is-phone-book .page-container .group-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 48px;
+  text-align: left;
+}
+
+.is-phone-book .page-container .group-hint {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.is-phone-book .page-container .risk-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.is-phone-book .page-container .risk-actions > * {
+  min-height: 44px;
+  margin: 0;
+}
+
+/* a ação principal ocupa a linha; resolver e excluir ficam embaixo, em pontas opostas */
+.is-phone-book .page-container .risk-actions > :is(.act-decide, .act-now, .risk-task-done) {
+  grid-column: 1 / -1;
+}
+
+.is-phone-book .page-container .risk-actions > .act-resolve {
+  justify-self: start;
+}
+
+.is-phone-book .page-container .risk-actions > .risk-delete {
+  grid-column: 2;
+  justify-self: end;
+  width: 44px;
+}
+
+/* ---------- Cronograma: datas em lista, sem rótulos um por cima do outro ---------- */
+.is-phone-book .page-container .axis-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  margin-bottom: 10px;
+}
+
+.is-phone-book .page-container .axis-labels .marker-label {
+  position: static;
+  transform: none !important;
+  padding: 0;
+  font-size: 0.82rem;
+  white-space: normal;
+}
+
+.is-phone-book .page-container .near-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  padding: 6px 0;
+}
+
+.is-phone-book .page-container .near-name {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.is-phone-book .page-container .near-meta {
+  text-align: right;
+}
+
+.is-phone-book .page-container .near-track {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.is-phone-book .page-container .woop-head .woop-toggle {
+  flex: none;
+  min-height: 44px;
+  white-space: nowrap;
+}
