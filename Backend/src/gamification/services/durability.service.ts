@@ -117,6 +117,17 @@ export class DurabilityService {
     return { recorded: true };
   }
 
+  async measuredNights(userId: string): Promise<{ nights: number }> {
+    const nights = await this.signals.countDocuments({ userId: String(userId), source: 'health' });
+    return { nights };
+  }
+
+  /** Só o que veio do celular: o que a pessoa respondeu fica. */
+  async dropMeasuredSleep(userId: string): Promise<{ removed: number }> {
+    const { deletedCount } = await this.signals.deleteMany({ userId: String(userId), source: 'health' });
+    return { removed: deletedCount };
+  }
+
   /** Tira a resposta manual de um pilar naquele dia: ele volta a não ter esse dado. */
   async dropManualSignal(userId: string, pillar: Pillar, day: string): Promise<void> {
     await this.signals.deleteOne({

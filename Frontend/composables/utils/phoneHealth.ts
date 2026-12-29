@@ -1,5 +1,6 @@
 // Sono e passos lidos pelo app Android (ADR-049). Ao servidor vai só o sono; os passos ficam no celular.
 import { ref } from 'vue';
+import { readDeviceFlag, saveDeviceFlag } from '../ui/deviceFlag';
 import { useApiFetch } from '../useApiFetch';
 import { scheduleCharacterRefresh } from '../useCharacter';
 
@@ -25,6 +26,15 @@ export interface PhoneHealth {
 export const phoneHealth = (): PhoneHealth | undefined =>
   (globalThis as { Capacitor?: { Plugins?: { Health?: PhoneHealth } } }).Capacitor?.Plugins?.Health;
 
+export type PhoneMetric = keyof PhoneHealthReading;
+
+const flag = (metric: PhoneMetric) => `sb-health-${metric}`;
+
+/** Quais medidas o app usa neste celular. A que fica de fora não é mostrada nem enviada. */
+export const usesMetric = (metric: PhoneMetric): boolean => readDeviceFlag(flag(metric), true);
+
+export const chooseMetric = (metric: PhoneMetric, on: boolean) => saveDeviceFlag(flag(metric), on);
+
 const reading = ref<PhoneHealthReading | null>(null);
 let sent = '';
 
@@ -33,8 +43,9 @@ async function sync(): Promise<void> {
   const health = phoneHealth();
   if (!health) return;
   try {
-    reading.value = await health.read();
-    const sleep = reading.value.sleep;
+    const read = await health.read();
+    const sleep = usesMetric('sleep') ? read.sleep : null;
+    reading.value = { sleep, steps: usesMetric('steps') ? read.steps : null };
     const key = sleep ? `${sleep.endedAt}:${sleep.minutes}` : '';
     if (!sleep || key === sent) return;
     await useApiFetch().post('/durability/measured-sleep', sleep);
@@ -43,6 +54,11 @@ async function sync(): Promise<void> {
   } catch {
     // sem rede ou sem leitura, o check-in continua à mão
   }
+}
+
+/** Depois de apagar no servidor, a medida de hoje volta a contar como não enviada. */
+export function forgetSent() {
+  sent = '';
 }
 
 export const usePhoneHealth = () => ({ reading, sync });
