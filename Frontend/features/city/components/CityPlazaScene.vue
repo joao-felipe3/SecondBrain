@@ -16,10 +16,10 @@
         v-if="!imageFailed"
         :src="PLAZA_SRC"
         :srcset="PLAZA_SRCSET"
-        sizes="(max-width: 600px) 100vw, 1280px"
+        sizes="(max-width: 600px) 100vw, 1376px"
         class="plaza-art"
-        alt="Praça central de Athenodora em perspectiva 2.5D, com a Guilda a oeste, o Portão ao norte e construções ao redor"
-        width="1344"
+        alt="Praça central de Athenodora em perspectiva 2.5D, com a Guilda a oeste, o Portão ao norte, a fonte central e o mercado e a academia ao redor"
+        width="1376"
         height="768"
         loading="lazy"
         decoding="async"
@@ -156,7 +156,7 @@ import {
 } from '~/features/adventure/composables/useCampaignProgress';
 
 const PLAZA_SRC = '/imagens/city/plaza.webp';
-const PLAZA_SRCSET = '/imagens/city/plaza-mobile.webp 800w, /imagens/city/plaza.webp 1344w';
+const PLAZA_SRCSET = '/imagens/city/plaza-mobile.webp 800w, /imagens/city/plaza.webp 1376w';
 
 const lightLabels: Record<CityLightPeriod, string> = {
   dawn: 'Amanhecer',
