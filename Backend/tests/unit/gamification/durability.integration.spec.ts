@@ -57,6 +57,18 @@ describe('DurabilityService & integration (Fase 9, Fatia 4)', () => {
     expect(await h.durability.sleepOn(U, '2026-12-06')).toBeNull();
   });
 
+  it('apagar o sono medido não mexe no que a pessoa respondeu', async () => {
+    const ended = new Date('2026-12-09T09:00:00.000Z');
+    await h.durability.recordMeasuredSleep(U, 430, ended, NOW);
+    await h.durability.recordSignal(U, 'sleep', 30, 'manual', '2026-12-08');
+    expect(await h.durability.measuredNights(U)).toEqual({ nights: 1 });
+
+    expect(await h.durability.dropMeasuredSleep(U)).toEqual({ removed: 1 });
+    expect(await h.durability.measuredNights(U)).toEqual({ nights: 0 });
+    expect(await h.durability.sleepOn(U, '2026-12-09')).toBeNull();
+    expect(await h.durability.sleepOn(U, '2026-12-08')).toBe('bad');
+  });
+
   it('records upkeep signal on task completion without granting XP', async () => {
     await completeTask({ kind: 'upkeep', pillar: 'food' });
     const rows = await h.durabilitySignalModel.find({ userId: U, pillar: 'food' }).lean();
