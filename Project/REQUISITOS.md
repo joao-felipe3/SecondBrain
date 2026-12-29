@@ -1595,15 +1595,15 @@
 > **Ordem:** depois da Fase 17 e do release em nuvem, e antes da Fase 18. O item 2 da Fase 17 ("Interface com mapa ou cidade
 > interativa") virou esta fase. Como a auditoria mobile já terá passado, a cidade faz o próprio teste no celular (item 15).
 
-| Lugar                   | O que fica nele                                                                  | Chega na      |
-| ----------------------- | -------------------------------------------------------------------------------- | ------------- |
-| **Guilda**              | Tudo o que existe hoje: projetos, tarefas, dia, calendário e loja                | já existe     |
-| **Praça**               | Ligação entre os prédios e o mapa                                                | Fase 17A      |
-| **Portão**              | Crônicas e regiões da Aventura                                                   | Fase 17A      |
-| **Academia dos Sábios** | Agentes tutores, roteiros de estudo e revisão                                    | Fase 18       |
-| **Campo de Treino**     | Ciclos, sessões e evolução do treino                                             | Fase 19       |
-| **Mercado**             | Lista de compras e despensa                                                      | Fase 19       |
-| **Casa do herói**       | Cozinha (cardápio e preparo) na Fase 19; quarto com o diário trancado na Fase 20 | Fases 19 e 20 |
+| Lugar                   | O que fica nele                                                                                         | Chega na      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | ------------- |
+| **Guilda**              | Tudo o que já existe hoje: saguão, mural, biblioteca, campanhas, taverna, gabinete, crônicas e evolução | já existe     |
+| **Praça**               | Ligação entre os prédios e o mapa                                                                       | Fase 17A      |
+| **Portão**              | Saída para fora dos muros: mapa da Campanha, regiões da Aventura e destinos                             | Fase 17A      |
+| **Academia dos Sábios** | Agentes tutores, roteiros de estudo e revisão                                                           | Fase 18       |
+| **Campo de Treino**     | Ciclos, sessões e evolução do treino                                                                    | Fase 19       |
+| **Mercado**             | Lista de compras e despensa                                                                             | Fase 19       |
+| **Casa do herói**       | Cozinha (cardápio e preparo) na Fase 19; quarto com o diário trancado na Fase 20                        | Fases 19 e 20 |
 
 ### Sair da Guilda
 
@@ -1617,13 +1617,13 @@
 
 ### Prédios e crescimento
 
-| #   | Requisito                                                                                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer na praça                       | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                    | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 8   | **A Guilda continua sendo a casa do trabalho**: Mural, Gabinete, Biblioteca, Calendário e Taverna não mudam de lugar nem de rota                         | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 9   | **Portão da cidade** leva às Crônicas. As regiões da Aventura ficam fora dos muros, e as marcas da campanha podem aparecer na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ✅    |   ✅    | ⬜  |
-| 10  | Entrada guiada na primeira visita, em até 3 passos, que pode ser pulada                                                                                  | Usabilidade   |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer na praça                                                                                | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                                                                             | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 8   | **A Guilda continua sendo a casa do trabalho**: todas as 8 salas atuais (Saguão, Mural, Biblioteca, Campanhas, Taverna, Gabinete, Salão de Crônicas e Evolução) continuam dentro da Guilda, sem mudar de rota     | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 9   | **Portão da cidade** leva para fora dos muros (`/city/gate`), reunindo o mapa da Campanha, a trilha/lugares da Aventura e o Mapa de Destinos; as marcas da campanha também aparecem na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ✅    |   ✅    | ⬜  |
+| 10  | Entrada guiada na primeira visita, em até 3 passos, que pode ser pulada                                                                                                                                           | Usabilidade   |    ⬜     |    ✅    |   ⬜    | ⬜  |
 
 ### Arte e desempenho
 

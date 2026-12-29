@@ -1,0 +1,249 @@
+.city-gate {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: calc(5rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem)
+    calc(var(--phone-bar, 0px) + 2.5rem + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(ellipse at 50% 0, rgb(142 89 39 / 28%), transparent 56%),
+    linear-gradient(165deg, #24170f 0%, #140e0a 72%, #0e0a07 100%);
+  color: #f4e7cb;
+}
+
+.gate-heading,
+.gate-panel,
+.gate-actions {
+  width: min(100%, 76rem);
+  margin-inline: auto;
+}
+
+.gate-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.9rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.gate-heading h1 {
+  margin: 0.2rem 0 0.4rem;
+  color: #ffe3a6;
+  font: 800 clamp(2rem, 5.5vw, 3.3rem)/1.1 var(--font-guild-title, serif);
+}
+
+.gate-heading .eyebrow {
+  margin: 0;
+  color: #d9ac5e;
+  font: 700 0.78rem/1.2 var(--font-guild-body, sans-serif);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.gate-intro {
+  max-width: 44rem;
+  margin: 0;
+  color: #e0ceb0;
+  line-height: 1.45;
+}
+
+.gate-light-label {
+  flex: none;
+  padding: 0.4rem 0.78rem;
+  border: 1px solid rgb(227 179 103 / 45%);
+  border-radius: 999px;
+  background: rgb(42 26 16 / 75%);
+  color: #f5d89e;
+  font: 600 0.8rem/1.2 var(--font-guild-body, sans-serif);
+}
+
+.gate-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.gate-panel {
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 1.45rem);
+  border: 1px solid rgb(227 179 103 / 45%);
+  border-radius: 0.95rem;
+  background: linear-gradient(180deg, rgb(42 27 17 / 92%) 0%, rgb(29 19 12 / 94%) 100%);
+  box-shadow: 0 0.85rem 2.2rem rgb(0 0 0 / 34%);
+}
+
+.gate-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.gate-panel h2 {
+  margin: 0;
+  color: #ffe3a6;
+  font: 700 1.28rem/1.2 var(--font-guild-title, serif);
+}
+
+.gate-panel-copy {
+  margin: 0.45rem 0 0;
+  color: #e0ceb0;
+  line-height: 1.5;
+}
+
+.gate-campaign-stage {
+  margin-top: 0.85rem;
+  padding: 0.75rem;
+  border: 1px solid rgb(206 154 78 / 45%);
+  border-radius: 0.75rem;
+  background: rgb(20 13 9 / 75%);
+}
+
+.gate-region-list,
+.gate-milestone-list,
+.gate-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gate-pill,
+.gate-milestone-pill,
+.gate-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0.42rem 0.78rem;
+  border: 1px solid rgb(227 179 103 / 36%);
+  border-radius: 999px;
+  background: rgb(52 33 20 / 75%);
+  color: #f4e7cb;
+  font: 600 0.84rem/1.2 var(--font-guild-body, sans-serif);
+}
+
+.gate-pill.is-active {
+  border-color: #ffe3a6;
+  background: #613a1f;
+}
+
+.gate-pill-status {
+  color: #d9ac5e;
+  font-size: 0.75rem;
+}
+
+.gate-milestone-pill {
+  border-color: rgb(127 184 128 / 55%);
+  background: rgb(28 49 32 / 65%);
+  color: #d9f0d1;
+}
+
+.gate-adventure-board {
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid rgb(186 142 78 / 48%);
+  border-radius: 0.8rem;
+  background: #f0dfa8;
+  color: #2b190d;
+}
+
+.gate-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  color: #ffd7c2;
+}
+
+.gate-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.gate-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.6rem 1rem;
+  border: 1px solid rgb(227 179 103 / 62%);
+  border-radius: 0.72rem;
+  background: linear-gradient(180deg, #5e3a21 0%, #442916 100%);
+  color: #fff2d3;
+  font: 700 0.88rem/1.2 var(--font-guild-body, sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gate-action:hover,
+.gate-action:focus-visible {
+  border-color: #ffe3a6;
+  background: linear-gradient(180deg, #754929 0%, #57341c 100%);
+  outline: 2px solid #ffe3a6;
+  outline-offset: 2px;
+}
+
+.gate-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gate-action.secondary {
+  background: transparent;
+}
+
+.gate-destiny-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1rem;
+  background: rgb(10 7 5 / 80%);
+}
+
+.gate-destiny-sheet {
+  width: min(100%, 44rem);
+  max-height: 86dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid rgb(227 179 103 / 65%);
+  border-radius: 1rem;
+  background: #24170f;
+  box-shadow: 0 1.2rem 3rem rgb(0 0 0 / 60%);
+}
+
+.gate-destiny-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .gate-heading {
+    align-items: start;
+  }
+
+  .gate-campaign-stage,
+  .gate-adventure-board {
+    padding: 0.55rem;
+  }
+}

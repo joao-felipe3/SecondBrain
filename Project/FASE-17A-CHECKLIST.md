@@ -46,7 +46,7 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 
 ## Fatia 3: portão e vida
 
-- [x] Portão da cidade leva às Crônicas pela rota atual (9).
+- [x] Portão da cidade (`/city/gate`) leva para fora dos muros com o Mapa da Campanha, trilha da Aventura, lugares desbloqueados e Mapa de Destinos; o Salão de Crônicas permanece exclusivamente dentro da Guilda (9).
 - [x] Marcas da campanha na praça, limitadas às regiões alcançadas e aos marcos conquistados (9).
 - [x] Poucos habitantes em movimento, com o motor de bonecos do Saguão (2).
 - [x] Entrada guiada em até 3 passos, que pode ser pulada (10).
@@ -63,4 +63,5 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 **Validação parcial (29/12/2026):**
 
 - Polimento inicial (PR `#199`): Portão aberto no catálogo e no mapa `/city` (sem duplicar `/chronicles` na `GuildRoomNav`), `CityMapAccess` oculto no Modo Foco e em `/city` e realocado acima da `PhoneBar` no celular.
-- Nova direção visual de Athenodora: `/city` ganhou mapa isométrico ilustrado interativo (`athenodora-map.webp` 365 KB / `athenodora-map-mobile.webp` 148 KB) com os 13 marcos posicionados sobre a arte (distrito da Guilda, Praça, Portão e os 4 prédios em obra com andaimes e sem botões mortos), luz pela hora local, alternância para modo só lista e diretório acessível logo abaixo; `/city/plaza` recebeu nova ilustração em continuidade 1:1 no mesmo traço desenhado à mão (`plaza.webp` 313 KB / `plaza-mobile.webp` 128 KB) com pinos e habitantes realinhados. QA visual em Chrome/aparelho real e no notebook com Intel HD 520 continua pendente (item 15).
+- Nova direção visual de Athenodora (PR `#203`): `/city` ganhou mapa isométrico ilustrado interativo (`athenodora-map.webp` / `athenodora-map-mobile.webp`) e `/city/plaza` recebeu nova ilustração em continuidade 1:1 (`plaza.webp` / `plaza-mobile.webp`).
+- Separação limpa Guilda × Cidade, mapa tela cheia e tela do Portão (`/city/gate`): `/city` abre em tela cheia (`100dvh`) apenas com o mapa ilustrado dos **7 marcos da Cidade** (`Guilda`, `Praça Central`, `Portão` e os 4 prédios em obra, com hover animado em silhueta + card flutuante e botão **Lista** para alternar à lista acessível das 8 salas dentro da Guilda + lugares da Cidade); o **Portão** agora abre `/city/gate` (**Fora dos Muros**) com `CampaignMap`, regiões alcançadas, marcos, `AdventureMap`, `AdventurePlaces`, viagem entre regiões e `DestinyMap`. QA visual em Chrome/aparelho real e no notebook com Intel HD 520 continua pendente (item 15).
