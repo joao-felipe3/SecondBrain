@@ -649,4 +649,9 @@ watch(projectDataVersion, load);
   margin: 0.5rem 0 0;
   font-size: 0.88rem;
 }
+
+html.is-phone summary.pace-card-title {
+  margin: 0;
+  padding: 0.75rem 0;
+}
 </style>

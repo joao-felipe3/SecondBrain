@@ -133,7 +133,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.68rem;
+  font-size: 0.69rem;
   border: 1px solid currentColor;
   flex-shrink: 0;
 }
@@ -144,7 +144,7 @@ onMounted(async () => {
 }
 .landmark-sub,
 .landmark-goals {
-  font-size: 0.68rem;
+  font-size: 0.69rem;
   opacity: 0.8;
   font-weight: 400;
 }

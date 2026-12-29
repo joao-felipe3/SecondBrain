@@ -141,7 +141,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: 44px;
   border-radius: 999px;
   color: #e9cc93;
   font: 700 0.8rem/1 var(--font-guild-body);
@@ -320,7 +320,7 @@
 
 .day {
   position: relative;
-  min-height: 39px;
+  min-height: 44px;
   padding: 2px 0 13px;
   border: 1.5px solid transparent;
   border-radius: 10px;
