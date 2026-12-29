@@ -338,6 +338,26 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
   });
 
   // ---------------------------------------------------------------------------------------------------------------
+  describe('pomodoro reenviado (Fase 17, item 21)', () => {
+    it('o mesmo pedido soma uma vez só, e a lista das operações não vai na resposta', async () => {
+      const task = await createTask({ name: 'Reenvio' });
+      const send = (operationId?: string) =>
+        http
+          .patch(`/tasks/${task._id}/increment-pomodoro`)
+          .send(operationId ? { operationId } : {})
+          .expect(200);
+
+      await send('operacao-0001');
+      const again = (await send('operacao-0001')).body;
+      expect(again.pomodorosDid).toBe(1);
+      expect(again.pomodoroOperations).toBeUndefined();
+
+      // um envio guardado antes desta mudança não tem operação e continua valendo
+      expect((await send()).body.pomodorosDid).toBe(2);
+      expect((await send('operacao-0002')).body.pomodorosDid).toBe(3);
+    });
+  });
+
   describe('concluir tarefa (PATCH /tasks/:id/conclude)', () => {
     it('marca concluída, completa os pomodoros, dá XP pelo razão do jogo e atualiza o projeto', async () => {
       const projectId = await createProject();

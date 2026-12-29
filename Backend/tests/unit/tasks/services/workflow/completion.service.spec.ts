@@ -129,6 +129,29 @@ describe('TasksCompletionService', () => {
     });
   });
 
+  describe('incrementPomodorosDid reenviado', () => {
+    it('com a mesma operação, soma uma vez só', async () => {
+      tasks.seed({ id: validTaskId, pomodorosDid: 2 });
+
+      await service.incrementPomodorosDid(validTaskId, 'operacao-1');
+      const again = await service.incrementPomodorosDid(validTaskId, 'operacao-1');
+      await service.incrementPomodorosDid(validTaskId, 'operacao-2');
+
+      expect(again.pomodorosDid).toBe(3);
+      expect(tasks.get(validTaskId)?.pomodorosDid).toBe(4);
+    });
+
+    it('se a gravação falha, o reenvio ainda soma', async () => {
+      tasks.seed({ id: validTaskId, pomodorosDid: 2 });
+      jest.spyOn(tasks, 'update').mockRejectedValueOnce(new Error('banco fora'));
+
+      await expect(service.incrementPomodorosDid(validTaskId, 'operacao-1')).rejects.toThrow();
+      await service.incrementPomodorosDid(validTaskId, 'operacao-1');
+
+      expect(tasks.get(validTaskId)?.pomodorosDid).toBe(3);
+    });
+  });
+
   describe('handleTaskCompletion', () => {
     it('deve retornar null se a tarefa nao existir', async () => {
       expect(await service.handleTaskCompletion(validTaskId)).toBeNull();

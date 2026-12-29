@@ -6,7 +6,9 @@ import {
   retryLiveUpdates,
   startLiveUpdates,
   stopLiveUpdates,
+  reviveLiveUpdates,
   RECONNECT_MAX_MS,
+  SILENT_MS,
 } from '~/composables/live/useLiveUpdates';
 import { CLIENT_ID, CLIENT_ID_HEADER, clientIdHeaders } from '~/composables/live/clientId';
 
@@ -68,6 +70,32 @@ describe('avisos ao vivo (Fase 7, Onda C)', () => {
     retryLiveUpdates();
     vi.advanceTimersByTime(RECONNECT_MAX_MS);
     expect(FakeSource.all).toHaveLength(2);
+  });
+
+  it('na volta depois de um silêncio longo, abre de novo e busca tudo', () => {
+    const tasks = vi.fn();
+    onLiveView('tasks', tasks);
+    open();
+    latest().send({ type: 'ready' });
+
+    vi.advanceTimersByTime(SILENT_MS - 1);
+    expect(reviveLiveUpdates()).toBe(false);
+
+    vi.advanceTimersByTime(1);
+    expect(reviveLiveUpdates()).toBe(true);
+    expect(FakeSource.all[0]!.closed).toBe(true);
+    latest().send({ type: 'ready' });
+    expect(tasks).toHaveBeenCalledWith(null);
+  });
+
+  it('com os batimentos chegando, a volta não mexe na conexão', () => {
+    open();
+    latest().send({ type: 'ready' });
+    vi.advanceTimersByTime(SILENT_MS);
+    latest().send({ type: 'heartbeat' });
+
+    expect(reviveLiveUpdates()).toBe(false);
+    expect(FakeSource.all).toHaveLength(1);
   });
 
   it('não busca de novo o que esta aba acabou de mudar', () => {
