@@ -41,6 +41,8 @@ type EventSourceFactory = (url: string) => EventSourceLike;
 /** Espera antes de reconectar: 1 s, 2 s, 4 s… até 30 s. */
 export const RECONNECT_BASE_MS = 1_000;
 export const RECONNECT_MAX_MS = 30_000;
+/** O servidor bate a cada 25 s: mais que dois batimentos sem nada, a conexão morreu calada. */
+export const SILENT_MS = 60_000;
 
 export function reconnectDelay(attempt: number): number {
   return Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** Math.max(0, attempt));
@@ -52,6 +54,7 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let attempts = 0;
 let connectedBefore = false;
 let connected = false;
+let heardAt = 0;
 let streamUrl = '';
 // a sessão vai no cookie, e a API fica em outra porta ou endereço (ADR-025)
 const openSource: EventSourceFactory = (url) => new EventSource(url, { withCredentials: true });
@@ -93,6 +96,7 @@ export function handleLiveMessage(raw: string) {
   } catch {
     return;
   }
+  heardAt = Date.now();
   if (message.type === 'ready') {
     attempts = 0;
     connected = true;
@@ -110,6 +114,7 @@ export function handleLiveMessage(raw: string) {
 
 function connect() {
   reconnectTimer = null;
+  heardAt = Date.now();
   const current = createSource(streamUrl);
   source = current;
   current.onmessage = (event) => handleLiveMessage(String(event.data));
@@ -139,6 +144,23 @@ export function retryLiveUpdates() {
   clearTimeout(reconnectTimer);
   attempts = 0;
   connect();
+}
+
+/**
+ * O app voltou para a frente. No celular o sistema congela a página e derruba a conexão sem avisar, e o que mudou
+ * em outro aparelho não chega. Depois de um silêncio longo, abre de novo: o `ready` busca tudo (Fase 17, item 21).
+ * Devolve se precisou.
+ */
+export function reviveLiveUpdates(now = Date.now()): boolean {
+  if ((!source && !reconnectTimer) || now - heardAt < SILENT_MS) return false;
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+  source?.close();
+  source = null;
+  connected = false;
+  attempts = 0;
+  connect();
+  return true;
 }
 
 /** Fecha a conexão e esquece o estado (troca de usuário, testes). As assinaturas ficam. */
