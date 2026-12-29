@@ -6,6 +6,16 @@ import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import PhoneLibrary from '~/features/projects/components/PhoneLibrary.vue';
 
+const weekly = vi.hoisted(() => ({ summary: null as null | Record<string, unknown> }));
+vi.mock('~/composables/useWeeklyReviewSummary', async () => {
+  const { ref } = await import('vue');
+  return {
+    useWeeklyReviewSummary: () => {
+      const summary = ref<unknown>(null);
+      return { summary, reload: async () => void (summary.value = weekly.summary) };
+    },
+  };
+});
 vi.mock('vue-router', () => ({ useRouter: () => ({ beforeEach: () => () => undefined }) }));
 const api = vi.hoisted(() => ({ update: vi.fn(), create: vi.fn() }));
 vi.mock('~/composables/api', () => ({
@@ -61,6 +71,10 @@ afterEach(() => {
 });
 
 describe('PhoneLibrary', () => {
+  beforeEach(() => {
+    weekly.summary = null;
+  });
+
   const projects = [
     { _id: 'a', name: 'Antigo', status: 'completed', deadline: '2026-01-10' },
     { _id: 'b', name: 'TCC', status: 'in-progress', deadline: '2999-06-01', progressPercentage: 24 },
@@ -105,6 +119,47 @@ describe('PhoneLibrary', () => {
       expect(text[2]).toContain('faltam 3 meses');
       expect(text[2]).toContain('218 de 640 h');
       expect(wrapper.find('.library-row').classes()).toContain('is-overdue');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resume a estante, põe o selo do prazo e diz o ritmo que o servidor calculou', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-27T10:00:00'));
+    try {
+      const rhythm = (projectId: string, remainingHours: number, requiredWeekly: number | null) => ({
+        projectId,
+        remainingHours,
+        requiredWeekly,
+      });
+      weekly.summary = { retrospective: {}, projects: [rhythm('v', 13, null), rhythm('m', 400, 28.4)] };
+      wrapper = mount(PhoneLibrary, {
+        props: {
+          projects: [
+            { _id: 'v', name: 'Vencido', deadline: '2026-12-24', totalHoursWorked: 27 },
+            { _id: 'm', name: 'Longe', deadline: '2027-04-02', totalHoursWorked: 96.5 },
+            { _id: 's', name: 'Sem plano', deadline: '2027-01-10' },
+          ],
+        },
+      });
+      await flushPromises();
+      expect(wrapper.findAll('.library-totals dd').map((d) => d.text())).toEqual([
+        '3',
+        '124 h',
+        '10/01',
+      ]);
+      const rows = wrapper.findAll('.library-row');
+      expect(rows.map((row) => row.find('.library-seal').text())).toEqual([
+        '3atraso',
+        '14dias',
+        '96dias',
+      ]);
+      expect(rows[0]!.find('.library-pace').text()).toBe('faltam 13 h e o prazo passou');
+      expect(rows[1]!.find('.library-pace').exists()).toBe(false);
+      expect(rows[2]!.find('.library-pace').text()).toBe('ritmo: 28,4 h por semana');
+      await wrapper.find('.library-new').trigger('click');
+      expect(wrapper.emitted('create-project')).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }
