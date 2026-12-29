@@ -14,7 +14,9 @@
     <figure class="plaza-scene">
       <img
         v-if="!imageFailed"
-        :src="PlazaIllustration"
+        :src="PLAZA_SRC"
+        :srcset="PLAZA_SRCSET"
+        sizes="(max-width: 600px) 100vw, 1280px"
         class="plaza-art"
         alt="Praça central de Athenodora em perspectiva 2.5D, com a Guilda a oeste, o Portão ao norte e construções ao redor"
         width="1344"
@@ -36,8 +38,16 @@
           standalone
         />
       </div>
-      <span class="guild-sign" aria-hidden="true">Guilda</span>
-      <NuxtLink to="/chronicles" class="gate-access">
+      <NuxtLink
+        to="/"
+        class="scene-pin guild-access"
+        aria-label="Voltar ao Saguão da Guilda"
+        @click="playReturnSound"
+      >
+        <span aria-hidden="true">🏛️</span>
+        Guilda
+      </NuxtLink>
+      <NuxtLink to="/chronicles" class="scene-pin gate-access">
         <span aria-hidden="true">🚪</span>
         Portão · Crônicas
       </NuxtLink>
@@ -139,12 +149,14 @@ import { cityLightPeriodForHour, type CityLightPeriod } from '../cityLight';
 import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue';
 import { getBrowserHallFallbackProfile } from '~/features/hall/composables/useHallLife';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
-import PlazaIllustration from '~/art-source/mockups/city-plaza-gemini-02.png?url';
 import { REGIONS } from '~/features/adventure/composables/regions';
 import {
   useCampaignProgress,
   type CampaignMilestoneId,
 } from '~/features/adventure/composables/useCampaignProgress';
+
+const PLAZA_SRC = '/imagens/city/plaza.webp';
+const PLAZA_SRCSET = '/imagens/city/plaza-mobile.webp 800w, /imagens/city/plaza.webp 1344w';
 
 const lightLabels: Record<CityLightPeriod, string> = {
   dawn: 'Amanhecer',

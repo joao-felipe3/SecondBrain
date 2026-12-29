@@ -68,9 +68,11 @@ describe('praça central de Athenodora', () => {
     try {
       expect(scene.get('h1').text()).toBe('Praça Central');
       expect(scene.get('img').attributes('loading')).toBe('lazy');
-      expect(scene.get('img').attributes('src')).toContain('city-plaza-gemini-02');
+      expect(scene.get('img').attributes('src')).toBe('/imagens/city/plaza.webp');
+      expect(scene.get('img').attributes('srcset')).toContain('/imagens/city/plaza-mobile.webp');
       expect(scene.get('img').attributes('alt')).toContain('perspectiva 2.5D');
-      expect(scene.get('a[href="/"]').text()).toContain('Voltar à Guilda');
+      expect(scene.get('.guild-access').attributes('href')).toBe('/');
+      expect(scene.get('.plaza-action[href="/"]').text()).toContain('Voltar à Guilda');
       expect(scene.get('a[href="/city"]').text()).toContain('Ver mapa e lista de lugares');
       expect(scene.get('a[href="/chronicles"]').text()).toContain('Portão');
     } finally {

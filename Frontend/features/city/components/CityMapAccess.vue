@@ -1,17 +1,29 @@
 <template>
   <NuxtLink
+    v-if="visible"
     to="/city"
     class="city-map-access"
     aria-label="Abrir mapa de Athenodora"
     title="Mapa da cidade"
   >
     <PhoneIcon name="map" :size="20" />
-    <span>Mapa</span>
+    <span class="city-map-label">Mapa</span>
   </NuxtLink>
 </template>
 
 <script setup lang="ts">
+import { computed, inject } from 'vue';
+import { routeLocationKey } from 'vue-router';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
+import { useFocusMode } from '~/composables/ui/useFocusMode';
+
+const { isFocusMode } = useFocusMode();
+const route = inject(routeLocationKey, null);
+const onMapPage = computed(() => {
+  const path = route?.path?.toLowerCase().replace(/\/+$/, '') || '';
+  return path === '/city';
+});
+const visible = computed(() => !isFocusMode.value && !onMapPage.value);
 </script>
 
 <style scoped>
@@ -26,6 +38,7 @@ import PhoneIcon from '~/components/phone/PhoneIcon.vue';
   gap: 0.45rem;
   min-width: 44px;
   min-height: 44px;
+  box-sizing: border-box;
   padding: 0.45rem 0.75rem;
   border: 1px solid hsl(38, 62%, 56%);
   border-radius: 999px;
@@ -45,5 +58,27 @@ import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 .city-map-access:focus-visible {
   outline: 2px solid hsl(42, 85%, 65%);
   outline-offset: 2px;
+}
+
+/* No celular fica acima da PhoneBar, no canto inferior direito, sem disputar o topo com Vigília/Filtros */
+@media (max-width: 600px) {
+  .city-map-access {
+    top: auto;
+    bottom: calc(var(--phone-bar, 4.5rem) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .city-map-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
 }
 </style>

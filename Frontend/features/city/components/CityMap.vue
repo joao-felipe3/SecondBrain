@@ -35,7 +35,9 @@
               <span class="place-icon" aria-hidden="true">{{ place.icon }}</span>
               <span class="place-copy">
                 <strong>{{ place.label }}</strong>
-                <span>Visitar este lugar</span>
+                <span>{{
+                  place.id === 'gate' ? 'Leva ao Salão de Crônicas' : 'Visitar este lugar'
+                }}</span>
               </span>
             </NuxtLink>
             <div v-else class="place-card is-construction" data-place-state="construction">

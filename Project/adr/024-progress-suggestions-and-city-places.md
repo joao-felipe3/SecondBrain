@@ -49,7 +49,7 @@ próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede 
 - `GUILD_ROOMS`, em `useRoomNav.ts`, já alimenta a barra, a rota e os atalhos. A cidade a estende com a área (Guilda ou cidade), o
   estado (aberto ou em construção) e a cena, em vez de criar um segundo catálogo.
 - Lugar novo entra **no fim da lista**: o atalho Alt+número usa a posição.
-- Rotas atuais não mudam. O Portão leva a `/chronicles`.
+- Rotas atuais não mudam. O Portão está aberto no catálogo apontando para `/chronicles` (`roomsFor()` deduplica por rota para não repetir `/chronicles` na barra superior da Guilda).
 - Prédio em construção não tem rota.
 - A ordem inicial preserva as oito salas da Guilda; o mapa é o nono lugar (`/city`) e a Praça Central é o décimo (`/city/plaza`).
   `Alt+1` a `Alt+9` mantêm seus destinos; `Alt+0` alcança o décimo lugar aberto.
@@ -60,8 +60,7 @@ próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede 
 - A cena e sua ilustração só são entregues quando essa rota é aberta. A luz deriva da hora local e se atualiza durante a visita.
   Habitantes reutilizam `GuildPuppetCanvas` em modo independente; o perfil conservador desativa os bonecos, e o componente respeita
   `prefers-reduced-motion`.
-- A ilustração atual foi gerada com Gemini a partir do arranjo aprovado para a cidade. O limite adicional autorizado foi de duas
-  chamadas, ambas consumidas; não há novas iterações de geração sem outra autorização.
+- A ilustração atual foi gerada com Gemini a partir do arranjo aprovado para a cidade e entregue em WebP responsivo (`public/imagens/city/plaza.webp` para desktop e `plaza-mobile.webp` para celular), mantendo o PNG original apenas em `art-source/mockups/`. O limite adicional autorizado foi de duas chamadas, ambas consumidas; não há novas iterações de geração sem outra autorização.
 - A composição segue as camadas diegéticas da [ADR-006](006-diegetic-ui-architecture.md): arte de fundo, luz e habitantes; os
   títulos, ações, mapa e lista permanecem elementos DOM acessíveis.
 - A porta do Saguão usa um componente próprio e a transição curta de câmera já existente. O retorno explícito à Guilda mantém a
@@ -71,8 +70,7 @@ próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede 
 - Marcas de progresso da campanha não são inferidas pela cena. A praça lê `GET /adventure/campaign-progress/:userId`,
   que consulta o estado existente sem criar uma campanha vazia e devolve somente regiões alcançadas e marcos conquistados.
   Regiões futuras não fazem parte da resposta, mesmo como destinos bloqueados.
-- O mapa abre em um toque e o destino é escolhido em outro. A PhoneBar mantém os caminhos diários existentes, sem obrigar a pessoa
-  a passar pela praça.
+- O mapa abre em um toque (`CityMapAccess`, oculto no Modo Foco e na própria rota `/city`, posicionado acima da `PhoneBar` no celular para não cobrir controles de topo) e o destino é escolhido em outro. A `PhoneBar` mantém os caminhos diários existentes, sem obrigar a pessoa a passar pela praça.
 
 ## 3. Drivers
 
