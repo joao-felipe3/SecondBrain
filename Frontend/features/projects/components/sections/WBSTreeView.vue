@@ -24,7 +24,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, provide, ref } from 'vue';
+import { PICKED_NODE } from '~/features/projects/components/sections/wbs-tree.types';
 import WBSTreeNode from '~/features/projects/components/sections/WBSTreeNode.vue';
 import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
 
@@ -32,6 +33,9 @@ const props = defineProps<{
   nodes: WBSNode[];
   editing?: boolean;
 }>();
+
+// um pacote tocado por vez na árvore inteira
+provide(PICKED_NODE, ref<string | WBSNode | null>(null));
 
 // A profundidade das frentes: com uma raiz só (o projeto), elas são os filhos dela
 const branchDepth = computed(() =>
