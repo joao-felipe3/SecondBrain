@@ -10,7 +10,8 @@
 
 - [x] Nome da cidade: **Athenodora**. Orvalho continua sendo a vila da floresta na campanha.
 - [x] Orçamento original de arte (12): estudo vetorial manual, sem novas gerações nem créditos pagos; fachadas de fundo adicionadas em edição: [city-plaza-study.svg](../Frontend/art-source/mockups/city-plaza-study.svg).
-- [x] Orçamento Gemini adicional autorizado em 28/12: no máximo duas chamadas. Foram usadas 2/2; a primeira não retornou imagem recuperável e a segunda gerou [city-plaza-gemini-02.png](../Frontend/art-source/mockups/city-plaza-gemini-02.png). Nenhuma outra geração deve ser feita sem nova autorização.
+- [x] Orçamento Gemini adicional autorizado em 28/12: no máximo duas chamadas (2/2 usadas para o primeiro estudo da praça em [city-plaza-gemini-02.png](../Frontend/art-source/mockups/city-plaza-gemini-02.png)).
+- [x] Orçamento Gemini para a nova direção artística da cidade autorizado em 29/12: até 3 chamadas. Foram usadas 2/3 no traço desenhado à mão da Guilda (estilo mapa vivo isométrico de fantasia medieval): mapa panorâmico completo de Athenodora ([city-map-athenodora-gemini.png](../Frontend/art-source/mockups/city-map-athenodora-gemini.png) → `athenodora-map.webp` / `athenodora-map-mobile.webp`) e close da Praça Central em continuidade direta ([city-plaza-athenodora-gemini.png](../Frontend/art-source/mockups/city-plaza-athenodora-gemini.png) → `plaza.webp` / `plaza-mobile.webp`). Nenhuma outra geração deve ser feita sem nova autorização.
 
 ## Fatia 1: navegar sem arte nova
 
@@ -59,10 +60,7 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 - [ ] QA em desktop e celular, a partir de 360px, inclusive no notebook com Intel HD 520 (13, 15).
 - [x] Tabela da Fase 17A em `REQUISITOS.md` atualizada.
 
-**Validação parcial (29/12/2026):** polimento da Fase 17A concluído — Portão aberto no catálogo e no mapa
-`/city` (sem duplicar `/chronicles` na `GuildRoomNav`), `CityMapAccess` oculto no Modo Foco e em `/city`
-e realocado acima da `PhoneBar` no celular, ilustração da praça convertida para WebP responsivo
-(`plaza.webp` 73 KB / `plaza-mobile.webp` 31 KB, removendo o PNG bruto de 1,5 MB do bundle e do `.dockerignore`),
-placa `Guilda` clicável e marcos/habitantes realinhados sobre a pintura. ESLint (0 erros), typecheck,
-build de produção e 37 testes unitários direcionados passaram. QA visual em Chrome/aparelho real e no
-notebook com Intel HD 520 continua pendente (item 15).
+**Validação parcial (29/12/2026):**
+
+- Polimento inicial (PR `#199`): Portão aberto no catálogo e no mapa `/city` (sem duplicar `/chronicles` na `GuildRoomNav`), `CityMapAccess` oculto no Modo Foco e em `/city` e realocado acima da `PhoneBar` no celular.
+- Nova direção visual de Athenodora: `/city` ganhou mapa isométrico ilustrado interativo (`athenodora-map.webp` 365 KB / `athenodora-map-mobile.webp` 148 KB) com os 13 marcos posicionados sobre a arte (distrito da Guilda, Praça, Portão e os 4 prédios em obra com andaimes e sem botões mortos), luz pela hora local, alternância para modo só lista e diretório acessível logo abaixo; `/city/plaza` recebeu nova ilustração em continuidade 1:1 no mesmo traço desenhado à mão (`plaza.webp` 313 KB / `plaza-mobile.webp` 128 KB) com pinos e habitantes realinhados. QA visual em Chrome/aparelho real e no notebook com Intel HD 520 continua pendente (item 15).

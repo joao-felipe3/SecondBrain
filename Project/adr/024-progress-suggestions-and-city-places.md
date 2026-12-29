@@ -54,13 +54,13 @@ próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede 
 - A ordem inicial preserva as oito salas da Guilda; o mapa é o nono lugar (`/city`) e a Praça Central é o décimo (`/city/plaza`).
   `Alt+1` a `Alt+9` mantêm seus destinos; `Alt+0` alcança o décimo lugar aberto.
 
-### 2.4 Praça Central
+### 2.4 Mapa de Athenodora e Praça Central
 
-- `/city` continua sendo o mapa textual acessível, disponível pelo shell global; `/city/plaza` abre a cena da praça.
-- A cena e sua ilustração só são entregues quando essa rota é aberta. A luz deriva da hora local e se atualiza durante a visita.
-  Habitantes reutilizam `GuildPuppetCanvas` em modo independente; o perfil conservador desativa os bonecos, e o componente respeita
+- `/city` combina o mapa isométrico ilustrado interativo de Athenodora (carregado sob demanda em WebP responsivo: `public/imagens/city/athenodora-map.webp` e `athenodora-map-mobile.webp`, com pinos vinculados dinamicamente a `GUILD_ROOMS`, rolagem panorâmica no celular e botão para recolher em modo só lista) com a lista textual acessível completa logo abaixo, disponível pelo shell global; `/city/plaza` abre a cena aproximada da Praça Central.
+- As cenas e suas ilustrações só são entregues quando suas rotas são abertas. A luz deriva da hora local e se atualiza durante a visita.
+  Habitantes reutilizam `GuildPuppetCanvas` em modo independente; o perfil conservador desativa os bonecos, e ambos os componentes respeitam
   `prefers-reduced-motion`.
-- A ilustração atual foi gerada com Gemini a partir do arranjo aprovado para a cidade e entregue em WebP responsivo (`public/imagens/city/plaza.webp` para desktop e `plaza-mobile.webp` para celular), mantendo o PNG original apenas em `art-source/mockups/`. O limite adicional autorizado foi de duas chamadas, ambas consumidas; não há novas iterações de geração sem outra autorização.
+- As ilustrações atuais seguem o traço desenhado à mão da Guilda em continuidade visual entre o mapa panorâmico e o recorte da praça (`public/imagens/city/athenodora-map*.webp` e `public/imagens/city/plaza*.webp`), mantendo os PNGs originais apenas em `art-source/mockups/` (excluídos da imagem Docker via `.dockerignore`). O orçamento adicional autorizado em 29/12 foi de até 3 chamadas Gemini (2/3 consumidas); novas gerações dependem de nova autorização.
 - A composição segue as camadas diegéticas da [ADR-006](006-diegetic-ui-architecture.md): arte de fundo, luz e habitantes; os
   títulos, ações, mapa e lista permanecem elementos DOM acessíveis.
 - A porta do Saguão usa um componente próprio e a transição curta de câmera já existente. O retorno explícito à Guilda mantém a
