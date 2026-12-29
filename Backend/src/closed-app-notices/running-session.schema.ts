@@ -31,6 +31,10 @@ export class RunningSession {
   @Prop({ type: String, default: null })
   endpoint!: string | null;
 
+  /** O relógio está num celular: é como o outro aparelho diz onde ele corre. */
+  @Prop({ default: false })
+  onPhone!: boolean;
+
   /** A pausa que começa sozinha quando este foco acaba. */
   @Prop({ type: Object, default: null })
   next!: NextSession | null;

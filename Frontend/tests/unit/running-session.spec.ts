@@ -43,8 +43,8 @@ const T0 = new Date('2026-12-26T12:00:00.000Z').getTime();
 const MIN = 60_000;
 const BREAK = { kind: 'short-break', seconds: 300 };
 /** O que o navegador conta do relógio, fora o tempo. */
-const FOCUS = { kind: 'focus', taskId: 't1', endpoint: ENDPOINT };
-const REST = { kind: 'short-break', taskId: null, endpoint: ENDPOINT, next: null };
+const FOCUS = { kind: 'focus', taskId: 't1', endpoint: ENDPOINT, onPhone: false };
+const REST = { kind: 'short-break', taskId: null, endpoint: ENDPOINT, onPhone: false, next: null };
 
 const listeners = new Set<(event: any) => void>();
 /** O service worker mostrou o aviso do servidor neste aparelho. */
@@ -220,23 +220,20 @@ describe('o que o servidor fica sabendo', () => {
     usePomodoro().startMaker('t1', 60);
     await settle();
     expect(sent().at(-1).running).toEqual({
-      ...{ kind: 'maker', taskId: 't1', endpoint: ENDPOINT },
+      ...{ kind: 'maker', taskId: 't1', endpoint: ENDPOINT, onPhone: false },
       ...{ secondsLeft: 3600, next: null },
     });
   });
 
-  it('com os avisos desligados não conta nada; ao ligar no meio do foco, conta', async () => {
+  it('com os avisos desligados conta só o relógio, para os outros aparelhos o mostrarem', async () => {
     setPush(false);
     await openPage();
     usePomodoro().startFocus('t1');
     await vi.advanceTimersByTimeAsync(5 * MIN);
-    expect(http.fetch).not.toHaveBeenCalled();
+    expect(sent()).toMatchObject([{ running: { secondsLeft: 1500, endpoint: null } }]);
     setPush(true);
     await settle();
-    expect(sent()).toMatchObject([{ running: { secondsLeft: 1200 } }]);
-    setPush(false);
-    await settle();
-    expect(sent().at(-1)).toMatchObject({ running: null });
+    expect(sent().at(-1)).toMatchObject({ running: { secondsLeft: 1200, endpoint: ENDPOINT } });
   });
 
   it('sem servidor, tenta de novo com o tempo certo', async () => {
