@@ -127,6 +127,8 @@ select.folio-input {
   font-size: 1.02rem;
   font-weight: 700;
   resize: none;
+  /* o título aparece inteiro, sem rolagem dentro do campo */
+  field-sizing: content;
 }
 
 .folio-input::placeholder {
@@ -150,11 +152,15 @@ select.folio-input {
 }
 
 .form-note-btn {
+  /* alvo de 44px sem engordar a linha */
+  min-width: 44px;
+  min-height: 44px;
+  margin: -16px 0;
   padding: 0;
   border: 0;
   background: none;
   color: #7e2112;
-  font: 700 0.68rem/1 var(--font-guild-body);
+  font: 700 0.69rem/1 var(--font-guild-body);
   text-decoration: underline;
   white-space: nowrap;
 }
@@ -208,6 +214,11 @@ select.folio-input {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* lado a lado os quatro graus ficavam com 27px cada: no celular estreito, um embaixo do outro */
+.field-pair:has(.level-row) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .level-row {

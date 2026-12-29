@@ -1,0 +1,242 @@
+.tavern-room.tavern-room {
+  --head-h: calc(min(43.8vw, 23dvh) + env(safe-area-inset-top, 0px));
+}
+
+/* o nome e as moedas vão no pergaminho do quadro, no meio da arte */
+.tavern-room :deep(.phone-head-row) {
+  position: absolute;
+  /* o meio do pergaminho: o centro da cena (a faixa menos a viga), um pouco acima */
+  top: calc(50% - 5.5px - 1.2vw);
+  left: 50%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  text-align: center;
+  translate: -50% -50%;
+}
+
+.tavern-room :deep(.phone-head::before),
+.tavern-room :deep(.phone-head::after) {
+  display: none;
+}
+
+.tavern-room :deep(.phone-title) {
+  color: #4a2408;
+  font-size: 1.2rem;
+  text-shadow: 0 1px 0 rgba(255, 232, 184, 0.7);
+}
+
+.tavern-room :deep(.phone-status) {
+  max-width: none;
+  text-shadow: none;
+}
+
+/* a viga com seis rebites */
+.tavern-room :deep(.phone-beam) {
+  height: 13px;
+  background:
+    radial-gradient(circle, #ffe7ad 0, #9a6a24 2.4px, #4a2c0c 3.4px, transparent 4px) 0 50% / 16.66% 100%,
+    linear-gradient(180deg, rgba(255, 224, 166, 0.22), transparent 45%),
+    linear-gradient(180deg, #5c371d 0%, #3a2010 58%, #221108 100%);
+}
+
+.tavern-room :deep(.phone-beam)::before,
+.tavern-room :deep(.phone-beam)::after {
+  display: none;
+}
+
+.tavern-room :deep(.phone-body) {
+  padding: 9px 10px 8px;
+}
+
+.shop-coin-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: #5a2a12;
+  box-shadow: inset 0 0 0 1px #d9a94e;
+  color: #ffe8b0;
+  font: 600 0.66rem/1.4 var(--font-guild-body);
+  white-space: nowrap;
+}
+
+.shop-coin-hud i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0b8, #e0a52e 55%, #8a5a12);
+}
+
+.shop-passes.shop-passes {
+  margin-top: 8px;
+  border-color: #a98248;
+  border-radius: 14px;
+  background:
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.09)),
+    url(/imagens/phone/cotton.webp) 0 0 / 420px;
+  color: #2c1b0d;
+}
+
+/* a placa do cardápio, com um ramo de lúpulo de cada lado */
+.shop-sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 200px;
+  margin: 10px auto;
+  padding: 5px 0 6px;
+  border: 1.5px solid #c99748;
+  border-radius: 8px;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.13), rgba(0, 0, 0, 0.27)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #3a1d0b,
+    inset 0 0 0 4px rgba(201, 151, 72, 0.4),
+    0 5px 10px rgba(0, 0, 0, 0.62);
+  color: #fff0cc;
+  font: 400 1.1rem/1.2 var(--font-guild-title);
+  text-shadow: 0 2px 4px #000;
+}
+
+.shop-sign svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #f4d58c;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* as duas canecas vêm juntas no HTML: a segunda vai para depois do nome */
+.shop-sign svg:last-of-type {
+  order: 1;
+}
+
+.shop-sign::before,
+.shop-sign::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  width: 54px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='16'%3E%3Cg fill='none' stroke='%23e0b566' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M2 8H38'/%3E%3Cpath d='M14 8q2-6 8-6q-2 6-8 6M24 8q2 6 8 6q-2-6-8-6M34 8q2-6 8-6q-2 6-8 6'/%3E%3Ccircle cx='48' cy='8' r='2.5' fill='%23e0b566'/%3E%3C/g%3E%3C/svg%3E")
+    no-repeat;
+  translate: 0 -50%;
+  transform: scaleX(-1);
+}
+
+.shop-sign::after {
+  right: auto;
+  left: calc(100% + 8px);
+  transform: none;
+}
+
+.shop-menu {
+  display: grid;
+  gap: 7px;
+}
+
+.shop-empty {
+  padding: 16px 14px;
+  border: 1px solid rgba(201, 151, 72, 0.4);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(58, 30, 13, 0.62), rgba(28, 14, 6, 0.78)),
+    url(/imagens/phone/plank.webp) center / 280px auto;
+  color: #e8cfa4;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.shop-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+}
+
+/* plaquinhas de madeira com um rebite de cada lado */
+.shop-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border: 1px solid #c99748;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 11px 50%, #ffe7ad 0, #9a6a24 2px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 11px) 50%, #ffe7ad 0, #9a6a24 2px, transparent 3.4px),
+    linear-gradient(rgba(255, 220, 160, 0.13), rgba(0, 0, 0, 0.33)),
+    url(/imagens/phone/plank.webp) center / 240px;
+  box-shadow:
+    inset 0 0 0 3px #2a1407,
+    inset 0 0 0 4px rgba(201, 151, 72, 0.33),
+    0 5px 10px rgba(0, 0, 0, 0.56);
+  color: #f6e4bc;
+  font: 600 0.82rem var(--font-guild-body);
+}
+
+.medal {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #fbe2a6, #c08a34);
+  box-shadow: inset 0 0 0 2px #f6dda0;
+}
+
+.medal svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: #3a1e08;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* o balcão fecha a tela onde há altura sobrando */
+.shop-counter {
+  display: none;
+}
+
+@media (min-height: 800px) {
+  .shop-counter {
+    display: block;
+    height: 34px;
+    margin-top: 7px;
+    border: 2px solid #8a5a18;
+    border-radius: 10px;
+    background: url(/imagens/phone/tavern-counter.webp) center 62% / cover;
+    box-shadow:
+      inset 0 14px 18px -8px rgba(26, 9, 2, 0.8),
+      0 6px 12px rgba(0, 0, 0, 0.62);
+  }
+}
+
+/* aparelho baixo: a placa some para o cardápio caber */
+@media (max-height: 780px) {
+  .shop-sign {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .shop-menu {
+    margin-top: 8px;
+  }
+}

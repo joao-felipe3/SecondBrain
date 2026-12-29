@@ -76,3 +76,39 @@ comparar, não substituem a medida no aparelho.
 - **Modo leve:** o Saguão já desliga partículas e anima a 24 quadros em aparelho fraco; o combate agora começa
   simplificado. Os baús 3D e a esfera armilar não carregam nas salas do celular.
 - Falta medir a fluidez num aparelho fraco de verdade.
+
+## Segunda passada: 28/12/2026
+
+Mesmo método (celular simulado de 360×740, servidor em memória, IA desligada e sem rede externa), já com o código do dia.
+
+**Telas que antes não tinham sido testadas:** os onze capítulos do livro do projeto (visão geral, SMART, EAP e ondas,
+equilíbrio da jornada, metas por ano, ritmo e prazo, cronograma, dependências, riscos, fontes e conversa), a cena com o
+Mestre e as abas de Ajustes. Todas abrem sem rolagem lateral e sem erro. O projeto de teste tinha só tarefas com
+dependências: WBS, SMART, ondas e riscos foram vistos **vazios**, e nada gerado por IA foi testado.
+
+**Corrigido:**
+
+- P1: no celular, só o aviso mais novo mostra o texto inteiro; os anteriores ficam numa linha.
+- P3: o título do contrato aparece inteiro, sem rolagem dentro do campo.
+- P4: os textos abaixo de 11 px que a medida achou (nível do herói, legenda do deslizar, atos da jornada, "Limpar").
+- P5: os alvos abaixo de 44 px que a medida achou (botões do contrato e do Mural, graus de prioridade e dificuldade,
+  controles de Ajustes, conversa do projeto, Curva S).
+- A Agenda, as Crônicas e o Gabinete pediam na espera imagens que não existem (`calendar`, `chronicles` e `day`); um
+  teste confere agora que os recortes pedidos existem.
+
+A medida ainda aponta o fecho do grimório no Saguão: o desenho tem 30 px de altura, mas a área de toque é ampliada por
+um elemento invisível e passa de 44 px.
+
+**Continua em aberto:** P2 (primeira abertura do Saguão, item 14) e P6 (testar num Android de verdade, com as ações).
+
+## No aparelho: 28/12/2026
+
+Chrome do Android no Moto Edge 50 Pro (433×846), pela depuração sem fio, com o mesmo servidor de teste em memória
+(`adb reverse`). Só abertura e medida das telas; salvar, arrastar e concluir não foram repetidos, e o app instalado não
+foi testado.
+
+- Apareceram alvos abaixo de 44 px que a passada simulada não tinha repetido (Agenda, incluindo "Filtros", Gabinete,
+  Crônicas e anotação rápida do Saguão). Corrigidos; na segunda medida só sobra o fecho do grimório, explicado acima.
+- Saguão sem nada salvo, três vezes: maior conteúdo em 1,9 a 2,2 s, saltos de layout de 0,05, 4,1 MB baixados. A rede
+  era a local, então **não** vale como medida de 4G.
+- Fluidez nas salas em torno de 45 quadros por segundo. Na primeira volta a Evolução caiu para 25; na segunda não.

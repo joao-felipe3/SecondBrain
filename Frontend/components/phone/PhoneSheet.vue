@@ -113,8 +113,8 @@ onBeforeUnmount(() => {
 .sheet-back {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin-left: 4px;
   border: 1px solid rgba(146, 102, 50, 0.48);
   border-radius: 50%;

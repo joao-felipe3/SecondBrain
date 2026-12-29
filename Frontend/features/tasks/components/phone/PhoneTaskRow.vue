@@ -373,7 +373,7 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
 }
 .swipe-pane small {
-  font: 500 0.61rem/1.15 var(--font-guild-body);
+  font: 500 0.69rem/1.15 var(--font-guild-body);
   opacity: 0.94;
 }
 .swipe-pane.is-doing {
@@ -645,7 +645,7 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
   position: absolute;
   top: 4px;
   right: 2px;
-  width: 40px;
+  width: 44px;
   height: 48px;
   border: 0;
   background: none;
@@ -655,8 +655,8 @@ const { isLoading, complete, skip, resume } = useHabitCard(id, {
 .is-featured .row-more-btn {
   position: absolute;
   top: 8px;
-  right: 6px;
-  width: 36px;
+  right: 2px;
+  width: 44px;
   height: 44px;
   border: 0;
   background: none;

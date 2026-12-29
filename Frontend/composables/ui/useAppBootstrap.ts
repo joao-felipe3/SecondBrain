@@ -18,7 +18,7 @@ const SCENE_IMAGES = [
   '/imagens/Calendar-expandido.webp',
 ] as const;
 /** No celular as salas usam só os recortes (`scripts/phone-art.py`): nada da cena inteira é baixado. */
-const PHONE_IMAGES = ['hall', 'mural', 'plank', 'library', 'calendar'].map(
+const PHONE_IMAGES = ['hall', 'mural', 'plank', 'library', 'agenda-room'].map(
   (name) => `/imagens/phone/${name}.webp`,
 );
 const API_TIMEOUT_MS = 12_000;

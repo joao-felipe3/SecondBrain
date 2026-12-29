@@ -505,6 +505,16 @@ html.is-phone .more-sheet[role='dialog'] .more-grid .more-tile {
   min-height: 74px;
 }
 
+html.is-phone [role='dialog'] input[type='range'] {
+  min-height: 44px;
+}
+
+/* caixas de marcar: o rótulo inteiro é o alvo, com a altura do dedo */
+html.is-phone [role='dialog'] :is(.rc-toggle, .rule-check) {
+  min-height: 44px;
+  align-items: center;
+}
+
 html.is-phone [role='dialog'] :is(.x, .close, [aria-label^='Fechar']) {
   min-width: 44px;
 }
@@ -512,7 +522,7 @@ html.is-phone [role='dialog'] :is(.x, .close, [aria-label^='Fechar']) {
 /* peças da versão grande que também aparecem no celular: alvo do dedo e letra */
 html.is-phone .cog-toggle {
   min-width: 44px;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 0.9rem;
 }
 

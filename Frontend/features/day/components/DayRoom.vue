@@ -1154,7 +1154,7 @@ html.is-phone .notice {
 }
 
 html.is-phone .notice-action {
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 12px;
 }
 
