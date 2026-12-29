@@ -63,6 +63,15 @@ pela pessoa. O cronômetro não cita a missão, e o nome da âncora continua, co
 - O "Mais 10 min" do foco vai só à inscrição do navegador que conta o relógio. No fim do foco ele é um sprint, para não contar um pomodoro.
 - O Chrome mostra no máximo dois botões: a nota de esforço de 1 a 5 fica no app.
 
+## O cronômetro visto de outro aparelho (item 21, 29/12/2026)
+
+- O navegador passou a contar o relógio ao servidor também com os avisos desligados. Nesse caso vão só o tipo, quanto falta e se é um
+  celular: sem inscrição de push e sem a pausa ultradiana, que continua sendo da tela.
+- Os outros aparelhos leem em `GET /api/running-sessions/:device/others` e mostram uma linha ("Foco no computador · faltam 12 min"), sem
+  o nome da missão. O aviso ao vivo `pomodoro` diz quando ler de novo.
+- A linha só informa. Controlar o relógio de longe faria do servidor o dono do cronômetro, a alternativa recusada abaixo.
+- Cronômetro pausado não aparece: para o servidor, nada corre.
+
 ## Onde no código
 
 - `Backend/src/closed-app-notices/`: `running-sessions.service.ts` (cronômetro), `anchor-notices.service.ts` e `vigil-notices.service.ts`.
@@ -76,7 +85,7 @@ pela pessoa. O cronômetro não cita a missão, e o nome da âncora continua, co
 - Com o servidor desligado, só avisa quem está com o app aberto.
 - Com os avisos ligados em dois aparelhos, o foco feito em um avisa nos dois.
 - No computador com os avisos ligados no navegador, a cota aparece duas vezes: na janela do Guardião e na notificação.
-- Mostrar em um aparelho o cronômetro que corre em outro continua no item 21. A cópia guardada aqui já é a base para isso.
+- Um aparelho mostra o cronômetro que corre em outro (item 21, seção abaixo).
 
 ## Alternativas
 
