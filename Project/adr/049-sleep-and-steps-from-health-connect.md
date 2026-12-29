@@ -25,3 +25,12 @@ pedia HRV para o modo do dia e para o estresse (itens 23, 25, 27 e 28).
 - **O mínimo guardado:** o servidor não guarda a duração nem a hora de acordar, só a nota de sono do dia (origem `health`).
 - **Apagar:** `DELETE /durability/measured-sleep` remove essas notas, em qualquer aparelho. As respostas dadas pela pessoa
   ficam. Com o sono ligado, o de hoje volta a ser enviado, e a tela avisa.
+
+## Batimentos (item 32, 29/12/2026)
+
+- **O que o Samsung Health compartilha**, pelas telas de permissão do aparelho: passos, batimentos e sono, entre outros.
+  **HRV e estresse não aparecem.**
+- O app lê os batimentos, um por minuto, e mostra nas configurações quantas leituras chegaram hoje e de quanto em quanto
+  tempo. **Eles não vão ao servidor.**
+- Falta medir no aparelho com que atraso e frequência as leituras da Fit3 chegam. A confirmação das Quests de Recuperação
+  (item 26) depende disso, porque um intervalo longo não deixa ver a queda num suspiro de 2 min.

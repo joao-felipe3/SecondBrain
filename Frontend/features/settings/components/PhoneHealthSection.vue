@@ -1,23 +1,27 @@
 <template>
-  <!-- Sono e passos do Health Connect (ADR-049). Ligar é só no app Android; apagar, em qualquer aparelho. -->
+  <!-- Dados do Health Connect (ADR-049). Ligar é só no app Android; apagar, em qualquer aparelho. -->
   <section v-if="state?.available || nights" class="phone-health" aria-labelledby="phone-health-title">
-    <h3 id="phone-health-title" class="title">Sono e passos</h3>
+    <h3 id="phone-health-title" class="title">Dados da pulseira</h3>
 
     <template v-if="state?.available">
       <p class="note">
         O app lê o que a pulseira gravou no Health Connect e já marca o sono no check-in. O servidor
-        guarda só uma nota de sono por dia; os passos ficam no celular.
+        guarda só uma nota de sono por dia; passos e batimentos ficam no celular.
       </p>
       <template v-if="state.on">
         <div class="metrics">
-          <label v-for="metric in METRICS" :key="metric.id" class="metric">
+          <label v-for="metric in metrics" :key="metric.id" class="metric">
             <input type="checkbox" :checked="chosen[metric.id]" @change="choose(metric.id, $event)" />
             {{ metric.label }}
           </label>
         </div>
+        <template v-if="state.heart !== undefined && chosen.heart">
+          <p v-if="state.heart" class="note">{{ heartNote(reading?.heart) }}</p>
+          <button v-else type="button" class="action" @click="turn(true)">Permitir batimentos</button>
+        </template>
         <button type="button" class="action" @click="turn(false)">Parar de usar</button>
       </template>
-      <button v-else type="button" class="action" @click="turn(true)">Usar sono e passos</button>
+      <button v-else type="button" class="action" @click="turn(true)">Usar os dados da pulseira</button>
     </template>
 
     <template v-if="nights">
@@ -33,10 +37,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
   chooseMetric,
   forgetSent,
+  heartNote,
   phoneHealth,
   usePhoneHealth,
   usesMetric,
@@ -49,12 +54,20 @@ import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 const METRICS: { id: PhoneMetric; label: string }[] = [
   { id: 'sleep', label: 'Sono' },
   { id: 'steps', label: 'Passos' },
+  { id: 'heart', label: 'Batimentos' },
 ];
 
 const health = phoneHealth();
-const { sync } = usePhoneHealth();
+const { reading, sync } = usePhoneHealth();
 const state = ref<PhoneHealthStatus | null>(null);
-const chosen = reactive({ sleep: usesMetric('sleep'), steps: usesMetric('steps') });
+const chosen = reactive({
+  sleep: usesMetric('sleep'),
+  steps: usesMetric('steps'),
+  heart: usesMetric('heart'),
+});
+const metrics = computed(() =>
+  METRICS.filter(({ id }) => id !== 'heart' || state.value?.heart !== undefined),
+);
 const nights = ref(0);
 const confirming = ref(false);
 
@@ -123,7 +136,8 @@ onMounted(async () => {
 }
 .metrics {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  column-gap: 24px;
 }
 .metric {
   display: flex;
