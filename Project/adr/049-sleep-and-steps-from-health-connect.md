@@ -17,3 +17,11 @@ pedia HRV para o modo do dia e para o estresse (itens 23, 25, 27 e 28).
 - Health Connect do próprio Android (14 ou mais novo), sem biblioteca nova.
 - Os itens que dependem de HRV ou estresse ficam adiados. Estimar pelo batimento seria um palpite capaz de encurtar o dia sem
   motivo.
+
+## Privacidade (item 29, 29/12/2026)
+
+- **Escolha por medida:** sono e passos se desligam separadamente, em cada celular. A medida desligada é descartada no
+  aparelho: não aparece nem é enviada. A permissão do Android continua valendo à parte.
+- **O mínimo guardado:** o servidor não guarda a duração nem a hora de acordar, só a nota de sono do dia (origem `health`).
+- **Apagar:** `DELETE /durability/measured-sleep` remove essas notas, em qualquer aparelho. As respostas dadas pela pessoa
+  ficam. Com o sono ligado, o de hoje volta a ser enviado, e a tela avisa.

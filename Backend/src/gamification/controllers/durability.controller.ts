@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsInt, IsISO8601, Max, Min } from 'class-validator';
 import { DURABILITY_TUNING, FOOD_ANSWERS, SLEEP_ANSWERS } from '../rules/durability-rules.util';
@@ -36,6 +36,19 @@ export class DurabilityController {
   @ApiOperation({ summary: 'Sono medido pelo celular (Fase 17, item 24); a resposta da pessoa vence' })
   measuredSleep(@CurrentUser() userId: string, @Body() body: MeasuredSleepDto) {
     return this.durability.recordMeasuredSleep(userId, body.minutes, new Date(body.endedAt));
+  }
+
+  // antes de `:userId`, que também casaria com este caminho
+  @Get('measured-sleep')
+  @ApiOperation({ summary: 'Quantas noites de sono medido o servidor guarda (Fase 17, item 29)' })
+  keptSleep(@CurrentUser() userId: string) {
+    return this.durability.measuredNights(userId);
+  }
+
+  @Delete('measured-sleep')
+  @ApiOperation({ summary: 'Apagar o sono medido pelo celular; as respostas da pessoa ficam' })
+  dropSleep(@CurrentUser() userId: string) {
+    return this.durability.dropMeasuredSleep(userId);
   }
 
   @Get(':userId')

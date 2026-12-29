@@ -1,32 +1,107 @@
 <template>
-  <!-- Sono e passos do Health Connect (ADR-049). Só aparece no app Android. -->
-  <section v-if="state?.available" class="phone-health" aria-labelledby="phone-health-title">
+  <!-- Sono e passos do Health Connect (ADR-049). Ligar é só no app Android; apagar, em qualquer aparelho. -->
+  <section v-if="state?.available || nights" class="phone-health" aria-labelledby="phone-health-title">
     <h3 id="phone-health-title" class="title">Sono e passos</h3>
-    <p class="note">
-      O app lê o que a pulseira gravou no Health Connect e já marca o sono no check-in. Ao servidor vão
-      só a duração do sono e a hora em que você acordou; os passos ficam no celular.
-    </p>
-    <button v-if="state.on" type="button" class="action" @click="turn(false)">Parar de usar</button>
-    <button v-else type="button" class="action" @click="turn(true)">Usar sono e passos</button>
+
+    <template v-if="state?.available">
+      <p class="note">
+        O app lê o que a pulseira gravou no Health Connect e já marca o sono no check-in. O servidor
+        guarda só uma nota de sono por dia; os passos ficam no celular.
+      </p>
+      <template v-if="state.on">
+        <div class="metrics">
+          <label v-for="metric in METRICS" :key="metric.id" class="metric">
+            <input type="checkbox" :checked="chosen[metric.id]" @change="choose(metric.id, $event)" />
+            {{ metric.label }}
+          </label>
+        </div>
+        <button type="button" class="action" @click="turn(false)">Parar de usar</button>
+      </template>
+      <button v-else type="button" class="action" @click="turn(true)">Usar sono e passos</button>
+    </template>
+
+    <template v-if="nights">
+      <p class="note">
+        Guardado no servidor: sono da pulseira em {{ nights }} {{ nights === 1 ? 'dia' : 'dias' }}.
+        <span v-if="state?.on && chosen.sleep">Com o sono ligado, o de hoje é enviado de novo.</span>
+      </p>
+      <button type="button" class="action" @click="drop">
+        {{ confirming ? 'Toque de novo para apagar' : 'Apagar o sono enviado' }}
+      </button>
+    </template>
   </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { phoneHealth, usePhoneHealth, type PhoneHealthStatus } from '~/composables/utils/phoneHealth';
+import { onMounted, reactive, ref } from 'vue';
+import {
+  chooseMetric,
+  forgetSent,
+  phoneHealth,
+  usePhoneHealth,
+  usesMetric,
+  type PhoneHealthStatus,
+  type PhoneMetric,
+} from '~/composables/utils/phoneHealth';
+import { useApiFetch } from '~/composables/useApiFetch';
+import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+
+const METRICS: { id: PhoneMetric; label: string }[] = [
+  { id: 'sleep', label: 'Sono' },
+  { id: 'steps', label: 'Passos' },
+];
 
 const health = phoneHealth();
 const { sync } = usePhoneHealth();
 const state = ref<PhoneHealthStatus | null>(null);
+const chosen = reactive({ sleep: usesMetric('sleep'), steps: usesMetric('steps') });
+const nights = ref(0);
+const confirming = ref(false);
+
+async function count() {
+  try {
+    const kept = await useApiFetch().get<{ nights: number }>('/durability/measured-sleep');
+    nights.value = kept?.nights ?? 0;
+  } catch {
+    // sem rede não há o que apagar agora
+  }
+}
+
+async function refresh() {
+  await sync();
+  await count();
+}
 
 async function turn(on: boolean) {
   if (!health) return;
   state.value = on ? await health.enable() : await health.disable();
-  await sync();
+  await refresh();
+}
+
+async function choose(metric: PhoneMetric, event: Event) {
+  chosen[metric] = (event.target as HTMLInputElement).checked;
+  chooseMetric(metric, chosen[metric]);
+  await refresh();
+}
+
+async function drop() {
+  if (!confirming.value) {
+    confirming.value = true;
+    return;
+  }
+  confirming.value = false;
+  try {
+    await useApiFetch().remove('/durability/measured-sleep');
+    forgetSent();
+    scheduleCharacterRefresh();
+  } finally {
+    await count();
+  }
 }
 
 onMounted(async () => {
   if (health) state.value = await health.status();
+  await count();
 });
 </script>
 
@@ -45,6 +120,20 @@ onMounted(async () => {
 .note {
   opacity: 0.8;
   font-size: 0.9rem;
+}
+.metrics {
+  display: flex;
+  gap: 24px;
+}
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.metric input {
+  width: 20px;
+  height: 20px;
 }
 .action {
   min-height: 44px;
