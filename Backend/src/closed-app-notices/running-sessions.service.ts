@@ -10,6 +10,8 @@ import {
 } from '../notifications-push/push.service';
 import { RecoveryService } from '../recovery/recovery.service';
 import { SettingsService } from '../settings/settings.service';
+import { dataChanges } from '../shared/live/change-feed';
+import { currentRequestContext } from '../shared/live/request-context';
 import { TaskRepository } from '../tasks/repositories/task.repository';
 import { NoticeActionsService } from './notice-actions.service';
 import { RunningSession } from './running-session.schema';
@@ -23,6 +25,13 @@ const KEEP_MS = 60 * 60_000;
 const NOTICE_TTL_SECONDS = 5 * 60;
 /** Quanto esperar para tentar de novo quando o serviço de avisos não responde. */
 const RETRY_MS = [10_000, 30_000];
+
+/** Um relógio que corre em outro aparelho. */
+export interface OtherClock {
+  kind: RunningSession['kind'];
+  secondsLeft: number;
+  onPhone: boolean;
+}
 
 const fieldsOf = (clock: Clock) => ({
   ...clock,
@@ -72,6 +81,7 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
     let before: Pick<RunningSession, 'kind' | 'taskId' | 'endpoint'> | null;
     if (running) {
       const { kind, secondsLeft, next, ultradian, taskId = null, endpoint = null } = running;
+      const onPhone = running.onPhone === true;
       const after = (seconds: number) => new Date(now.getTime() + seconds * 1000);
       const fields = fieldsOf({
         kind,
@@ -80,12 +90,13 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
         ultradian: ultradian ? { stretch: ultradian.stretch, at: after(ultradian.seconds) } : null,
       });
       before = await this.model
-        .findOneAndUpdate(mine, { $set: { ...fields, taskId, endpoint } }, { upsert: true })
+        .findOneAndUpdate(mine, { $set: { ...fields, taskId, endpoint, onPhone } }, { upsert: true })
         .lean();
       this.wakeAt(fields.dueAt.getTime());
     } else {
       before = await this.model.findOneAndDelete(mine).lean();
     }
+    if (running || before) this.changed(userId, currentRequestContext().clientId);
     // sem o registro de antes, o servidor já tinha avisado sozinho
     if (ended && before?.kind === ended.kind) await this.tell(userId, before, ended.shownOn, now);
   }
@@ -102,6 +113,7 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
         ? await this.model.findOneAndUpdate(same, { $set: fieldsOf(clock) }).lean()
         : await this.model.findOneAndDelete(same).lean();
       if (!claimed) continue;
+      this.changed(userId);
       // quem avisa a pausa é a própria intervenção, criada aqui ou na tela, uma vez só
       if (stretch) {
         await this.recovery.breakDue(userId, stretch).catch((error: unknown) => this.warn(error));
@@ -109,6 +121,24 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
       if (!ended || now.getTime() - ended.at.getTime() > TOO_LATE_MS) continue;
       await this.tell(userId, { ...session, kind: ended.kind }, null, now);
     }
+  }
+
+  /** O que corre nos outros aparelhos da pessoa, o que acaba antes primeiro. */
+  async others(userId: string, device: string, now: Date = new Date()): Promise<OtherClock[]> {
+    const rows = await this.model
+      .find({ userId: String(userId), device: { $ne: String(device) }, endsAt: { $gt: now } })
+      .sort({ endsAt: 1 })
+      .lean();
+    return rows.map(({ kind, endsAt, onPhone }) => ({
+      kind,
+      secondsLeft: Math.round((endsAt.getTime() - now.getTime()) / 1000),
+      onPhone: onPhone === true,
+    }));
+  }
+
+  /** Os outros aparelhos buscam de novo o que corre. */
+  private changed(userId: string, origin?: string): void {
+    dataChanges.notify({ source: 'pomodoro', userId: String(userId), origin });
   }
 
   private async tell(

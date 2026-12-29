@@ -94,6 +94,21 @@ describe('Avisos com o app fechado', () => {
       http.put(`/running-sessions/${device}`).send(body).expect(200);
     const sweepAfter = (minutes: number) =>
       app.get(RunningSessionsService).sweep(new Date(Date.now() + minutes * MINUTE));
+
+    it('um aparelho vê o que corre nos outros, e não o que corre nele (item 21)', async () => {
+      const phone = 'aparelho-celular';
+      const others = async (device: string) =>
+        (await http.get(`/running-sessions/${device}/others`).expect(200)).body;
+
+      await announce({ running: { ...focus, onPhone: true } }, phone);
+      expect(await others(phone)).toEqual([]);
+      const [seen] = await others(PC);
+      expect(seen).toMatchObject({ kind: 'focus', onPhone: true });
+      expect(seen.secondsLeft).toBeGreaterThan(1490);
+
+      await announce({}, phone);
+      expect(await others(PC)).toEqual([]);
+    });
     const stored = () => conn.collection('running_sessions').find().toArray();
 
     it('sem a palavra da tela, o servidor avisa o fim do foco e, depois, o da pausa', async () => {

@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsISO8601,
   IsNumber,
@@ -48,6 +49,10 @@ export class RunningClockDto {
   @Min(0)
   @Max(MAX_SESSION_SECONDS)
   secondsLeft!: number;
+
+  @IsOptional()
+  @IsBoolean()
+  onPhone?: boolean;
 
   /** A missão do foco: é ela que o "Concluí" do aviso conclui. */
   @IsOptional()

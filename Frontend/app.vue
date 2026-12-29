@@ -15,6 +15,7 @@
       <ConfirmHost />
       <SearchPalette />
       <PomodoroWidget />
+      <OtherTimerLine v-if="!isFocusMode" />
       <WellbeingLogDialog />
       <WeeklyReviewDialog />
       <TaskArchiveDialog />
@@ -53,6 +54,7 @@ import TestEnvironmentTab from '~/components/shared/TestEnvironmentTab.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
+import OtherTimerLine from '~/features/pomodoro/components/OtherTimerLine.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';
 import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
 import DueItemsDialog from '~/features/due-items/components/DueItemsDialog.vue';
