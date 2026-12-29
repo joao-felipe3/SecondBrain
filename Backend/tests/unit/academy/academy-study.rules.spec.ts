@@ -68,7 +68,7 @@ describe('academy-study.rules (Fase 18, Fatia 2)', () => {
     const { merged, addedCount } = mergeModuleResources(existing, incoming);
     expect(merged).toHaveLength(20);
     expect(addedCount).toBe(19);
-    expect(merged.some((item) => item.url.startsWith('javascript:'))).toBe(false);
+    expect(merged.every((item) => /^https?:\/\//i.test(item.url))).toBe(true);
   });
 
   it('gera resumos de fallback distintos para ELI10, Prático e Aprofundado', () => {

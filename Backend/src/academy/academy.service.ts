@@ -118,6 +118,34 @@ export class AcademyService {
     return this.toResponse(doc);
   }
 
+  private mergeTutor(
+    current: Partial<StudyTrack['tutor']> | undefined,
+    patch: UpdateStudyTrackDto['tutor'],
+  ): StudyTrack['tutor'] {
+    return {
+      name: patch?.name?.trim() || current?.name || DEFAULT_TUTOR_CONFIG.name,
+      tone: patch?.tone ?? current?.tone ?? DEFAULT_TUTOR_CONFIG.tone,
+      complexity: patch?.complexity ?? current?.complexity ?? DEFAULT_TUTOR_CONFIG.complexity,
+    };
+  }
+
+  private mergePrivacy(
+    current: Partial<StudyTrack['privacy']> | undefined,
+    patch: UpdateStudyTrackDto['privacy'],
+  ): StudyTrack['privacy'] {
+    return {
+      allowAi: patch?.allowAi ?? current?.allowAi ?? DEFAULT_STUDY_PRIVACY.allowAi,
+      shareBackground:
+        patch?.shareBackground ?? current?.shareBackground ?? DEFAULT_STUDY_PRIVACY.shareBackground,
+      shareStudyHistory:
+        patch?.shareStudyHistory ??
+        current?.shareStudyHistory ??
+        DEFAULT_STUDY_PRIVACY.shareStudyHistory,
+      allowWebResearch:
+        patch?.allowWebResearch ?? current?.allowWebResearch ?? DEFAULT_STUDY_PRIVACY.allowWebResearch,
+    };
+  }
+
   async create(userId: string, dto: CreateStudyTrackDto): Promise<StudyTrackResponse> {
     const created = await this.tracks.create({
       userId,
@@ -128,17 +156,8 @@ export class AcademyService {
       weeklyHours: dto.weeklyHours ?? 4,
       projectId: dto.projectId?.trim() || null,
       status: 'active',
-      tutor: {
-        name: dto.tutor?.name?.trim() || DEFAULT_TUTOR_CONFIG.name,
-        tone: dto.tutor?.tone ?? DEFAULT_TUTOR_CONFIG.tone,
-        complexity: dto.tutor?.complexity ?? DEFAULT_TUTOR_CONFIG.complexity,
-      },
-      privacy: {
-        allowAi: dto.privacy?.allowAi ?? DEFAULT_STUDY_PRIVACY.allowAi,
-        shareBackground: dto.privacy?.shareBackground ?? DEFAULT_STUDY_PRIVACY.shareBackground,
-        shareStudyHistory: dto.privacy?.shareStudyHistory ?? DEFAULT_STUDY_PRIVACY.shareStudyHistory,
-        allowWebResearch: dto.privacy?.allowWebResearch ?? DEFAULT_STUDY_PRIVACY.allowWebResearch,
-      },
+      tutor: this.mergeTutor(undefined, dto.tutor),
+      privacy: this.mergePrivacy(undefined, dto.privacy),
       prerequisites: [],
       modules: [],
       roadmapSource: 'manual',
@@ -156,32 +175,8 @@ export class AcademyService {
     if (dto.weeklyHours !== undefined) doc.weeklyHours = dto.weeklyHours;
     if (dto.projectId !== undefined) doc.projectId = dto.projectId?.trim() || null;
     if (dto.status !== undefined) doc.status = dto.status;
-
-    if (dto.tutor) {
-      doc.tutor = {
-        name: dto.tutor.name?.trim() || doc.tutor?.name || DEFAULT_TUTOR_CONFIG.name,
-        tone: dto.tutor.tone ?? doc.tutor?.tone ?? DEFAULT_TUTOR_CONFIG.tone,
-        complexity: dto.tutor.complexity ?? doc.tutor?.complexity ?? DEFAULT_TUTOR_CONFIG.complexity,
-      };
-    }
-
-    if (dto.privacy) {
-      doc.privacy = {
-        allowAi: dto.privacy.allowAi ?? doc.privacy?.allowAi ?? DEFAULT_STUDY_PRIVACY.allowAi,
-        shareBackground:
-          dto.privacy.shareBackground ??
-          doc.privacy?.shareBackground ??
-          DEFAULT_STUDY_PRIVACY.shareBackground,
-        shareStudyHistory:
-          dto.privacy.shareStudyHistory ??
-          doc.privacy?.shareStudyHistory ??
-          DEFAULT_STUDY_PRIVACY.shareStudyHistory,
-        allowWebResearch:
-          dto.privacy.allowWebResearch ??
-          doc.privacy?.allowWebResearch ??
-          DEFAULT_STUDY_PRIVACY.allowWebResearch,
-      };
-    }
+    if (dto.tutor) doc.tutor = this.mergeTutor(doc.tutor, dto.tutor);
+    if (dto.privacy) doc.privacy = this.mergePrivacy(doc.privacy, dto.privacy);
 
     await doc.save();
     return this.toResponse(doc);

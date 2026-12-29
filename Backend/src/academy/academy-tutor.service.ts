@@ -187,15 +187,22 @@ export class AcademyTutorService {
     trackId: string,
     moduleId?: string,
   ): Promise<TutorMessageResponse[]> {
-    await this.academy.getById(userId, trackId);
-    const filter = moduleId ? { userId, trackId, moduleId } : { userId, trackId };
+    const track = await this.academy.getById(userId, trackId);
+    const trimmedModuleId = typeof moduleId === 'string' ? moduleId.trim() : '';
+    const matchedModule = trimmedModuleId
+      ? track.modules.find((mod) => mod.id === trimmedModuleId)
+      : undefined;
+    if (trimmedModuleId && !matchedModule) return [];
+    const filter = matchedModule
+      ? { userId, trackId: { $eq: track.id }, moduleId: { $eq: matchedModule.id } }
+      : { userId, trackId: { $eq: track.id } };
     const docs = await this.messages.find(filter).sort({ createdAt: 1 }).limit(80);
     return docs.map((doc) => this.toMessageResponse(doc));
   }
 
   async clearMessages(userId: string, trackId: string): Promise<{ cleared: true }> {
-    await this.academy.getById(userId, trackId);
-    await this.messages.deleteMany({ userId, trackId });
+    const track = await this.academy.getById(userId, trackId);
+    await this.messages.deleteMany({ userId, trackId: { $eq: track.id } });
     return { cleared: true };
   }
 
@@ -217,7 +224,7 @@ export class AcademyTutorService {
     }
 
     const recentDocs = await this.messages
-      .find({ userId, trackId })
+      .find({ userId, trackId: { $eq: track.id } })
       .sort({ createdAt: -1 })
       .limit(MAX_HISTORY_TURNS);
     const historyLines = recentDocs
