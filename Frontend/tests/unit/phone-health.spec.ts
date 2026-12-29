@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import PhoneHealthSection from '~/features/settings/components/PhoneHealthSection.vue';
-import { measuredNote, resetPhoneHealth, usePhoneHealth } from '~/composables/utils/phoneHealth';
+import {
+  heartNote,
+  measuredNote,
+  resetPhoneHealth,
+  usePhoneHealth,
+} from '~/composables/utils/phoneHealth';
 
 const http = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -71,6 +76,31 @@ describe('Sono e passos do celular', () => {
     await flushPromises();
     expect(http.remove).toHaveBeenCalledWith('/durability/measured-sleep');
     expect(wrapper.find('section').exists()).toBe(false);
+  });
+
+  it('sem a permissão de batimentos pede, e com ela conta o que chegou', async () => {
+    plugin.status.mockResolvedValue({ available: true, on: true, heart: false });
+    plugin.enable.mockResolvedValue({ available: true, on: true, heart: true });
+    plugin.read.mockResolvedValue({ sleep: null, steps: 10, heart: [[Date.now(), 72]] });
+    const wrapper = mount(PhoneHealthSection);
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Permitir batimentos')!
+      .trigger('click');
+    await flushPromises();
+    expect(plugin.enable).toHaveBeenCalled();
+    expect(wrapper.text()).toContain('1 leitura,');
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it('o intervalo típico ignora a hora sem a pulseira', () => {
+    const at = new Date(2026, 11, 29, 14, 0).getTime();
+    const minutes = [-300, -20, -10, 0];
+    expect(heartNote(minutes.map((m) => [at + m * 60_000, 80]))).toBe(
+      'Batimentos hoje: 4 leituras, a última às 14:00 (80 bpm), em geral uma a cada 10 min.',
+    );
+    expect(heartNote([])).toBe('Nenhum batimento chegou hoje.');
   });
 
   it('a nota diz o que foi medido', () => {

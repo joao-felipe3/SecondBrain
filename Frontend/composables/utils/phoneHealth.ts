@@ -1,4 +1,4 @@
-// Sono e passos lidos pelo app Android (ADR-049). Ao servidor vai só o sono; os passos ficam no celular.
+// Sono, passos e batimentos lidos pelo app Android (ADR-049). Ao servidor vai só o sono; o resto fica no celular.
 import { ref } from 'vue';
 import { readDeviceFlag, saveDeviceFlag } from '../ui/deviceFlag';
 import { useApiFetch } from '../useApiFetch';
@@ -8,11 +8,15 @@ export interface PhoneHealthStatus {
   /** O Android deste celular tem o Health Connect (14 ou mais novo). */
   available: boolean;
   on: boolean;
+  /** Permissão de batimentos. Ausente num APK que ainda não os lê. */
+  heart?: boolean;
 }
 
 export interface PhoneHealthReading {
   sleep: { minutes: number; endedAt: string } | null;
   steps: number | null;
+  /** `[instante em ms, batimentos por minuto]`, um por minuto, em ordem. */
+  heart?: [number, number][];
 }
 
 export interface PhoneHealth {
@@ -45,7 +49,11 @@ async function sync(): Promise<void> {
   try {
     const read = await health.read();
     const sleep = usesMetric('sleep') ? read.sleep : null;
-    reading.value = { sleep, steps: usesMetric('steps') ? read.steps : null };
+    reading.value = {
+      sleep,
+      steps: usesMetric('steps') ? read.steps : null,
+      heart: usesMetric('heart') ? (read.heart ?? []) : [],
+    };
     const key = sleep ? `${sleep.endedAt}:${sleep.minutes}` : '';
     if (!sleep || key === sent) return;
     await useApiFetch().post('/durability/measured-sleep', sleep);
@@ -72,6 +80,22 @@ export function measuredNote(value: PhoneHealthReading | null): string {
   }
   if (value?.steps) parts.push(`${value.steps.toLocaleString('pt-BR')} passos hoje`);
   return parts.length ? `Pela pulseira: ${parts.join(' e ')}.` : '';
+}
+
+/** O que de fato chegou de batimento hoje: quantas leituras, a última e de quanto em quanto tempo. */
+export function heartNote(samples: [number, number][] | undefined): string {
+  const last = samples?.at(-1);
+  if (!samples || !last) return 'Nenhum batimento chegou hoje.';
+  const time = new Date(last[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const gaps = samples
+    .slice(1)
+    .map(([at], i) => (at - samples[i]![0]) / 60_000)
+    .sort((a, b) => a - b);
+  // a mediana: uma noite sem a pulseira não estraga o intervalo típico
+  const gap = gaps.length ? Math.max(1, Math.round(gaps[Math.floor(gaps.length / 2)]!)) : 0;
+  const every = gap ? `, em geral uma a cada ${gap} min` : '';
+  const count = `${samples.length} ${samples.length === 1 ? 'leitura' : 'leituras'}`;
+  return `Batimentos hoje: ${count}, a última às ${time} (${last[1]} bpm)${every}.`;
 }
 
 /** Volta ao estado inicial (usado nos testes). */
