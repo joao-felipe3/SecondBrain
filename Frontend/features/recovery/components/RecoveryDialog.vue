@@ -35,6 +35,7 @@
 
       <template v-if="result">
         <p class="lead" role="status">{{ resultText }}</p>
+        <p v-if="checks[result.quest]" class="note">{{ checks[result.quest] }}</p>
         <button type="button" class="btn is-primary" @click="leave">Voltar</button>
       </template>
 
@@ -67,6 +68,7 @@
           </li>
         </ul>
         <p v-if="view?.active" class="note">{{ rewardsText(view.rewards) }}</p>
+        <p v-for="(text, id) in checks" :key="id" class="note">{{ text }}</p>
       </template>
     </section>
   </v-dialog>
@@ -79,6 +81,7 @@ import { formatClock } from '~/composables/usePomodoro';
 import { useGameOn } from '~/composables/useGameSwitch';
 import { useRecovery } from '~/composables/useRecovery';
 import { useQuestClock } from '~/features/recovery/composables/useQuestClock';
+import { checkQuests } from '~/composables/utils/recoveryCheck';
 import {
   BREATH_LABELS,
   BREATH_STEPS,
@@ -97,7 +100,9 @@ const QUEST_IDS: RecoveryQuestId[] = ['sigh', 'walk'];
 const { view, isOpen, quest, direct, open, close, start, cancel, finish } = useRecovery();
 const { elapsed, left } = useQuestClock();
 const gameOn = useGameOn();
-const result = ref<RecoveryResult | null>(null);
+const result = ref<(RecoveryResult & { quest: RecoveryQuestId }) | null>(null);
+/** O que a pulseira viu das quests recentes; chega atrasado, então é lido de novo a cada abertura. */
+const checks = ref<Partial<Record<RecoveryQuestId, string>>>({});
 const busy = ref(false);
 
 const breathing = computed(() => quest.value?.id === 'sigh' && !result.value);
@@ -120,7 +125,9 @@ const resultText = computed(() =>
 async function complete() {
   if (busy.value) return;
   busy.value = true;
-  result.value = await finish();
+  const id = quest.value?.id;
+  const done = await finish();
+  result.value = done && id ? { ...done, quest: id } : null;
   busy.value = false;
 }
 
@@ -137,6 +144,13 @@ function quit() {
   if (direct.value) close();
 }
 
+watch(
+  [isOpen, result],
+  async ([shown]) => {
+    if (shown) checks.value = await checkQuests();
+  },
+  { immediate: true },
+);
 watch(
   quest,
   (active) => {

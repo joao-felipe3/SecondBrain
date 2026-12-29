@@ -1,7 +1,7 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
 > **Última atualização:** 29/12/2026
-> **Status do Projeto:** Fases 0 a 13 completas, com QA concluído (a Fase 13 fechou em 28/12/2026); extensões da Fase 6 (26/26) e da Aventura (47/47), Fases 14 (26/26) e 16 (27/27) fechadas no código e Fase 15 (29/30) quase completa, faltando QA; Fase 17 (81%, no ar em casa desde 26/12/2026), Fase 17A (14/15 no código) e Fase 17B (21/24 no código) em andamento; Fases 18 a 20 planejadas
+> **Status do Projeto:** Fases 0 a 13 completas, com QA concluído (a Fase 13 fechou em 28/12/2026); extensões da Fase 6 (26/26) e da Aventura (47/47), Fases 14 (26/26) e 16 (27/27) fechadas no código e Fase 15 (29/30) quase completa, faltando QA; Fase 17 (83%, no ar em casa desde 26/12/2026), Fase 17A (14/15 no código) e Fase 17B (21/24 no código) em andamento; Fases 18 a 20 planejadas
 
 ---
 
@@ -28,7 +28,7 @@
 | Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
-| Fase 17 - Polimento, Segurança e Mobile           | 42    | 24/32       | 31/39      | 29/37    | 11/42      | 🟡 81%      |
+| Fase 17 - Polimento, Segurança e Mobile           | 42    | 25/32       | 32/39      | 30/37    | 11/42      | 🟡 83%      |
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15     | 0/15       | ⬜ 0%       |
@@ -1539,7 +1539,7 @@
 | 23  | HRV e sono alimentam o orçamento de Energia da Fase 14 (regra base: HRV > média + 10% → “Berserk”; HRV < média − 10% → “Survival”), mantendo o check-in manual como fallback                                             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 24  | Sono medido alimenta o pilar Sono da Durabilidade com `source: 'health'` (porta que a Fase 9 deixou pronta) e o Rested XP da Fase 14                                                                                     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 25  | Estresse contínuo (HR/HRV) entra como mais uma fonte da Sanidade                                                                                                                                                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 26  | Validar as Quests de Recuperação da Fase 14 por sensores: passos + Zona 1 de batimento na caminhada, queda aguda de FC no suspiro fisiológico                                                                            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 26  | Validar as Quests de Recuperação da Fase 14 por sensores: passos + Zona 1 de batimento na caminhada, queda aguda de FC no suspiro fisiológico                                                                            | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 27  | **Readiness (prontidão) diária**: calcular prontidão combinando biometria (HRV/sono/atividade) + sinais do app (RPE, logs, interrupções) com consentimento e fallback manual                                             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 28  | **Detecção de estresse multimodal (opt-in)**: usar padrões de sono/biometria e sinais semânticos (ex.: tags/diário/check-ins) para rebaixar carga sugerida e priorizar manutenção/recuperação com transparência e bypass | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 29  | Privacidade por padrão: permitir desativar biometria, escolher quais métricas enviar ao backend e armazenar mínimo necessário                                                                                            | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
