@@ -7,7 +7,7 @@
  * banco. Assim data, ObjectId, Decimal e vetor voltam idênticos. O selo acusa senha errada, corte e adulteração.
  */
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createReadStream } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -76,12 +76,15 @@ export async function writeBackupFile(
       done();
     },
   });
+  // aberto antes: se a leitura falhar logo, o arquivo já existe e quem chamou consegue apagá-lo. Aberto pela própria
+  // `pipeline`, no Node 20 ele às vezes aparecia depois da falha e sobrava na pasta
+  const target = await open(path, 'wx', 0o600);
   await pipeline(
     Readable.from(bytes(), { objectMode: false }),
     createGzip(),
     cipher,
     envelope,
-    createWriteStream(path, { flags: 'wx', mode: 0o600 }),
+    target.createWriteStream(),
   );
 }
 
