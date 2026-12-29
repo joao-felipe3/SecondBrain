@@ -2,11 +2,16 @@
 <template>
   <li class="source-row" :class="{ 'is-off': off }">
     <div class="row-head">
+      <VigilIcon v-if="icon" :name="icon" class="medal" />
       <slot name="check"><span class="no-check" aria-hidden="true"></span></slot>
       <button type="button" class="row-toggle" :aria-expanded="open" @click="emit('toggle')">
         <span class="row-text">
           <strong>{{ title }}</strong>
-          <small v-if="!open">{{ summary }}</small>
+          <small v-if="!open && !tags?.length">{{ summary }}</small>
+          <small v-else-if="!open" class="tags">
+            <i v-for="tag in tags!.slice(0, TAGS)" :key="tag">{{ tag }}</i>
+            <i v-if="tags!.length > TAGS" class="more">+{{ tags!.length - TAGS }}</i>
+          </small>
         </span>
         <slot name="aside"></slot>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9L12 16L19 9" /></svg>
@@ -17,7 +22,20 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ title: string; summary: string; open: boolean; off?: boolean }>();
+import VigilIcon, { type VigilIconName } from '~/features/monitoring/components/VigilIcon.vue';
+
+/** Quantas etiquetas cabem numa linha do celular; o resto vira "+N". */
+const TAGS = 2;
+
+/** `icon` e `tags` são do celular: o medalhão à esquerda e os nomes curtos no lugar do resumo corrido. */
+defineProps<{
+  title: string;
+  summary: string;
+  open: boolean;
+  off?: boolean;
+  icon?: VigilIconName;
+  tags?: string[];
+}>();
 const emit = defineEmits<{ toggle: [] }>();
 </script>
 

@@ -1,10 +1,19 @@
 <!-- O que o Guardião trata como distração: uma linha por categoria, que se abre para mudar, e as exceções no fim. -->
 <template>
-  <div>
+  <div class="sources-panel">
     <p v-if="active" class="callout">
       Com o contrato de foco valendo, o que você mudar aqui só vale quando ele acabar.
     </p>
     <p v-if="error" class="problem" role="alert">{{ error }}</p>
+    <template v-if="isPhone && guardian">
+      <dl class="tower-totals">
+        <div v-for="total in totals" :key="total.label">
+          <dt>{{ total.label }}</dt>
+          <dd>{{ total.value }}</dd>
+        </div>
+      </dl>
+      <p class="tower-plate">Conta como distração</p>
+    </template>
     <ul v-if="guardian" class="rows">
       <SourceRow
         v-for="category in guardian.categories"
@@ -13,6 +22,8 @@
         :summary="category.sources.map((source) => source.pattern).join(', ') || 'Nada na lista'"
         :open="opened === category.id"
         :off="!category.enabled"
+        :icon="isPhone ? category.id : undefined"
+        :tags="isPhone ? category.sources.map(shortName) : undefined"
         @toggle="toggle(category.id)"
       >
         <template #check>
@@ -62,12 +73,14 @@
           <span class="note">O Guardião avisa quando ela está no fim. Em branco, sem cota.</span>
         </label>
       </SourceRow>
+      <li v-if="isPhone" class="tower-plate" role="presentation">Sempre livre</li>
       <AllowedSources :open="opened === 'allowed'" @toggle="toggle('allowed')" />
     </ul>
     <section v-if="guardian" class="block study-channels" aria-labelledby="study-channels-title">
       <h3 id="study-channels-title" class="sub-title">Canais de estudo do YouTube</h3>
       <p class="note">
-        Esses canais ficam sempre livres durante a trava. Só os handles e IDs cadastrados são sincronizados.
+        Esses canais ficam sempre livres durante a trava. Só os handles e IDs cadastrados são
+        sincronizados.
       </p>
       <ul class="rows">
         <li v-for="channel in guardian.studyChannels" :key="channel" class="line">
@@ -91,7 +104,9 @@
           placeholder="youtube.com/@canal ou ID UC…"
           aria-label="Canal de estudo do YouTube"
         />
-        <button class="btn" type="submit" :disabled="busy || !studyChannelDraft.trim()">Adicionar</button>
+        <button class="btn" type="submit" :disabled="busy || !studyChannelDraft.trim()">
+          Adicionar
+        </button>
       </form>
     </section>
     <p v-else class="note" role="status">Carregando as listas…</p>
@@ -99,7 +114,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   DOPAMINE_CATEGORY_LABELS as LABELS,
   useMonitoring,
@@ -126,6 +142,26 @@ const { guardian, guardianUsage, updateGuardian } = useMonitoring();
 const { active } = useFocusContracts();
 const { busy, error, failures, attempt } = useAttempt();
 const studyChannelDraft = ref('');
+const { isPhone } = usePhoneLayout();
+
+/** O resumo do alto, no celular: só as listas ligadas contam, como no estado do assunto. */
+const totals = computed(() => {
+  const all = guardian.value?.categories ?? [];
+  const on = all.filter((category) => category.enabled);
+  const seconds = Object.values(guardianUsage.value ?? {}).reduce((total, n) => total + n, 0);
+  return [
+    { label: 'listas ligadas', value: `${on.length} de ${all.length}` },
+    {
+      label: 'fontes vigiadas',
+      value: on.reduce((total, category) => total + category.sources.length, 0),
+    },
+    { label: 'hoje', value: guardianUsage.value ? `${Math.floor(seconds / 60)} min` : '—' },
+  ];
+});
+
+/** "g1.globo.com" vira "g1"; o endereço inteiro aparece ao abrir a lista. */
+const shortName = ({ pattern, matchType }: DopamineSourceView) =>
+  matchType === 'title' ? pattern : pattern.replace(/(\.globo)?\.(com\.br|com|tv|exe)$/, '');
 
 /** Uma linha aberta por vez. */
 const opened = ref<DopamineCategoryId | 'allowed' | null>(null);

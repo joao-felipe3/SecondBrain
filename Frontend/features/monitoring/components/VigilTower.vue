@@ -23,8 +23,14 @@
     </button>
 
     <div v-if="!isPhone || !topic" class="tower-side">
-      <h2 class="tower-title">Torre de Vigília</h2>
-      <VigilStatus />
+      <div class="tower-head">
+        <h2 class="tower-title">Torre de Vigília</h2>
+      </div>
+      <div class="watch">
+        <VigilIcon v-if="isPhone" name="lantern" class="lamp" />
+        <VigilStatus />
+      </div>
+      <p v-if="isPhone" class="tower-plate is-sign">A vigília</p>
       <nav aria-label="Assuntos da Torre">
         <ul class="topics">
           <li v-for="item in topics" :key="item.id">
@@ -35,6 +41,7 @@
               :aria-current="topic === item.id || undefined"
               @click="open(item.id)"
             >
+              <VigilIcon v-if="isPhone" :name="item.id" class="medal" />
               <strong>{{ item.label }}</strong>
               <small>{{ item.state }}</small>
             </button>
@@ -47,6 +54,7 @@
           Ver a semana do Guardião
         </NuxtLink>
       </p>
+      <span v-if="isPhone" class="tower-desk" aria-hidden="true"></span>
     </div>
 
     <VigilTopicPane v-if="current" :key="current.id" :topic="current" @back="back" />
@@ -59,6 +67,7 @@ import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import { useBackButton } from '~/composables/ui/useBackButton';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useMonitoring, type MonitoringTopic } from '~/composables/useMonitoring';
+import VigilIcon from '~/features/monitoring/components/VigilIcon.vue';
 import VigilStatus from '~/features/monitoring/components/VigilStatus.vue';
 import VigilTopicPane from '~/features/monitoring/components/VigilTopicPane.vue';
 import { useVigilTopics } from '~/features/monitoring/composables/useVigilTopics';
@@ -106,6 +115,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
 
 <style scoped src="~/assets/css/sheet-frame.css"></style>
 <style scoped src="~/assets/css/sheet-parts.css"></style>
+<!-- o desenho do celular vale para a folha e para o que cada assunto põe dentro dela -->
+<style src="./vigilPhone.css"></style>
 <style scoped>
 .tower-side {
   display: flex;
@@ -215,29 +226,5 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
   html:not(.is-phone) .foot-note {
     display: none;
   }
-}
-
-html.is-phone .tower-title {
-  margin-right: 52px;
-  font-size: 1.6rem;
-  line-height: 44px;
-}
-
-html.is-phone .topics li + li {
-  border-top: 1px solid rgba(92, 58, 30, 0.18);
-}
-
-html.is-phone .topic {
-  min-height: 60px;
-  padding: 8px 4px;
-  border-radius: 0;
-}
-
-html.is-phone .topic strong {
-  font-size: 1rem;
-}
-
-html.is-phone .topic small {
-  font-size: 0.87rem;
 }
 </style>
