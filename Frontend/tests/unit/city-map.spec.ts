@@ -18,43 +18,95 @@ const stubs = {
 };
 
 describe('mapa de Athenodora', () => {
-  it('oferece caminhos diretos, por teclado, para os lugares abertos da Guilda', () => {
+  it('renderiza o mapa isométrico ilustrado com pinos clicáveis e lista acessível completa', () => {
     const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
-    const paths = map.findAll('a').map((link) => link.attributes('href'));
 
-    expect(map.get('h1').text()).toContain('Athenodora');
-    expect(paths).toEqual([
-      '/',
-      '/tasks',
-      '/projects',
-      '/calendar',
-      '/shop',
-      '/day',
-      '/chronicles',
-      '/evolution',
-      '/city/plaza',
-      '/chronicles',
-    ]);
-    expect(map.findAll('a').every((link) => link.element.tagName === 'A')).toBe(true);
+    try {
+      expect(map.get('h1').text()).toContain('Athenodora');
+
+      const art = map.get('.city-map-art');
+      expect(art.attributes('loading')).toBe('lazy');
+      expect(art.attributes('src')).toBe('/imagens/city/athenodora-map.webp');
+      expect(art.attributes('srcset')).toContain('/imagens/city/athenodora-map-mobile.webp');
+
+      const mapOpenPins = map.findAll('[data-map-pin="true"][data-place-state="open"]');
+      expect(mapOpenPins.every((pin) => pin.element.tagName === 'A')).toBe(true);
+      expect(mapOpenPins.map((pin) => pin.attributes('href'))).toEqual([
+        '/chronicles',
+        '/projects',
+        '/calendar',
+        '/tasks',
+        '/',
+        '/day',
+        '/evolution',
+        '/shop',
+        '/city/plaza',
+      ]);
+
+      const directory = map.get('[data-city-directory="true"]');
+      const directoryPaths = directory.findAll('a').map((link) => link.attributes('href'));
+      expect(directoryPaths).toEqual([
+        '/',
+        '/tasks',
+        '/projects',
+        '/calendar',
+        '/shop',
+        '/day',
+        '/chronicles',
+        '/evolution',
+        '/city/plaza',
+        '/chronicles',
+      ]);
+      expect(directory.findAll('a').every((link) => link.element.tagName === 'A')).toBe(true);
+    } finally {
+      map.unmount();
+    }
   });
 
   it('mostra o Portão aberto e construções sem links, botões mortos ou datas prometidas', () => {
     const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
-    const buildings = map.findAll('[data-place-state="construction"]');
 
-    expect(buildings).toHaveLength(4);
-    expect(buildings.every((building) => !building.find('a, button').exists())).toBe(true);
-    expect(map.get('a[href="/city/plaza"]').text()).toContain('Praça Central');
-    const gate = map.findAll('[data-place-state="open"]').find((el) => el.text().includes('Portão'));
-    expect(gate?.attributes('href')).toBe('/chronicles');
-    expect(gate?.text()).toContain('Leva ao Salão de Crônicas');
-    expect(map.text()).toContain('Em construção');
-    expect(map.text()).not.toMatch(/\b20\d{2}\b/);
+    try {
+      const mapConstructions = map.findAll('[data-map-pin="true"][data-place-state="construction"]');
+      const directoryConstructions = map
+        .get('[data-city-directory="true"]')
+        .findAll('[data-place-state="construction"]');
+
+      expect(mapConstructions).toHaveLength(4);
+      expect(directoryConstructions).toHaveLength(4);
+      expect(
+        [...mapConstructions, ...directoryConstructions].every(
+          (building) => !building.find('a, button').exists(),
+        ),
+      ).toBe(true);
+
+      const directory = map.get('[data-city-directory="true"]');
+      expect(directory.get('a[href="/city/plaza"]').text()).toContain('Praça Central');
+      const gate = directory
+        .findAll('[data-place-state="open"]')
+        .find((el) => el.text().includes('Portão'));
+      expect(gate?.attributes('href')).toBe('/chronicles');
+      expect(gate?.text()).toContain('Leva ao Salão de Crônicas');
+      expect(map.text()).toContain('Em construção');
+      expect(map.text()).not.toMatch(/\b20\d{2}\b/);
+    } finally {
+      map.unmount();
+    }
   });
 
-  it('oculta destinos desativados com a gamificação desligada', () => {
+  it('oculta destinos desativados com a gamificação desligada e permite alternar para só lista', async () => {
     const map = mount(CityMap, { props: { gameOn: false }, global: { stubs } });
-    expect(map.findAll('a').map((link) => link.attributes('href'))).not.toContain('/shop');
+
+    try {
+      expect(map.findAll('a').map((link) => link.attributes('href'))).not.toContain('/shop');
+      expect(map.find('[data-place-id="shop"]').exists()).toBe(false);
+
+      await map.get('.city-view-toggle').trigger('click');
+      expect(map.find('.city-map-atlas').exists()).toBe(false);
+      expect(map.get('[data-city-directory="true"]').findAll('a')).toHaveLength(9);
+    } finally {
+      map.unmount();
+    }
   });
 
   afterEach(() => {
