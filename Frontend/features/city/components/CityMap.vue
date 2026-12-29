@@ -207,7 +207,11 @@
                 <span class="place-copy">
                   <strong>{{ place.label }}</strong>
                   <span>{{
-                    place.id === 'gate' ? 'Fora dos muros: Campanha e Aventura' : 'Visitar este lugar'
+                    place.id === 'gate'
+                      ? 'Fora dos muros: Campanha e Aventura'
+                      : place.id === 'academy'
+                        ? 'Tutores de estudo, pré-requisitos e roadmaps'
+                        : 'Visitar este lugar'
                   }}</span>
                 </span>
               </NuxtLink>

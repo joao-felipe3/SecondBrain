@@ -86,6 +86,14 @@ import {
   buildMicroTasksGeneratorPrompt,
 } from '../prompts/projects/microtask-detail.prompts';
 import { buildWikiAnswerPrompt } from '../prompts/wiki/wiki.prompts';
+import { buildAcademyRoadmapPrompt } from '../prompts/academy/roadmap.prompts';
+import {
+  buildAcademyCuratePrompt,
+  buildAcademyDeepResearchPrompt,
+  buildAcademySummaryPrompt,
+  buildAcademyTutorChatPrompt,
+  buildAcademyTutorChatWebPrompt,
+} from '../prompts/academy/study-assistant.prompts';
 
 /*
  * Catálogo de prompts (Fase 7, Onda D, itens 9 e 10). A chave é o id (`contexto.nome`) e tem de ser igual ao `id`
@@ -964,6 +972,117 @@ export const PROMPT_CATALOG = {
       planThen: aiRequiredText(220),
     }),
     budget: { maxPromptTokens: 2000 },
+  }),
+
+  // Academia dos Sábios: pré-requisitos + roadmap sequencial (Fase 18, Fatia 1, ADR-050)
+  'academy.roadmap': definePrompt({
+    id: 'academy.roadmap',
+    version: 1,
+    description:
+      'Mapeia pré-requisitos (com módulos de aquecimento) e gera roadmap sequencial de estudos com tempos estimados',
+    model: 'default',
+    format: 'object',
+    build: buildAcademyRoadmapPrompt,
+    output: aiLooseObject({
+      prerequisites: z
+        .array(
+          aiLooseObject({
+            topic: aiRequiredText(120),
+            reason: aiRequiredText(260),
+            needsWarmup: z.boolean().default(true),
+            warmupTitle: aiText(140).optional(),
+            warmupMinutes: aiInt(15, 180).optional(),
+          }),
+        )
+        .max(8)
+        .default([]),
+      modules: z
+        .array(
+          aiLooseObject({
+            title: aiRequiredText(140),
+            summary: aiRequiredText(360),
+            kind: aiEnum(['warmup', 'core', 'practice'] as const).default('core'),
+            estimatedMinutes: aiInt(15, 360).default(45),
+            objectives: aiTextList(160, 0, 6).default([]),
+          }),
+        )
+        .min(1)
+        .max(14),
+    }),
+    budget: { maxPromptTokens: 2200 },
+  }),
+
+  // Academia dos Sábios: curadoria rápida com busca na web (Fase 18, Fatia 2, item 5)
+  'academy.curate': definePrompt({
+    id: 'academy.curate',
+    version: 1,
+    description: 'Busca e comenta materiais gratuitos na web para um módulo de estudo',
+    model: 'strong',
+    format: 'text',
+    build: buildAcademyCuratePrompt,
+    output: aiRequiredText(4000),
+    budget: { maxPromptTokens: 1600 },
+  }),
+
+  // Academia dos Sábios: dossiê de Pesquisa Profunda (Fase 18, Fatia 2, item 2)
+  'academy.deep-research': definePrompt({
+    id: 'academy.deep-research',
+    version: 1,
+    description: 'Gera brief de Pesquisa Profunda autônoma sobre o tema de uma trilha de estudos',
+    model: 'strong',
+    format: 'text',
+    build: buildAcademyDeepResearchPrompt,
+    output: aiRequiredText(40000),
+    budget: { maxPromptTokens: 2000 },
+  }),
+
+  // Academia dos Sábios: resumo executivo e analogia por nível de profundidade (Fase 18, Fatia 2, item 6)
+  'academy.summary': definePrompt({
+    id: 'academy.summary',
+    version: 1,
+    description:
+      'Gera resumo executivo, analogia e pontos-chave para um módulo em ELI10, Prático ou Aprofundado',
+    model: 'default',
+    format: 'object',
+    build: buildAcademySummaryPrompt,
+    output: aiLooseObject({
+      summary: aiRequiredText(1800),
+      analogy: aiRequiredText(650),
+      keyPoints: aiTextList(200, 1, 6),
+      checkQuestion: aiRequiredText(260),
+    }),
+    budget: { maxPromptTokens: 2000 },
+  }),
+
+  // Academia dos Sábios: chat contínuo com o tutor (Fase 18, Fatia 2, item 10)
+  'academy.tutor-chat': definePrompt({
+    id: 'academy.tutor-chat',
+    version: 1,
+    description: 'Responde dúvidas contínuas do estudante no tom configurado do tutor da trilha',
+    model: 'default',
+    format: 'object',
+    build: buildAcademyTutorChatPrompt,
+    output: aiLooseObject({
+      answer: aiRequiredText(4000),
+      basis: z
+        .array(aiEnum(['trilha', 'modulo', 'pesquisa', 'geral'] as const))
+        .max(4)
+        .default(['geral']),
+      followUpSuggestions: aiTextList(140, 0, 4).default([]),
+    }),
+    budget: { maxPromptTokens: 4500 },
+  }),
+
+  // Academia dos Sábios: chat do tutor com busca na web (Fase 18, Fatia 2, itens 2 e 10)
+  'academy.tutor-chat-web': definePrompt({
+    id: 'academy.tutor-chat-web',
+    version: 1,
+    description: 'Responde dúvidas do estudante com busca na web (Google Search Grounding)',
+    model: 'strong',
+    format: 'text',
+    build: buildAcademyTutorChatWebPrompt,
+    output: aiRequiredText(5000),
+    budget: { maxPromptTokens: 4500 },
   }),
 } as const;
 

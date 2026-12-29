@@ -74,9 +74,10 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 30,
     badgeTop: 78,
     shortLabel: 'Academia dos Sábios',
-    hint: 'Futuro centro de estudos, agentes tutores, roteiros e revisão espaçada.',
-    cta: 'Em construção',
+    hint: 'Agentes tutores, pré-requisitos com aquecimento e roadmaps personalizados de estudo.',
+    cta: 'Entrar na Academia',
     cardSide: 'left',
+    featured: true,
   },
   {
     id: 'training',

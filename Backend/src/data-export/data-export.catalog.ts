@@ -27,6 +27,8 @@ export const EXPORTED: Record<string, string> = {
   tarefasReflexoes: 'debriefs',
   descarga: 'brain_dump_items',
   notas: 'notes',
+  academiaTrilhas: 'study_tracks',
+  academiaConversas: 'study_tutor_messages',
   diarioECronicas: 'chronicle_entries',
   rotina: 'routine_blocks',
   compromissos: 'commitments',
