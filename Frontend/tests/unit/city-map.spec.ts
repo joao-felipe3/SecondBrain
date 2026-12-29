@@ -18,11 +18,12 @@ const stubs = {
 };
 
 describe('mapa de Athenodora', () => {
-  it('renderiza o mapa isométrico ilustrado com pinos clicáveis e lista acessível completa', () => {
+  it('abre em tela cheia apenas com o mapa ilustrado (7 marcos) e alterna para a lista acessível', async () => {
     const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
 
     try {
       expect(map.get('h1').text()).toContain('Athenodora');
+      expect(map.find('[data-city-directory="true"]').exists()).toBe(false);
 
       const art = map.get('.city-map-art');
       expect(art.attributes('loading')).toBe('lazy');
@@ -32,16 +33,18 @@ describe('mapa de Athenodora', () => {
       const mapOpenPins = map.findAll('[data-map-pin="true"][data-place-state="open"]');
       expect(mapOpenPins.every((pin) => pin.element.tagName === 'A')).toBe(true);
       expect(mapOpenPins.map((pin) => pin.attributes('href'))).toEqual([
-        '/chronicles',
-        '/projects',
-        '/calendar',
-        '/tasks',
         '/',
-        '/day',
-        '/evolution',
-        '/shop',
         '/city/plaza',
+        '/city/gate',
       ]);
+
+      const gatePin = map.get('[data-place-id="gate"]');
+      await gatePin.trigger('mouseenter');
+      expect(map.get('.city-map-atlas').classes()).toContain('has-focus');
+      expect(gatePin.find('.hotspot-card').text()).toContain('Cruzar o portão');
+
+      await map.get('.city-view-toggle').trigger('click');
+      expect(map.find('.city-map-atlas').exists()).toBe(false);
 
       const directory = map.get('[data-city-directory="true"]');
       const directoryPaths = directory.findAll('a').map((link) => link.attributes('href'));
@@ -55,7 +58,7 @@ describe('mapa de Athenodora', () => {
         '/chronicles',
         '/evolution',
         '/city/plaza',
-        '/chronicles',
+        '/city/gate',
       ]);
       expect(directory.findAll('a').every((link) => link.element.tagName === 'A')).toBe(true);
     } finally {
@@ -63,47 +66,43 @@ describe('mapa de Athenodora', () => {
     }
   });
 
-  it('mostra o Portão aberto e construções sem links, botões mortos ou datas prometidas', () => {
+  it('mostra o Portão aberto para fora dos muros e construções sem links, botões mortos ou datas', async () => {
     const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
 
     try {
       const mapConstructions = map.findAll('[data-map-pin="true"][data-place-state="construction"]');
-      const directoryConstructions = map
-        .get('[data-city-directory="true"]')
-        .findAll('[data-place-state="construction"]');
-
       expect(mapConstructions).toHaveLength(4);
-      expect(directoryConstructions).toHaveLength(4);
-      expect(
-        [...mapConstructions, ...directoryConstructions].every(
-          (building) => !building.find('a, button').exists(),
-        ),
-      ).toBe(true);
+      expect(mapConstructions.every((building) => !building.find('a, button').exists())).toBe(true);
+      expect(map.text()).not.toMatch(/\b20\d{2}\b/);
 
+      await map.get('.city-view-toggle').trigger('click');
       const directory = map.get('[data-city-directory="true"]');
+      const directoryConstructions = directory.findAll('[data-place-state="construction"]');
+      expect(directoryConstructions).toHaveLength(4);
+      expect(directoryConstructions.every((building) => !building.find('a, button').exists())).toBe(
+        true,
+      );
       expect(directory.get('a[href="/city/plaza"]').text()).toContain('Praça Central');
       const gate = directory
         .findAll('[data-place-state="open"]')
         .find((el) => el.text().includes('Portão'));
-      expect(gate?.attributes('href')).toBe('/chronicles');
-      expect(gate?.text()).toContain('Leva ao Salão de Crônicas');
-      expect(map.text()).toContain('Em construção');
-      expect(map.text()).not.toMatch(/\b20\d{2}\b/);
+      expect(gate?.attributes('href')).toBe('/city/gate');
+      expect(gate?.text()).toContain('Fora dos muros');
+      expect(directory.text()).toContain('Em construção');
+      expect(directory.text()).not.toMatch(/\b20\d{2}\b/);
     } finally {
       map.unmount();
     }
   });
 
-  it('oculta destinos desativados com a gamificação desligada e permite alternar para só lista', async () => {
+  it('oculta destinos desativados com a gamificação desligada no modo lista', async () => {
     const map = mount(CityMap, { props: { gameOn: false }, global: { stubs } });
 
     try {
-      expect(map.findAll('a').map((link) => link.attributes('href'))).not.toContain('/shop');
-      expect(map.find('[data-place-id="shop"]').exists()).toBe(false);
-
       await map.get('.city-view-toggle').trigger('click');
-      expect(map.find('.city-map-atlas').exists()).toBe(false);
-      expect(map.get('[data-city-directory="true"]').findAll('a')).toHaveLength(9);
+      const links = map.get('[data-city-directory="true"]').findAll('a');
+      expect(links.map((link) => link.attributes('href'))).not.toContain('/shop');
+      expect(links).toHaveLength(9);
     } finally {
       map.unmount();
     }

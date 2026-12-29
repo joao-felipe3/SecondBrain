@@ -74,7 +74,7 @@ describe('praça central de Athenodora', () => {
       expect(scene.get('.guild-access').attributes('href')).toBe('/');
       expect(scene.get('.plaza-action[href="/"]').text()).toContain('Voltar à Guilda');
       expect(scene.get('a[href="/city"]').text()).toContain('Ver mapa e lista de lugares');
-      expect(scene.get('a[href="/chronicles"]').text()).toContain('Portão');
+      expect(scene.get('a[href="/city/gate"]').text()).toContain('Portão');
     } finally {
       scene.unmount();
     }

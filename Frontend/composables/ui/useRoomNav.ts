@@ -72,7 +72,7 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   guildRoom('evolution', '/evolution', 'Evolução', '⚗️'),
   cityPlace('city', '/city', 'Athenodora', '🗺️', 'open', 'city-map'),
   cityPlace('plaza', '/city/plaza', 'Praça Central', '🏛️', 'open', 'city-plaza'),
-  cityPlace('gate', '/chronicles', 'Portão', '🚪', 'open', 'city-gate'),
+  cityPlace('gate', '/city/gate', 'Portão', '🚪', 'open', 'city-gate'),
   cityPlace('academy', null, 'Academia dos Sábios', '📖', 'construction', 'city-academy'),
   cityPlace('training', null, 'Campo de Treino', '⚔️', 'construction', 'city-training'),
   cityPlace('market', null, 'Mercado', '🛒', 'construction', 'city-market'),

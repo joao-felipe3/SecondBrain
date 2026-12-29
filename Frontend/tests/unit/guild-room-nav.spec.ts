@@ -34,6 +34,7 @@ describe('salas da guilda', () => {
     expect(roomOf('/evolution')!.id).toBe('evolution');
     expect(roomOf('/city')!.id).toBe('city');
     expect(roomOf('/city/plaza')!.id).toBe('plaza');
+    expect(roomOf('/city/gate')!.id).toBe('gate');
     expect(roomOf('/outra-coisa')).toBeNull();
   });
 
@@ -75,10 +76,10 @@ describe('salas da guilda', () => {
     );
     expect(GUILD_ROOMS.find(({ id }) => id === 'gate')).toMatchObject({
       state: 'open',
-      path: '/chronicles',
+      path: '/city/gate',
     });
     expect(roomsFor(true).some(({ id }) => id === 'plaza')).toBe(true);
-    // Portão aponta para /chronicles sem duplicar o botão do Salão de Crônicas na barra superior
+    expect(roomsFor(true).some(({ id }) => id === 'gate')).toBe(true);
     expect(roomsFor(true).filter(({ path }) => path === '/chronicles')).toHaveLength(1);
   });
 
@@ -175,12 +176,14 @@ describe('GuildRoomNav', () => {
       '/evolution',
       '/city',
       '/city/plaza',
+      '/city/gate',
     ]);
     expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
       false,
       false,
       false,
       true,
+      false,
       false,
       false,
       false,
@@ -194,6 +197,7 @@ describe('GuildRoomNav', () => {
     expect(links[1]!.attributes('title')).toBe('Mural de Contratos (Alt+2)');
     expect(links[8]!.attributes('title')).toBe('Athenodora (Alt+9)');
     expect(links[9]!.attributes('title')).toBe('Praça Central (Alt+0)');
+    expect(links[10]!.attributes('title')).toBe('Portão');
   });
 
   it('a tecla H abre o dia, mas não dentro de um campo de texto nem no próprio dia', async () => {

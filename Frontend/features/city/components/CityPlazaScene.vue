@@ -47,9 +47,9 @@
         <span aria-hidden="true">🏛️</span>
         Guilda
       </NuxtLink>
-      <NuxtLink to="/chronicles" class="scene-pin gate-access">
+      <NuxtLink to="/city/gate" class="scene-pin gate-access">
         <span aria-hidden="true">🚪</span>
-        Portão · Crônicas
+        Portão · Campanha
       </NuxtLink>
       <figcaption class="sr-only">
         Ilustração decorativa da praça. Use o mapa para acessar a lista textual dos lugares abertos e em
@@ -181,7 +181,8 @@ const introSteps = [
   },
   {
     title: 'Siga pelo Portão',
-    description: 'O Portão leva ao Salão de Crônicas. Você pode voltar à Guilda a qualquer momento.',
+    description:
+      'O Portão leva para fora dos muros, onde ficam o mapa da Campanha e a Aventura. Você pode voltar à Guilda a qualquer momento.',
   },
 ];
 const currentIntroStep = computed(() => {
