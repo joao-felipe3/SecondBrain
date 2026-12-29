@@ -251,7 +251,13 @@ describe('o que é feito sem internet', () => {
     expect(store.tasks[0]!.pomodorosDid).toBe(3);
     server.up = true;
     await sendOutbox();
-    expect(server.calls).toMatchObject([{ method: 'PATCH', path: '/tasks/t1/increment-pomodoro' }]);
+    expect(server.calls).toMatchObject([
+      {
+        method: 'PATCH',
+        path: '/tasks/t1/increment-pomodoro',
+        body: { operationId: expect.any(String) },
+      },
+    ]);
   });
 });
 

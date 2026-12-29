@@ -240,6 +240,24 @@ export class MongooseTaskRepository extends TaskRepository {
     return doc ? toTaskRecord(doc) : null;
   }
 
+  override async claimPomodoroOperation(id: string, operationId: string): Promise<boolean> {
+    if (!isId(String(id))) return false;
+    const { modifiedCount } = await this.model
+      .updateOne(
+        { _id: String(id), pomodoroOperations: { $ne: String(operationId) } },
+        { $push: { pomodoroOperations: { $each: [String(operationId)], $slice: -50 } } },
+      )
+      .exec();
+    return modifiedCount > 0;
+  }
+
+  override async releasePomodoroOperation(id: string, operationId: string): Promise<void> {
+    if (!isId(String(id))) return;
+    await this.model
+      .updateOne({ _id: String(id) }, { $pull: { pomodoroOperations: String(operationId) } })
+      .exec();
+  }
+
   async updateEach(changes: Array<{ id: string; patch: TaskPatch }>): Promise<number> {
     const ops = changes
       .filter((change) => isId(String(change.id)))

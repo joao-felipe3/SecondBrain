@@ -99,6 +99,22 @@ export abstract class TaskRepository {
     if (!current) return null;
     return this.update(id, { postponeCount: (current.postponeCount ?? 0) + 1 });
   }
+  private readonly claimedOperations = new Set<string>();
+
+  /** Reserva a contagem de um pomodoro. `false`: esta já foi pedida, e a tarefa não soma outra vez. */
+  claimPomodoroOperation(id: string, operationId: string): Promise<boolean> {
+    const key = `${id}:${operationId}`;
+    if (this.claimedOperations.has(key)) return Promise.resolve(false);
+    this.claimedOperations.add(key);
+    return Promise.resolve(true);
+  }
+
+  /** A contagem não foi feita: o reenvio pode tentar de novo. */
+  releasePomodoroOperation(id: string, operationId: string): Promise<void> {
+    this.claimedOperations.delete(`${id}:${operationId}`);
+    return Promise.resolve();
+  }
+
   /** Uma mudança por tarefa, num lote só. Devolve quantas mudaram. */
   abstract updateEach(changes: Array<{ id: string; patch: TaskPatch }>): Promise<number>;
   /** A mesma mudança em todas as tarefas do filtro. Devolve quantas mudaram. */

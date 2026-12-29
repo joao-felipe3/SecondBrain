@@ -78,10 +78,7 @@ export class TasksCompletionService {
   // 2. Public API: Pomodoro Management
   // ===========================================================================
 
-  async incrementPomodorosDid(id: string): Promise<TaskRecord> {
-    this.validateTaskId(id);
-
-    const task = await this.getTaskOrThrow(id);
+  private async countPomodoro(id: string, task: TaskRecord): Promise<TaskRecord> {
     const progressed = { ...task, pomodorosDid: (task.pomodorosDid || 0) + 1 };
 
     this.metricsService.applyEvmMetrics(progressed, progressed);
@@ -94,6 +91,23 @@ export class TasksCompletionService {
     );
 
     return updatedTask;
+  }
+
+  /**
+   * Soma um pomodoro. A tela reenvia quando a resposta se perde no caminho: com o mesmo `operationId`, a tarefa
+   * volta como está.
+   */
+  async incrementPomodorosDid(id: string, operationId?: string): Promise<TaskRecord> {
+    this.validateTaskId(id);
+    const task = await this.getTaskOrThrow(id);
+    if (!operationId) return this.countPomodoro(id, task);
+    if (!(await this.tasks.claimPomodoroOperation(id, operationId))) return task;
+    try {
+      return await this.countPomodoro(id, task);
+    } catch (error) {
+      await this.tasks.releasePomodoroOperation(id, operationId);
+      throw error;
+    }
   }
 
   /** Devolve pomodoros contados por engano. Tarefa concluída fica como está. */

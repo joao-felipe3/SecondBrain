@@ -31,6 +31,7 @@ export interface TaskDocument extends Document, TaskContexts {
   /** Dono da tarefa (P-03 da Fase 7). Opcional: tarefa antiga sem o campo é do usuário padrão. */
   userId?: string;
   postponeCount?: number;
+  pomodoroOperations?: string[];
   successCriteria?: string;
   workType?: WorkType;
   areaId?: string;
@@ -46,6 +47,8 @@ export const TaskSchema = new Schema<TaskDocument>({
   deadline: { type: Date },
   pomodorosPlanned: { type: Number, required: true },
   pomodorosDid: { type: Number, default: 0 },
+  // as últimas contagens pedidas pelas telas: a reenviada não soma outra vez (Fase 17, item 21)
+  pomodoroOperations: { type: [String], default: undefined, select: false },
   pertOptimisticMinutes: { type: Number },
   pertMostLikelyMinutes: { type: Number },
   pertPessimisticMinutes: { type: Number },
