@@ -1,0 +1,855 @@
+/* A Torre de Vigília no celular (ADR-038): a janela ao anoitecer no alto, cartões de algodão sobre tábuas e placas de
+   madeira. Não é `scoped`: veste também o que cada assunto põe dentro da folha. Tudo começa por `html.is-phone .sheet-overlay .paper-sheet.vigil-tower`. */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower {
+  padding: 0;
+  overflow-x: hidden;
+  background:
+    linear-gradient(rgba(26, 12, 5, 0.62), rgba(16, 8, 3, 0.76)) local,
+    url(/imagens/phone/plank.webp) local 0 0 / 340px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sheet-close {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: 10px;
+  z-index: 5;
+}
+
+/* ---- o alto: a janela, a viga e a placa com o nome ---- */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-head,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-line {
+  --head: 176px;
+
+  position: relative;
+  box-sizing: border-box;
+  height: calc(var(--head) + env(safe-area-inset-top, 0px));
+  background: url(/imagens/phone/tower-room.webp) center / cover;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.6);
+}
+
+/* estrelas na janela e o brilho da tocha */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-head::before,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-line::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 13px;
+  background:
+    radial-gradient(circle at 60% 62%, rgba(255, 184, 74, 0.42), transparent 23%),
+    radial-gradient(circle at 18% 18%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 26% 34%, #fff 0 0.9px, transparent 1.8px),
+    radial-gradient(circle at 33% 12%, #ffe 0 1.2px, transparent 2.4px),
+    radial-gradient(circle at 63% 40%, #ffd36a 0 1.4px, transparent 2.6px),
+    radial-gradient(circle at 57% 26%, #ffb84a 0 1px, transparent 2px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-head::after,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-line::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 13px;
+  border-top: 1.5px solid #c99748;
+  border-bottom: 2px solid #120804;
+  background:
+    radial-gradient(circle, #ffe7ad 0, #9a6a24 2.4px, #4a2c0c 3.4px, transparent 4px) 0 50% / 16.66% 100%,
+    linear-gradient(#5c371d, #221108);
+}
+
+/* o estandarte do olho */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 12px 34px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-title {
+  position: relative;
+  margin: 0;
+  padding: 7px 14px 9px;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-title,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-line .section-title {
+  border: 1.5px solid #c99748;
+  border-radius: 8px;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #3a1d0b,
+    inset 0 0 0 4px rgba(201, 151, 72, 0.4),
+    0 6px 12px rgba(0, 0, 0, 0.7);
+  color: #fff0cc;
+  text-shadow: 0 2px 4px #000;
+}
+
+/* as correntes que penduram a placa */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-title::before,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-title::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 22px;
+  width: 5px;
+  height: 19px;
+  background: repeating-linear-gradient(#e0b566 0 4px, #4a2c0c 4px 7px);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-title::after {
+  right: 22px;
+  left: auto;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-side::before {
+  content: '';
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  left: 8px;
+  z-index: 1;
+  width: 30px;
+  height: 62px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='62'%3E%3Cpath d='M2 4h26v50l-13-9-13 9z' fill='%238b2e1f' stroke='%23e0b566' stroke-width='2'/%3E%3Cpath d='M0 3h30' stroke='%23e0b566' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M7 24q8-10 16 0q-8 10-16 0z' fill='none' stroke='%23f4d58c' stroke-width='1.8'/%3E%3Ccircle cx='15' cy='24' r='3' fill='%23f4d58c'/%3E%3C/svg%3E")
+    no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+}
+
+/* ---- a lista ---- */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-side {
+  position: relative;
+  gap: 9px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-side > :not(.tower-head) {
+  margin-inline: 10px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 1px;
+  padding: 10px 24px 14px 12px;
+  border: 1px solid #a98248;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 3px #f3e3c0,
+    inset 0 0 0 4px rgba(184, 146, 90, 0.53),
+    0 5px 11px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      4px 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20) scale(-1 1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 4px top 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(0 20) scale(1 -1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      left 4px bottom 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20 20) scale(-1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 4px bottom 4px no-repeat,
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.09)),
+    url(/imagens/phone/cotton.webp) 0 0 / 420px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status {
+  flex: 1;
+  min-width: 0;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .status-name {
+  color: #5a2a12;
+  font: 400 1.02rem/1.25 var(--font-guild-title);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .lamp {
+  position: relative;
+  width: 50px;
+  height: 64px;
+  border: 2px solid #8a5a18;
+  border-radius: 25px 25px 7px 7px;
+  background: radial-gradient(circle at 50% 56%, #ffd98a 0, #c9781c 26%, #4a2608 70%);
+  box-shadow: 0 0 14px rgba(232, 161, 58, 0.55);
+  color: #3a1e08;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .lamp::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  background: radial-gradient(circle at 35% 30%, #ffe7ad, #9a6a24 60%, #4a2c0c);
+  rotate: 45deg;
+  translate: -50%;
+}
+
+/* os dois botões do Guardião lado a lado, embaixo do texto */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status > * {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status .line {
+  display: contents;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status-name {
+  grid-column: 1 / -1;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status > .btn {
+  grid-row: 5;
+  grid-column: 1;
+  margin-top: 4px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status .line > .btn {
+  grid-row: 5;
+  grid-column: 2;
+  margin-top: 4px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status > .btn {
+  padding-inline: 4px;
+  font-size: 0.73rem;
+  white-space: nowrap;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .note {
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+/* placa e título de seção, com um ramo de lúpulo de cada lado */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 0;
+  color: #f4ddae;
+  font: 400 0.95rem/1.3 var(--font-guild-title);
+  list-style: none;
+  text-shadow: 0 2px 4px #000;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-plate::before,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-plate::after {
+  content: '';
+  width: 54px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='16'%3E%3Cg fill='none' stroke='%23e0b566' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M2 8H38'/%3E%3Cpath d='M14 8q2-6 8-6q-2 6-8 6M24 8q2 6 8 6q-2-6-8-6M34 8q2-6 8-6q-2 6-8 6'/%3E%3Ccircle cx='48' cy='8' r='2.5' fill='%23e0b566'/%3E%3C/g%3E%3C/svg%3E")
+    no-repeat;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-plate::before {
+  transform: scaleX(-1);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topics li {
+  display: flex;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 110px;
+  padding: 11px 8px 7px;
+  border: 1px solid #a98248;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 3px #f3e3c0,
+    inset 0 0 0 4px rgba(184, 146, 90, 0.53),
+    0 5px 11px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  background:
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.09)),
+    url(/imagens/phone/cotton.webp) 0 0 / 420px;
+  text-align: center;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic[aria-current] {
+  background:
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.09)),
+    url(/imagens/phone/cotton.webp) 0 0 / 420px;
+}
+
+/* cantoneiras no alto de cada assunto */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic::before,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 20px;
+  height: 20px;
+  border-top: 1.3px solid #9a6a24;
+  border-left: 1.3px solid #9a6a24;
+  border-top-left-radius: 8px;
+  background: radial-gradient(circle at 6px 6px, #b8892f 2px, transparent 2.6px);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic::after {
+  right: 5px;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .medal {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #fbe2a6, #c08a34);
+  color: #3a1e08;
+  box-shadow:
+    inset 0 0 0 2px #f6dda0,
+    inset 0 0 0 3px #8a5a18,
+    0 0 0 2px #f3e3c0,
+    0 0 0 3px #a98248,
+    0 3px 6px rgba(0, 0, 0, 0.35);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic .medal {
+  margin-bottom: 5px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .medal::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  background: radial-gradient(circle at 35% 30%, #ffe7ad, #9a6a24 60%, #4a2c0c);
+  rotate: 45deg;
+  translate: -50%;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* o fio com o ponto, entre o nome e o estado */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic strong::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 7px;
+  margin: 3px auto 0;
+  background:
+    radial-gradient(circle, #9a6a24 0 3px, transparent 3.6px) center / 7px 7px no-repeat,
+    linear-gradient(
+        90deg,
+        transparent,
+        rgba(154, 106, 36, 0.6) 30%,
+        transparent 40% 60%,
+        rgba(154, 106, 36, 0.6) 70%,
+        transparent
+      )
+      center / 100% 1px no-repeat;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic small {
+  max-width: 100%;
+  min-height: 0;
+  padding: 1px 8px;
+  border: 1px solid rgba(169, 130, 72, 0.4);
+  border-radius: 99px;
+  background: #fff6dc;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic small:empty {
+  visibility: hidden;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 0;
+  text-align: center;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-foot .foot-note {
+  order: 1;
+  color: #d9bd8d;
+  font-size: 0.68rem;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-foot .link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 46px;
+  margin: 0;
+  border: 1px solid #c99748;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 11px 50%, #ffe7ad 0, #9a6a24 2px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 11px) 50%, #ffe7ad 0, #9a6a24 2px, transparent 3.4px),
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #2a1407,
+    inset 0 0 0 4px rgba(201, 151, 72, 0.33),
+    0 5px 10px rgba(0, 0, 0, 0.56);
+  color: #f6e4bc;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-desk {
+  display: block;
+  flex: none;
+  height: 42px;
+  border: 2px solid #8a5a18;
+  border-radius: 10px;
+  background: url(/imagens/phone/tower-desk.webp) center / cover;
+  box-shadow:
+    inset 0 14px 18px -8px rgba(26, 9, 2, 0.8),
+    0 6px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- um assunto ---- */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-pane {
+  display: block;
+}
+
+/* gruda deixando à mão a volta e o nome: encolher sai do próprio rolar */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-line {
+  --head: 140px;
+
+  top: calc(68px - var(--head));
+  z-index: 4;
+  position: sticky;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px 24px;
+  border: 0;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-line .back {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  border: 1.5px solid #e1b663;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
+  color: #ffe7ad;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-line .section-title {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  padding: 7px 18px 9px;
+  font-size: 1.1rem;
+  translate: -26px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sheet-window {
+  padding: 10px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-panel:not(.sources-panel) {
+  padding: 20px 22px 22px;
+  border: 1px solid #a98248;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 3px #f3e3c0,
+    inset 0 0 0 4px rgba(184, 146, 90, 0.53),
+    0 5px 11px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      4px 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20) scale(-1 1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 4px top 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(0 20) scale(1 -1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      left 4px bottom 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20 20) scale(-1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 4px bottom 4px no-repeat,
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.09)),
+    url(/imagens/phone/cotton.webp) 0 0 / 420px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-panel .sub-title {
+  color: #5a2a12;
+  font: 400 1rem/1.3 var(--font-guild-title);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-panel .field {
+  min-height: 44px;
+  background: #fff6dc;
+  border-color: #a98248;
+  border-radius: 12px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-panel .btn {
+  min-height: 44px;
+  border: 1px solid #a98248;
+  border-radius: 99px;
+  background: #fff6dc;
+  box-shadow:
+    inset 0 0 0 3px #f3e3c0,
+    0 3px 6px rgba(0, 0, 0, 0.2);
+}
+
+html.is-phone
+  .sheet-overlay
+  .paper-sheet.vigil-tower
+  .topic-panel
+  form
+  .btn[type='submit']:not(.is-emergency),
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status > .btn {
+  border: 1px solid #e5b65c;
+  border-radius: 99px;
+  background: linear-gradient(#9a3524, #631b11);
+  box-shadow:
+    inset 0 0 0 2px #5a160d,
+    inset 0 0 0 3px rgba(229, 182, 92, 0.55),
+    0 3px 0 #3d0f08;
+  color: #fdeec6;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .btn {
+  min-height: 44px;
+  border-radius: 99px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-panel .option {
+  min-height: 44px;
+  border-color: #a98248;
+  border-radius: 99px;
+  background: #fff6dc;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic-panel .option.is-current {
+  border: 1px solid #e5b65c;
+  border-radius: 99px;
+  background: linear-gradient(#9a3524, #631b11);
+  box-shadow:
+    inset 0 0 0 2px #5a160d,
+    inset 0 0 0 3px rgba(229, 182, 92, 0.55),
+    0 3px 0 #3d0f08;
+  color: #fdeec6;
+}
+
+/* ---- as distrações: cada lista é um cartão ---- */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sources-panel > * + * {
+  margin-top: 8px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sources-panel > .callout,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sources-panel > .problem,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sources-panel > .note {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff0cf;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  margin-block: 0;
+  padding: 6px 4px;
+  border: 1px solid #c99748;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #2a1407,
+    inset 0 0 0 4px rgba(201, 151, 72, 0.33),
+    0 5px 10px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  color: #e8cfa4;
+  font-size: 0.62rem;
+  line-height: 1.2;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-totals div + div {
+  border-left: 1px solid rgba(201, 151, 72, 0.33);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-totals dd {
+  margin: 0;
+  color: #ffe29e;
+  font: 400 1.2rem/1.15 var(--font-guild-title);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sources-panel > .rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row {
+  position: relative;
+  min-width: 0;
+  padding: 2px 10px 2px 13px;
+  border-top: 1px solid #a98248;
+  border: 1px solid #a98248;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 3px #f3e3c0,
+    inset 0 0 0 4px rgba(184, 146, 90, 0.53),
+    0 5px 11px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  background:
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.09)),
+    url(/imagens/phone/cotton.webp) 0 0 / 420px;
+}
+
+/* a fita da lateral: vermelha no que conta, verde no que é livre */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(#b0432e, #631b11);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row.is-off::before {
+  background: #9a8a70;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row.is-free::before {
+  background: linear-gradient(#6f8f3f, #3d5a22);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row.is-off .medal {
+  filter: grayscale(1);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .row-head {
+  gap: 9px;
+  min-height: 52px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .medal {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px 18px 6px 6px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .row-toggle {
+  gap: 8px;
+  min-height: 52px;
+  padding: 2px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row strong {
+  font-size: 0.86rem;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .tags {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tags i {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 6px;
+  border: 1px solid rgba(169, 130, 72, 0.4);
+  border-radius: 99px;
+  background: #fff6dc;
+  font-size: 0.62rem;
+  font-style: normal;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tags i.more {
+  flex: none;
+  border-color: #8b2e1f;
+  background: #8b2e1f;
+  color: #ffe9bd;
+  font-weight: 700;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .row-toggle > svg {
+  box-sizing: content-box;
+  width: 13px;
+  height: 13px;
+  padding: 5px;
+  border: 1px solid rgba(169, 130, 72, 0.55);
+  border-radius: 50%;
+  background: #fff6dc;
+}
+
+/* o selo vai para a direita; é a mesma caixa de marcar */
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .use,
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .no-check {
+  order: 3;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .use {
+  width: 44px;
+  height: 44px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6dc 0 13px, #8a5a18 13px 15px, transparent 15.5px);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .use:checked {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23ffe29e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")
+      center / 20px no-repeat,
+    radial-gradient(circle, #7d2618 0 12px, #e5b65c 12px 15px, transparent 15.5px);
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .source-row .no-check {
+  width: 44px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .study-channels {
+  padding: 10px 24px 14px;
+  border: 1px solid #a98248;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 3px #f3e3c0,
+    inset 0 0 0 4px rgba(184, 146, 90, 0.53),
+    0 5px 11px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      4px 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20) scale(-1 1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 4px top 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(0 20) scale(1 -1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      left 4px bottom 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20 20) scale(-1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 4px bottom 4px no-repeat,
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.09)),
+    url(/imagens/phone/cotton.webp) 0 0 / 420px;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .study-channels .sub-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .study-channels .sub-title::before {
+  content: '';
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7l8 5-8 5z' fill='%23ffe9bd'/%3E%3C/svg%3E")
+      center / 15px no-repeat,
+    linear-gradient(#9a3524, #631b11);
+  box-shadow: inset 0 0 0 1.5px #e5b65c;
+}
+
+html.is-phone .sheet-overlay .paper-sheet.vigil-tower .study-channels .note {
+  font-size: 0.68rem;
+}
+
+/* a mesa fecha o assunto onde há altura */
+@media (min-height: 800px) {
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sources-panel::after {
+    content: '';
+    display: block;
+    height: 38px;
+    margin-top: 8px;
+    border: 2px solid #8a5a18;
+    border-radius: 10px;
+    background: url(/imagens/phone/tower-desk.webp) center / cover;
+  }
+}
+
+/* aparelho baixo: menos altura no alto e sem enfeite entre os cartões */
+@media (max-height: 780px) {
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-head {
+    --head: 140px;
+
+    padding-bottom: 28px;
+  }
+
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-side {
+    gap: 8px;
+  }
+
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .sources-panel .tower-plate,
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-side > .tower-plate,
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-desk,
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic strong::after,
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .tower-foot .foot-note {
+    display: none;
+  }
+
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topics {
+    gap: 8px;
+  }
+
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .topic {
+    min-height: 94px;
+    padding: 11px 6px 6px;
+  }
+
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .medal {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* aparelho estreito: o nome do botão continua numa linha */
+@media (max-width: 370px) {
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch {
+    gap: 8px;
+    padding-inline: 10px 18px;
+  }
+
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .lamp {
+    width: 40px;
+    height: 54px;
+  }
+
+  html.is-phone .sheet-overlay .paper-sheet.vigil-tower .watch .status > .btn {
+    font-size: 0.68rem;
+  }
+}

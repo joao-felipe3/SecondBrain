@@ -7,13 +7,7 @@ import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
-import {
-  GUILD_ROOMS,
-  guildPathOf,
-  roomOf,
-  roomOfShortcut,
-  roomsFor,
-} from '~/composables/ui/useRoomNav';
+import { GUILD_ROOMS, guildPathOf, roomOf, roomOfShortcut, roomsFor } from '~/composables/ui/useRoomNav';
 
 const route = reactive({ path: '/calendar' });
 const push = vi.hoisted(() => vi.fn());
@@ -79,7 +73,13 @@ describe('salas da guilda', () => {
     expect(GUILD_ROOMS.filter(({ state }) => state === 'construction').every(({ path }) => !path)).toBe(
       true,
     );
+    expect(GUILD_ROOMS.find(({ id }) => id === 'gate')).toMatchObject({
+      state: 'open',
+      path: '/chronicles',
+    });
     expect(roomsFor(true).some(({ id }) => id === 'plaza')).toBe(true);
+    // Portão aponta para /chronicles sem duplicar o botão do Salão de Crônicas na barra superior
+    expect(roomsFor(true).filter(({ path }) => path === '/chronicles')).toHaveLength(1);
   });
 
   it('o modo sem gamificação mantém o mapa e oculta a Taverna', () => {

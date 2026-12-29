@@ -156,6 +156,27 @@ describe('Torre de Vigília: um assunto por vez (ADR-038)', () => {
     expect(topics(w)).toHaveLength(6);
   });
 
+  it('no celular, as distrações somam só as listas ligadas e mostram os endereços em etiquetas', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    const w = await open();
+    await topic(w, 'Distrações').trigger('click');
+    await flushPromises();
+    expect(w.findAll('.tower-totals div').map((d) => d.text())).toEqual([
+      'listas ligadas1 de 2',
+      'fontes vigiadas2',
+      'hoje24 min',
+    ]);
+    const rows = w.findAll('.source-row');
+    expect(rows[0]!.findAll('.tags i').map((tag) => tag.text())).toEqual(['x', 'reddit']);
+    // a lista aberta mostra o endereço inteiro
+    await rows[0]!.find('.row-toggle').trigger('click');
+    expect(rows[0]!.text()).toContain('reddit.com');
+    expect(rows[0]!.find('.tags').exists()).toBe(false);
+  });
+
   it('a visita do Guardião é a categoria, o site e o tempo, sem o motivo repetido', async () => {
     const visit = {
       _id: 's1',

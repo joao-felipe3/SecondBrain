@@ -25,13 +25,13 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 
 **Contagem de toques da Fatia 1** (pelos controles de navegação; validação presencial/responsiva ainda pendente):
 
-| Fluxo | Antes | Depois |
-| --- | --- | --- |
-| Desktop: abrir destino pela navegação existente | 1 toque; as rotas diretas não mudam | 1 toque; continuam disponíveis sem passar pelo mapa |
-| Celular: abas visíveis da PhoneBar | 1 toque | 1 toque; continuam disponíveis sem passar pelo mapa |
-| Celular: destino agrupado em "Mais" | 2 toques (abrir "Mais", escolher destino) | 2 toques; o fluxo existente é preservado |
-| Abrir um destino a partir do mapa, em qualquer tela | Não disponível | 2 toques (abrir o mapa global, escolher destino) |
-| Abrir a praça diretamente do Saguão | Não disponível | 1 toque no desktop ou celular |
+| Fluxo                                               | Antes                                     | Depois                                              |
+| --------------------------------------------------- | ----------------------------------------- | --------------------------------------------------- |
+| Desktop: abrir destino pela navegação existente     | 1 toque; as rotas diretas não mudam       | 1 toque; continuam disponíveis sem passar pelo mapa |
+| Celular: abas visíveis da PhoneBar                  | 1 toque                                   | 1 toque; continuam disponíveis sem passar pelo mapa |
+| Celular: destino agrupado em "Mais"                 | 2 toques (abrir "Mais", escolher destino) | 2 toques; o fluxo existente é preservado            |
+| Abrir um destino a partir do mapa, em qualquer tela | Não disponível                            | 2 toques (abrir o mapa global, escolher destino)    |
+| Abrir a praça diretamente do Saguão                 | Não disponível                            | 1 toque no desktop ou celular                       |
 
 **Parada:** usar por alguns dias. Se o mapa atrapalhar, ajustar aqui, antes da arte.
 
@@ -59,7 +59,10 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 - [ ] QA em desktop e celular, a partir de 360px, inclusive no notebook com Intel HD 520 (13, 15).
 - [x] Tabela da Fase 17A em `REQUISITOS.md` atualizada.
 
-**Validação parcial (28/12/2026):** rota `/city/plaza` conferida visualmente em desktop e em viewport
-móvel de 360px; imagem carregada e sem overflow horizontal. ESLint direcionado, build de produção,
-typecheck e os 33 testes direcionados passaram. O build Docker também passou após incluir a imagem
-da praça no contexto. QA em aparelho real e no Intel HD 520 continua pendente.
+**Validação parcial (29/12/2026):** polimento da Fase 17A concluído — Portão aberto no catálogo e no mapa
+`/city` (sem duplicar `/chronicles` na `GuildRoomNav`), `CityMapAccess` oculto no Modo Foco e em `/city`
+e realocado acima da `PhoneBar` no celular, ilustração da praça convertida para WebP responsivo
+(`plaza.webp` 73 KB / `plaza-mobile.webp` 31 KB, removendo o PNG bruto de 1,5 MB do bundle e do `.dockerignore`),
+placa `Guilda` clicável e marcos/habitantes realinhados sobre a pintura. ESLint (0 erros), typecheck,
+build de produção e 37 testes unitários direcionados passaram. QA visual em Chrome/aparelho real e no
+notebook com Intel HD 520 continua pendente (item 15).

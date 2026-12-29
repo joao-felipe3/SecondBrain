@@ -72,19 +72,22 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   guildRoom('evolution', '/evolution', 'Evolução', '⚗️'),
   cityPlace('city', '/city', 'Athenodora', '🗺️', 'open', 'city-map'),
   cityPlace('plaza', '/city/plaza', 'Praça Central', '🏛️', 'open', 'city-plaza'),
-  cityPlace('gate', null, 'Portão', '🚪', 'construction', 'city-gate'),
+  cityPlace('gate', '/chronicles', 'Portão', '🚪', 'open', 'city-gate'),
   cityPlace('academy', null, 'Academia dos Sábios', '📖', 'construction', 'city-academy'),
   cityPlace('training', null, 'Campo de Treino', '⚔️', 'construction', 'city-training'),
   cityPlace('market', null, 'Mercado', '🛒', 'construction', 'city-market'),
   cityPlace('home', null, 'Casa do Herói', '🏠', 'construction', 'city-home'),
 ];
 
-/** Destinos ativos da navegação; lugares em construção nunca viram links ou atalhos. */
+/** Destinos ativos da navegação; lugares em construção e apelidos de outra sala ficam fora da barra. */
 export function roomsFor(gameOn: boolean): readonly NavigableGuildRoom[] {
-  return GUILD_ROOMS.filter(
-    (room): room is NavigableGuildRoom =>
-      room.state === 'open' && room.path !== null && (gameOn || room.id !== 'shop'),
-  );
+  const seen = new Set<string>();
+  return GUILD_ROOMS.filter((room): room is NavigableGuildRoom => {
+    if (room.state !== 'open' || room.path === null || (!gameOn && room.id === 'shop')) return false;
+    if (seen.has(room.path)) return false;
+    seen.add(room.path);
+    return true;
+  });
 }
 
 function cleanPath(path: string): string {
