@@ -28,9 +28,29 @@ CROPS = {
     'day-room': ('Day-expandido', 427 / 3840, 600 / 2161, 2983 / 3840, 2983 / 1420, 1224),
     # a lousa da oficina entre os estandartes, com a placa em cima; `PhoneEvolutionStage.vue` usa este mesmo corte
     'evolution-room': ('Evolution-expandido', 390 / 3840, 30 / 2160, 3060 / 3840, 3060 / 1557, 1224),
-    'shop': ('Shop-expandido', 0.13, 0.43, 0.36, 2.4, 1080),
+    # o quadro da taverna entre as prateleiras; o pergaminho fica no meio e `PhoneShopStage.vue` usa este mesmo corte
+    'tavern-room': ('Shop-expandido', 750 / 3840, 324 / 2143, 2292 / 3840, 2292 / 1167, 1179),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
+
+
+def shop_detail(left, top, width, height, out_width):
+    """Um detalhe da taverna, em px da arte inteira: as vinhetas do cardápio, a lareira e o balcão."""
+    return ('Shop-expandido', left / 3840, top / 2143, width / 3840, width / height, out_width)
+
+
+# as vinhetas quadradas do cardápio (`features/shop/utils/vignette.ts`)
+for name, x, y, side in (
+    ('lute', 2589, 990, 348),
+    ('mug', 1295, 1356, 189),
+    ('book', 2364, 1356, 252),
+    ('jars', 975, 882, 210),
+    ('chest', 966, 1152, 228),
+    ('bottles', 978, 660, 216),
+):
+    CROPS[f'tavern-{name}'] = shop_detail(x, y, side, side, 192)
+CROPS['tavern-fire'] = shop_detail(3165, 1365, 450, 570, 158)
+CROPS['tavern-counter'] = shop_detail(450, 1164, 2520, 456, 1105)
 
 
 def main() -> None:
