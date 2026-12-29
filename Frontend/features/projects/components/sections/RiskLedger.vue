@@ -1,6 +1,15 @@
 <template>
   <!-- Quadro de riscos: primeiro o que pede atenção, depois o que decidir, vigiar e o arquivo -->
   <div class="risk-ledger">
+    <ul
+      v-if="isPhone && totals.length"
+      class="ledger-totals"
+      aria-label="Riscos em aberto por gravidade"
+    >
+      <li v-for="total in totals" :key="total.tone" :class="`tone-${total.tone}`">
+        <b>{{ total.count }}</b> {{ total.label }}
+      </li>
+    </ul>
     <div class="ledger-head">
       <p class="ledger-summary">
         {{ summary || 'Riscos de execução do seu projeto, com o que observar e o que fazer.' }}
@@ -27,7 +36,7 @@
         :aria-expanded="isOpen(group.id)"
         @click="toggle(group.id)"
       >
-        <span class="group-title">{{ group.title }} ({{ group.items.length }})</span>
+        <span class="group-title"><BookGlyph :text="group.title" /> ({{ group.items.length }})</span>
         <span class="group-hint">{{ group.hint }}</span>
         <span aria-hidden="true">{{ isOpen(group.id) ? '▾' : '▸' }}</span>
       </button>
@@ -48,6 +57,9 @@
             <span>{{ probabilityLabel(risk.probability) }}</span>
             <span aria-hidden="true">·</span>
             <span>{{ impactLabel(risk.impact) }}</span>
+            <span v-if="isPhone" class="risk-pips" aria-hidden="true">
+              <i v-for="n in 5" :key="n" :class="{ on: n <= risk.impact }" />
+            </span>
           </div>
 
           <p v-if="responseMeta(risk.response)" class="risk-response">
@@ -59,10 +71,10 @@
           </p>
 
           <p v-if="risk.trigger && group.id !== 'closed'" class="risk-line">
-            <span class="risk-line-label">⚠️ Sinal:</span> {{ risk.trigger }}
+            <span class="risk-line-label"><BookGlyph text="⚠️ Sinal:" /></span> {{ risk.trigger }}
           </p>
           <p v-if="risk.mitigationPlan && group.id !== 'closed'" class="risk-line">
-            <span class="risk-line-label">🛠️ Ação:</span> {{ risk.mitigationPlan }}
+            <span class="risk-line-label"><BookGlyph text="🛠️ Ação:" /></span> {{ risk.mitigationPlan }}
           </p>
 
           <div class="risk-actions">
@@ -148,6 +160,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import BookGlyph from '~/features/projects/components/BookGlyph.vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   BUCKETS,
   boardSummary,
@@ -176,6 +190,17 @@ defineEmits<{
 }>();
 
 const summary = computed(() => boardSummary(props.items));
+const { isPhone } = usePhoneLayout();
+const SEVERITIES = ['alta', 'média', 'baixa'] as const;
+/** Quantos riscos ainda em aberto há de cada gravidade */
+const totals = computed(() => {
+  const open = props.items.filter((item) => item.bucket !== 'closed');
+  if (!open.length) return [];
+  return SEVERITIES.map((severity) => ({
+    ...severityMeta(severity),
+    count: open.filter((item) => item.risk.severity === severity).length,
+  }));
+});
 const groups = computed(() =>
   BUCKETS.map((b) => ({
     ...b,
@@ -192,6 +217,72 @@ const toggle = (id: RiskBucket) => {
 </script>
 
 <style scoped>
+.ledger-totals {
+  display: flex;
+  justify-content: space-around;
+  margin: 0 0 10px;
+  padding: 6px;
+  border: 1px solid #c99748;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #2a1407,
+    0 4px 8px #0006;
+  color: #e8cfa4;
+  font-size: 0.66rem;
+  list-style: none;
+}
+
+.ledger-totals li {
+  --wax: #27573a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ledger-totals .tone-high {
+  --wax: #86251a;
+}
+
+.ledger-totals .tone-medium {
+  --wax: #8a5a12;
+}
+
+.ledger-totals b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--wax);
+  box-shadow:
+    0 0 0 1.5px #e8b56a99,
+    0 2px 4px #000a;
+  color: #ffe9bd;
+  font: 400 0.95rem var(--font-guild-title);
+}
+
+.risk-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.risk-pips i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid #9a6a24;
+  background: #d9c49a;
+  transform: rotate(45deg);
+}
+
+.risk-pips i.on {
+  background: #a5281a;
+}
+
 /* o livro justifica o texto das páginas; aqui abriria buracos entre as palavras */
 .risk-ledger :is(p, span, li, button) {
   text-align: left !important;

@@ -44,6 +44,7 @@ import { computed } from 'vue';
 import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
 import {
   deadlineDistance,
+  deadlineSeal,
   progressText,
   type ProjectListItem,
 } from '~/features/projects/composables/useProjectList';
@@ -56,21 +57,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [] }>();
 
-/** A partir daqui o prazo ainda tem folga (selo verde) */
-const CALM_DAYS = 30;
-
-/** O selo de cera repete o prazo em número grande: verde com folga, âmbar perto, vermelho vencido */
-const seal = computed(() => {
-  const days = props.item.daysLeft;
-  if (days === null || props.item.closed) return null;
-  if (days < 0) return { value: String(-days), unit: 'atraso', tone: 'late' };
-  if (days === 0) return { value: 'hoje', unit: '', tone: 'soon' };
-  return {
-    value: String(days),
-    unit: days === 1 ? 'dia' : 'dias',
-    tone: days < CALM_DAYS ? 'soon' : 'calm',
-  };
-});
+const seal = computed(() => deadlineSeal(props.item));
 
 const distance = computed(() => deadlineDistance(props.item));
 /** "Em andamento" é o normal e não se repete em todo cartão */

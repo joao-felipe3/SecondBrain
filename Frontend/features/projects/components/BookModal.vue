@@ -6,6 +6,7 @@
       'book-modal-overlay',
       { 'is-closing': isClosing, 'is-instant': instant || isPhone, 'is-phone-book': isPhone },
       halves ? `is-half-${half}` : '',
+      { 'is-page-view': pageView },
     ]"
     :role="isPhone ? 'dialog' : undefined"
     :aria-modal="isPhone ? 'true' : undefined"
@@ -20,6 +21,7 @@
         :sub="headSub"
         :halves="halves?.labels"
         :half="half"
+        :page="pageView"
         @half="half = $event"
         :back-label="hasIndex && !atIndex ? 'Voltar ao índice' : undefined"
         :current="currentIndex"
@@ -279,6 +281,7 @@ import MaterialsPage from '~/features/projects/components/pages/MaterialsPage.vu
 import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPage.vue';
 import PhoneBookHead from '~/features/projects/components/PhoneBookHead.vue';
 import PhoneBookIndex from '~/features/projects/components/PhoneBookIndex.vue';
+import { deadlineSeal, toListItem } from '~/features/projects/composables/useProjectList';
 import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';
 import { apiErrorMessage } from '~/composables/api/http';
@@ -413,6 +416,14 @@ const atIndex = computed(() => hasIndex.value && showIndex.value);
 const headTitle = computed(() =>
   hasIndex.value && !atIndex.value ? GRIMOIRE_CHAPTERS[currentIndex.value]!.title : bookTitle.value,
 );
+/** Lendo (ou editando) uma etapa de um projeto que já existe, no celular: a moldura da sala */
+const pageView = computed(() => {
+  if (!hasIndex.value || atIndex.value) return null;
+  if (editing.value) return { tome: null };
+  const item = toListItem(renderProject.value as Project);
+  const initial = item.name.trim().charAt(0).toUpperCase();
+  return { tome: { color: item.color, initial, seal: deadlineSeal(item) } };
+});
 const headSub = computed(() => {
   if (!hasIndex.value) return undefined;
   return atIndex.value ? 'Índice do tomo' : bookTitle.value;
@@ -699,3 +710,4 @@ watch(
 
 <style src="./BookModal.css"></style>
 <style src="./styles/book-phone-pages.css"></style>
+<style src="./styles/book-phone-frame.css"></style>

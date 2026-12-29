@@ -225,6 +225,31 @@ describe('livro do projeto no celular', () => {
     expect(w.emitted('close')).toHaveLength(1);
   });
 
+  it('numa etapa aberta, o topo mostra a posição e o tomo com os dias que faltam', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-27T10:00:00'));
+    try {
+      const w = await openBook({ ...saved, deadline: '2026-12-30' }, false, '');
+      // o índice fica como estava
+      expect(w.classes()).not.toContain('is-page-view');
+      expect(w.find('.book-tome').exists()).toBe(false);
+
+      await w.find('[data-chapter="riscos"]').trigger('click');
+      await flushPromises();
+      expect(w.classes()).toContain('is-page-view');
+      expect(w.findAll('.book-dots i')).toHaveLength(11);
+      expect(w.findAll('.book-dots i').findIndex((dot) => dot.classes('on'))).toBe(7);
+      expect(w.find('.book-tome b').text()).toBe('T');
+      expect(w.find('.book-tome i').text()).toBe('3');
+      expect(w.find('.book-tome i').classes()).toContain('is-soon');
+
+      await foot(w, 'Editar').trigger('click');
+      expect(w.find('.book-tome').exists()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('nas etapas de duas folhas, a chave escolhe qual aparece', async () => {
     const w = await openBook(saved, false, 'caminho-critico');
     const halves = () => w.findAll('.book-half');
