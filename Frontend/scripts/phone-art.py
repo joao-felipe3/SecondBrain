@@ -30,6 +30,9 @@ CROPS = {
     'evolution-room': ('Evolution-expandido', 390 / 3840, 30 / 2160, 3060 / 3840, 3060 / 1557, 1224),
     # o quadro da taverna entre as prateleiras; o pergaminho fica no meio e `PhoneShopStage.vue` usa este mesmo corte
     'tavern-room': ('Shop-expandido', 750 / 3840, 324 / 2143, 2292 / 3840, 2292 / 1167, 1179),
+    # a Torre de Vigília: a janela da sala da agenda ao anoitecer e, no pé, a mesa do gabinete
+    'tower-room': ('Calendar-expandido', 34 / 800, 451 / 2143, 234 / 800, 2.285, 786),
+    'tower-desk': ('Day-expandido', 232 / 800, 1358 / 2161, 336 / 800, 6.4, 1120),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
 

@@ -1,7 +1,9 @@
 <!-- "Nunca é distração": o que o Guardião ignora mesmo estando nas listas. São as regras locais de privacidade. -->
 <template>
   <SourceRow
+    class="is-free"
     title="Nunca é distração"
+    :icon="isPhone ? 'allowed' : undefined"
     :summary="allowed.map((rule) => rule.pattern).join(', ') || 'Nada aqui ainda'"
     :open="open"
     @toggle="emit('toggle')"
@@ -25,6 +27,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useMonitoring, type PrivacyMatchType } from '~/composables/useMonitoring';
 import PatternList from '~/features/monitoring/components/PatternList.vue';
 import SourceRow from '~/features/monitoring/components/SourceRow.vue';
@@ -41,6 +44,7 @@ const KINDS: ReadonlyArray<{ id: PrivacyMatchType; label: string; example: strin
 ];
 
 const { rules, savePrivacyRule, removePrivacyRule } = useMonitoring();
+const { isPhone } = usePhoneLayout();
 const { busy, error, attempt } = useAttempt();
 
 const allowed = computed(() =>
