@@ -1,5 +1,9 @@
 <template>
-  <div class="wbs-node" :style="{ paddingLeft: `${depth * 0.01}rem` }">
+  <div
+    class="wbs-node"
+    :class="{ 'is-branch': depth === branchDepth }"
+    :style="{ paddingLeft: `${depth * 0.01}rem` }"
+  >
     <!-- Edit mode -->
     <div v-if="editing && isEditing" class="edit-mode">
       <div class="edit-fields">
@@ -157,6 +161,7 @@
         :key="index"
         :node="child"
         :depth="depth + 1"
+        :branch-depth="branchDepth"
         :editing="editing"
         @suggest-decomposition="$emit('suggest-decomposition', $event)"
         @update-node="$emit('update-node', $event)"
@@ -176,6 +181,7 @@ import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.t
 const props = defineProps<{
   node: WBSNode;
   depth: number;
+  branchDepth?: number;
   editing?: boolean;
 }>();
 

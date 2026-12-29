@@ -3,7 +3,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import PhoneHealthSection from '~/features/settings/components/PhoneHealthSection.vue';
 import { measuredNote, resetPhoneHealth, usePhoneHealth } from '~/composables/utils/phoneHealth';
 
-const http = vi.hoisted(() => ({ post: vi.fn() }));
+const http = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('~/composables/useCharacter', () => ({ scheduleCharacterRefresh: refresh }));
@@ -14,7 +14,10 @@ const sleep = { minutes: 400, endedAt: '2026-12-29T09:00:00Z' };
 const plugin = { status: vi.fn(), enable: vi.fn(), disable: vi.fn(), read: vi.fn() };
 
 beforeEach(() => {
-  for (const fn of [...Object.values(plugin), http.post, refresh]) fn.mockReset();
+  for (const fn of [...Object.values(plugin), ...Object.values(http), refresh]) fn.mockReset();
+  localStorage.clear();
+  http.get.mockResolvedValue({ nights: 0 });
+  http.remove.mockResolvedValue({ removed: 3 });
   resetPhoneHealth();
   plugin.status.mockResolvedValue({ available: true, on: false });
   plugin.enable.mockResolvedValue({ available: true, on: true });
@@ -43,6 +46,31 @@ describe('Sono e passos do celular', () => {
     await sync();
     expect(http.post).toHaveBeenCalledTimes(2);
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('a medida desmarcada não é enviada nem mostrada', async () => {
+    plugin.status.mockResolvedValue({ available: true, on: true });
+    const wrapper = mount(PhoneHealthSection);
+    await flushPromises();
+    const [sleepBox] = wrapper.findAll('input[type="checkbox"]');
+    await sleepBox!.setValue(false);
+    await flushPromises();
+    expect(http.post).not.toHaveBeenCalled();
+    expect(measuredNote(usePhoneHealth().reading.value)).toBe('Pela pulseira: 2.989 passos hoje.');
+  });
+
+  it('apagar pede dois toques, e vale também fora do app', async () => {
+    vi.unstubAllGlobals();
+    http.get.mockResolvedValueOnce({ nights: 3 });
+    const wrapper = mount(PhoneHealthSection);
+    await flushPromises();
+    expect(wrapper.text()).toContain('em 3 dias');
+    await wrapper.find('button').trigger('click');
+    expect(http.remove).not.toHaveBeenCalled();
+    await wrapper.find('button').trigger('click');
+    await flushPromises();
+    expect(http.remove).toHaveBeenCalledWith('/durability/measured-sleep');
+    expect(wrapper.find('section').exists()).toBe(false);
   });
 
   it('a nota diz o que foi medido', () => {

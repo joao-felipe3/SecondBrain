@@ -150,6 +150,13 @@ describe('Mapa de Dependências (página)', () => {
       'Depois · passo 2',
     ]);
     expect(wrapper.find('.task-waits').text()).toBe('Espera: Tons básicos');
+    // o resumo vira uma placa, sem repetir o primeiro cartão
+    expect(wrapper.findAll('.book-plate dt').map((t) => t.text())).toEqual([
+      'liberadas agora',
+      'abertas',
+      'horas abertas',
+    ]);
+    expect(wrapper.findAll('.depmap-summary .stat')).toHaveLength(2);
     vi.unstubAllGlobals();
     resetPhoneLayout();
   });

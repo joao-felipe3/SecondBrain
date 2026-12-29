@@ -11,6 +11,7 @@
         :key="index"
         :node="node"
         :depth="0"
+        :branch-depth="branchDepth"
         :editing="editing"
         @suggest-decomposition="$emit('suggest-decomposition', $event)"
         @update-node="$emit('update-node', $event)"
@@ -23,13 +24,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import WBSTreeNode from '~/features/projects/components/sections/WBSTreeNode.vue';
 import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
 
-defineProps<{
+const props = defineProps<{
   nodes: WBSNode[];
   editing?: boolean;
 }>();
+
+// A profundidade das frentes: com uma raiz só (o projeto), elas são os filhos dela
+const branchDepth = computed(() =>
+  props.nodes.length === 1 && props.nodes[0]?.children?.length ? 1 : 0,
+);
 
 defineEmits<{
   (e: 'suggest-decomposition', node: WBSNode): void;

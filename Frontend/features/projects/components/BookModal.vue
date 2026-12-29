@@ -711,3 +711,4 @@ watch(
 <style src="./BookModal.css"></style>
 <style src="./styles/book-phone-pages.css"></style>
 <style src="./styles/book-phone-frame.css"></style>
+<style src="./styles/book-phone-heavy.css"></style>
