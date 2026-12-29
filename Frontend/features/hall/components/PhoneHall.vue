@@ -36,6 +36,16 @@
           <span v-else class="scene-orb-spacer" aria-hidden="true" />
         </div>
 
+        <NuxtLink
+          to="/city/plaza"
+          class="hall-city-exit"
+          aria-label="Sair da Guilda para a Praça Central de Athenodora"
+          @click="playCityExitSound"
+        >
+          <PhoneIcon name="map" :size="19" />
+          <span>Praça</span>
+        </NuxtLink>
+
         <Transition name="agda-pop">
           <button
             v-if="agdaOpen"
@@ -236,6 +246,7 @@ import { usePomodoro } from '~/composables/usePomodoro';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { enterFocusMode } from '~/composables/ui/useFocusMode';
 import { openFocusPanel } from '~/composables/ui/useFocusPanel';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { isTaskDone } from '~/composables/utils/taskDates';
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { isWaiting } from '~/composables/utils/waiting';
@@ -247,6 +258,7 @@ const CORNERS = ['is-tl', 'is-tr', 'is-bl', 'is-br'] as const;
 
 const { isOn } = useSuggestions();
 const gameOn = useGameOn();
+const { playDoorOpenSound, playFootstepsStoneSound } = useGuildAudio();
 const brainDump = useBrainDump();
 const monitoring = useMonitoring();
 const uiGuild = useUiGuildStore();
@@ -373,6 +385,11 @@ function onFocus() {
   if (!isIdle.value) enterFocusMode();
   else if (nextStep.value) playTask(nextStep.value.task);
   else openFocusPanel();
+}
+
+function playCityExitSound() {
+  playDoorOpenSound(400);
+  playFootstepsStoneSound();
 }
 
 onMounted(() => {

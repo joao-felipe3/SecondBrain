@@ -51,6 +51,27 @@ próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede 
 - Lugar novo entra **no fim da lista**: o atalho Alt+número usa a posição.
 - Rotas atuais não mudam. O Portão leva a `/chronicles`.
 - Prédio em construção não tem rota.
+- A ordem inicial preserva as oito salas da Guilda; o mapa é o nono lugar (`/city`) e a Praça Central é o décimo (`/city/plaza`).
+  `Alt+1` a `Alt+9` mantêm seus destinos; `Alt+0` alcança o décimo lugar aberto.
+
+### 2.4 Praça Central
+
+- `/city` continua sendo o mapa textual acessível, disponível pelo shell global; `/city/plaza` abre a cena da praça.
+- A cena e sua ilustração só são entregues quando essa rota é aberta. A luz deriva da hora local e se atualiza durante a visita.
+  Habitantes reutilizam `GuildPuppetCanvas` em modo independente; o perfil conservador desativa os bonecos, e o componente respeita
+  `prefers-reduced-motion`.
+- A ilustração atual foi gerada com Gemini a partir do arranjo aprovado para a cidade. O limite adicional autorizado foi de duas
+  chamadas, ambas consumidas; não há novas iterações de geração sem outra autorização.
+- A composição segue as camadas diegéticas da [ADR-006](006-diegetic-ui-architecture.md): arte de fundo, luz e habitantes; os
+  títulos, ações, mapa e lista permanecem elementos DOM acessíveis.
+- A porta do Saguão usa um componente próprio e a transição curta de câmera já existente. O retorno explícito à Guilda mantém a
+  navegação direta; no celular, o Saguão também oferece um acesso direto à praça.
+- O Portão na cena é um link DOM acessível para `/chronicles`. A apresentação da praça aparece na primeira visita, tem três passos
+  e pode ser pulada; a conclusão fica no armazenamento local do navegador.
+- Marcas de progresso da campanha não são inferidas pela cena. Só devem ser mostradas quando houver um estado de progresso
+  autoritativo disponível, sem antecipar regiões ainda não descobertas.
+- O mapa abre em um toque e o destino é escolhido em outro. A PhoneBar mantém os caminhos diários existentes, sem obrigar a pessoa
+  a passar pela praça.
 
 ## 3. Drivers
 
