@@ -17,6 +17,3 @@ Project/adr/*
 Backend/tests
 Frontend/tests
 Frontend/art-source/*
-!Frontend/art-source/mockups/
-Frontend/art-source/mockups/*
-!Frontend/art-source/mockups/city-plaza-gemini-02.png
