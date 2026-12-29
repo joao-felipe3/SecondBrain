@@ -12,7 +12,18 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Check, Compass, Globe, TriangleAlert, Wrench } from 'lucide-vue-next';
+import {
+  AlarmClock,
+  Check,
+  Compass,
+  Globe,
+  Hourglass,
+  KeyRound,
+  Link,
+  Package,
+  TriangleAlert,
+  Wrench,
+} from 'lucide-vue-next';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 
 const props = defineProps<{ text: string }>();
@@ -24,6 +35,11 @@ const ICONS = [
   ['🌐', Globe],
   ['🛠️', Wrench],
   ['⚠️', TriangleAlert],
+  ['⏰', AlarmClock],
+  ['🕳️', Hourglass],
+  ['📦', Package],
+  ['🔑', KeyRound],
+  ['⛓️', Link],
 ] as const;
 
 const glyph = computed(() => {

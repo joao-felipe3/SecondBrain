@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   markerLanes,
   nearWaves,
@@ -130,6 +131,29 @@ describe('Cronograma de Ondas (página)', () => {
     mount(WaveSchedulePage, { props: { project: { _id: 'p1' } } });
     await flushPromises();
     expect(api.get).toHaveBeenCalledWith('/projects/p1/schedule');
+  });
+
+  it('no celular, a frase do topo vira uma placa e cada onda ganha o número', async () => {
+    resetPhoneLayout();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    api.get.mockResolvedValue({ data: schedule, error: null });
+    const w = mount(WaveSchedulePage, { props: { project: { _id: 'p1' } } });
+    await flushPromises();
+
+    expect(w.find('.schedule-lead').exists()).toBe(false);
+    expect(w.findAll('.book-plate dd').map((d) => d.text())).toEqual([
+      '2 de 5',
+      '10/12',
+      '2 de 26h',
+      '01/06/30',
+    ]);
+    expect(w.findAll('.near-medal').map((m) => m.text())).toEqual(['2', '3', '4', '5']);
+    vi.unstubAllGlobals();
+    resetPhoneLayout();
   });
 
   it('desenha as ondas, os marcadores e as fatias da onda atual', async () => {
