@@ -8,7 +8,9 @@
         class="alert"
         :class="`tone-${alertMeta(alert.kind).tone}`"
       >
-        <span class="alert-icon" aria-hidden="true">{{ alertMeta(alert.kind).icon }}</span>
+        <span class="alert-icon" aria-hidden="true"
+          ><BookGlyph :text="alertMeta(alert.kind).icon"
+        /></span>
         <span class="alert-text">{{ alert.message }}</span>
         <v-btn
           variant="flat"
@@ -78,6 +80,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import BookGlyph from '~/features/projects/components/BookGlyph.vue';
 import {
   alertAction,
   alertMeta,

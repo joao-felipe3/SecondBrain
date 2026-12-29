@@ -45,8 +45,22 @@
 
       <template v-else-if="current">
         <!-- Resumo em uma faixa: o mapa é o protagonista -->
+        <dl v-if="isPhone" class="book-plate">
+          <div>
+            <dt>liberadas agora</dt>
+            <dd>{{ current.map.totals.readyCount }}</dd>
+          </div>
+          <div>
+            <dt>abertas</dt>
+            <dd>{{ current.map.totals.tasks - current.map.totals.doneTasks }}</dd>
+          </div>
+          <div>
+            <dt>horas abertas</dt>
+            <dd>{{ formatHours(current.map.totals.openHours) }}</dd>
+          </div>
+        </dl>
         <div class="depmap-summary">
-          <div class="stat">
+          <div v-if="!isPhone" class="stat">
             <span class="stat-icon">✅</span>
             <div class="stat-body">
               <strong>{{
@@ -65,7 +79,7 @@
             </div>
           </div>
           <div class="stat">
-            <span class="stat-icon">🔑</span>
+            <span class="stat-icon"><BookGlyph text="🔑" /></span>
             <div class="stat-body">
               <template v-if="topBottleneck">
                 <button
@@ -90,7 +104,7 @@
             </div>
           </div>
           <div class="stat">
-            <span class="stat-icon">⛓️</span>
+            <span class="stat-icon"><BookGlyph text="⛓️" /></span>
             <div class="stat-body">
               <template v-if="current.map.longestChain.taskIds.length">
                 <strong>Sequência mais longa: {{ formatHours(current.map.longestChain.hours) }}</strong>
@@ -275,6 +289,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
+import BookGlyph from '~/features/projects/components/BookGlyph.vue';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   CARD_HEIGHT,
