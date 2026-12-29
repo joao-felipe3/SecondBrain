@@ -1,7 +1,7 @@
 <template>
   <!-- Fontes da web com citação; as perguntas ficam no capítulo "Conversa" -->
   <section class="sources-block" data-testid="web-sources">
-    <h4 class="sources-title">🌐 Fontes da web</h4>
+    <h4 class="sources-title"><BookGlyph text="🌐 Fontes da web" /></h4>
     <p v-if="!sources.web.value.length" class="sources-hint">
       Nenhuma pesquisa guardada nos últimos 30 dias.
     </p>
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import BookGlyph from '~/features/projects/components/BookGlyph.vue';
 import { onMounted, reactive } from 'vue';
 import ResearchText from '~/features/projects/components/ResearchText.vue';
 import { webLinks } from '~/features/projects/composables/usePlanResearch';

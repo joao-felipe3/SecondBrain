@@ -1,0 +1,100 @@
+/**
+ * A moldura das etapas do livro no celular: folha de algodão com cantoneiras, blocos em cartões, botões redondos e o
+ * rodapé de madeira. Vale só com uma etapa aberta (`is-page-view`); o índice e a criação ficam como estavam.
+ */
+
+.is-phone-book.is-page-view .carousel-item > .page-container {
+  border: 1px solid #a98248;
+  border-radius: 14px 14px 0 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      left 7px top 7px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20) scale(-1 1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 7px top 7px no-repeat,
+    linear-gradient(rgba(255, 246, 224, 0.13), rgba(122, 74, 24, 0.07)),
+    url('/imagens/phone/cotton.webp') 0 0 / 420px !important;
+  box-shadow:
+    inset 0 0 0 4px #f3e3c0,
+    inset 0 0 0 5px #b8925a88;
+}
+
+/* o texto começa abaixo das cantoneiras */
+.is-phone-book.is-page-view .page-container .page:first-child {
+  padding-top: 24px;
+}
+
+.is-phone-book.is-page-view
+  :is(
+    .cover-verdict,
+    .cover-card,
+    .risk-card,
+    .pace-card,
+    .pace-verdict,
+    .pace-compare,
+    .year-card,
+    .material-card,
+    .sources-card,
+    .smart-card
+  ) {
+  border-color: #b8925a;
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg transform='translate(20 20) scale(-1)' fill='none' stroke='%239a6a24' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M2 18V7Q2 2 7 2H18'/%3E%3Cpath d='M5 11q6-1 6 5q-4 0-3-3M11 5q-1 6 5 6q0-4-3-3'/%3E%3C/g%3E%3C/svg%3E")
+      right 3px bottom 3px no-repeat,
+    #fffaeccc;
+  box-shadow:
+    inset 0 0 0 2px #f6e8c8,
+    inset 0 0 0 3px #b8925a55,
+    0 3px 7px #5a381033;
+}
+
+.is-phone-book.is-page-view .page-container .v-btn:not(.v-btn--variant-text, .v-btn--icon) {
+  border: 1px solid #c99748;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 2px #00000030,
+    0 2px 0 #3d0f0855;
+}
+
+/* os botões de um grupo ficam lado a lado, cada um na sua pílula */
+.is-phone-book.is-page-view .page-container .v-btn-group {
+  gap: 4px;
+  border: 0;
+}
+
+.is-phone-book.is-page-view .book-foot {
+  gap: 10px;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1.5px solid #c99748;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url('/imagens/phone/plank.webp') center / 260px;
+}
+
+.is-phone-book.is-page-view .book-foot button {
+  min-height: 44px;
+  border: 1px solid #c99748;
+  border-radius: 999px;
+  background: #2c170acc;
+  color: #ffe9bd;
+  box-shadow: inset 0 0 0 2px #1d0d04;
+}
+
+.is-phone-book.is-page-view .book-foot button:last-child {
+  background: linear-gradient(#9a3524, #631b11);
+}
+
+.is-phone-book.is-page-view .book-foot.is-pair button::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  vertical-align: -4px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffe9bd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.is-phone-book.is-page-view .book-foot.is-pair button:last-child::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffe9bd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20c2-8 8-14 16-16c-1 8-6 13-13 13M4 20l6-7'/%3E%3C/svg%3E");
+}

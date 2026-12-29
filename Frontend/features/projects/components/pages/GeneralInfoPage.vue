@@ -128,6 +128,12 @@
               <div class="verdict-label">{{ meta.label }}</div>
               <p class="verdict-text">{{ forecastSentence(forecast) }}</p>
             </div>
+            <ol v-if="isPhone && timeline.length" class="verdict-line">
+              <li v-for="stop in timeline" :key="stop.label" :class="`is-${stop.tone}`">
+                <b>{{ stop.label }}</b>
+                <span>{{ stop.date }}</span>
+              </li>
+            </ol>
           </section>
 
           <section class="cover-card">
@@ -139,6 +145,9 @@
                 }}%)</strong
               >
             </div>
+            <span v-if="isPhone" class="work-track" aria-hidden="true">
+              <span :class="{ 'has-gem': donePct > 0 }" :style="{ width: `${donePct}%` }" />
+            </span>
             <ProjectLandmarks
               :project-id="project._id"
               :narrative-mode="project.narrativeMode"
@@ -163,7 +172,7 @@
           </section>
 
           <section v-if="steps.length" class="cover-card">
-            <h4 class="cover-card-title">✅ Faça agora</h4>
+            <h4 class="cover-card-title"><BookGlyph text="✅ Faça agora" /></h4>
             <ol class="cover-steps">
               <li v-for="step in steps" :key="step.id">
                 <span>{{ step.name }}</span>
@@ -223,7 +232,11 @@
           <li v-for="item in attention" :key="item.id" class="attention" :class="`is-${item.tone}`">
             <span class="attention-icon" aria-hidden="true">{{ item.icon }}</span>
             <p class="attention-text">{{ item.text }}</p>
-            <button type="button" class="attention-action" @click="emit('go-to', item.chapter, item.half)">
+            <button
+              type="button"
+              class="attention-action"
+              @click="emit('go-to', item.chapter, item.half)"
+            >
               {{ item.action }} →
             </button>
           </li>
@@ -252,6 +265,9 @@
 <script setup lang="ts">
 import type { PropType } from 'vue';
 import { computed, reactive, ref, watch } from 'vue';
+import BookGlyph from '~/features/projects/components/BookGlyph.vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
+import { todayKey } from '~/composables/utils/dayKeys';
 import ProjectLandmarks from '~/features/projects/components/ProjectLandmarks.vue';
 import ProjectEndingDialog from '~/features/projects/components/ProjectEndingDialog.vue';
 const endingDialogOpen = ref(false);
@@ -318,6 +334,7 @@ const emit = defineEmits<{
 const { areas, ensure: ensureAreas } = useLifeAreas();
 void ensureAreas();
 
+const { isPhone } = usePhoneLayout();
 const local = reactive<Partial<Project>>({});
 
 watch(
@@ -374,6 +391,22 @@ watch(
     }
   },
 );
+const shortDate = (value: string) => `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(2, 4)}`;
+/** Hoje, o prazo e quando o trabalho acaba, na ordem das datas */
+const timeline = computed(() => {
+  const f = forecast.value;
+  const actual = f?.finishAtActualPace;
+  const finish = actual ?? f?.finishAtPlannedPace;
+  if (!f?.deadline || !finish) return [];
+  return [
+    { label: 'hoje', day: todayKey() as string, tone: 'today' },
+    { label: 'prazo', day: f.deadline, tone: 'deadline' },
+    { label: actual ? 'no seu ritmo' : 'no planejado', day: finish, tone: 'finish' },
+  ]
+    .map((stop) => ({ ...stop, day: stop.day.slice(0, 10) }))
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .map((stop) => ({ ...stop, date: shortDate(stop.day) }));
+});
 const steps = computed(() => nextSteps.value?.ready.slice(0, NEXT_STEPS_SHOWN) ?? []);
 const attention = computed(() => {
   if (loading.value) return [];
@@ -561,6 +594,95 @@ watch(
   margin: 0.1rem 0 0;
   font-size: 0.88rem;
   color: #3d2814;
+}
+
+.cover-verdict:has(.verdict-line) {
+  flex-wrap: wrap;
+}
+
+.cover-verdict:has(.verdict-line) > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.verdict-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verdict-line::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 16%;
+  left: 16%;
+  border-top: 2px dashed #9a6a2488;
+}
+
+.verdict-line li {
+  --dot: #1f67b1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.verdict-line li::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-bottom: 3px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow:
+    0 0 0 2px #fff6dc,
+    0 0 0 3px #9a6a24;
+}
+
+.verdict-line li.is-deadline {
+  --dot: #a5281a;
+}
+
+.verdict-line li.is-finish {
+  --dot: #8a5a12;
+}
+
+.work-track {
+  display: block;
+  height: 11px;
+  margin: 6px 0 8px;
+  border: 1.5px solid #a67e48;
+  border-radius: 999px;
+  background: #4a2e18;
+}
+
+.work-track > span {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #287f4f, #4cae77);
+}
+
+.work-track > span.has-gem::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #4a2c0c;
+  background: radial-gradient(circle at 35% 35%, #fff0c2, #d29a3c 65%, #7a5016);
+  box-shadow: 0 0 7px #ffd27acc;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .cover-card {

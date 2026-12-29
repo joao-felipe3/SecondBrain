@@ -3,7 +3,7 @@
   que desliza de lado; num projeto que já existe, quem leva às etapas é o índice (PhoneBookIndex).
 -->
 <template>
-  <header class="book-head">
+  <header class="book-head" :class="{ 'is-page': page }">
     <div class="book-head-row">
       <button
         type="button"
@@ -16,7 +16,19 @@
       <div class="book-title">
         <h2 class="book-name">{{ title }}</h2>
         <p class="book-step" aria-live="polite">{{ sub ?? `Etapa ${current + 1} de ${total}` }}</p>
+        <span v-if="page" class="book-dots" aria-hidden="true">
+          <i v-for="n in total" :key="n" :class="{ on: n - 1 === current }" />
+        </span>
       </div>
+      <span
+        v-if="page?.tome"
+        class="book-tome"
+        :style="{ '--leather': page.tome.color }"
+        aria-hidden="true"
+      >
+        <b>{{ page.tome.initial }}</b>
+        <i v-if="page.tome.seal" :class="`is-${page.tome.seal.tone}`">{{ page.tome.seal.value }}</i>
+      </span>
       <slot name="side" />
     </div>
     <div v-if="halves" class="book-halves" role="tablist">
@@ -58,6 +70,7 @@
 import { nextTick, onMounted, ref, watch } from 'vue';
 import { useBackButton } from '~/composables/ui/useBackButton';
 import { GRIMOIRE_CHAPTERS } from '~/features/projects/composables/useGrimoireBook';
+import type { BookTome } from '~/features/projects/composables/useProjectList';
 
 const props = defineProps<{
   title: string;
@@ -70,6 +83,8 @@ const props = defineProps<{
   /** a etapa com dois assuntos: os nomes deles e qual está à vista */
   halves?: readonly string[] | null;
   half?: number;
+  /** lendo uma etapa de um projeto que existe: o topo mostra a sala, a posição e o tomo (nulo ao editar) */
+  page?: { tome: BookTome | null } | null;
 }>();
 const emit = defineEmits<{ close: []; go: [index: number]; half: [index: number] }>();
 const total = GRIMOIRE_CHAPTERS.length;
@@ -188,6 +203,169 @@ watch(() => props.current, center);
 
   .book-steps {
     padding-bottom: 6px;
+  }
+}
+
+/* ---------- uma etapa aberta: a sala aparece, o nome numa placa e o tomo ao lado ---------- */
+.book-head.is-page {
+  background:
+    linear-gradient(#24160e22, #24160e77),
+    url(/imagens/phone/library.webp) center 35% / cover;
+}
+
+.is-page .book-head-row {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: end;
+  min-height: 92px;
+  padding: 8px 10px 9px;
+}
+
+.is-page .book-back {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid #c99748;
+  border-radius: 50%;
+  background: #2c170ad9;
+  box-shadow: 0 3px 6px #000a;
+  font-size: 1.6rem;
+}
+
+.is-page .book-title {
+  justify-self: center;
+  max-width: 100%;
+  padding: 5px 16px 6px;
+  border: 1.5px solid #c99748;
+  border-radius: 9px;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #3a1d0b,
+    inset 0 0 0 4px #c9974866,
+    0 6px 12px #000b;
+  text-align: center;
+}
+
+.is-page .book-name {
+  font-size: 1.12rem;
+}
+
+.is-page .book-step {
+  overflow: hidden;
+  color: #e8cfa4;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.book-dots i {
+  width: 5px;
+  height: 5px;
+  background: #8a6340;
+  transform: rotate(45deg);
+}
+
+.book-dots i.on {
+  background: #ffd98a;
+  box-shadow: 0 0 6px #ffd27a;
+}
+
+.book-tome {
+  position: relative;
+  justify-self: end;
+  width: 36px;
+  height: 50px;
+  border-radius: 3px 6px 6px 3px;
+  background: linear-gradient(90deg, #0007 0 6px, transparent 6px), var(--leather);
+  box-shadow:
+    inset 0 0 0 1px #e5b65c88,
+    0 4px 8px #000b;
+}
+
+.book-tome b {
+  position: absolute;
+  top: 9px;
+  left: 11px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe7ad, #c08a34 65%, #6d4512);
+  color: #3a1e08;
+  font: 400 0.7rem/18px var(--font-guild-title);
+  text-align: center;
+}
+
+/* o selo com os dias que faltam (ou de atraso, em vermelho) */
+.book-tome i {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 25px;
+  height: 25px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 38% 32%, #4f8a62, #27573a 60%, #163523);
+  box-shadow:
+    0 0 0 1.5px #e8b56a99,
+    0 2px 4px #000a;
+  color: #ffe9bd;
+  font: normal 400 0.62rem/25px var(--font-guild-title);
+  text-align: center;
+}
+
+.book-tome i.is-soon {
+  background: radial-gradient(circle at 38% 32%, #c08a2c, #8a5a12 60%, #5a3808);
+}
+
+.book-tome i.is-late {
+  background: radial-gradient(circle at 38% 32%, #c4503a, #86251a 60%, #5a140d);
+}
+
+/* a viga com os pregos de latão */
+.book-head.is-page::after {
+  content: '';
+  display: block;
+  height: 12px;
+  border-top: 1.5px solid #c99748;
+  border-bottom: 2px solid #120804;
+  background:
+    radial-gradient(circle, #ffe7ad 0, #9a6a24 2.4px, #4a2c0c 3.4px, transparent 4px) 0 50% / 16.66% 100%,
+    linear-gradient(#5c371d, #221108);
+}
+
+.is-page .book-halves {
+  margin: 0 12px 6px;
+  border-color: #c99748;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow: inset 0 0 0 2px #2a1407;
+}
+
+.is-page .book-half[aria-selected='true'] {
+  background: linear-gradient(#9a3524, #631b11);
+  box-shadow: inset 0 0 0 1px #e5b65c;
+}
+
+@media (max-height: 780px) {
+  .is-page .book-head-row {
+    min-height: 70px;
+  }
+}
+
+@media (max-height: 500px) {
+  .is-page .book-head-row {
+    min-height: 46px;
+  }
+
+  .book-dots {
+    display: none;
   }
 }
 </style>

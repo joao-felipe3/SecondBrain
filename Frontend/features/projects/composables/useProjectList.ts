@@ -100,3 +100,31 @@ export function deadlineDistance({ daysLeft, closed }: ProjectListItem): string 
   if (daysLeft < 0) return `venceu há ${span}`;
   return `${days === 1 ? 'falta' : 'faltam'} ${span}`;
 }
+
+/** A partir daqui o prazo ainda tem folga (selo verde) */
+const CALM_DAYS = 30;
+
+export interface DeadlineSeal {
+  value: string;
+  unit: string;
+  tone: 'calm' | 'soon' | 'late';
+}
+
+/** O selo de cera repete o prazo em número grande: verde com folga, âmbar perto, vermelho vencido */
+export function deadlineSeal({ daysLeft, closed }: ProjectListItem): DeadlineSeal | null {
+  if (daysLeft === null || closed) return null;
+  if (daysLeft < 0) return { value: String(-daysLeft), unit: 'atraso', tone: 'late' };
+  if (daysLeft === 0) return { value: 'hoje', unit: '', tone: 'soon' };
+  return {
+    value: String(daysLeft),
+    unit: daysLeft === 1 ? 'dia' : 'dias',
+    tone: daysLeft < CALM_DAYS ? 'soon' : 'calm',
+  };
+}
+
+/** O tomo em miniatura no topo do livro, no celular */
+export interface BookTome {
+  color: string;
+  initial: string;
+  seal: DeadlineSeal | null;
+}
