@@ -33,6 +33,8 @@ CROPS = {
     # a Torre de Vigília: a janela da sala da agenda ao anoitecer e, no pé, a mesa do gabinete
     'tower-room': ('Calendar-expandido', 34 / 800, 451 / 2143, 234 / 800, 2.285, 786),
     'tower-desk': ('Day-expandido', 232 / 800, 1358 / 2161, 336 / 800, 6.4, 1120),
+    # a faixa que fecha a estante de Projetos: a poltrona, o tapete e a escrivaninha
+    'library-strip': ('Projects-expandido', 0.0, 838 / 1440, 1.0, 786 / 160, 786),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
 
