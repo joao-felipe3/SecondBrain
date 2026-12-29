@@ -30,6 +30,7 @@ import {
   PertSuggestionResponseDto,
   UpdatePertDto,
 } from './dto/analysis/suggest-pert.dto';
+import { IncrementPomodoroDto } from './dto/task/increment-pomodoro.dto';
 import { MoveTaskStatusDto } from './dto/task/move-task-status.dto'; // Sprint 4
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { CPMService, DependencyInferenceService, TasksHierarchyService } from './services/dependencies';
@@ -613,8 +614,8 @@ export class TasksController {
   }
 
   @Patch(':id/increment-pomodoro')
-  incrementPomodorosDid(@Param('id') id: string) {
-    return this.completion.incrementPomodorosDid(id);
+  incrementPomodorosDid(@Param('id') id: string, @Body() body?: IncrementPomodoroDto) {
+    return this.completion.incrementPomodorosDid(id, body?.operationId);
   }
 
   @Post(':id/pert-estimate')

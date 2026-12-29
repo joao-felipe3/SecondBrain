@@ -345,7 +345,7 @@ describe('TasksController', () => {
       expect(tasksService.markAsConcluded).toHaveBeenCalledWith('t1');
 
       await controller.incrementPomodorosDid('t1');
-      expect(tasksService.incrementPomodorosDid).toHaveBeenCalledWith('t1');
+      expect(tasksService.incrementPomodorosDid).toHaveBeenCalledWith('t1', undefined);
     });
 
     it('should save PERT estimate and handle error branches', async () => {
