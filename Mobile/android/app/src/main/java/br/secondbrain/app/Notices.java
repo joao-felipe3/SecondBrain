@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.net.Uri;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -40,13 +42,33 @@ final class Notices {
         }
     }
 
+    /** Um botão do aviso, o mesmo na notificação e no widget. */
+    static final class Button {
+
+        final String action;
+        final String title;
+        final PendingIntent tap;
+
+        Button(String action, String title, PendingIntent tap) {
+            this.action = action;
+            this.title = title;
+            this.tap = tap;
+        }
+    }
+
     static void addButtons(Context context, NotificationCompat.Builder builder, String tag, JSONObject data) {
+        for (Button button : buttons(context, tag, data)) builder.addAction(0, button.title, button.tap);
+    }
+
+    static List<Button> buttons(Context context, String tag, JSONObject data) {
+        List<Button> result = new ArrayList<>();
+        if (data == null) return result;
         String url = data.optString("url", "/");
         String reminder = data.optString("reminderKey");
         if (!reminder.isEmpty()) {
-            answer(context, builder, tag, "Concluir", "/api/reminders/actions", reminder, "done", url);
-            answer(context, builder, tag, "Adiar 1 h", "/api/reminders/actions", reminder, "snooze", url);
-            return;
+            result.add(answer(context, tag, "Concluir", "/api/reminders/actions", reminder, "done", url));
+            result.add(answer(context, tag, "Adiar 1 h", "/api/reminders/actions", reminder, "snooze", url));
+            return result;
         }
         JSONArray buttons = data.optJSONArray("buttons");
         for (int i = 0; buttons != null && i < buttons.length(); i++) {
@@ -56,12 +78,13 @@ final class Notices {
             String title = button.optString("title");
             // mexem no relógio do foco, que vive no app
             if (action.equals("pause") || action.equals("more10")) {
-                builder.addAction(0, title, open(context, tag, action, clockPath(data, action)));
+                result.add(new Button(action, title, open(context, tag, action, clockPath(data, action))));
             } else if (!data.optString("actionKey").isEmpty()) {
                 String key = data.optString("actionKey");
-                answer(context, builder, tag, title, "/api/notice-actions", key, action, url);
+                result.add(answer(context, tag, title, "/api/notice-actions", key, action, url));
             }
         }
+        return result;
     }
 
     private static String clockPath(JSONObject data, String action) {
@@ -83,9 +106,8 @@ final class Notices {
     }
 
     /** Um botão que responde direto ao servidor, sem abrir o app. */
-    private static void answer(
+    private static Button answer(
         Context context,
-        NotificationCompat.Builder builder,
         String tag,
         String title,
         String path,
@@ -106,6 +128,6 @@ final class Notices {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-        builder.addAction(0, title, pending);
+        return new Button(action, title, pending);
     }
 }

@@ -20,6 +20,7 @@ public class NoticeActionReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String tag = intent.getStringExtra("tag");
         NotificationManagerCompat.from(context).cancel(tag, 0);
+        NoticeWidget.forget(context, tag);
         PendingResult pending = goAsync();
         new Thread(() -> {
             try {

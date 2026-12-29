@@ -55,6 +55,7 @@ public class NoticesService extends FirebaseMessagingService {
             // um aviso que só troca o anterior da mesma `tag` não toca de novo
             .setOnlyAlertOnce(!notice.optBoolean("renotify") && !data.has("reminderKey"));
         Notices.addButtons(this, builder, tag, data);
+        NoticeWidget.show(this, tag, notice.optString("title"), notice.optString("body"), data);
         if (!Notices.post(this, tag, builder)) return;
         NoticesPlugin.prefs(this)
             .edit()

@@ -71,7 +71,9 @@ public class MainActivity extends BridgeActivity {
 
     private void dismiss(Intent intent) {
         String tag = intent.getStringExtra("tag");
-        if (tag != null) NotificationManagerCompat.from(this).cancel(tag, 0);
+        if (tag == null) return;
+        NotificationManagerCompat.from(this).cancel(tag, 0);
+        NoticeWidget.forget(this, tag);
     }
 
     @Override
