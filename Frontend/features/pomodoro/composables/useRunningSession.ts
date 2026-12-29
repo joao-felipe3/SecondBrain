@@ -1,5 +1,6 @@
 // Conta ao servidor o que corre no cronômetro deste navegador, para o fim do foco e da pausa avisar também com o app
-// fechado e nos outros aparelhos (Fase 17, itens 16 e 30). Montado uma vez em `app.vue`.
+// fechado (Fase 17, itens 16 e 30) e os outros aparelhos mostrarem o que corre aqui (item 21). Montado uma vez em
+// `app.vue`.
 import { computed, onBeforeUnmount, watch } from 'vue';
 import {
   ending,
@@ -32,17 +33,19 @@ export function useRunningSession() {
   /** O que o servidor precisa saber, só com o que não muda a cada segundo. */
   const running = computed(() => {
     const { status, kind, endsAt, taskId } = state.value;
-    if (!effective.value.pushNotificationsEnabled || status !== 'running' || endsAt === null)
-      return null;
+    if (status !== 'running' || endsAt === null) return null;
+    const notices = effective.value.pushNotificationsEnabled;
     const { next } = finish(state.value, endsAt, true, config.value);
     const rest = nextBreak.value;
     return {
+      notices,
       kind,
       taskId,
       endsAt,
       next: next.status === 'running' ? { kind: next.kind, seconds: next.plannedSeconds } : null,
       // depois do fim, quem avisa é o próprio fim
-      ultradian: rest && rest.at < endsAt ? rest : undefined,
+      // sem os avisos, a pausa é só da tela
+      ultradian: notices && rest && rest.at < endsAt ? rest : undefined,
     };
   });
 
@@ -55,11 +58,13 @@ export function useRunningSession() {
   const wanted = () => (running.value ? JSON.stringify(running.value) : null);
 
   async function announce(over: Ending | null) {
-    const endpoint = await endpointHere().catch(() => null);
+    const endpoint = effective.value.pushNotificationsEnabled
+      ? await endpointHere().catch(() => null)
+      : null;
     const target = wanted();
     const now = Date.now();
     const secondsTo = (at: number) => Math.max(0, (at - now) / 1000);
-    const { endsAt = now, ultradian, ...clock } = running.value ?? {};
+    const { endsAt = now, ultradian, notices: _local, ...clock } = running.value ?? {};
     const isFresh = over && now - over.at < FRESH_MS;
     await fetch(`/running-sessions/${encodeURIComponent(device.key)}`, {
       method: 'PUT',
@@ -68,6 +73,7 @@ export function useRunningSession() {
         running: target && {
           ...clock,
           endpoint,
+          onPhone: /Android|Mobile/i.test(navigator.userAgent),
           secondsLeft: secondsTo(endsAt),
           ultradian: ultradian && { stretch: ultradian.stretch, seconds: secondsTo(ultradian.at) },
         },
