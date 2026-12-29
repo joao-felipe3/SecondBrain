@@ -1622,7 +1622,7 @@
 | 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer na praça                       | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
 | 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                    | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
 | 8   | **A Guilda continua sendo a casa do trabalho**: Mural, Gabinete, Biblioteca, Calendário e Taverna não mudam de lugar nem de rota                         | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 9   | **Portão da cidade** leva às Crônicas. As regiões da Aventura ficam fora dos muros, e as marcas da campanha podem aparecer na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 9   | **Portão da cidade** leva às Crônicas. As regiões da Aventura ficam fora dos muros, e as marcas da campanha podem aparecer na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ✅    |   ✅    | ⬜  |
 | 10  | Entrada guiada na primeira visita, em até 3 passos, que pode ser pulada                                                                                  | Usabilidade   |    ⬜     |    ✅    |   ⬜    | ⬜  |
 
 ### Arte e desempenho

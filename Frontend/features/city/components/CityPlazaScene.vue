@@ -22,7 +22,7 @@
         loading="lazy"
         decoding="async"
         @error="imageFailed = true"
-      >
+      />
       <div class="plaza-light" aria-hidden="true" />
       <div v-if="showResidents" class="plaza-residents" aria-hidden="true">
         <GuildPuppetCanvas
@@ -42,34 +42,88 @@
         Portão · Crônicas
       </NuxtLink>
       <figcaption class="sr-only">
-        Ilustração decorativa da praça. Use o mapa para acessar a lista textual dos lugares abertos e em construção.
+        Ilustração decorativa da praça. Use o mapa para acessar a lista textual dos lugares abertos e em
+        construção.
       </figcaption>
     </figure>
 
     <p v-if="imageFailed" class="plaza-error" role="alert">
-      Não foi possível carregar a ilustração da praça. Você ainda pode usar o mapa com a lista acessível dos lugares.
+      Não foi possível carregar a ilustração da praça. Você ainda pode usar o mapa com a lista acessível
+      dos lugares.
     </p>
     <p v-if="lightweight" class="sr-only" role="status">
       Modo leve ativo: habitantes animados foram desativados neste dispositivo.
     </p>
+
+    <section class="campaign-progress" aria-labelledby="campaign-progress-title">
+      <h2 id="campaign-progress-title">Marcas da campanha</h2>
+      <p class="campaign-progress-description">
+        A praça registra apenas os caminhos e feitos que você já alcançou.
+      </p>
+      <p v-if="isLoading" class="campaign-progress-message" role="status">
+        Carregando marcas da campanha…
+      </p>
+      <div v-else-if="hasError" class="campaign-progress-message" role="alert">
+        <span>Não foi possível carregar as marcas da campanha.</span>
+        <button type="button" class="campaign-progress-retry" @click="load">Tentar novamente</button>
+      </div>
+      <template v-else-if="progress">
+        <p
+          v-if="progress.regions.length === 0 && progress.milestones.length === 0"
+          class="campaign-progress-message"
+        >
+          Sua aventura ainda não começou.
+        </p>
+        <ol v-if="progress.regions.length" class="campaign-region-list" aria-label="Regiões alcançadas">
+          <li
+            v-for="region in progress.regions"
+            :key="region.id"
+            class="campaign-region-marker"
+            :class="`is-${region.status}`"
+            :aria-current="region.status === 'active' ? 'step' : undefined"
+          >
+            <span>{{ REGIONS[region.id].name }}</span>
+            <span class="campaign-region-status">
+              {{ region.status === 'completed' ? 'Concluída' : 'Em andamento' }}
+            </span>
+          </li>
+        </ol>
+        <ul
+          v-if="progress.milestones.length"
+          class="campaign-milestone-list"
+          aria-label="Marcos conquistados"
+        >
+          <li
+            v-for="milestone in progress.milestones"
+            :key="milestone"
+            class="campaign-milestone-marker"
+          >
+            <span aria-hidden="true">✓</span>
+            {{ milestoneLabels[milestone] }}
+          </li>
+        </ul>
+      </template>
+    </section>
 
     <nav class="plaza-actions" aria-label="Navegação da praça">
       <NuxtLink to="/" class="plaza-action" @click="playReturnSound">
         <span aria-hidden="true">←</span>
         Voltar à Guilda
       </NuxtLink>
-      <NuxtLink to="/city" class="plaza-action secondary">
-        Ver mapa e lista de lugares
-      </NuxtLink>
+      <NuxtLink to="/city" class="plaza-action secondary"> Ver mapa e lista de lugares </NuxtLink>
     </nav>
 
     <div v-if="currentIntroStep" class="plaza-intro-backdrop">
       <section class="plaza-intro-dialog" role="dialog" aria-modal="true" aria-labelledby="intro-title">
-        <p class="eyebrow">Bem-vindo a Athenodora · {{ currentIntroStep.position }} de {{ introSteps.length }}</p>
+        <p class="eyebrow">
+          Bem-vindo a Athenodora · {{ currentIntroStep.position }} de {{ introSteps.length }}
+        </p>
         <h2 id="intro-title">{{ currentIntroStep.title }}</h2>
         <p>{{ currentIntroStep.description }}</p>
         <div class="intro-actions">
-          <button type="button" class="plaza-action secondary" @click="finishIntro">Pular apresentação</button>
+          <button type="button" class="plaza-action secondary" @click="finishIntro">
+            Pular apresentação
+          </button>
           <button type="button" class="plaza-action" @click="advanceIntro">
             {{ currentIntroStep.position === introSteps.length ? 'Concluir' : 'Próximo' }}
           </button>
@@ -86,6 +140,11 @@ import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue'
 import { getBrowserHallFallbackProfile } from '~/features/hall/composables/useHallLife';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import PlazaIllustration from '~/art-source/mockups/city-plaza-gemini-02.png?url';
+import { REGIONS } from '~/features/adventure/composables/regions';
+import {
+  useCampaignProgress,
+  type CampaignMilestoneId,
+} from '~/features/adventure/composables/useCampaignProgress';
 
 const lightLabels: Record<CityLightPeriod, string> = {
   dawn: 'Amanhecer',
@@ -101,7 +160,8 @@ const introStep = ref<number | null>(null);
 const introSteps = [
   {
     title: 'A praça conecta os lugares',
-    description: 'A ilustração é apenas um caminho visual; use o mapa para explorar os destinos abertos.',
+    description:
+      'A ilustração é apenas um caminho visual; use o mapa para explorar os destinos abertos.',
   },
   {
     title: 'O mapa continua acessível',
@@ -118,6 +178,12 @@ const currentIntroStep = computed(() => {
   return step ? { ...step, position: introStep.value + 1 } : null;
 });
 const introStorageKey = 'secondbrain.city.plaza-intro-seen';
+const milestoneLabels: Record<CampaignMilestoneId, string> = {
+  'orvalho-salva': 'Orvalho salva',
+  'grolm-livre': 'Grolm livre',
+  'nara-de-volta': 'Nara de volta',
+};
+const { progress, isLoading, hasError, load } = useCampaignProgress();
 const { playDoorCloseSound, playFootstepsStoneSound } = useGuildAudio();
 let lightTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -149,6 +215,7 @@ function advanceIntro() {
 }
 
 onMounted(() => {
+  void load();
   updateLighting();
   lightTimer = setInterval(updateLighting, 60_000);
 

@@ -46,14 +46,14 @@ Com blocos simples no lugar das cenas, para testar o caminho antes de gastar com
 ## Fatia 3: portão e vida
 
 - [x] Portão da cidade leva às Crônicas pela rota atual (9).
-- [ ] Marcas da campanha na praça, sem revelar região ainda não vista (9).
+- [x] Marcas da campanha na praça, limitadas às regiões alcançadas e aos marcos conquistados (9).
 - [x] Poucos habitantes em movimento, com o motor de bonecos do Saguão (2).
 - [x] Entrada guiada em até 3 passos, que pode ser pulada (10).
 
 ## Fechamento
 
 - [x] ADR-024 revisada com o que mudou: catálogo, rotas, camadas e regra dos 2 toques (14).
-- [x] Testes unitários direcionados de navegação e praça (33 testes em 4 arquivos).
+- [x] Testes unitários direcionados de navegação e praça (37 testes em 5 arquivos).
 - [x] Build de produção do `Frontend` com a imagem Gemini e seus recursos visuais.
 - [x] Typecheck do `Frontend`.
 - [ ] QA em desktop e celular, a partir de 360px, inclusive no notebook com Intel HD 520 (13, 15).

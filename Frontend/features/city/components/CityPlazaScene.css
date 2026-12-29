@@ -128,6 +128,94 @@
   color: #ffd7c2;
 }
 
+.campaign-progress {
+  width: min(100%, 80rem);
+  box-sizing: border-box;
+  margin: 1rem auto 0;
+  padding: 1rem;
+  border: 1px solid rgb(227 179 103 / 45%);
+  border-radius: 0.75rem;
+  background: rgb(37 23 15 / 88%);
+}
+
+.campaign-progress h2 {
+  margin: 0;
+  color: #ffe1a1;
+  font: 700 1.25rem/1.2 var(--font-guild-title, serif);
+}
+
+.campaign-progress-description,
+.campaign-progress-message {
+  margin: 0.55rem 0 0;
+  color: #e0ceb0;
+  line-height: 1.45;
+}
+
+.campaign-region-list,
+.campaign-milestone-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campaign-region-marker,
+.campaign-milestone-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(227 179 103 / 35%);
+  border-radius: 999px;
+  color: #f4e7cb;
+  font: 600 0.85rem/1.2 var(--font-guild-body, sans-serif);
+}
+
+.campaign-region-marker.is-active {
+  border-color: #ffe1a1;
+  background: #55351f;
+}
+
+.campaign-region-status {
+  color: #d3a75c;
+  font-size: 0.75rem;
+}
+
+.campaign-milestone-marker {
+  border-color: rgb(127 184 128 / 55%);
+  color: #d9f0d1;
+}
+
+.campaign-progress-message[role='alert'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  color: #ffd7c2;
+}
+
+.campaign-progress-retry {
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgb(227 179 103 / 62%);
+  border-radius: 0.6rem;
+  background: #55351f;
+  color: #fff0ce;
+  font: 700 0.85rem/1.2 var(--font-guild-body, sans-serif);
+  cursor: pointer;
+}
+
+.campaign-progress-retry:hover,
+.campaign-progress-retry:focus-visible {
+  background: #704725;
+  outline: 2px solid #ffe1a1;
+  outline-offset: 2px;
+}
+
 .plaza-actions {
   display: flex;
   flex-wrap: wrap;

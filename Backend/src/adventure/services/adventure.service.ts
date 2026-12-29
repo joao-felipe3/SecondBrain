@@ -31,6 +31,7 @@ import {
   revealedShare,
   viewDecision,
 } from '../rules/campaign.util';
+import { campaignProgressOf, type CampaignProgressView } from '../rules/campaign-progress.util';
 import { keepVigil, resumeLines, vigilLine } from '../rules/habits.util';
 import { leavePlace, placeOf, placesOf, visitPlace, type PlaceView } from '../rules/places.util';
 import { AdventureState, type AdventureQuest, type StoredCamp } from '../schemas/adventure-state.schema';
@@ -90,6 +91,15 @@ export class AdventureService {
 
   async getView(userId: string): Promise<AdventureView> {
     return this.view(await this.load(userId));
+  }
+
+  async getCampaignProgress(userId: string): Promise<CampaignProgressView> {
+    const doc = await this.states
+      .findOne({ userId: String(userId) })
+      .select('region focusDone marks version endingId pendingDecision camp')
+      .lean<AdventureState>()
+      .exec();
+    return campaignProgressOf(doc);
   }
 
   async chooseQuest(userId: string, kind: QuestKind, taskId: string): Promise<AdventureView> {
