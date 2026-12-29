@@ -9,6 +9,7 @@ import { useSettings } from './useSettings';
 import { notify } from './ui/useNotice';
 import { usePlayerStore } from '~/stores/player';
 import { getUserId } from './utils/userId';
+import { rememberDone } from './utils/recoveryCheck';
 import {
   BREAK_MS,
   breakAt,
@@ -134,6 +135,7 @@ export function useRecovery() {
     try {
       const result = await post<RecoveryResult>(url('/complete'), { quest: done.id, seconds });
       setQuest(null);
+      rememberDone(done.id, done.startedAt);
       showGains(result ?? {});
       if (view.value && result?.rewards) view.value = { ...view.value, rewards: result.rewards };
       return result;

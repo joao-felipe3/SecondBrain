@@ -5,8 +5,9 @@
 
     <template v-if="state?.available">
       <p class="note">
-        O app lê o que a pulseira gravou no Health Connect e já marca o sono no check-in. O servidor
-        guarda só uma nota de sono por dia; passos e batimentos ficam no celular.
+        O app lê o que a pulseira gravou no Health Connect, já marca o sono no check-in e confere as
+        quests de recuperação. O servidor guarda só uma nota de sono por dia; passos, batimentos e idade
+        ficam no celular.
       </p>
       <template v-if="state.on">
         <div class="metrics">
@@ -19,6 +20,18 @@
           <p v-if="state.heart" class="note">{{ heartNote(reading?.heart) }}</p>
           <button v-else type="button" class="action" @click="turn(true)">Permitir batimentos</button>
         </template>
+        <label v-if="state.heart !== undefined && chosen.heart" class="metric">
+          Sua idade, para a zona 1
+          <input
+            v-model="age"
+            class="age"
+            type="number"
+            inputmode="numeric"
+            min="10"
+            max="100"
+            @change="saveAge(String(age ?? ''))"
+          />
+        </label>
         <button type="button" class="action" @click="turn(false)">Parar de usar</button>
       </template>
       <button v-else type="button" class="action" @click="turn(true)">Usar os dados da pulseira</button>
@@ -48,6 +61,7 @@ import {
   type PhoneHealthStatus,
   type PhoneMetric,
 } from '~/composables/utils/phoneHealth';
+import { readAge, saveAge } from '~/composables/utils/recoveryCheck';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 
@@ -68,6 +82,7 @@ const chosen = reactive({
 const metrics = computed(() =>
   METRICS.filter(({ id }) => id !== 'heart' || state.value?.heart !== undefined),
 );
+const age = ref<number | string | null>(readAge());
 const nights = ref(0);
 const confirming = ref(false);
 
@@ -148,6 +163,14 @@ onMounted(async () => {
 .metric input {
   width: 20px;
   height: 20px;
+}
+.metric .age {
+  width: 72px;
+  height: 36px;
+  padding: 0 8px;
+  color: inherit;
+  border: 1px solid currentcolor;
+  border-radius: 8px;
 }
 .action {
   min-height: 44px;

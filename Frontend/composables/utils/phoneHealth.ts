@@ -24,6 +24,11 @@ export interface PhoneHealth {
   enable(): Promise<PhoneHealthStatus>;
   disable(): Promise<PhoneHealthStatus>;
   read(): Promise<PhoneHealthReading>;
+  /** Passos e batimentos de um intervalo (`from` e `to` em ISO). Ausente num APK que ainda não os lê. */
+  between?(range: {
+    from: string;
+    to: string;
+  }): Promise<{ steps: number | null; heart: [number, number][] }>;
 }
 
 /** `undefined` fora do app Android. */
