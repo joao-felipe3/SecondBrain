@@ -11,7 +11,14 @@
       <p v-else-if="error" class="schedule-empty">{{ error }}</p>
 
       <template v-else-if="schedule">
-        <p class="schedule-lead">{{ sentence }}</p>
+        <!-- No celular, a frase do topo vira uma placa -->
+        <dl v-if="isPhone && plate.length" class="book-plate">
+          <div v-for="item in plate" :key="item.label">
+            <dt>{{ item.label }}</dt>
+            <dd>{{ item.value }}</dd>
+          </div>
+        </dl>
+        <p v-else class="schedule-lead">{{ sentence }}</p>
 
         <template v-if="schedule.range && schedule.waves.length">
           <!-- Projeto inteiro -->
@@ -60,7 +67,9 @@
               <span><i class="swatch state-completed" />Concluída</span>
               <span><i class="swatch state-current" />Atual</span>
               <span><i class="swatch state-future" />Planejada</span>
-              <span class="legend-hint">Passe o mouse numa onda para ver datas e horas.</span>
+              <span v-if="!isPhone" class="legend-hint"
+                >Passe o mouse numa onda para ver datas e horas.</span
+              >
             </div>
           </section>
 
@@ -69,6 +78,7 @@
             <h4 class="card-title">Perto de agora</h4>
             <ul class="near-list">
               <li v-for="w in near" :key="w.waveNumber" class="near-row" :class="`state-${w.state}`">
+                <i v-if="isPhone" class="book-medal near-medal" aria-hidden="true">{{ w.waveNumber }}</i>
                 <span class="near-name">
                   Onda {{ w.waveNumber }}
                   <small>{{ stateLabel(w.state) }}</small>
@@ -142,6 +152,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   formatHours,
   formatShortDate,
@@ -174,6 +185,26 @@ const projectId = computed(() => {
 });
 
 const sentence = computed(() => (schedule.value ? scheduleSentence(schedule.value) : ''));
+const { isPhone } = usePhoneLayout();
+const plate = computed(() => {
+  const s = schedule.value;
+  const cur = s?.current;
+  if (!s || !cur) return [];
+  const actual = s.markers.find((m) => m.kind === 'finish_actual');
+  const finish = actual ?? s.markers.find((m) => m.kind === 'finish_planned');
+  return [
+    { label: 'onda atual', value: `${cur.waveNumber} de ${s.waves.length}` },
+    { label: 'fecha em', value: formatShortDate(cur.endDate).slice(0, 5) },
+    {
+      label: 'feitas nela',
+      value: `${formatHours(cur.doneHours).slice(0, -1)} de ${formatHours(cur.hours)}`,
+    },
+    ...(finish
+      ? [{ label: actual ? 'término real' : 'no planejado', value: formatShortDate(finish.date) }]
+      : []),
+  ];
+});
+
 const range = computed(() => schedule.value?.range ?? null);
 const ticks = computed(() => (range.value ? yearTicks(range.value.start, range.value.end) : []));
 const lanedMarkers = computed(() =>

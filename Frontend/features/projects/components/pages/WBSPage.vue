@@ -140,8 +140,22 @@
           ✅ Todos os pacotes respeitam a regra 8/80
         </v-alert>
 
-        <!-- WBS Stats -->
-        <div v-if="wbsNodes.length > 0" class="wbs-stats mb-2">
+        <!-- WBS Stats: no celular, uma placa com frentes, pacotes e horas -->
+        <dl v-if="isPhone && wbsNodes.length > 0" class="book-plate">
+          <div>
+            <dt>frentes</dt>
+            <dd>{{ frontCount }}</dd>
+          </div>
+          <div>
+            <dt>pacotes</dt>
+            <dd>{{ totalLeafNodes }}</dd>
+          </div>
+          <div>
+            <dt>estimadas</dt>
+            <dd>{{ totalHours }}h</dd>
+          </div>
+        </dl>
+        <div v-else-if="wbsNodes.length > 0" class="wbs-stats mb-2">
           <v-chip size="x-small" variant="tonal" color="primary" class="mr-1">
             {{ totalLeafNodes }} pacotes
           </v-chip>
@@ -300,6 +314,7 @@ import WbsDraftReview from '~/features/projects/components/WbsDraftReview.vue';
 import AgentRunDialog from '~/features/projects/components/dialogs/AgentRunDialog.vue';
 import { useWbsDraft, type GeneratedWbs } from '~/features/projects/composables/useWbsDraft';
 import { researchObjective, usePlanResearch } from '~/features/projects/composables/usePlanResearch';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
 import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
@@ -347,6 +362,13 @@ const suggestionTargetNode = ref<WBSNode | null>(null);
 const conversionResult = ref('');
 
 const hasWBS = computed(() => wbsNodes.value.length > 0);
+const { isPhone } = usePhoneLayout();
+// Com uma raiz só (o projeto), as frentes são os filhos dela
+const frontCount = computed(() => {
+  const [first, ...others] = wbsNodes.value;
+  return !others.length && first?.children?.length ? first.children.length : wbsNodes.value.length;
+});
+
 const totalLeafNodes = computed(() => countLeaves(wbsNodes.value));
 const totalHours = computed(() => sumHours(wbsNodes.value));
 

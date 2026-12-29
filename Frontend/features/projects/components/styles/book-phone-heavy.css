@@ -1,0 +1,330 @@
+/**
+ * O miolo das etapas pesadas do livro no celular (EAP, Equilíbrio da Jornada, Cronograma e Mapa). Só com uma etapa
+ * aberta (`is-page-view`).
+ */
+
+/* placa de madeira com os números da etapa */
+.is-phone-book.is-page-view .book-plate {
+  display: flex;
+  flex: none;
+  margin: 0 0 10px;
+  padding: 7px 4px;
+  border: 1px solid #c99748;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url('/imagens/phone/plank.webp') center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #2a1407,
+    0 4px 8px #0006;
+}
+
+.is-phone-book.is-page-view .book-plate > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-width: 0;
+}
+
+.is-phone-book.is-page-view .book-plate > div + div {
+  border-left: 1px solid #c9974855;
+}
+
+.is-phone-book.is-page-view .book-plate :is(dt, dd) {
+  margin: 0;
+  text-align: center !important;
+  white-space: nowrap;
+}
+
+.is-phone-book.is-page-view .book-plate dt {
+  color: #e8cfa4;
+  font-size: 0.62rem;
+}
+
+.is-phone-book.is-page-view .book-plate dd {
+  color: #ffe29e;
+  font-family: var(--font-guild-title);
+  font-size: 1.05rem;
+}
+
+/* ---------- EAP: cada frente num cartão numerado ---------- */
+.is-phone-book.is-page-view .wbs-tree-container {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+.is-phone-book.is-page-view .wbs-tree {
+  counter-reset: frente;
+}
+
+.is-phone-book.is-page-view .wbs-node.is-branch {
+  counter-increment: frente;
+  margin-bottom: 10px;
+  padding: 6px 8px !important;
+  border: 1px solid #b8925a;
+  border-radius: 12px;
+  background: #fffaeccc;
+  box-shadow:
+    inset 0 0 0 2px #f6e8c8,
+    inset 0 0 0 3px #b8925a55,
+    0 3px 7px #5a381033;
+}
+
+.is-phone-book.is-page-view .wbs-node .node-row {
+  gap: 0.5rem;
+  min-height: 40px;
+  overflow: visible;
+}
+
+.is-phone-book.is-page-view .wbs-node .node-name {
+  color: #3a2410;
+  font-size: 0.85rem;
+  white-space: normal;
+}
+
+.is-phone-book.is-page-view .wbs-node.is-branch > .node-row::before {
+  content: counter(frente, upper-roman);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe7ad, #c08a34 65%, #6d4512);
+  box-shadow:
+    0 0 0 1.5px #3a1d0b,
+    0 2px 4px #0006;
+  color: #3a1e08;
+  font-family: var(--font-guild-title);
+  font-size: 0.85rem;
+}
+
+.is-phone-book.is-page-view .wbs-node.is-branch > .node-row > .node-name {
+  font-family: var(--font-guild-title);
+  font-size: 1rem;
+}
+
+.is-phone-book.is-page-view .wbs-node.is-branch > .node-row > .hours-chip {
+  background: #5a2f14;
+  color: #ffe9bd !important;
+}
+
+/* o losango já marca o pacote: o ícone de validação só aparece quando há problema */
+.is-phone-book.is-page-view .wbs-node .node-row.is-leaf:not(.is-invalid) > .validation-icon {
+  display: none;
+}
+
+/* a frente já tem o medalhão: a pasta sai */
+.is-phone-book.is-page-view .wbs-node.is-branch > .node-row:not(.is-leaf) > .validation-icon {
+  display: none;
+}
+
+.is-phone-book.is-page-view .wbs-node.is-branch .wbs-node {
+  border-top: 1px dashed #b8925a88;
+}
+
+.is-phone-book.is-page-view .wbs-node .leaf-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border: 1px solid #6d4512;
+  background: #c9973f;
+  font-size: 0;
+  transform: rotate(45deg);
+}
+
+/* ---------- Equilíbrio da Jornada ---------- */
+.is-phone-book.is-page-view .balance .alert {
+  border: 1px solid #b8925a;
+  border-radius: 12px;
+  background: #fffaeccc;
+  box-shadow:
+    inset 0 0 0 2px #f6e8c8,
+    0 3px 7px #5a381033;
+}
+
+.is-phone-book.is-page-view .balance .alert-icon .book-medal {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+}
+
+.is-phone-book.is-page-view .balance .alert-fix {
+  min-height: 40px;
+}
+
+.is-phone-book.is-page-view .balance .strips {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.is-phone-book.is-page-view .balance .strips-title {
+  display: block;
+  text-align: center;
+}
+
+.is-phone-book.is-page-view .balance .strip-row {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid #b8925a;
+  border-left: 5px solid #8a5a2a;
+  border-radius: 12px;
+  background: #fffaeccc;
+  box-shadow: 0 3px 7px #5a381033;
+}
+
+.is-phone-book.is-page-view .balance .strip-row:has(.kind-objective) {
+  border-left-color: #6b3fa0;
+}
+
+.is-phone-book.is-page-view .balance .strip-row:has(.kind-habit) {
+  border-left-color: #1f67b1;
+}
+
+.is-phone-book.is-page-view .balance .strip-row:has(.kind-stage) {
+  border-left-color: #1f7a78;
+}
+
+.is-phone-book.is-page-view .balance .strip-cells .cell {
+  height: 14px;
+  border-radius: 3px;
+}
+
+/* ---------- Cronograma: marcos em etiquetas e as ondas numa trilha ---------- */
+.is-phone-book.is-page-view .page.schedule-page .schedule-card {
+  border-color: #b8925a;
+  border-radius: 12px;
+  background: #fffaeccc;
+  box-shadow:
+    inset 0 0 0 2px #f6e8c8,
+    0 3px 7px #5a381033;
+}
+
+.is-phone-book.is-page-view .schedule-page .axis-labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  height: auto;
+  margin-bottom: 10px;
+}
+
+.is-phone-book.is-page-view .schedule-page .marker-label {
+  position: static;
+  transform: none !important;
+  padding: 3px 6px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font-size: 0.66rem;
+  line-height: 1.25;
+  text-align: center !important;
+  white-space: normal;
+}
+
+.is-phone-book.is-page-view .schedule-page .near-list {
+  position: relative;
+  gap: 0.6rem;
+}
+
+.is-phone-book.is-page-view .schedule-page .near-list::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 15px;
+  border-left: 2px dashed #9a6a24aa;
+}
+
+.is-phone-book.is-page-view .schedule-page .near-row {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  min-height: 56px;
+  padding-left: 42px;
+}
+
+.is-phone-book.is-page-view .schedule-page .near-name {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.is-phone-book.is-page-view .schedule-page .near-medal {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe7ad, #c08a34 65%, #6d4512);
+  box-shadow:
+    0 0 0 1.5px #3a1d0b,
+    0 2px 4px #0006;
+  color: #3a1e08;
+  font-family: var(--font-guild-title);
+  font-style: normal;
+  font-size: 0.85rem;
+}
+
+.is-phone-book.is-page-view .schedule-page .near-row:not(.state-current) .near-medal {
+  filter: grayscale(0.6);
+}
+
+.is-phone-book.is-page-view .schedule-page .state-current .near-medal {
+  box-shadow:
+    0 0 0 2px #3a1d0b,
+    0 0 10px #ffc75a;
+}
+
+/* ---------- Mapa de Dependências ---------- */
+.is-phone-book.is-page-view .depmap-summary {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.is-phone-book.is-page-view .depmap-summary .stat {
+  border: 1px solid #b8925a;
+  border-radius: 12px;
+  background: #fffaeccc;
+  box-shadow:
+    inset 0 0 0 2px #f6e8c8,
+    0 3px 7px #5a381033;
+}
+
+.is-phone-book.is-page-view .depmap-summary .book-medal {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+}
+
+.is-phone-book.is-page-view .wave-tab {
+  border: 1px solid #c99748;
+  border-radius: 99px;
+}
+
+.is-phone-book.is-page-view .depmap-steps .step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #5a2f14;
+  font-family: var(--font-guild-title);
+  font-weight: 400;
+}
+
+.is-phone-book.is-page-view .depmap-steps .step-title::before,
+.is-phone-book.is-page-view .depmap-steps .step-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #9a6a24);
+}
+
+.is-phone-book.is-page-view .depmap-steps .step-title::after {
+  transform: scaleX(-1);
+}
