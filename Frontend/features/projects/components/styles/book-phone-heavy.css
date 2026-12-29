@@ -135,6 +135,17 @@
   transform: rotate(45deg);
 }
 
+/* em edição, o pacote tocado fica marcado e é o único com botões; a seta ganha área de toque */
+.is-phone-book.is-page-view .wbs-node .node-row.is-picked {
+  border-radius: 8px;
+  background: #f3dfb0;
+}
+
+.is-phone-book.is-page-view .wbs-node .node-row .expand-toggle {
+  min-width: 28px;
+  min-height: 36px;
+}
+
 /* ---------- Equilíbrio da Jornada ---------- */
 .is-phone-book.is-page-view .balance .alert {
   border: 1px solid #b8925a;

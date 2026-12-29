@@ -71,10 +71,11 @@
           'is-invalid': !validation.valid,
           'is-dragging': isDragging,
           'is-drag-over': isDragOver,
+          'is-picked': tapActions && isPicked,
         },
       ]"
       :draggable="editing"
-      @click="toggleExpand"
+      @click="handleRowClick"
       @dragstart="handleDragStart"
       @dragover="handleDragOver"
       @dragleave="handleDragLeave"
@@ -82,7 +83,12 @@
       @dragend="handleDragEnd"
     >
       <!-- Expand/Collapse icon -->
-      <v-icon v-if="!isLeaf" :class="['expand-toggle', { rotated: expanded }]" size="16">
+      <v-icon
+        v-if="!isLeaf"
+        :class="['expand-toggle', { rotated: expanded }]"
+        size="16"
+        @click="handleChevron"
+      >
         mdi-chevron-right
       </v-icon>
       <span v-else class="leaf-dot">•</span>
@@ -105,7 +111,7 @@
       </v-chip>
 
       <!-- Action buttons -->
-      <div v-if="editing" class="edit-action-btns">
+      <div v-if="editing && (!tapActions || isPicked)" class="edit-action-btns">
         <v-btn
           size="x-small"
           variant="text"
@@ -175,7 +181,9 @@
 
 <script setup lang="ts">
 import { askConfirm } from '~/composables/ui/useConfirm';
-import { ref, computed } from 'vue';
+import { ref, computed, inject } from 'vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
+import { PICKED_NODE } from '~/features/projects/components/sections/wbs-tree.types';
 import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
 
 const props = defineProps<{
@@ -237,6 +245,24 @@ function toggleExpand() {
   if (!isLeaf.value) {
     expanded.value = !expanded.value;
   }
+}
+
+// No celular, em edição, os botões aparecem só no pacote tocado; a seta continua abrindo e fechando
+const { isPhone } = usePhoneLayout();
+const tapActions = computed(() => !!props.editing && !!isPhone.value);
+const picked = inject(PICKED_NODE, ref<string | WBSNode | null>(null));
+const nodeKey = () => props.node._id ?? props.node;
+const isPicked = computed(() => picked.value === nodeKey());
+
+function handleRowClick() {
+  if (!tapActions.value) return toggleExpand();
+  picked.value = isPicked.value ? null : nodeKey();
+}
+
+function handleChevron(event: Event) {
+  if (!tapActions.value) return;
+  event.stopPropagation();
+  toggleExpand();
 }
 
 // soma de decimais vem do servidor como 428.2999999: na tela, no máximo uma casa
