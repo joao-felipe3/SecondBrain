@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ChooseQuestDto, DecideDto, PlaceDto } from './dto/adventure.dto';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CampaignProgressResponseDto, ChooseQuestDto, DecideDto, PlaceDto } from './dto/adventure.dto';
 import { AdventureService, type AdventureView } from './services/adventure.service';
 
 @ApiTags('adventure')
@@ -12,6 +12,13 @@ export class AdventureController {
   @ApiOperation({ summary: 'Campanha, acampamento aberto e decisão pendente' })
   getState(@Param('userId') userId: string): Promise<AdventureView> {
     return this.adventure.getView(userId);
+  }
+
+  @Get('campaign-progress/:userId')
+  @ApiOperation({ summary: 'Marcos alcançados da campanha, sem criar estado novo' })
+  @ApiOkResponse({ type: CampaignProgressResponseDto })
+  getCampaignProgress(@Param('userId') userId: string) {
+    return this.adventure.getCampaignProgress(userId);
   }
 
   @Post('quest/:userId')

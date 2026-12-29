@@ -68,8 +68,9 @@ próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede 
   navegação direta; no celular, o Saguão também oferece um acesso direto à praça.
 - O Portão na cena é um link DOM acessível para `/chronicles`. A apresentação da praça aparece na primeira visita, tem três passos
   e pode ser pulada; a conclusão fica no armazenamento local do navegador.
-- Marcas de progresso da campanha não são inferidas pela cena. Só devem ser mostradas quando houver um estado de progresso
-  autoritativo disponível, sem antecipar regiões ainda não descobertas.
+- Marcas de progresso da campanha não são inferidas pela cena. A praça lê `GET /adventure/campaign-progress/:userId`,
+  que consulta o estado existente sem criar uma campanha vazia e devolve somente regiões alcançadas e marcos conquistados.
+  Regiões futuras não fazem parte da resposta, mesmo como destinos bloqueados.
 - O mapa abre em um toque e o destino é escolhido em outro. A PhoneBar mantém os caminhos diários existentes, sem obrigar a pessoa
   a passar pela praça.
 

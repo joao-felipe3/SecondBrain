@@ -71,6 +71,36 @@ describe('Aventura ligada de ponta a ponta', () => {
   const chooseQuest = () =>
     http.post(`/adventure/quest/${USER}`).send({ kind: 'gather', taskId: TASK }).expect(201);
 
+  it('lê apenas regiões alcançadas e não cria uma campanha ao consultar', async () => {
+    const endpoint = `/adventure/campaign-progress/${USER}`;
+    const stored = () => conn.collection('adventure_states').findOne({ userId: USER });
+
+    expect((await http.get(endpoint).expect(200)).body).toEqual({ regions: [], milestones: [] });
+    expect(await stored()).toBeNull();
+
+    await conn.collection('adventure_states').insertOne({
+      userId: USER,
+      version: 2,
+      region: 'mines',
+      focusDone: 0,
+      herbs: 2,
+      potions: 0,
+      marks: ['sino', 'grolm-livre', 'nara'],
+      bonds: { nara: 0, bram: 1 },
+      pendingDecision: null,
+      lampLit: false,
+      endingId: null,
+    });
+
+    expect((await http.get(endpoint).expect(200)).body).toEqual({
+      regions: [
+        { id: 'forest', status: 'completed' },
+        { id: 'mines', status: 'active' },
+      ],
+      milestones: ['orvalho-salva', 'grolm-livre', 'nara-de-volta'],
+    });
+  });
+
   it('sem quest, ou em outra tarefa, o foco não anda a história', async () => {
     await focus();
     await chooseQuest();
