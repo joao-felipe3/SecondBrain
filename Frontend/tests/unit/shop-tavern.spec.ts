@@ -182,8 +182,9 @@ describe('sala da Taverna (/shop)', () => {
     expect(w.find('.stage').exists()).toBe(false);
     expect(w.find('.phone-status').text()).toBe('10 moedas');
     const rows = w.findAll('.shop-row');
+    // o botão diz o preço junto do verbo; sem poder comprar, só o motivo
     expect(rows.map((r) => r.find('.ph-btn, .ph-hero-btn').text())).toEqual([
-      'Resgatar',
+      expect.stringMatching(/^5\s*moedas\s*Resgatar$/),
       'Faltam 80 moedas',
     ]);
     expect(rows[0]!.text()).toContain('1 de 2 nesta semana');
@@ -197,5 +198,37 @@ describe('sala da Taverna (/shop)', () => {
 
     await w.findAll('.shop-link')[1]!.trigger('click');
     expect((w.vm as unknown as { lootOpen: boolean }).lootOpen).toBe(true);
+  });
+
+  it('no celular, a descrição abre ao tocar no nome e a vinheta segue o que a recompensa é', async () => {
+    setPhone(true);
+    const rewards = [
+      {
+        id: 'r1',
+        name: 'Um episódio',
+        description: 'Depois do jantar',
+        price: 5,
+        weeklyLimit: 0,
+        boughtThisWeek: 0,
+        active: true,
+      },
+      { id: 'r2', name: 'Cochilo', price: 5, weeklyLimit: 0, boughtThisWeek: 0, active: true },
+    ];
+    http.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/rewards')) return rewards;
+      return path.includes('loot') ? [] : { coins: 10 };
+    });
+    const w = mount(ShopRoom, { global: { stubs } });
+    await flushPromises();
+    const rows = w.findAll('.shop-row');
+    expect(rows.map((r) => r.get('img').attributes('src'))).toEqual([
+      '/imagens/phone/tavern-lute.webp',
+      '/imagens/phone/tavern-bottles.webp',
+    ]);
+    expect(rows[0]!.text()).not.toContain('Depois do jantar');
+    await rows[0]!.get('button.text').trigger('click');
+    expect(rows[0]!.text()).toContain('Depois do jantar');
+    // sem descrição não há o que abrir: o nome não vira botão
+    expect(rows[1]!.find('button.text').exists()).toBe(false);
   });
 });
