@@ -41,6 +41,8 @@ export const EXPORTED: Record<string, string> = {
   treinoExercicios: 'training_exercises',
   treinoMacrociclos: 'training_macrocycles',
   treinoMicrociclos: 'training_microcycles',
+  treinoSessoes: 'training_workout_logs',
+  treinoDor: 'training_pain_logs',
   diarioECronicas: 'chronicle_entries',
   rotina: 'routine_blocks',
   compromissos: 'commitments',

@@ -29,9 +29,9 @@
 
 ## Fatia 4 — Campo de Treino: Sessão Offline, Progressão, Cardio e Dor (Itens 24, 25, 26, 27, 28)
 
-- [ ] Tela de sessão para academia com fila offline (séries, reps, carga, RPE/RIR, descanso, última marca)
-- [ ] Sugestão de progressão com regra visível, volume semanal por grupo muscular, recordes e evolução
-- [ ] Cardio (duração, distância, zona + dados Fit3 quando houver) e registro seguro de dor/desconforto
+- [x] Tela de sessão para academia com fila offline (séries, reps, carga, RPE/RIR, descanso, última marca)
+- [x] Sugestão de progressão com regra visível, volume semanal por grupo muscular, recordes e evolução
+- [x] Cardio (duração, distância, zona + dados Fit3 quando houver) e registro seguro de dor/desconforto
 
 ## Fatia 5 — Registro e Nutrição (Itens 2, 3, 4, 13, 14, 15, 16, 17, 18, 19)
 

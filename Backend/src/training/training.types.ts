@@ -177,3 +177,162 @@ export const DEFAULT_EXERCISE_SEEDS: readonly SeedExerciseDefinition[] = [
     isCardio: true,
   },
 ];
+
+// --------------------------------------------------------------------------- Fatia 4 (Itens 24–28)
+
+export const CARDIO_ZONES = ['z1', 'z2', 'z3', 'z4', 'z5'] as const;
+export type CardioZone = (typeof CARDIO_ZONES)[number];
+
+export const CARDIO_SOURCES = ['manual', 'fit3_health_connect'] as const;
+export type CardioSource = (typeof CARDIO_SOURCES)[number];
+
+export const PROGRESSION_ACTIONS = [
+  'increase_load',
+  'increase_reps',
+  'hold',
+  'deload',
+  'hold_or_reduce',
+] as const;
+export type ProgressionAction = (typeof PROGRESSION_ACTIONS)[number];
+
+export const PROGRESSION_DECISIONS = ['pending', 'accepted', 'dismissed'] as const;
+export type ProgressionDecision = (typeof PROGRESSION_DECISIONS)[number];
+
+export const PAIN_BODY_AREAS = [
+  'shoulder',
+  'knee',
+  'lower_back',
+  'wrist',
+  'hip',
+  'ankle',
+  'neck',
+  'elbow',
+  'other',
+] as const;
+export type PainBodyArea = (typeof PAIN_BODY_AREAS)[number];
+
+export const PAIN_SEVERITIES = ['mild', 'moderate', 'sharp'] as const;
+export type PainSeverity = (typeof PAIN_SEVERITIES)[number];
+
+export const PAIN_SENSATIONS = [
+  'tightness',
+  'ache',
+  'sharp_pain',
+  'joint_discomfort',
+  'fatigue',
+] as const;
+export type PainSensation = (typeof PAIN_SENSATIONS)[number];
+
+export const PAIN_ACTIONS_TAKEN = [
+  'continued_modified',
+  'swapped_exercise',
+  'stopped_exercise',
+  'stopped_session',
+] as const;
+export type PainActionTaken = (typeof PAIN_ACTIONS_TAKEN)[number];
+
+export interface WorkoutSetLogData {
+  setNumber: number;
+  reps: number;
+  weightKg: number;
+  rpe: number | null;
+  rir: number | null;
+  restSeconds: number;
+  completed: boolean;
+  isWarmup: boolean;
+  notes: string;
+}
+
+export interface WorkoutExerciseLogData {
+  exerciseId: string | null;
+  name: string;
+  muscleGroup: MuscleGroup;
+  targetSets: number;
+  targetReps: string;
+  restSeconds: number;
+  substitutedFrom: string | null;
+  progressionDecision: ProgressionDecision;
+  sets: WorkoutSetLogData[];
+  notes: string;
+}
+
+export interface CardioEntryData {
+  modality: string;
+  durationMinutes: number;
+  distanceKm: number | null;
+  zone: CardioZone | null;
+  avgHeartRateBpm: number | null;
+  maxHeartRateBpm: number | null;
+  steps: number | null;
+  source: CardioSource;
+  notes: string;
+}
+
+export interface ExerciseLastMark {
+  exerciseKey: string;
+  exerciseName: string;
+  date: string;
+  workingSets: number;
+  topWeightKg: number;
+  minReps: number;
+  maxReps: number;
+  avgRpe: number | null;
+  avgRir: number | null;
+  summary: string;
+}
+
+export interface ProgressionSuggestion {
+  exerciseKey: string;
+  exerciseName: string;
+  action: ProgressionAction;
+  suggestedWeightKg: number | null;
+  suggestedReps: string | null;
+  deltaKg: number;
+  ruleLabel: string;
+  explanation: string;
+  lastMark: ExerciseLastMark | null;
+}
+
+export interface MuscleVolumeStat {
+  muscleGroup: MuscleGroup;
+  sets: number;
+  reps: number;
+  volumeKg: number;
+  previousWeekSets: number;
+  deltaSets: number;
+}
+
+export interface ExerciseEvolutionPoint {
+  date: string;
+  workoutId: string;
+  topWeightKg: number;
+  bestReps: number;
+  estimated1RmKg: number;
+  workingSets: number;
+  volumeKg: number;
+  avgRpe: number | null;
+}
+
+export interface ExerciseRecordStat {
+  exerciseKey: string;
+  exerciseName: string;
+  muscleGroup: MuscleGroup;
+  sessionsCount: number;
+  maxWeightKg: number;
+  maxWeightDate: string;
+  bestSetVolumeKg: number;
+  bestReps: number;
+  estimated1RmKg: number;
+  lastDate: string;
+  history: ExerciseEvolutionPoint[];
+}
+
+export interface PainSafetyGuidance {
+  level: 'caution' | 'stop_or_swap' | 'seek_professional';
+  headline: string;
+  recommendation: string;
+  disclaimer: string;
+  suggestedSubstitutes: string[];
+  recentOccurrencesIn14d: number;
+  recommendProfessional: boolean;
+}
