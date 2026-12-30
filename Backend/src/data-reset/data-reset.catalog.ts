@@ -85,6 +85,7 @@ export const RESET_GROUPS = {
     'study_quizzes',
     'study_sessions',
   ],
+  cozinha: ['nutrition_recipes', 'nutrition_meal_plans'],
   rotina: ['routine_blocks', 'commitments', 'absences', 'due_items', 'life_areas', 'if_then_rules'],
 } as const;
 
@@ -107,6 +108,8 @@ export const KEPT = [
   'guardian_focus',
   'monitoring_privacy_rules',
   'self_profiles',
+  // restrições e gostos: é o perfil da pessoa, como o de cima
+  'health_profiles',
   'game_rewards',
   'memory_state',
   'app_changes',

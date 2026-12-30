@@ -37,6 +37,7 @@ const GROUPS = [
   { id: 'historico', name: 'Histórico', what: 'foco, check-ins, sinais do corpo e crônicas' },
   { id: 'notas', name: 'Notas', what: '' },
   { id: 'academia', name: 'Academia', what: 'trilhas, cartões e questionários' },
+  { id: 'cozinha', name: 'Cozinha', what: 'receitas e cardápios (o perfil alimentar fica)' },
   { id: 'rotina', name: 'Rotina e agenda', what: 'blocos, compromissos, vencimentos e áreas' },
 ];
 
