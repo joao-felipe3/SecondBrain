@@ -31,7 +31,7 @@
 | Fase 17 - Polimento, Segurança e Mobile           | 38    | 25/28       | 32/35      | 30/33    | 11/38      | 🟡 92%      |
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 7/15        | 7/15       | 7/15     | 0/15       | 🟡 47%      |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 10/15       | 10/15      | 10/15    | 0/15       | 🟡 67%      |
 | Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36     | 0/36       | ⬜ 0%       |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%       |
 
@@ -1736,9 +1736,9 @@
 | 4   | **Mapeamento e Validação de Pré-requisitos**: Analisar se o usuário tem a base necessária para o tópico proposto e sugerir pequenos "módulos de aquecimento" quando necessário para reduzir a frustração                      | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 5   | **Curadoria de Conteúdo Sem Fricção**: Buscar e agregar links diretos para materiais gratuitos de qualidade (artigos, documentações, vídeos curtos relevantes) para cada etapa do roadmap de estudos                          | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 6   | **Resumos Executivos e Analogias por IA**: Gerar explicações simplificadas e analogias sob demanda para conceitos complexos, com opção de múltiplos níveis de profundidade (ex: "explique como se eu tivesse 10 anos")        | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
-| 7   | **Geração de Flashcards Automáticos**: Converter trechos teóricos lidos ou resumos em flashcards com pergunta e resposta para revisão ativa                                                                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | **Sistema de Repetição Espaçada (SRS)**: Algoritmo interno (estilo SuperMemo/SM2) que programa revisões periódicas de flashcards para consolidar a memória de longo prazo                                                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | **Quizzes e Drills Dinâmicos**: Gerar mini-testes objetivos ou de código para validar o conhecimento prático da etapa atual de estudos, com correção comentada imediata por IA                                                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | **Geração de Flashcards Automáticos**: Converter trechos teóricos lidos ou resumos em flashcards com pergunta e resposta para revisão ativa                                                                                   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 8   | **Sistema de Repetição Espaçada (SRS)**: Algoritmo interno (estilo SuperMemo/SM2) que programa revisões periódicas de flashcards para consolidar a memória de longo prazo                                                     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | **Quizzes e Drills Dinâmicos**: Gerar mini-testes objetivos ou de código para validar o conhecimento prático da etapa atual de estudos, com correção comentada imediata por IA                                                | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 10  | **Chat Integrado com o Tutor**: Canal de comunicação contínuo associado ao projeto de estudos para tirar dúvidas de sintaxe, teoria ou conceitos específicos                                                                  | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 11  | **Detecção de Bloqueios e Fadiga de Estudo**: Identificar anomalias cognitivas (ex: tempo excessivo na mesma lição, desvio de estimativa, RPE subjetivo alto) e propor uma intervenção leve                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 12  | **Intervenção Tutorada Antiprocrastinação**: Oferecer alternativas personalizadas de coping ao travar, como "iniciar micro-exercício de 2 min", "analisar código de exemplo pronto" ou "fazer uma pausa ativa"                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
