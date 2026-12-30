@@ -70,6 +70,19 @@ public class NoticeWidget extends AppWidgetProvider {
         refresh(context);
     }
 
+    /** O aviso desta `tag` que está no widget, ou nulo. */
+    static String snapshot(Context context, String tag) {
+        JSONObject notice = saved(context);
+        return notice == null || !notice.optString("tag").equals(tag) ? null : notice.toString();
+    }
+
+    /** Devolve o aviso que não pôde ser respondido, sem passar por cima de um mais novo. */
+    static void restore(Context context, String snapshot) {
+        if (snapshot == null || saved(context) != null) return;
+        NoticesPlugin.prefs(context).edit().putString(KEY, snapshot).apply();
+        refresh(context);
+    }
+
     /** A pessoa abriu o app ou respondeu um aviso: o foguinho volta a ficar aceso. */
     static void used(Context context) {
         NoticesPlugin.prefs(context).edit().putLong(USED, System.currentTimeMillis()).apply();
