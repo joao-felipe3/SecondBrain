@@ -111,9 +111,10 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 17,
     badgeTop: 56,
     shortLabel: 'Casa do Herói',
-    hint: 'Cozinha, preparo da semana e quarto privado com diário trancado.',
-    cta: 'Em construção',
+    hint: 'Cozinha com cardápio semanal na rotina, receitas e Plano B (quarto privado em breve).',
+    cta: 'Entrar em casa',
     cardSide: 'top',
+    featured: true,
   },
 ];
 
