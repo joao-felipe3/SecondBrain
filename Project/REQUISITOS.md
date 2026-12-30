@@ -32,7 +32,7 @@
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
-| Fase 19 - Treino e Alimentação                    | 36    | 5/36        | 5/36       | 5/36     | 0/36       | 🟡 Em andamento |
+| Fase 19 - Treino e Alimentação                    | 36    | 9/36        | 9/36       | 9/36     | 0/36       | 🟡 Em andamento |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%           |
 
 ---
@@ -1780,10 +1780,10 @@
 | 5   | **Cardápio da semana** montado sobre a Rotina Invisível: em cada refeição, onde a pessoa vai estar, quanto tempo tem e se há como esquentar | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 6   | **Plano B por refeição**: opção rápida, pronta ou de rua para quando o dia mudar, trocada com 1 toque                                       | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 7   | Receitas com ingredientes, porções, tempo, custo aproximado, validade e se podem ser congeladas ou levadas                                  | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
-| 8   | **Lista de compras** gerada do cardápio, somada por ingrediente, separada por setor e já sem o que há na despensa                           | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Despensa simples: o que tem, o que está acabando e o que vence logo, com receitas que usam esses itens                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | **Dia de cozinhar**: sequência de preparo do lote, porções para geladeira e congelador, e bloco reservado na rotina                         | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Lembretes de logística na véspera: descongelar, separar a marmita, comprar o que falta                                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 8   | **Lista de compras** gerada do cardápio, somada por ingrediente, separada por setor e já sem o que há na despensa                           | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | Despensa simples: o que tem, o que está acabando e o que vence logo, com receitas que usam esses itens                                      | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 10  | **Dia de cozinhar**: sequência de preparo do lote, porções para geladeira e congelador, e bloco reservado na rotina                         | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 11  | Lembretes de logística na véspera: descongelar, separar a marmita, comprar o que falta                                                      | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 12  | Repetir a semana anterior ou um cardápio salvo, mudando só o necessário                                                                     | Usabilidade |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Registro e nutrição

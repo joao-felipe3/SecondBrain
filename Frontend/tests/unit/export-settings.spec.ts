@@ -36,7 +36,7 @@ describe('Exportar tudo', () => {
     expect(clicked).toEqual([
       expect.stringMatching(/^second-brain-\d{4}-\d\d-\d\d\.json blob:arquivo$/),
     ]);
-    expect(wrapper.get('[role="status"]').text()).toContain('downloads');
+    expect(wrapper.get('[role="status"]').text()).toContain('foi salvo');
   });
 
   it('quando falha, diz e não baixa nada', async () => {

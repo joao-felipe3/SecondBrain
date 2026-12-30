@@ -35,6 +35,7 @@ describe('salas da guilda', () => {
     expect(roomOf('/city')!.id).toBe('city');
     expect(roomOf('/city/gate')!.id).toBe('gate');
     expect(roomOf('/academy')!.id).toBe('academy');
+    expect(roomOf('/market')!.id).toBe('market');
     expect(roomOf('/home')!.id).toBe('home');
     expect(roomOf('/outra-coisa')).toBeNull();
   });
@@ -176,6 +177,7 @@ describe('GuildRoomNav', () => {
       '/city',
       '/city/gate',
       '/academy',
+      '/market',
       '/home',
     ]);
     expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
@@ -183,6 +185,7 @@ describe('GuildRoomNav', () => {
       false,
       false,
       true,
+      false,
       false,
       false,
       false,
