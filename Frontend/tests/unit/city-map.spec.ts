@@ -59,7 +59,12 @@ describe('mapa de Athenodora', () => {
 
       const mapOpenPins = map.findAll('[data-map-pin="true"][data-place-state="open"]');
       expect(mapOpenPins.every((pin) => pin.element.tagName === 'A')).toBe(true);
-      expect(mapOpenPins.map((pin) => pin.attributes('href'))).toEqual(['/', '/city/gate', '/academy']);
+      expect(mapOpenPins.map((pin) => pin.attributes('href'))).toEqual([
+        '/',
+        '/city/gate',
+        '/academy',
+        '/home',
+      ]);
 
       const gatePin = map.get('[data-place-id="gate"]');
       await gatePin.trigger('mouseenter');
@@ -82,6 +87,7 @@ describe('mapa de Athenodora', () => {
         '/evolution',
         '/city/gate',
         '/academy',
+        '/home',
       ]);
       expect(directory.findAll('a').every((link) => link.element.tagName === 'A')).toBe(true);
     } finally {
@@ -94,14 +100,14 @@ describe('mapa de Athenodora', () => {
 
     try {
       const mapConstructions = map.findAll('[data-map-pin="true"][data-place-state="construction"]');
-      expect(mapConstructions).toHaveLength(3);
+      expect(mapConstructions).toHaveLength(2);
       expect(mapConstructions.every((building) => !building.find('a, button').exists())).toBe(true);
       expect(map.text()).not.toMatch(/\b20\d{2}\b/);
 
       await map.get('.city-view-toggle').trigger('click');
       const directory = map.get('[data-city-directory="true"]');
       const directoryConstructions = directory.findAll('[data-place-state="construction"]');
-      expect(directoryConstructions).toHaveLength(3);
+      expect(directoryConstructions).toHaveLength(2);
       expect(directoryConstructions.every((building) => !building.find('a, button').exists())).toBe(
         true,
       );
@@ -124,7 +130,7 @@ describe('mapa de Athenodora', () => {
     try {
       expect(map.find('[data-life]').exists()).toBe(false);
 
-      for (const id of ['hall', 'gate', 'academy']) {
+      for (const id of ['hall', 'gate', 'academy', 'home']) {
         const pin = map.get(`[data-place-id="${id}"]`);
         await pin.trigger('mouseenter');
         expect(map.get('[data-life]').attributes('data-life')).toBe(id);
@@ -161,7 +167,7 @@ describe('mapa de Athenodora', () => {
       await map.get('.city-view-toggle').trigger('click');
       const links = map.get('[data-city-directory="true"]').findAll('a');
       expect(links.map((link) => link.attributes('href'))).not.toContain('/shop');
-      expect(links).toHaveLength(9);
+      expect(links).toHaveLength(10);
     } finally {
       map.unmount();
     }

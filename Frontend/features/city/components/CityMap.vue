@@ -210,7 +210,9 @@
                       ? 'Fora dos muros: Campanha e Aventura'
                       : place.id === 'academy'
                         ? 'Tutores de estudo, pré-requisitos e roadmaps'
-                        : 'Visitar este lugar'
+                        : place.id === 'home'
+                          ? 'Cozinha: cardápio semanal na rotina, receitas e Plano B'
+                          : 'Visitar este lugar'
                   }}</span>
                 </span>
               </NuxtLink>
