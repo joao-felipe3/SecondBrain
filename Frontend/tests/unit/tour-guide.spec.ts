@@ -2,15 +2,17 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { nextTick, reactive, ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TourGuide from '~/features/tour/components/TourGuide.vue';
-import { TOUR_KEY } from '~/features/tour/composables/useTour';
+import { CHAPTERS } from '~/features/tour/composables/chapters';
+import { CHAPTERS_KEY, TOUR_KEY } from '~/features/tour/composables/useTour';
 
 const world = vi.hoisted(() => ({}) as Record<string, any>);
 vi.mock('~/stores/task', () => ({ useTaskStore: () => world.store }));
 vi.mock('~/composables/usePomodoro', () => ({
   usePomodoro: () => ({ isIdle: world.isIdle, state: world.timer }),
 }));
+vi.mock('~/composables/useGameSwitch', () => ({ useGameOn: () => ref(world.game) }));
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ path: '/' }),
+  useRoute: () => world.route,
   useRouter: () => ({ push: world.push }),
 }));
 vi.mock('~/composables/ui/usePhoneLayout', () => ({
@@ -45,6 +47,8 @@ describe('TourGuide', () => {
   beforeEach(() => {
     localStorage.clear();
     world.phone = true;
+    world.game = true;
+    world.route = reactive({ path: '/' });
     world.push = vi.fn();
     world.store = reactive({ tasks: [], lastLoadedAt: 0, loadTasks: vi.fn() });
     world.isIdle = ref(true);
@@ -117,5 +121,47 @@ describe('TourGuide', () => {
     await click(wrapper, 'Vamos');
     await click(wrapper, 'Pular passo');
     expect(saved()).toEqual({ step: 'finale' });
+  });
+
+  const chapters = () => JSON.parse(localStorage.getItem(CHAPTERS_KEY) ?? 'null');
+
+  it('na primeira visita à sala, oferece o capítulo e passa fala por fala', async () => {
+    world.route.path = '/tasks';
+    await open();
+    await loaded([{ _id: 'a' }]);
+    expect(wrapper.text()).toContain('Missões a fundo');
+    await click(wrapper, 'Mostrar');
+    const total = CHAPTERS[0]!.steps.length;
+    for (let i = 1; i < total; i += 1) await click(wrapper, 'Próximo');
+    expect(wrapper.text()).toContain(`${total} de ${total}`);
+    await click(wrapper, 'Fechar');
+    expect(chapters().seen).toEqual(['missoes']);
+    expect(wrapper.text()).toBe('');
+  });
+
+  it('capítulo recusado não se oferece de novo', async () => {
+    world.route.path = '/projects';
+    await open();
+    await loaded([{ _id: 'a' }]);
+    await click(wrapper, 'Agora não');
+    expect(chapters().seen).toEqual(['organizar']);
+    expect(wrapper.text()).toBe('');
+  });
+
+  it('a fala de outra sala oferece ir até ela', async () => {
+    world.route.path = '/calendar';
+    await open();
+    await loaded([{ _id: 'a' }]);
+    await click(wrapper, 'Mostrar');
+    await click(wrapper, 'Ir lá');
+    expect(world.push).toHaveBeenCalledWith('/day');
+  });
+
+  it('com o jogo desligado, o capítulo do jogo não se oferece', async () => {
+    world.game = false;
+    world.route.path = '/chronicles';
+    await open();
+    await loaded([{ _id: 'a' }]);
+    expect(wrapper.text()).toBe('');
   });
 });

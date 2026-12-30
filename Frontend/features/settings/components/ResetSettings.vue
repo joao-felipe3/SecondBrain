@@ -30,7 +30,7 @@
 import { computed, ref } from 'vue';
 import { apiRequest } from '~/composables/api/http';
 import { downloadExport, exportErrorMessage } from '~/composables/utils/downloadExport';
-import { TOUR_KEY } from '~/features/tour/composables/useTour';
+import { forgetTour } from '~/features/tour/composables/useTour';
 
 const GROUPS = [
   { id: 'missoes', name: 'Missões e projetos', what: 'hábitos, lixeira, "Um dia" e Descarga' },
@@ -66,7 +66,7 @@ async function run() {
     // o cronômetro guardado no aparelho apontaria para uma missão que não existe mais
     localStorage.removeItem('secondbrain:pomodoro:state');
     // começar do zero traz o Foguinho de volta
-    localStorage.removeItem(TOUR_KEY);
+    forgetTour();
     window.location.assign('/');
   } catch (cause) {
     error.value = exportErrorMessage(cause, 'Não foi possível apagar agora. Tente de novo.');

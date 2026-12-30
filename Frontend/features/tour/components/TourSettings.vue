@@ -2,15 +2,30 @@
 <template>
   <div class="tour-settings">
     <h3>Passeio do Foguinho</h3>
-    <p>Criar uma missão, focar e concluir, com ele apontando o caminho.</p>
-    <button type="button" @click="replay">Rever o passeio</button>
+    <p>Escolha um capítulo para ver. Os marcados com ✓ você já viu.</p>
+    <div class="tour-list">
+      <button type="button" @click="replay">Primeiros passos</button>
+      <button v-for="chapter in CHAPTERS" :key="chapter.id" type="button" @click="show(chapter.id)">
+        {{ chapters.seen.includes(chapter.id) ? '✓ ' : '' }}{{ chapter.title }}
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { startTour } from '../composables/useTour';
+import { CHAPTERS } from '../composables/chapters';
+import { endTour, openChapter, startTour, useTour } from '../composables/useTour';
 
 const emit = defineEmits<{ started: [] }>();
+
+const { chapters } = useTour();
+
+/** O balão dá lugar ao capítulo: o primeiro passeio, se estiver aberto, termina. */
+function show(id: string) {
+  endTour();
+  openChapter(id);
+  emit('started');
+}
 
 function replay() {
   startTour();
@@ -24,6 +39,11 @@ function replay() {
   gap: 0.6rem;
   justify-items: start;
   margin-top: 1.5rem;
+}
+.tour-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 h3 {
   margin: 0;

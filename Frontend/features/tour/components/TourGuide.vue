@@ -14,17 +14,27 @@
     >
       <span class="tour-mascot" :style="mascot" aria-hidden="true" />
       <div class="tour-balloon">
-        <p v-if="view.count" class="tour-count">Passo {{ view.count }} de 3</p>
+        <p v-if="view.count" class="tour-count">{{ view.count }}</p>
         <p class="tour-text">{{ view.text }}</p>
         <div class="tour-actions">
-          <button v-if="view.main" type="button" class="tour-main" @click="advance">
+          <button
+            v-if="view.main"
+            type="button"
+            class="tour-main"
+            @click="view.onMain ? view.onMain() : advance()"
+          >
             {{ view.main }}
           </button>
-          <button v-if="needsMural" type="button" class="tour-main" @click="router.push('/tasks')">
-            Ir ao Mural
+          <button v-if="view.goTo" type="button" class="tour-main" @click="router.push(view.goTo)">
+            {{ view.goTo === '/tasks' ? 'Ir ao Mural' : 'Ir lá' }}
           </button>
           <button v-if="view.skip" type="button" class="tour-quiet" @click="advance">Pular passo</button>
-          <button v-if="view.leave" type="button" class="tour-quiet" @click="endTour">
+          <button
+            v-if="view.leave"
+            type="button"
+            class="tour-quiet"
+            @click="view.onLeave ? view.onLeave() : endTour()"
+          >
             {{ view.leave }}
           </button>
         </div>
@@ -35,7 +45,18 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { endTour, loadTour, setTour, TOUR_STEPS, useTour } from '../composables/useTour';
+import { CHAPTERS, type Chapter } from '../composables/chapters';
+import {
+  closeChapter,
+  endTour,
+  goToStep,
+  loadTour,
+  openChapter,
+  setTour,
+  TOUR_STEPS,
+  useTour,
+} from '../composables/useTour';
+import { useGameOn } from '~/composables/useGameSwitch';
 import { useRoute, useRouter } from 'vue-router';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { usePomodoro } from '~/composables/usePomodoro';
@@ -51,20 +72,13 @@ const MOODS = {
 } as const;
 const HEIGHT = 96;
 
-const { tour } = useTour();
+const { tour, chapters } = useTour();
+const gameOn = useGameOn();
 const { isPhone } = usePhoneLayout();
 const { isIdle, state: timer } = usePomodoro();
 const taskStore = useTaskStore();
 const route = useRoute();
 const router = useRouter();
-
-// no computador não há um atalho em toda sala: os passos acontecem no Mural, e o balão leva até lá
-const needsMural = computed(
-  () =>
-    !isPhone.value &&
-    route.path !== '/tasks' &&
-    ['create', 'focus', 'conclude'].includes(tour.value?.step ?? ''),
-);
 
 const idOf = (task: Task) => String(task._id ?? task.id ?? '');
 const chosen = computed(() => taskStore.tasks.find((task) => idOf(task) === tour.value?.taskId));
@@ -72,15 +86,18 @@ const chosen = computed(() => taskStore.tasks.find((task) => idOf(task) === tour
 interface View {
   mood: keyof typeof MOODS;
   text: string;
-  count?: number;
+  count?: string;
   main?: string;
+  onMain?: () => void;
+  onLeave?: () => void;
+  goTo?: string;
   skip?: boolean;
   leave?: string;
   /** Onde pôr o aro, em ordem de preferência. */
   targets: string[];
 }
 
-const view = computed<View | null>(() => {
+const core = computed<View | null>(() => {
   const step = tour.value?.step;
   const phone = isPhone.value;
   const row = tour.value?.taskId ? `[data-task-id="${tour.value.taskId}"]` : null;
@@ -96,7 +113,7 @@ const view = computed<View | null>(() => {
     case 'create':
       return {
         mood: 'read',
-        count: 1,
+        count: 'Passo 1 de 3',
         text: phone
           ? 'Toque no + e em Nova Missão. Um nome já basta: preencha e salve.'
           : 'No Mural, clique em Novo Contrato. Um nome já basta: preencha e salve.',
@@ -112,7 +129,7 @@ const view = computed<View | null>(() => {
     case 'focus':
       return {
         mood: 'wave',
-        count: 2,
+        count: 'Passo 2 de 3',
         text: phone
           ? 'Missão no mural! Agora comece um foco nela: é só o relógio e a tarefa, sem mais nada.'
           : 'Missão no mural! Arraste para Em Andamento e toque no botão de foco do cartão.',
@@ -123,7 +140,7 @@ const view = computed<View | null>(() => {
     case 'running':
       return {
         mood: 'tea',
-        count: 2,
+        count: 'Passo 2 de 3',
         text: 'O relógio está andando. Pode trabalhar sossegado: quando o tempo acabar, eu aviso.',
         main: 'Entendi',
         leave: 'Sair',
@@ -132,7 +149,7 @@ const view = computed<View | null>(() => {
     case 'conclude':
       return {
         mood: 'read',
-        count: 3,
+        count: 'Passo 3 de 3',
         text: phone
           ? 'Terminou? No Mural, toque nos três pontinhos da missão e em Cumprida.'
           : 'Terminou? No Mural, arraste a missão para a coluna das cumpridas.',
@@ -147,13 +164,78 @@ const view = computed<View | null>(() => {
     case 'finale':
       return {
         mood: 'party',
-        text: 'É isso! Criar, focar, concluir. Se quiser rever o passeio, ele fica nos Ajustes.',
+        text: 'É isso! Criar, focar, concluir. Nas outras salas eu ofereço mostrar o resto, e tudo fica nos Ajustes.',
         main: 'Fechar',
         targets: [],
       };
     default:
       return null;
   }
+});
+
+/** Na ficha do herói não há rota: ela abre por cima de qualquer sala. */
+const heroOpen = ref(false);
+/** A sala onde o primeiro passeio acabou: ali o Foguinho não emenda outra oferta. */
+const quietPath = ref('');
+watch(
+  () => tour.value?.step,
+  (step, before) => {
+    if (step === 'done' && before) quietPath.value = route.path;
+  },
+);
+
+const active = computed(() => CHAPTERS.find((chapter) => chapter.id === chapters.value.active));
+
+const offered = computed(() => {
+  // só com o app carregado (sem a tela da senha) e sem o primeiro passeio no meio
+  if (route.path === quietPath.value) return undefined;
+  if (!taskStore.lastLoadedAt || (tour.value && tour.value.step !== 'done')) return undefined;
+  if (!tour.value && !taskStore.tasks.length) return undefined;
+  const here = (chapter: Chapter) => {
+    if (chapter.when === 'focus') return !isIdle.value;
+    if (chapter.when === 'hero') return heroOpen.value;
+    if (chapter.id === 'jogo' && !gameOn.value) return false;
+    return !!chapter.rooms?.includes(route.path);
+  };
+  return CHAPTERS.find((chapter) => !chapters.value.seen.includes(chapter.id) && here(chapter));
+});
+
+const view = computed<View | null>(() => {
+  if (core.value) {
+    const onBoard = ['create', 'focus', 'conclude'].includes(tour.value?.step ?? '');
+    // no computador não há um atalho em toda sala: os passos acontecem no Mural, e o balão leva até lá
+    return !isPhone.value && onBoard && route.path !== '/tasks'
+      ? { ...core.value, goTo: '/tasks' }
+      : core.value;
+  }
+  const chapter = active.value;
+  if (chapter) {
+    const index = Math.min(chapters.value.index, chapter.steps.length - 1);
+    const step = chapter.steps[index]!;
+    const last = index === chapter.steps.length - 1;
+    return {
+      mood: chapter.mood,
+      count: `${chapter.title}: ${index + 1} de ${chapter.steps.length}`,
+      text: (!isPhone.value && step.desktop) || step.text,
+      main: last ? 'Fechar' : 'Próximo',
+      onMain: () => (last ? closeChapter(chapter.id) : goToStep(index + 1)),
+      leave: last ? undefined : 'Sair',
+      onLeave: () => closeChapter(chapter.id),
+      goTo: step.route && step.route !== route.path ? step.route : undefined,
+      targets: step.targets ?? [],
+    };
+  }
+  const offer = offered.value;
+  if (!offer) return null;
+  return {
+    mood: 'wave',
+    text: `Quer que eu mostre “${offer.title}”? São ${offer.steps.length} dicas rápidas.`,
+    main: 'Mostrar',
+    onMain: () => openChapter(offer.id),
+    leave: 'Agora não',
+    onLeave: () => closeChapter(offer.id),
+    targets: [],
+  };
 });
 
 const mascot = computed(() => {
@@ -245,6 +327,7 @@ function findTarget(selectors: string[]) {
 }
 
 function place() {
+  heroOpen.value = !!document.querySelector('.hero-sheet');
   if (!view.value) return;
   formOpen.value = !!document.querySelector('.contract-folio, .mural-stage.is-zoomed');
   const box = formOpen.value ? null : findTarget(view.value.targets);
@@ -270,104 +353,4 @@ onMounted(() => {
 onBeforeUnmount(() => clearInterval(timerId));
 </script>
 
-<style scoped>
-.tour-ring {
-  position: fixed;
-  z-index: 5000;
-  border: 3px solid #ffb02e;
-  border-radius: 12px;
-  box-shadow: 0 0 0 3px rgba(60, 25, 5, 0.55);
-  pointer-events: none;
-  animation: tour-pulse 1.2s ease-in-out infinite;
-}
-.tour-card {
-  position: fixed;
-  z-index: 5001;
-  left: 16px;
-  bottom: 24px;
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  width: min(430px, calc(100vw - 32px));
-  pointer-events: none;
-}
-.tour-card.is-top {
-  top: 16px;
-  bottom: auto;
-  align-items: flex-start;
-}
-:global(html.is-phone .tour-card) {
-  left: 8px;
-  bottom: calc(88px + env(safe-area-inset-bottom));
-  width: calc(100vw - 16px);
-}
-:global(html.is-phone .tour-card.is-top) {
-  top: calc(8px + env(safe-area-inset-top));
-  bottom: auto;
-}
-.tour-mascot {
-  flex: none;
-  image-rendering: pixelated;
-  background-repeat: no-repeat;
-  animation-name: tour-frames;
-  animation-iteration-count: infinite;
-}
-.tour-balloon {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  background: #fff6e2;
-  border: 2px solid #6a4520;
-  border-radius: 14px;
-  box-shadow: 0 6px 18px rgba(20, 8, 0, 0.45);
-  color: #35190a;
-  pointer-events: auto;
-}
-.tour-count {
-  margin: 0 0 2px;
-  color: #8a5a24;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-.tour-text {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.35;
-}
-.tour-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-top: 8px;
-}
-.tour-actions button {
-  min-height: 32px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.tour-main {
-  padding: 4px 16px;
-  background: #a8431a;
-  border: 1.5px solid #6a2a0c;
-  color: #fff6e2;
-}
-.tour-quiet {
-  padding: 4px 2px;
-  background: none;
-  border: 0;
-  color: #6a4520;
-  text-decoration: underline;
-}
-@keyframes tour-frames {
-  to {
-    background-position-x: var(--tour-end);
-  }
-}
-@keyframes tour-pulse {
-  50% {
-    transform: scale(1.07);
-  }
-}
-</style>
+<style scoped src="./TourGuide.css"></style>
