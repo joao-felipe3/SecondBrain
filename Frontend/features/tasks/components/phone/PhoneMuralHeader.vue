@@ -55,6 +55,26 @@
           </svg>
         </button>
 
+        <!-- o que foi guardado ou apagado: à vista, e não no fim da gaveta de filtros -->
+        <button
+          type="button"
+          class="shelf-square-btn phone-archive"
+          aria-label="Um dia e lixeira"
+          @click="openTaskArchive"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M3 8.2C3 5.6 4.9 4 7 4h6c2.1 0 4 1.6 4 4.2V16H3V8.2Z"
+              fill="rgba(255, 236, 188, 0.16)"
+              stroke="#f9e7be"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path d="M3 9.2h14" stroke="#f9e7be" stroke-width="1.8" />
+            <rect x="8.4" y="8" width="3.2" height="4" rx="0.8" fill="#f9e7be" />
+          </svg>
+        </button>
+
         <button
           type="button"
           class="shelf-square-btn phone-filter"
@@ -163,6 +183,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
+import { openTaskArchive } from '~/composables/useTaskArchive';
 import { useMonitoring } from '~/composables/useMonitoring';
 import PhoneHallChromeOrn from '~/features/hall/components/PhoneHallChromeOrn.vue';
 import PhoneHeroBanner from '~/features/hall/components/PhoneHeroBanner.vue';
