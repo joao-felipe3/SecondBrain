@@ -15,6 +15,7 @@ export * from './github.events';
 export * from './brain-dump.events';
 export * from './note.events';
 export * from './intervention.events';
+export * from './study.events';
 export * from './domain-event-bus';
 export * from './on-domain-event.decorator';
 export * from './event-failures.service';

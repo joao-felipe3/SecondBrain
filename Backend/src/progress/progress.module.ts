@@ -17,6 +17,7 @@ import { CalendarProgressService } from './services/calendar-progress.service';
 import { GithubProgressService } from './services/github-progress.service';
 import { GuardianProgressService } from './services/guardian-progress.service';
 import { ProgressLearningService } from './services/progress-learning.service';
+import { StudyProgressService } from './services/study-progress.service';
 import { SuggestionsService } from './services/suggestions.service';
 import { TaskProgressService } from './services/task-progress.service';
 import { TaskLinksService } from './services/task-links.service';
@@ -45,6 +46,7 @@ import { TaskLinksService } from './services/task-links.service';
     CalendarProgressService,
     GithubProgressService,
     GuardianProgressService,
+    StudyProgressService,
     ProgressEventsListener,
     SuggestionsService,
     TaskLinksService,

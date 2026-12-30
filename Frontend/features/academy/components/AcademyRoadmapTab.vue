@@ -130,6 +130,13 @@
 
             <div class="academy-module-meta">
               <span class="academy-duration">{{ formatStudyDuration(mod.estimatedMinutes) }}</span>
+              <button
+                type="button"
+                class="academy-chip is-focus-entry"
+                @click="$emit('focus-module', mod.id)"
+              >
+                🧘 Modo Estudo
+              </button>
               <button type="button" class="academy-chip" @click="$emit('study-module', mod.id)">
                 Estudar →
               </button>
@@ -223,6 +230,7 @@ const emit = defineEmits<{
   'reorder-modules': [moduleIds: string[]];
   'update-prereq': [prerequisiteId: string, status: PrerequisiteStatus];
   'study-module': [moduleId: string];
+  'focus-module': [moduleId: string];
 }>();
 
 const showAddForm = ref(false);

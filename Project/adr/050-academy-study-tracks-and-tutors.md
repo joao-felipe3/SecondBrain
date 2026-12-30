@@ -51,7 +51,14 @@ O domínio de estudos precisa crescer de forma incremental (5 fatias) sem acopla
 - **SM-2 determinístico (`academy-srs.rules.ts`):** `easeFactor` inicial `2.5` (limites `1.3`–`3.0`), reaprendizado de `10 min` ao marcar `again` (com incremento de `lapses`), teto de `365 dias`, limite de `20` cartões novos por sessão e marco de maturidade em `21 dias`.
 - **Gabarito oculto e fallback local:** enquanto `status === 'open'`, `toClientQuestion` omite `correctIndex`, `modelAnswer` e `explanation`. Questões objetivas são corrigidas localmente; respostas abertas/código passam por `academy.quiz-grade` (com `sanitizeAiText`), caindo para modo `self-check` (`scorePercent: null`) quando `allowAi === false` ou a IA falha.
 
-### 2.6 Entrega em 5 fatias verticais
+### 2.6 Fatia 4: Modo de Estudo Minimalista, Fadiga, Coping e Fonte `'study'` (Itens 11, 12 e 14)
+
+- **Sessões e notas rápidas:** coleção `study_sessions` (registrada no `EXPORTED` de `data-export.catalog.ts`) + campo `quickNotes` no módulo.
+- **Radar de bloqueios (`academy-focus.rules.ts`):** regra determinística detecta desvio ≥ 25% da estimativa, sessão longa ≥ 60 min, RPE ≥ 8 (ou média recente ≥ 7,5), ≥ 3 sessões no módulo sem concluir e sinal explícito de travamento.
+- **Intervenção de coping (`academy.coping`):** gera `micro-exercise` (2 min), `worked-example` ou `active-break` (5 min) via `generateValidated` com fallback determinístico local quando `allowAi === false`.
+- **Fonte `'study'` (`ADR-024`):** ao registrar sessão, `AcademyFocusService` publica `study.session_logged` no `DomainEventBus`; `StudyProgressService` (desacoplado em `progress/`) propõe uma sugestão de sessão na tarefa aberta compatível do projeto vinculado quando a fonte `'study'` está ligada.
+
+### 2.7 Entrega em 5 fatias verticais
 
 1. **Fatia 1:** Fundação da Academia (`/academy`), CRUD de trilhas, configuração de tutor + privacidade, pré-requisitos com aquecimento e roadmap gerável/editável (itens 1, 3, 4 e base do 15).
 2. **Fatia 2:** Pesquisa web em dois níveis, curadoria por módulo, resumos/analogias em múltiplos níveis (`ELI10`, `Prático`, `Aprofundado`) e chat contínuo com o tutor (itens 2, 5, 6 e 10).

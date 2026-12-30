@@ -14,6 +14,7 @@ import {
   UpdateStudyTrackDto,
 } from './academy.dto';
 import { AcademyFlashcardsService } from './academy-flashcards.service';
+import { AcademyFocusService } from './academy-focus.service';
 import { AcademyPlannerService } from './academy-planner.service';
 import { AcademyQuizService } from './academy-quiz.service';
 import { AcademyResearchService } from './academy-research.service';
@@ -30,6 +31,7 @@ export class AcademyController {
     private readonly tutor: AcademyTutorService,
     private readonly flashcards: AcademyFlashcardsService,
     private readonly quizzes: AcademyQuizService,
+    private readonly focus: AcademyFocusService,
   ) {}
 
   @Get('deep-research/status')
@@ -69,6 +71,7 @@ export class AcademyController {
       this.tutor.clearMessages(userId, id),
       this.flashcards.clearTrack(userId, id),
       this.quizzes.clearTrack(userId, id),
+      this.focus.clearTrack(userId, id),
     ]);
     return this.academy.remove(userId, id);
   }
