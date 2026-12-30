@@ -341,7 +341,9 @@ export class TrainingWorkoutService {
   async removeWorkout(userId: string | undefined, id: string): Promise<{ deleted: true }> {
     const uid = userIdOr(userId);
     if (!isValidObjectId(id)) throw new BadRequestException('Sessão de treino inválida.');
-    const removed = await this.workoutModel.findOneAndDelete({ _id: id, userId: { $eq: uid } }).exec();
+    const removed = await this.workoutModel
+      .findOneAndDelete({ _id: { $eq: String(id) }, userId: { $eq: uid } })
+      .exec();
     if (!removed) throw new NotFoundException('Registro de treino não encontrado.');
     return { deleted: true };
   }
@@ -531,7 +533,7 @@ export class TrainingWorkoutService {
   ): Promise<string[]> {
     if (exerciseId && isValidObjectId(exerciseId)) {
       const doc = await this.exerciseModel
-        .findOne({ _id: exerciseId, userId: { $eq: uid } })
+        .findOne({ _id: { $eq: String(exerciseId) }, userId: { $eq: uid } })
         .lean()
         .exec();
       if (doc) return ((asRec(doc).substitutes as string[]) ?? []).slice();
@@ -551,7 +553,9 @@ export class TrainingWorkoutService {
   async removePainLog(userId: string | undefined, id: string): Promise<{ deleted: true }> {
     const uid = userIdOr(userId);
     if (!isValidObjectId(id)) throw new BadRequestException('Registro de dor inválido.');
-    const removed = await this.painModel.findOneAndDelete({ _id: id, userId: { $eq: uid } }).exec();
+    const removed = await this.painModel
+      .findOneAndDelete({ _id: { $eq: String(id) }, userId: { $eq: uid } })
+      .exec();
     if (!removed) throw new NotFoundException('Registro de dor não encontrado.');
     return { deleted: true };
   }

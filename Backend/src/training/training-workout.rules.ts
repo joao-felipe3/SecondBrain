@@ -40,15 +40,14 @@ export function normalizeExerciseKey(name: string, exerciseId?: string | null): 
 }
 
 export function parseTargetRepRange(targetReps: string): { min: number; max: number } {
-  const match = /(\d+)\s*[-–a]\s*(\d+)/i.exec(targetReps);
-  if (match) {
-    const a = Math.max(1, Number(match[1]));
-    const b = Math.max(a, Number(match[2]));
+  const nums = targetReps.slice(0, 24).match(/\d{1,3}/g);
+  if (nums && nums.length >= 2) {
+    const a = Math.max(1, Number(nums[0]));
+    const b = Math.max(a, Number(nums[1]));
     return { min: a, max: b };
   }
-  const single = /(\d+)/.exec(targetReps);
-  if (single) {
-    const val = Math.max(1, Number(single[1]));
+  if (nums && nums.length === 1) {
+    const val = Math.max(1, Number(nums[0]));
     return { min: val, max: val };
   }
   return { min: 8, max: 12 };
