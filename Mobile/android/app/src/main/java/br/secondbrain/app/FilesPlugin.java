@@ -20,13 +20,22 @@ import java.nio.charset.StandardCharsets;
 @CapacitorPlugin(name = "Files")
 public class FilesPlugin extends Plugin {
 
+    /**
+     * O Android guarda os dados da chamada no estado da tela enquanto o seletor está aberto, e esse estado não passa de
+     * cerca de 500 KB: com o texto ali, o app fecha e o arquivo fica vazio. Por isso o texto espera aqui.
+     */
+    private String pending;
+
     @PluginMethod
     public void save(PluginCall call) {
         String name = call.getString("name");
-        if (name == null || call.getString("text") == null) {
+        String text = call.getString("text");
+        if (name == null || text == null) {
             call.reject("Falta o nome ou o conteúdo.");
             return;
         }
+        pending = text;
+        call.getData().remove("text");
         Intent pick = new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("application/json")
@@ -36,6 +45,8 @@ public class FilesPlugin extends Plugin {
 
     @ActivityCallback
     private void picked(PluginCall call, ActivityResult result) {
+        String text = pending;
+        pending = null;
         if (call == null) return;
         Intent data = result.getData();
         Uri uri = data == null ? null : data.getData();
@@ -44,8 +55,8 @@ public class FilesPlugin extends Plugin {
             return;
         }
         try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "wt")) {
-            if (out == null) throw new IOException("sem acesso ao arquivo");
-            out.write(call.getString("text").getBytes(StandardCharsets.UTF_8));
+            if (out == null || text == null) throw new IOException("sem acesso ao arquivo");
+            out.write(text.getBytes(StandardCharsets.UTF_8));
             call.resolve();
         } catch (IOException | SecurityException failed) {
             call.reject("Não deu para gravar o arquivo.");
