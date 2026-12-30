@@ -11,6 +11,9 @@
       </div>
 
       <div class="hero-house-wings" aria-label="Alas da Casa do Herói">
+        <NuxtLink to="/market" class="wing-pill is-open" style="text-decoration: none">
+          🛒 Mercado &amp; Dia de Cozinhar →
+        </NuxtLink>
         <span class="wing-pill is-open">🍳 Cozinha · Aberta</span>
         <span class="wing-pill is-soon">🔐 Quarto &amp; Diário · Em breve</span>
       </div>

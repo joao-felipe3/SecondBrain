@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { RoutineService } from '../routine/routine.service';
@@ -31,8 +31,11 @@ import type {
   RecipeIngredient,
   SlotCompatibilityWarning,
 } from './nutrition.types';
+import { BatchPrepPlan } from './schemas/batch-prep-plan.schema';
 import { HealthProfile } from './schemas/health-profile.schema';
 import { NutritionRecipe } from './schemas/nutrition-recipe.schema';
+import { PantryItem } from './schemas/pantry-item.schema';
+import { ShoppingList } from './schemas/shopping-list.schema';
 import { WeeklyMealPlan } from './schemas/weekly-meal-plan.schema';
 
 export interface HealthProfileView {
@@ -255,6 +258,9 @@ export class NutritionService {
     @InjectModel(NutritionRecipe.name) private readonly recipeModel: Model<NutritionRecipe>,
     @InjectModel(WeeklyMealPlan.name) private readonly planModel: Model<WeeklyMealPlan>,
     private readonly routine: RoutineService,
+    @Optional() @InjectModel(PantryItem.name) private readonly pantryModel?: Model<PantryItem>,
+    @Optional() @InjectModel(ShoppingList.name) private readonly shoppingModel?: Model<ShoppingList>,
+    @Optional() @InjectModel(BatchPrepPlan.name) private readonly prepModel?: Model<BatchPrepPlan>,
   ) {}
 
   // ----------------------------------------------------------------------------------------------- perfil
@@ -776,7 +782,7 @@ export class NutritionService {
 
   async exportAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [profile, recipes, mealPlans] = await Promise.all([
+    const [profile, recipes, mealPlans, pantryItems, shoppingLists, prepPlans] = await Promise.all([
       this.getProfile(uid),
       this.listRecipes(uid, { includeArchived: true }),
       this.planModel
@@ -784,6 +790,24 @@ export class NutritionService {
         .sort({ weekStart: -1 })
         .lean()
         .exec(),
+      this.pantryModel
+        ? this.pantryModel
+            .find({ userId: { $eq: uid } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.shoppingModel
+        ? this.shoppingModel
+            .find({ userId: { $eq: uid } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.prepModel
+        ? this.prepModel
+            .find({ userId: { $eq: uid } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
     ]);
     return {
       exportedAt: new Date().toISOString(),
@@ -801,15 +825,27 @@ export class NutritionService {
           slots: doc.slots ?? [],
         };
       }),
+      pantryItems,
+      shoppingLists,
+      prepPlans,
     };
   }
 
   async deleteAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [profiles, recipes, mealPlans] = await Promise.all([
+    const [profiles, recipes, mealPlans, pantry, shopping, prep] = await Promise.all([
       this.profileModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.recipeModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.planModel.deleteMany({ userId: { $eq: uid } }).exec(),
+      this.pantryModel
+        ? this.pantryModel.deleteMany({ userId: { $eq: uid } }).exec()
+        : Promise.resolve(null),
+      this.shoppingModel
+        ? this.shoppingModel.deleteMany({ userId: { $eq: uid } }).exec()
+        : Promise.resolve(null),
+      this.prepModel
+        ? this.prepModel.deleteMany({ userId: { $eq: uid } }).exec()
+        : Promise.resolve(null),
     ]);
     return {
       deleted: true,
@@ -817,6 +853,9 @@ export class NutritionService {
         profiles: profiles.deletedCount ?? 0,
         recipes: recipes.deletedCount ?? 0,
         mealPlans: mealPlans.deletedCount ?? 0,
+        ...(pantry ? { pantryItems: pantry.deletedCount ?? 0 } : {}),
+        ...(shopping ? { shoppingLists: shopping.deletedCount ?? 0 } : {}),
+        ...(prep ? { prepPlans: prep.deletedCount ?? 0 } : {}),
       },
     };
   }

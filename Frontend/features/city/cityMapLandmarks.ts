@@ -86,9 +86,10 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 18,
     badgeTop: 58,
     shortLabel: 'Mercado',
-    hint: 'Barracas de compras, planejamento de ingredientes e controle de despensa.',
-    cta: 'Em construção',
+    hint: 'Lista de compras automática por setor, despensa simples, Dia de Cozinhar e lembretes na véspera.',
+    cta: 'Ir ao Mercado',
     cardSide: 'top',
+    featured: true,
   },
   {
     id: 'home',
