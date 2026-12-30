@@ -166,6 +166,8 @@ describe('Academia — Modo de Estudo Minimalista e Coping (Fatia 4)', () => {
     try {
       await flushPromises();
       expect(useFocusMode().isFocusMode.value).toBe(true);
+      // a tela do relógio não pode abrir por cima do estudo
+      expect(useFocusMode().hasOwnScreen.value).toBe(true);
       expect(wrapper.text()).toContain('Cada valor em Rust tem exatamente um dono');
       expect(wrapper.text()).toContain('Tempo acima da estimativa');
 
@@ -204,5 +206,61 @@ describe('Academia — Modo de Estudo Minimalista e Coping (Fatia 4)', () => {
     }
 
     expect(useFocusMode().isFocusMode.value).toBe(false);
+  });
+
+  const loaded = {
+    trackId: 'track-1',
+    moduleId: 'mod-1',
+    quickNotes: 'Nota inicial do módulo',
+    sessions: [],
+    totalLoggedMinutes: 0,
+    averageRpe: null,
+    diagnostics: {
+      blocked: false,
+      severity: 'none' as const,
+      signals: [],
+      summary: '',
+      recommendedKind: 'micro-exercise' as const,
+    },
+  };
+  const url = '/academy/tracks/track-1/modules/mod-1/notes';
+  const mountMode = () =>
+    mount(AcademyStudyMode, { props: { track: makeTrack(), initialModuleId: 'mod-1' } });
+
+  it('grava as notas sozinho ao parar de digitar e ao sair sem tocar em salvar', async () => {
+    vi.useFakeTimers();
+    apiMock.get.mockResolvedValue(loaded);
+    apiMock.patch.mockImplementation((_url: string, body: { notes: string }) =>
+      Promise.resolve({ quickNotes: body.notes }),
+    );
+    const wrapper = mountMode();
+    try {
+      await flushPromises();
+      const notes = wrapper.get('.academy-notes-area');
+      await notes.setValue('parou de digitar');
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(apiMock.patch).toHaveBeenLastCalledWith(url, { notes: 'parou de digitar' });
+
+      await notes.setValue('saiu na hora');
+      wrapper.unmount();
+      await flushPromises();
+      expect(apiMock.patch).toHaveBeenLastCalledWith(url, { notes: 'saiu na hora' });
+      expect(apiMock.patch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('não grava por cima das notas quando elas não puderam ser carregadas', async () => {
+    apiMock.get.mockRejectedValue(new Error('sem rede'));
+    apiMock.post.mockRejectedValue(new Error('sem rede'));
+    const wrapper = mountMode();
+    await flushPromises();
+    expect(wrapper.get('.academy-notes-area').attributes('disabled')).toBeDefined();
+    await wrapper.get('.academy-session-form').trigger('submit');
+    await flushPromises();
+    expect(apiMock.post.mock.calls[0]![1].notes).toBeUndefined();
+    wrapper.unmount();
+    expect(apiMock.patch).not.toHaveBeenCalled();
   });
 });

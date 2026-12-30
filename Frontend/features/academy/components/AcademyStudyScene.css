@@ -1,0 +1,315 @@
+/* Modo de Estudo: a mesma ideia do modo foco, numa sala de estudo */
+.academy-study-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  background: #120b08;
+  color: #f4e6ca;
+}
+
+/* a arte é 400 x 224: cobre a tela sem deformar, e o herói é posto em % dela */
+.study-stage {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100vw, calc(100dvh * 400 / 224));
+  aspect-ratio: 400 / 224;
+  background: url('/sprites/study/sala-estudo.webp') center / 100% 100%;
+  image-rendering: pixelated;
+  transform: translateX(-50%);
+}
+
+.study-hero {
+  position: absolute;
+  top: 41%;
+  left: 35.3%;
+  width: 31%;
+  aspect-ratio: 1;
+  background: url('/sprites/study/heroi-leitura.webp') 25% 0 / 500% 100%;
+  filter: drop-shadow(0 0 18px rgb(90 220 255 / 30%));
+  image-rendering: pixelated;
+  animation: study-read 1.5s steps(5) infinite;
+}
+
+@keyframes study-read {
+  from {
+    background-position-x: 0;
+  }
+
+  to {
+    background-position-x: 125%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-hero {
+    animation: none;
+  }
+}
+
+.study-kicker {
+  color: #c8963e;
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.study-module,
+.study-bar,
+.study-panel {
+  border: 1px solid #6d5030;
+  border-radius: 0.7rem;
+  background: rgb(27 17 10 / 92%);
+}
+
+.study-module {
+  position: absolute;
+  top: 1.4rem;
+  left: clamp(0.8rem, 4vw, 4rem);
+  display: grid;
+  gap: 0.5rem;
+  width: min(27rem, calc(50vw - 9rem));
+  padding: 0.85rem 1.1rem;
+  border-left: 4px solid #a4552a;
+  text-align: center;
+}
+
+.study-module h2 {
+  margin: 0;
+  color: #ffe8b8;
+  font-size: 1.1rem;
+}
+
+.study-module select {
+  width: 100%;
+  min-width: 0;
+}
+
+.study-capture {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.study-capture input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #6d5030;
+  border-radius: 0.5rem;
+  background: #1b110b;
+  color: #f7ebd2;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.study-link {
+  border: 0;
+  background: none;
+  color: #d2bc97;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.study-timer {
+  position: absolute;
+  top: 1.2rem;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  transform: translateX(-50%);
+}
+
+.study-ring {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 11rem;
+  height: 11rem;
+  border: 0.5rem solid rgb(232 194 106 / 28%);
+  border-top-color: #e8c26a;
+  border-radius: 50%;
+  background: rgb(10 8 8 / 65%);
+}
+
+.study-ring .study-kicker {
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+}
+
+.study-ring b {
+  font-size: 2.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.study-presets {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.study-presets .academy-chip {
+  background-color: rgb(27 17 10 / 92%);
+  white-space: nowrap;
+}
+
+.study-presets .academy-chip.is-active {
+  background-color: #8c2318;
+}
+
+.study-messages {
+  position: absolute;
+  right: 1rem;
+  bottom: 6.5rem;
+  left: 1rem;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.study-bar {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.7rem 1rem;
+  transform: translateX(-50%);
+}
+
+.study-bar .is-open {
+  border-color: #e8c26a;
+}
+
+.study-bar .is-alert {
+  background: #7a2418;
+}
+
+.study-exit {
+  background: #8c2318;
+}
+
+.study-panel {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  right: 1rem;
+  /* deixa a barra de ações à vista para trocar de painel */
+  bottom: 6.2rem;
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  width: min(36rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: 1rem 1.2rem;
+  background: #1b110a;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.study-panel > * {
+  min-width: 0;
+}
+
+.study-panel section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.study-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.study-panel-head h3 {
+  margin: 0;
+  color: #ffe5ad;
+}
+
+/* o título do cartão de ajuda já está no topo do painel */
+.study-panel .academy-coping-box {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+@media (max-width: 959px), (orientation: portrait) {
+  .study-stage {
+    bottom: 7.5rem;
+    width: max(100vw, calc(52dvh * 400 / 224));
+  }
+
+  /* em coluna, o cronômetro nunca encosta no cartão, qualquer que seja o nome do módulo */
+  .study-module {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: auto;
+    margin: 0.5rem 0.5rem 0;
+    padding: 0.6rem 0.7rem;
+  }
+
+  .study-module.has-select h2,
+  .study-track {
+    display: none;
+  }
+
+  .study-timer {
+    position: relative;
+    top: auto;
+    left: auto;
+    margin-top: 0.6rem;
+    transform: none;
+  }
+
+  .study-bar .study-exit {
+    grid-column: span 3;
+  }
+
+  .study-ring {
+    width: 8rem;
+    height: 8rem;
+  }
+
+  .study-ring b {
+    font-size: 1.9rem;
+  }
+
+  .study-bar {
+    bottom: 0.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    width: calc(100vw - 1rem);
+    box-sizing: border-box;
+    padding: 0.5rem;
+  }
+
+  .study-bar .academy-btn {
+    min-width: 0;
+    padding-inline: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .study-messages {
+    bottom: 9rem;
+  }
+
+  .study-panel {
+    z-index: 2;
+    top: 22dvh;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    border-radius: 0.9rem 0.9rem 0 0;
+  }
+}
