@@ -30,3 +30,6 @@
   app.
 - Sem aviso ao vivo, não há botão: o widget não controla um cronômetro que não pediu nada. A nota de esforço continua no app.
 - Só na tela inicial: o Android do celular não põe widgets de apps na tela de bloqueio.
+- **Visual:** um cenário do app, o foguinho animado (`ViewFlipper`) com a cara da situação e botões grossos. O título e os
+  rótulos são desenhados em imagem com a Irish Grover (licença Apache 2.0, do repositório Google Fonts), porque o widget não
+  aplica fonte própria nos textos.

@@ -7,6 +7,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.List;
@@ -78,8 +81,41 @@ public class NoticeWidget extends AppWidgetProvider {
         long now = System.currentTimeMillis();
         long at = notice == null ? 0 : notice.optLong("at");
         boolean shown = NoticeWidgetRules.shown(at, now);
-        views.setTextViewText(R.id.widget_title, shown ? notice.optString("title") : "SecondBrain");
-        views.setTextViewText(R.id.widget_body, shown ? notice.optString("body") : "Nada esperando resposta.");
+        JSONObject data = shown ? notice.optJSONObject("data") : null;
+
+        String title = "Tudo em dia";
+        String body = "O foguinho está cochilando.";
+        NoticeWidgetRules.Mood mood = NoticeWidgetRules.Mood.NOTHING;
+        if (shown && data != null) {
+            JSONObject timer = data.optJSONObject("timer");
+            mood = NoticeWidgetRules.mood(
+                notice.optString("tag"),
+                !data.optString("reminderKey").isEmpty(),
+                timer == null ? "" : timer.optString("kind")
+            );
+            title = notice.optString("title");
+            body = notice.optString("body");
+            if (mood == NoticeWidgetRules.Mood.FOCUS_DONE) title = "Mandou bem!";
+            if (mood == NoticeWidgetRules.Mood.BREAK_DONE) title = "Bora voltar?";
+            if (mood == NoticeWidgetRules.Mood.REMINDER) {
+                // o nome do lembrete desce para o texto, e o título só chama
+                body = title + "\n" + body;
+                title = "Psiu!";
+            }
+        }
+        views.setImageViewBitmap(R.id.widget_title, text(context, title, 26, 0xFFFFD36B, true));
+        views.setContentDescription(R.id.widget_title, title);
+        views.setTextViewText(R.id.widget_body, body);
+
+        boolean happy = mood == NoticeWidgetRules.Mood.FOCUS_DONE;
+        boolean asleep = mood == NoticeWidgetRules.Mood.NOTHING;
+        views.setImageViewResource(
+            R.id.widget_scene,
+            happy ? R.drawable.widget_bg_pause : asleep ? R.drawable.widget_bg_calm : R.drawable.widget_bg_call
+        );
+        views.setViewVisibility(R.id.widget_happy, happy ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_sleep, asleep ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_call, happy || asleep ? View.GONE : View.VISIBLE);
 
         Intent app = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         views.setOnClickPendingIntent(
@@ -88,13 +124,13 @@ public class NoticeWidget extends AppWidgetProvider {
         );
 
         int used = 0;
-        if (shown) {
-            JSONObject data = notice.optJSONObject("data");
-            List<Notices.Button> buttons = Notices.buttons(context, notice.optString("tag"), data);
-            for (Notices.Button button : buttons) {
+        if (data != null) {
+            for (Notices.Button button : Notices.buttons(context, notice.optString("tag"), data)) {
                 if (used == BUTTONS.length) break;
                 if (!NoticeWidgetRules.useful(button.action, at, now)) continue;
-                views.setTextViewText(BUTTONS[used], button.title);
+                int color = used == 0 ? 0xFF3A1C02 : 0xFFFFE3A6;
+                views.setImageViewBitmap(BUTTONS[used], text(context, button.title, 17, color, false));
+                views.setContentDescription(BUTTONS[used], button.title);
                 views.setOnClickPendingIntent(BUTTONS[used], button.tap);
                 views.setViewVisibility(BUTTONS[used], View.VISIBLE);
                 used++;
@@ -102,5 +138,26 @@ public class NoticeWidget extends AppWidgetProvider {
         }
         for (int i = used; i < BUTTONS.length; i++) views.setViewVisibility(BUTTONS[i], View.GONE);
         return views;
+    }
+
+    /** Uma linha na fonte dos títulos do app, desenhada em imagem. */
+    private static Bitmap text(Context context, String value, int sizeDp, int color, boolean shadow) {
+        float density = context.getResources().getDisplayMetrics().density;
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(context.getResources().getFont(R.font.irish_grover));
+        paint.setTextSize(sizeDp * density);
+        paint.setColor(color);
+        if (shadow) paint.setShadowLayer(3 * density, 0, 2 * density, 0xFF1D0C03);
+        Paint.FontMetrics metrics = paint.getFontMetrics();
+        int pad = Math.round(3 * density);
+        // um aviso com título enorme não vira uma imagem enorme
+        String line = value.length() > 40 ? value.substring(0, 39) + "…" : value;
+        Bitmap bitmap = Bitmap.createBitmap(
+            Math.max(1, (int) Math.ceil(paint.measureText(line)) + 2 * pad),
+            (int) Math.ceil(metrics.descent - metrics.ascent) + pad,
+            Bitmap.Config.ARGB_8888
+        );
+        new Canvas(bitmap).drawText(line, pad, -metrics.ascent, paint);
+        return bitmap;
     }
 }

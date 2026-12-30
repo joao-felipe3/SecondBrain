@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- botão grosso: a borda de baixo, mais escura, dá o relevo -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#66FFFFFF">
     <item>
-        <shape>
-            <gradient android:angle="270" android:startColor="#FFF0C052" android:endColor="#FFB97A22" />
-            <stroke android:width="1.5dp" android:color="#FFFFE09A" />
-            <corners android:radius="10dp" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape>
+                    <solid android:color="#FFA85F0A" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+            <item android:bottom="4dp">
+                <shape>
+                    <solid android:color="#FFFFC53D" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 </ripple>
