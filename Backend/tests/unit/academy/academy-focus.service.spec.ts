@@ -171,4 +171,39 @@ describe('AcademyFocusService (Fase 18, Fatia 4)', () => {
     expect(localRes.usedAi).toBe(false);
     expect(localRes.intervention.source).toBe('rule');
   });
+
+  it.each([
+    [false, false],
+    [true, true],
+  ])(
+    'só envia os sinais de cansaço à IA com o histórico autorizado (%s)',
+    async (shareStudyHistory, sent) => {
+      const track = makeTrack({ privacy: { ...DEFAULT_STUDY_PRIVACY, shareStudyHistory } });
+      const tired = wrapSession({
+        _id: '507f1f77bcf86cd799439052',
+        startedAt: now,
+        endedAt: now,
+        durationMinutes: 90,
+        rpe: 9,
+        stuckSignal: true,
+      });
+      const model = {
+        find: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnValue({ limit: jest.fn().mockResolvedValue([tired]) }),
+        }),
+      } as unknown as Model<StudySessionDocument>;
+      const gemini = { generateContent: jest.fn().mockResolvedValue('{}') } as unknown as GeminiService;
+      const service = new AcademyFocusService(
+        model,
+        { getById: jest.fn().mockResolvedValue(track) } as unknown as AcademyService,
+        gemini,
+        { publish: jest.fn() } as unknown as DomainEventBus,
+      );
+
+      await service.requestCoping('user-1', track.id, 'mod-1', {});
+
+      const [prompt] = (gemini.generateContent as jest.Mock).mock.calls[0];
+      expect(prompt.includes('Travamento sinalizado')).toBe(sent);
+    },
+  );
 });

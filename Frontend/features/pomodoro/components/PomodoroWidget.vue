@@ -1,7 +1,7 @@
 <template>
   <!-- Modo foco: tela só com o relógio e a missão, num salão à luz de vela -->
   <div
-    v-if="isFocusMode"
+    v-if="isFocusMode && !hasOwnScreen"
     class="focus-screen"
     :class="{ 'is-break': isBreak, 'has-camp': isBreak && hasCamp }"
     :style="isBreak ? campBackdrop : undefined"
@@ -416,7 +416,7 @@ const {
   clearSessionIntrusions,
 } = usePomodoro();
 const { capture: captureThought } = useBrainDump();
-const { isFocusMode, enter, exit } = useFocusMode();
+const { isFocusMode, hasOwnScreen, enter, exit } = useFocusMode();
 const executionOverlayOpen = ref(false);
 const executionOverlayPhase = ref<'setup' | 'debrief'>('setup');
 const guidedSessionActive = ref(false);
