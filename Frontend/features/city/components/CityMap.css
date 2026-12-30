@@ -61,6 +61,16 @@
   filter: brightness(0.84) contrast(1.03) saturate(0.95);
 }
 
+/* Remendo sob as bandeirinhas da Guilda: posição em % de 1376x768 */
+.city-map-patch {
+  position: absolute;
+  left: 32.522%;
+  top: 33.398%;
+  width: 16.57%;
+  height: 2.539%;
+  filter: brightness(0.84) contrast(1.03) saturate(0.95);
+}
+
 /* Subtle atmospheric edge vignette + real-time local lighting wash */
 .city-map-vignette {
   position: absolute;
@@ -142,17 +152,6 @@
     transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.map-hotspot.is-open .hotspot-aura {
-  background: radial-gradient(
-    ellipse at center,
-    rgb(255 240 176 / 54%) 0%,
-    rgb(255 198 84 / 28%) 40%,
-    rgb(255 162 48 / 10%) 62%,
-    transparent 76%
-  );
-  mix-blend-mode: screen;
-}
-
 .map-hotspot.is-construction .hotspot-aura {
   background: radial-gradient(
     ellipse at center,
@@ -164,197 +163,9 @@
 }
 
 .map-hotspot:hover .hotspot-aura,
-.map-hotspot:focus-visible .hotspot-aura,
 .map-hotspot.is-highlighted .hotspot-aura {
   opacity: 1;
   transform: scale(1.04);
-}
-
-.map-hotspot.is-open:hover .hotspot-aura,
-.map-hotspot.is-open:focus-visible .hotspot-aura,
-.map-hotspot.is-open.is-highlighted .hotspot-aura {
-  animation: auraBreathe 2.4s ease-in-out infinite;
-}
-
-@keyframes auraBreathe {
-  0%,
-  100% {
-    opacity: 0.94;
-    transform: scale(1.02);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.09);
-  }
-}
-
-/* Ornate golden cartographer's selection ring around open landmarks */
-.hotspot-reticle {
-  position: absolute;
-  inset: -10%;
-  width: 120%;
-  height: 120%;
-  overflow: visible;
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(0.76) rotate(-14deg);
-  filter: drop-shadow(0 0 8px rgb(255 212 110 / 70%));
-  transition:
-    opacity 0.26s ease,
-    transform 0.42s cubic-bezier(0.34, 1.4, 0.64, 1);
-}
-
-.reticle-ring-outer {
-  fill: none;
-  stroke: rgb(255 228 150 / 88%);
-  stroke-width: 1.8;
-  stroke-dasharray: 12 8;
-}
-
-.reticle-ring-inner {
-  fill: none;
-  stroke: rgb(255 244 202 / 55%);
-  stroke-width: 1.1;
-  stroke-dasharray: 4 10;
-}
-
-.reticle-gem {
-  fill: #fff1bc;
-  stroke: #8c4b14;
-  stroke-width: 1;
-}
-
-.map-hotspot.is-open:hover .hotspot-reticle,
-.map-hotspot.is-open:focus-visible .hotspot-reticle,
-.map-hotspot.is-open.is-highlighted .hotspot-reticle {
-  opacity: 1;
-  transform: scale(1) rotate(0deg);
-}
-
-.map-hotspot.is-open:hover .reticle-ring-outer,
-.map-hotspot.is-open:focus-visible .reticle-ring-outer,
-.map-hotspot.is-open.is-highlighted .reticle-ring-outer {
-  animation: dashMarch 10s linear infinite;
-}
-
-.map-hotspot.is-open:hover .reticle-ring-inner,
-.map-hotspot.is-open:focus-visible .reticle-ring-inner,
-.map-hotspot.is-open.is-highlighted .reticle-ring-inner {
-  animation: dashMarchReverse 14s linear infinite;
-}
-
-@keyframes dashMarch {
-  to {
-    stroke-dashoffset: -120;
-  }
-}
-
-@keyframes dashMarchReverse {
-  to {
-    stroke-dashoffset: 120;
-  }
-}
-
-/* Rising golden firefly motes over hovered selectable buildings */
-.hotspot-sparks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.map-hotspot.is-open:hover .hotspot-sparks,
-.map-hotspot.is-open:focus-visible .hotspot-sparks,
-.map-hotspot.is-open.is-highlighted .hotspot-sparks {
-  opacity: 1;
-}
-
-.spark {
-  position: absolute;
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fffbe2 0%, #ffd268 55%, transparent 100%);
-  box-shadow: 0 0 10px 2px rgb(255 210 104 / 75%);
-  opacity: 0;
-}
-
-.spark-1 {
-  left: 22%;
-  top: 66%;
-}
-
-.spark-2 {
-  left: 42%;
-  top: 52%;
-  width: 5px;
-  height: 5px;
-}
-
-.spark-3 {
-  left: 60%;
-  top: 62%;
-  width: 7px;
-  height: 7px;
-}
-
-.spark-4 {
-  left: 76%;
-  top: 54%;
-  width: 5px;
-  height: 5px;
-}
-
-.spark-5 {
-  left: 50%;
-  top: 38%;
-  width: 4px;
-  height: 4px;
-}
-
-.map-hotspot.is-open:hover .spark,
-.map-hotspot.is-open:focus-visible .spark,
-.map-hotspot.is-open.is-highlighted .spark {
-  animation: moteRise 1.9s ease-out infinite;
-}
-
-.map-hotspot.is-open:hover .spark-2,
-.map-hotspot.is-open:focus-visible .spark-2 {
-  animation-delay: 0.35s;
-}
-
-.map-hotspot.is-open:hover .spark-3,
-.map-hotspot.is-open:focus-visible .spark-3 {
-  animation-delay: 0.72s;
-}
-
-.map-hotspot.is-open:hover .spark-4,
-.map-hotspot.is-open:focus-visible .spark-4 {
-  animation-delay: 1.08s;
-}
-
-.map-hotspot.is-open:hover .spark-5,
-.map-hotspot.is-open:focus-visible .spark-5 {
-  animation-delay: 1.42s;
-}
-
-@keyframes moteRise {
-  0% {
-    opacity: 0;
-    transform: translate(0, 8px) scale(0.4);
-  }
-  25% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0.75;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(6px, -42px) scale(1.1);
-  }
 }
 
 /* Diegetic nameplate anchored cleanly over each building's entrance */
@@ -1001,8 +812,6 @@ a.place-card:focus-visible {
   .city-map-light,
   .city-hud-btn,
   .hotspot-aura,
-  .hotspot-reticle,
-  .hotspot-sparks,
   .hotspot-beacon,
   .hotspot-card,
   .place-card {
@@ -1010,18 +819,6 @@ a.place-card:focus-visible {
   }
 
   .map-hotspot.is-open .hotspot-beacon::before,
-  .map-hotspot.is-open:hover .hotspot-aura,
-  .map-hotspot.is-open:focus-visible .hotspot-aura,
-  .map-hotspot.is-open.is-highlighted .hotspot-aura,
-  .map-hotspot.is-open:hover .reticle-ring-outer,
-  .map-hotspot.is-open:focus-visible .reticle-ring-outer,
-  .map-hotspot.is-open.is-highlighted .reticle-ring-outer,
-  .map-hotspot.is-open:hover .reticle-ring-inner,
-  .map-hotspot.is-open:focus-visible .reticle-ring-inner,
-  .map-hotspot.is-open.is-highlighted .reticle-ring-inner,
-  .map-hotspot.is-open:hover .spark,
-  .map-hotspot.is-open:focus-visible .spark,
-  .map-hotspot.is-open.is-highlighted .spark,
   .map-hotspot.is-open:hover .beacon-sheen::after,
   .map-hotspot.is-open:focus-visible .beacon-sheen::after,
   .map-hotspot.is-open.is-highlighted .beacon-sheen::after,
@@ -1032,15 +829,8 @@ a.place-card:focus-visible {
     animation: none;
   }
 
-  .map-hotspot.is-open .hotspot-beacon::before,
-  .hotspot-sparks {
+  .map-hotspot.is-open .hotspot-beacon::before {
     display: none;
-  }
-
-  .map-hotspot.is-open:hover .hotspot-reticle,
-  .map-hotspot.is-open:focus-visible .hotspot-reticle,
-  .map-hotspot.is-open.is-highlighted .hotspot-reticle {
-    transform: none;
   }
 
   .map-hotspot.is-open:hover .hotspot-beacon,

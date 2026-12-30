@@ -156,7 +156,7 @@ import {
 } from '~/features/adventure/composables/useCampaignProgress';
 
 const PLAZA_SRC = '/imagens/city/plaza.webp';
-const PLAZA_SRCSET = '/imagens/city/plaza-mobile.webp 800w, /imagens/city/plaza.webp 1376w';
+const PLAZA_SRCSET = '/imagens/city/plaza-mobile.webp 1376w, /imagens/city/plaza.webp 2752w';
 
 const lightLabels: Record<CityLightPeriod, string> = {
   dawn: 'Amanhecer',

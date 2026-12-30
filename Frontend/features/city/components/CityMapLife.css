@@ -1,0 +1,156 @@
+/*
+ * O lugar apontado sai do mapa e ganha vida. O movimento vale mesmo com "reduzir movimento": é a
+ * resposta ao ponteiro, como os gestos do Saguão. Só o que pisca sem parar fica quieto (fim do arquivo).
+ */
+.city-life {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  animation: lifeIn 0.3s ease both;
+}
+
+.life-dim {
+  fill: rgb(30 14 24 / 14%);
+}
+
+.life-shadow {
+  fill: rgb(12 6 4 / 55%);
+  filter: blur(9px);
+  transform: translate(3px, 5px);
+}
+
+.life-lift {
+  animation: lifeLift 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.life-cut {
+  filter: brightness(1.07);
+}
+
+.life-outline {
+  fill: none;
+  stroke: #ffe59a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgb(255 205 100 / 85%));
+}
+
+.life-glow {
+  fill: url('#city-life-warm');
+  mix-blend-mode: screen;
+  animation: lifeFlicker 1.3s ease-in-out infinite alternate;
+}
+
+.life-flag {
+  animation: lifeWave 0.9s ease-in-out infinite alternate;
+}
+
+.life-grate {
+  animation: lifeGrate 1s 0.1s cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+
+.life-jet {
+  fill: none;
+  stroke: #e9fbff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 9;
+  filter: drop-shadow(0 0 2px rgb(120 215 255 / 90%));
+  animation: lifeJet 0.55s linear infinite;
+}
+
+.life-spark {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  animation: lifeSpark 1.25s ease-in-out infinite;
+}
+
+.life-owl-eye {
+  fill: url('#city-life-warm');
+  mix-blend-mode: screen;
+  animation: lifeBlink 3.2s steps(1) infinite;
+}
+
+@keyframes lifeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lifeLift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes lifeFlicker {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lifeWave {
+  from {
+    transform: skewY(-9deg);
+  }
+  to {
+    transform: skewY(9deg);
+  }
+}
+
+@keyframes lifeGrate {
+  to {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes lifeJet {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lifeSpark {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes lifeBlink {
+  0% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0;
+  }
+  88% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .life-glow,
+  .life-spark,
+  .life-owl-eye {
+    animation: none;
+  }
+}

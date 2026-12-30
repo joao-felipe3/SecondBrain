@@ -38,6 +38,7 @@
               :srcset="MAP_SRCSET"
               sizes="(max-width: 900px) 920px, 100vw"
               class="city-map-art"
+              @load="rememberArt"
               alt="Mapa isométrico ilustrado da cidade medieval de Athenodora, com a Guilda a oeste, a Praça Central no meio, o Portão ao norte e prédios em construção a leste e ao sul"
               width="1376"
               height="768"
@@ -45,8 +46,17 @@
               decoding="async"
               @error="imageFailed = true"
             />
+            <!-- apaga do fundo as bandeirinhas que tremulam; fica sob a luz da hora, como o mapa -->
+            <img
+              v-if="lifePlace === 'hall'"
+              :src="FLAGS_PATCH"
+              class="city-map-patch"
+              alt=""
+              aria-hidden="true"
+            />
             <div class="city-map-vignette" aria-hidden="true" />
             <div class="city-map-light" aria-hidden="true" />
+            <CityMapLife v-if="lifePlace" :place="lifePlace" :art="loadedArt" />
 
             <div class="city-map-pins">
               <template v-for="landmark in landmarks" :key="landmark.id">
@@ -69,27 +79,6 @@
                   @blur="clearActive(landmark.id)"
                   @click="playStepSound"
                 >
-                  <span class="hotspot-aura" aria-hidden="true" />
-                  <svg
-                    class="hotspot-reticle"
-                    viewBox="0 0 200 160"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <ellipse class="reticle-ring-outer" cx="100" cy="80" rx="90" ry="68" />
-                    <ellipse class="reticle-ring-inner" cx="100" cy="80" rx="79" ry="58" />
-                    <polygon class="reticle-gem" points="100,6 106,12 100,18 94,12" />
-                    <polygon class="reticle-gem" points="100,142 106,148 100,154 94,148" />
-                    <polygon class="reticle-gem" points="4,80 10,74 16,80 10,86" />
-                    <polygon class="reticle-gem" points="184,80 190,74 196,80 190,86" />
-                  </svg>
-                  <span class="hotspot-sparks" aria-hidden="true">
-                    <i class="spark spark-1" />
-                    <i class="spark spark-2" />
-                    <i class="spark spark-3" />
-                    <i class="spark spark-4" />
-                    <i class="spark spark-5" />
-                  </span>
                   <span class="hotspot-beacon">
                     <span class="beacon-sheen" aria-hidden="true" />
                     <span class="map-pin-icon" aria-hidden="true">{{ landmark.room.icon }}</span>
@@ -236,10 +225,14 @@ import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { GUILD_ROOMS, roomsFor, type GuildRoomId } from '~/composables/ui/useRoomNav';
 import { cityLightPeriodForHour, type CityLightPeriod } from '../cityLight';
 import { cityMapLandmarks, type CityMapLandmark } from '../cityMapLandmarks';
+import { CITY_LIFE_SHAPES, type CityLifeId } from '../cityMapLife';
+import CityMapLife from './CityMapLife.vue';
 
 const MAP_SRC = '/imagens/city/athenodora-map.webp';
 const MAP_SRCSET =
-  '/imagens/city/athenodora-map-mobile.webp 840w, /imagens/city/athenodora-map.webp 1376w';
+  '/imagens/city/athenodora-map-mobile.webp 1680w, /imagens/city/athenodora-map.webp 2752w';
+
+const FLAGS_PATCH = '/imagens/city/map-patch-flags.webp';
 
 const lightLabels: Record<CityLightPeriod, string> = {
   dawn: 'Amanhecer',
@@ -271,6 +264,15 @@ const imageFailed = ref(false);
 const lightPeriod = ref<CityLightPeriod>('day');
 const activePlaceId = ref<GuildRoomId | null>(null);
 const viewportRef = ref<HTMLElement | null>(null);
+// a camada animada repete o arquivo que a <img> escolheu no srcset: sem novo download nem quadro escuro
+const loadedArt = ref(MAP_SRC);
+function rememberArt(event: Event) {
+  loadedArt.value = (event.target as HTMLImageElement).currentSrc || MAP_SRC;
+}
+const lifePlace = computed(() => {
+  const id = activePlaceId.value;
+  return id && id in CITY_LIFE_SHAPES && !imageFailed.value ? (id as CityLifeId) : null;
+});
 let lightTimer: ReturnType<typeof setInterval> | undefined;
 
 function hotspotStyle(landmark: CityMapLandmark) {

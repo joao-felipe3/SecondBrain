@@ -98,6 +98,27 @@ describe('mapa de Athenodora', () => {
     }
   });
 
+  it('anima só o lugar aberto apontado, sem efeito nos prédios em obra', async () => {
+    const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
+
+    try {
+      expect(map.find('[data-life]').exists()).toBe(false);
+
+      for (const id of ['hall', 'plaza', 'gate', 'academy']) {
+        const pin = map.get(`[data-place-id="${id}"]`);
+        await pin.trigger('mouseenter');
+        expect(map.get('[data-life]').attributes('data-life')).toBe(id);
+        await pin.trigger('mouseleave');
+        expect(map.find('[data-life]').exists()).toBe(false);
+      }
+
+      await map.get('[data-place-id="market"]').trigger('mouseenter');
+      expect(map.find('[data-life]').exists()).toBe(false);
+    } finally {
+      map.unmount();
+    }
+  });
+
   it('oculta destinos desativados com a gamificação desligada no modo lista', async () => {
     const map = mount(CityMap, { props: { gameOn: false }, global: { stubs } });
 
