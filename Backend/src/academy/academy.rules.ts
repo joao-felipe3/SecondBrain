@@ -54,6 +54,7 @@ export interface StudyModuleData {
   objectives: string[];
   resources: StudyResourceData[];
   summaries: StudySummaryData[];
+  quickNotes?: string;
   completedAt: Date | null;
 }
 

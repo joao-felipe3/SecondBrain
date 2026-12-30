@@ -34,10 +34,10 @@ Os números entre parênteses correspondem aos 15 itens da Fase 18 em [REQUISITO
 
 ## Fatia 4: Modo de Estudo Minimalista, Bloqueios e Intervenção
 
-- [ ] Modo de Estudo Minimalista (leitura/material + Pomodoro + notas rápidas ocultando distrações) (14).
-- [ ] Detecção de bloqueios e fadiga de estudo (tempo excessivo na lição, desvio de estimativa, RPE alto) (11).
-- [ ] Intervenção tutorada antiprocrastinação (micro-exercício de 2 min, exemplo comentado, pausa ativa) (12).
-- [ ] Ativar a fonte `'study'` em `progress-sources.ts` para sugestões de progresso vinculadas a projetos (`ADR-024`).
+- [x] Modo de Estudo Minimalista (`AcademyStudyMode.vue`) integrado a `useFocusMode` (oculta barra, mapa e drawers), exibindo leitura/resumo/links, cronômetro Pomodoro (`25m / 15m / 5m / 2m`) e notas rápidas persistidas por módulo (14).
+- [x] Detecção determinística de bloqueios e fadiga (`academy-focus.rules.ts` + coleção `study_sessions`): desvio ≥ 25% da estimativa, sessão longa (≥ 60 min), RPE alto (≥ 8 ou média ≥ 7,5), 3+ sessões sem concluir e travamento sinalizado (11).
+- [x] Intervenção tutorada antiprocrastinação (`academy.coping` via `generateValidated` + fallback local) com micro-exercício de 2 min, exemplo comentado pronto e pausa ativa guiada de 5 min (12).
+- [x] Fonte `'study'` ativada em `progress-sources.ts`, evento `study.session_logged` e `StudyProgressService` propondo sugestões de sessão para trilhas vinculadas a um projeto (`ADR-024`).
 
 ## Fatia 5: Progresso (Skill Trees), Exportação Markdown e QA
 

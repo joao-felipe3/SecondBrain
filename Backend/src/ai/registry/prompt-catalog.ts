@@ -99,6 +99,7 @@ import {
   buildAcademyQuizGradePrompt,
   buildAcademyQuizPrompt,
 } from '../prompts/academy/practice.prompts';
+import { buildAcademyCopingPrompt } from '../prompts/academy/focus.prompts';
 
 /*
  * Catálogo de prompts (Fase 7, Onda D, itens 9 e 10). A chave é o id (`contexto.nome`) e tem de ser igual ao `id`
@@ -1160,6 +1161,26 @@ export const PROMPT_CATALOG = {
         .max(8),
     }),
     budget: { maxPromptTokens: 3500 },
+  }),
+
+  // Academia dos Sábios: intervenção tutorada antiprocrastinação e coping (Fase 18, Fatia 4, itens 11 e 12)
+  'academy.coping': definePrompt({
+    id: 'academy.coping',
+    version: 1,
+    description:
+      'Gera micro-exercício de 2 min, exemplo comentado pronto ou pausa ativa para destravar estudo',
+    model: 'default',
+    format: 'object',
+    build: buildAcademyCopingPrompt,
+    output: aiLooseObject({
+      title: aiRequiredText(120),
+      durationMinutes: aiInt(2, 10).default(3),
+      intro: aiRequiredText(360),
+      steps: aiTextList(220, 2, 5),
+      workedExample: aiText(1200).default(''),
+      checkPrompt: aiRequiredText(240),
+    }),
+    budget: { maxPromptTokens: 2200 },
   }),
 } as const;
 

@@ -31,7 +31,7 @@
 | Fase 17 - Polimento, Segurança e Mobile           | 38    | 25/28       | 32/35      | 30/33    | 11/38      | 🟡 92%      |
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 10/15       | 10/15      | 10/15    | 0/15       | 🟡 67%      |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 13/15       | 13/15      | 13/15    | 0/15       | 🟡 87%      |
 | Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36     | 0/36       | ⬜ 0%       |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%       |
 
@@ -1740,10 +1740,10 @@
 | 8   | **Sistema de Repetição Espaçada (SRS)**: Algoritmo interno (estilo SuperMemo/SM2) que programa revisões periódicas de flashcards para consolidar a memória de longo prazo                                                     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 9   | **Quizzes e Drills Dinâmicos**: Gerar mini-testes objetivos ou de código para validar o conhecimento prático da etapa atual de estudos, com correção comentada imediata por IA                                                | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 10  | **Chat Integrado com o Tutor**: Canal de comunicação contínuo associado ao projeto de estudos para tirar dúvidas de sintaxe, teoria ou conceitos específicos                                                                  | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
-| 11  | **Detecção de Bloqueios e Fadiga de Estudo**: Identificar anomalias cognitivas (ex: tempo excessivo na mesma lição, desvio de estimativa, RPE subjetivo alto) e propor uma intervenção leve                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | **Intervenção Tutorada Antiprocrastinação**: Oferecer alternativas personalizadas de coping ao travar, como "iniciar micro-exercício de 2 min", "analisar código de exemplo pronto" ou "fazer uma pausa ativa"                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | **Detecção de Bloqueios e Fadiga de Estudo**: Identificar anomalias cognitivas (ex: tempo excessivo na mesma lição, desvio de estimativa, RPE subjetivo alto) e propor uma intervenção leve                                   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 12  | **Intervenção Tutorada Antiprocrastinação**: Oferecer alternativas personalizadas de coping ao travar, como "iniciar micro-exercício de 2 min", "analisar código de exemplo pronto" ou "fazer uma pausa ativa"                | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 13  | **Painel de Progresso do Aprendizado (Skill Trees)**: Visualizar os tópicos aprendidos, proficiência estimada pela IA e progresso do aprendizado de forma gamificada, conectada às skill trees da Fase 10                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | **Modo de Estudo Minimalista (Foco Livre de Distrações)**: Interface dedicada de leitura/estudo que oculta o resto do sistema e exibe apenas o texto de estudo, o cronômetro (Pomodoro) e a caixa de notas rápidas            | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 14  | **Modo de Estudo Minimalista (Foco Livre de Distrações)**: Interface dedicada de leitura/estudo que oculta o resto do sistema e exibe apenas o texto de estudo, o cronômetro (Pomodoro) e a caixa de notas rápidas            | Usabilidade   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 15  | **Privacidade e Funcionamento Local**: Permitir ao usuário exportar seu histórico de estudos e logs de tutoria em Markdown e escolher quais dados de pesquisa e biografia de estudos enviar para a IA                         | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ---

@@ -24,11 +24,14 @@
 
       <div class="academy-detail-actions">
         <button
+          v-if="track.modules.length"
           type="button"
           class="academy-btn primary"
-          :disabled="planning || saving"
-          @click="$emit('plan')"
+          @click="openFocusMode(defaultFocusModuleId)"
         >
+          🧘 Modo Estudo
+        </button>
+        <button type="button" class="academy-btn" :disabled="planning || saving" @click="$emit('plan')">
           {{
             planning ? 'Montando plano…' : track.modules.length ? 'Replanejar roadmap' : 'Gerar roadmap'
           }}
@@ -92,6 +95,7 @@
       @reorder-modules="$emit('reorder-modules', $event)"
       @update-prereq="(preId, status) => $emit('update-prereq', preId, status)"
       @study-module="studyModule"
+      @focus-module="openFocusMode"
     />
 
     <AcademyResearchTab
@@ -142,6 +146,15 @@
     />
 
     <AcademyQuizTab v-else :track="track" @practice-changed="$emit('practice-changed')" />
+
+    <AcademyStudyMode
+      v-if="focusModeModuleId"
+      :track="track"
+      :initial-module-id="focusModeModuleId"
+      @close="focusModeModuleId = null"
+      @complete-module="(modId) => $emit('update-module', modId, 'completed')"
+      @session-logged="$emit('refresh-track')"
+    />
   </article>
 </template>
 
@@ -164,6 +177,7 @@ import AcademyFlashcardsTab from './AcademyFlashcardsTab.vue';
 import AcademyQuizTab from './AcademyQuizTab.vue';
 import AcademyResearchTab from './AcademyResearchTab.vue';
 import AcademyRoadmapTab from './AcademyRoadmapTab.vue';
+import AcademyStudyMode from './AcademyStudyMode.vue';
 import AcademySummaryTab from './AcademySummaryTab.vue';
 import AcademyTutorChatTab from './AcademyTutorChatTab.vue';
 
@@ -219,6 +233,20 @@ const emit = defineEmits<{
 
 const activeTab = ref<WorkspaceTab>('roadmap');
 const selectedModuleId = ref<string>(props.track.modules[0]?.id ?? '');
+const focusModeModuleId = ref<string | null>(null);
+
+const defaultFocusModuleId = computed(
+  () =>
+    props.track.modules.find((mod) => mod.status !== 'completed')?.id ??
+    props.track.modules[0]?.id ??
+    '',
+);
+
+function openFocusMode(moduleId: string) {
+  if (!moduleId) return;
+  selectedModuleId.value = moduleId;
+  focusModeModuleId.value = moduleId;
+}
 
 watch(
   () => props.track.id,

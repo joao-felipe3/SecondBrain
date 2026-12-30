@@ -408,4 +408,19 @@ export class AcademyService {
     await doc.save();
     return this.toResponse(doc);
   }
+
+  async saveModuleNotes(
+    userId: string,
+    trackId: string,
+    moduleId: string,
+    quickNotes: string,
+  ): Promise<StudyTrackResponse> {
+    const doc = await this.findOwned(userId, trackId);
+    const target = doc.modules.find((mod) => mod.id === moduleId);
+    if (!target) throw new NotFoundException('Módulo não encontrado na trilha.');
+    target.quickNotes = quickNotes.slice(0, 8000);
+    doc.markModified('modules');
+    await doc.save();
+    return this.toResponse(doc);
+  }
 }

@@ -50,6 +50,13 @@ const PROGRESS_SOURCE_CATALOG: readonly ProgressSourceInfo[] = [
       'Quantas palavras novas há nos arquivos vinculados, contadas pelo Guardião no computador. O texto não sai dele.',
     ready: true,
   },
+  {
+    id: 'study',
+    name: 'Academia dos Sábios',
+    collects:
+      'Duração e horário das sessões de estudo em trilhas vinculadas a um projeto. Suas anotações não entram.',
+    ready: true,
+  },
 ];
 
 export const sourceName = (id: ProgressSource): string =>

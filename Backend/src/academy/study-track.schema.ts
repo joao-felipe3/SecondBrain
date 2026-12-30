@@ -197,6 +197,9 @@ export class StudyModuleSubdoc {
   @Prop({ type: [StudySummarySubdoc], default: [] })
   summaries!: StudySummarySubdoc[];
 
+  @Prop({ type: String, default: '', maxlength: 8000 })
+  quickNotes?: string;
+
   @Prop({ type: Date, default: null })
   completedAt!: Date | null;
 }

@@ -88,6 +88,7 @@ export interface StudyModule {
   objectives: string[];
   resources: StudyResource[];
   summaries: StudySummary[];
+  quickNotes?: string;
   completedAt: string | null;
 }
 
