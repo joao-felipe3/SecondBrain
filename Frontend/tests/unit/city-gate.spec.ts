@@ -140,7 +140,7 @@ describe('portão da cidade (/city/gate)', () => {
       expect(gate.find('[data-destiny-map]').exists()).toBe(true);
 
       const navLinks = gate.findAll('.gate-actions a').map((link) => link.attributes('href'));
-      expect(navLinks).toEqual(['/city/plaza', '/city', '/']);
+      expect(navLinks).toEqual(['/city', '/']);
       expect(navLinks).not.toContain('/chronicles');
     } finally {
       gate.unmount();

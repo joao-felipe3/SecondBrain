@@ -9,13 +9,12 @@ export type GuildRoomId =
   | 'chronicles'
   | 'evolution'
   | 'city'
-  | 'plaza'
   | 'gate'
   | 'academy'
   | 'training'
   | 'market'
   | 'home';
-type CityRoomId = 'city' | 'plaza' | 'gate' | 'academy' | 'training' | 'market' | 'home';
+type CityRoomId = 'city' | 'gate' | 'academy' | 'training' | 'market' | 'home';
 
 export interface GuildRoomLink {
   id: GuildRoomId;
@@ -71,7 +70,6 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   guildRoom('chronicles', '/chronicles', 'Salão de Crônicas', '📖'),
   guildRoom('evolution', '/evolution', 'Evolução', '⚗️'),
   cityPlace('city', '/city', 'Athenodora', '🗺️', 'open', 'city-map'),
-  cityPlace('plaza', '/city/plaza', 'Praça Central', '🏛️', 'open', 'city-plaza'),
   cityPlace('gate', '/city/gate', 'Portão', '🚪', 'open', 'city-gate'),
   cityPlace('academy', '/academy', 'Academia dos Sábios', '📖', 'open', 'city-academy'),
   cityPlace('training', null, 'Campo de Treino', '⚔️', 'construction', 'city-training'),

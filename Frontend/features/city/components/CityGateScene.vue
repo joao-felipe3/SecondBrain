@@ -121,11 +121,10 @@
     </div>
 
     <nav class="gate-actions" aria-label="Navegação do Portão">
-      <NuxtLink to="/city/plaza" class="gate-action">
+      <NuxtLink to="/city" class="gate-action">
         <span aria-hidden="true">←</span>
-        Voltar à Praça Central
+        Voltar ao mapa de Athenodora
       </NuxtLink>
-      <NuxtLink to="/city" class="gate-action secondary"> Ver mapa de Athenodora </NuxtLink>
       <NuxtLink to="/" class="gate-action secondary"> Entrar na Guilda </NuxtLink>
     </nav>
 

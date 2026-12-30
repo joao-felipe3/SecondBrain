@@ -6,7 +6,7 @@
       type="button"
       :style="HIT_STYLE"
       :title="TOOLTIP"
-      aria-label="Abrir a porta do Saguão para a Praça Central de Athenodora"
+      aria-label="Abrir a porta do Saguão para o mapa de Athenodora"
       :disabled="isTransitioning"
       @mouseenter="onEnter"
       @mouseleave="onLeave"
@@ -18,7 +18,7 @@
         <span class="city-door-leaf" />
         <span class="city-door-knob" />
       </span>
-      <span class="city-door-label">Praça Central</span>
+      <span class="city-door-label">Athenodora</span>
     </button>
   </div>
 </template>
@@ -34,7 +34,7 @@ const emit = defineEmits<{
   (event: 'click'): void;
 }>();
 
-const TOOLTIP = 'Praça Central de Athenodora';
+const TOOLTIP = 'Mapa de Athenodora';
 const DOOR = { x: 3220, y: 1805, w: 330, h: 455 } as const;
 const HIT = { x: 3175, y: 1760, w: 430, h: 540 } as const;
 type SceneBox = { x: number; y: number; w: number; h: number };

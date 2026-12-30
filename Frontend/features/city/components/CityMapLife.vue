@@ -28,7 +28,7 @@
       </radialGradient>
     </defs>
 
-    <rect class="life-dim" width="1376" height="768" />
+    <rect class="life-dim" :class="{ 'is-night': night }" width="1376" height="768" />
     <polygon class="life-shadow" :points="CITY_LIFE_SHAPES[place]" />
 
     <g class="life-lift">
@@ -37,7 +37,7 @@
 
         <template v-if="place === 'gate'">
           <image
-            :href="GATE_PATCH"
+            :href="gatePatch"
             x="682.5"
             y="183"
             width="44"
@@ -97,27 +97,15 @@
           :r="eye.r"
         />
       </template>
-
-      <template v-if="place === 'plaza'">
-        <path v-for="(jet, i) in FOUNTAIN_JETS" :key="jet" class="life-jet" :d="jet" :data-jet="i" />
-        <path
-          v-for="([x, y], i) in FOUNTAIN_SPARKS"
-          :key="i"
-          class="life-spark"
-          :style="{ animationDelay: `${-i * 0.29}s` }"
-          :d="`M${x - 4},${y}h8M${x},${y - 4}v8`"
-        />
-      </template>
     </g>
   </svg>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import {
   CITY_LIFE_GLOWS,
   CITY_LIFE_SHAPES,
-  FOUNTAIN_JETS,
-  FOUNTAIN_SPARKS,
   GATE_ARCH,
   GATE_GRATE,
   HALL_FLAGS,
@@ -125,10 +113,10 @@ import {
   type CityLifeId,
 } from '../cityMapLife';
 
-defineProps<{ place: CityLifeId; art: string }>();
+const props = defineProps<{ place: CityLifeId; art: string; night?: boolean }>();
 
 // ligados por :href para o compilador não tratar o caminho público como módulo
-const GATE_PATCH = '/imagens/city/map-patch-gate.webp';
+const gatePatch = computed(() => `/imagens/city/map-patch-gate${props.night ? '-night' : ''}.webp`);
 </script>
 
 <style scoped src="./CityMapLife.css"></style>

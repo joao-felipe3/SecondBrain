@@ -34,12 +34,12 @@
           <div class="city-map-stage">
             <img
               v-if="!imageFailed"
-              :src="MAP_SRC"
-              :srcset="MAP_SRCSET"
+              :src="mapArt.src"
+              :srcset="mapArt.srcset"
               sizes="(max-width: 900px) 920px, 100vw"
               class="city-map-art"
               @load="rememberArt"
-              alt="Mapa isométrico ilustrado da cidade medieval de Athenodora, com a Guilda a oeste, a Praça Central no meio, o Portão ao norte e prédios em construção a leste e ao sul"
+              alt="Mapa isométrico ilustrado da cidade medieval de Athenodora, com a Guilda a oeste, a fonte no centro, o Portão ao norte e prédios em construção a leste e ao sul"
               width="1376"
               height="768"
               loading="lazy"
@@ -49,14 +49,14 @@
             <!-- apaga do fundo as bandeirinhas que tremulam; fica sob a luz da hora, como o mapa -->
             <img
               v-if="lifePlace === 'hall'"
-              :src="FLAGS_PATCH"
+              :src="flagsPatch"
               class="city-map-patch"
               alt=""
               aria-hidden="true"
             />
             <div class="city-map-vignette" aria-hidden="true" />
             <div class="city-map-light" aria-hidden="true" />
-            <CityMapLife v-if="lifePlace" :place="lifePlace" :art="loadedArt" />
+            <CityMapLife v-if="lifePlace" :place="lifePlace" :art="loadedArt" :night="isNight" />
 
             <div class="city-map-pins">
               <template v-for="landmark in landmarks" :key="landmark.id">
@@ -228,11 +228,13 @@ import { cityMapLandmarks, type CityMapLandmark } from '../cityMapLandmarks';
 import { CITY_LIFE_SHAPES, type CityLifeId } from '../cityMapLife';
 import CityMapLife from './CityMapLife.vue';
 
-const MAP_SRC = '/imagens/city/athenodora-map.webp';
-const MAP_SRCSET =
-  '/imagens/city/athenodora-map-mobile.webp 1680w, /imagens/city/athenodora-map.webp 2752w';
-
-const FLAGS_PATCH = '/imagens/city/map-patch-flags.webp';
+// a noite tem ilustração própria, alinhada à do dia: contornos e posições valem para as duas
+const artOf = (name: string) => ({
+  src: `/imagens/city/${name}.webp`,
+  srcset: `/imagens/city/${name}-mobile.webp 1680w, /imagens/city/${name}.webp 2752w`,
+});
+const DAY_ART = artOf('athenodora-map');
+const NIGHT_ART = artOf('athenodora-map-night');
 
 const lightLabels: Record<CityLightPeriod, string> = {
   dawn: 'Amanhecer',
@@ -264,10 +266,13 @@ const imageFailed = ref(false);
 const lightPeriod = ref<CityLightPeriod>('day');
 const activePlaceId = ref<GuildRoomId | null>(null);
 const viewportRef = ref<HTMLElement | null>(null);
+const isNight = computed(() => lightPeriod.value === 'night');
+const mapArt = computed(() => (isNight.value ? NIGHT_ART : DAY_ART));
+const flagsPatch = computed(() => `/imagens/city/map-patch-flags${isNight.value ? '-night' : ''}.webp`);
 // a camada animada repete o arquivo que a <img> escolheu no srcset: sem novo download nem quadro escuro
-const loadedArt = ref(MAP_SRC);
+const loadedArt = ref(DAY_ART.src);
 function rememberArt(event: Event) {
-  loadedArt.value = (event.target as HTMLImageElement).currentSrc || MAP_SRC;
+  loadedArt.value = (event.target as HTMLImageElement).currentSrc || mapArt.value.src;
 }
 const lifePlace = computed(() => {
   const id = activePlaceId.value;
