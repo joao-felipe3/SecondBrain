@@ -41,6 +41,6 @@ Os números entre parênteses correspondem aos 15 itens da Fase 18 em [REQUISITO
 
 ## Fatia 5: Progresso (Skill Trees), Exportação Markdown e QA
 
-- [ ] Painel de Progresso do Aprendizado e proficiência conectado às Skill Trees da Fase 10 (respeitando modo sem jogo) (13).
-- [ ] Exportação completa em Markdown de trilhas, roadmaps, resumos, flashcards e logs de tutoria (15 — parte 2).
+- [x] Painel de Progresso do Aprendizado (`AcademyProgressTab.vue` + `AcademyMasteryService`) com proficiência por módulo/trilha, diagnóstico opcional pela IA (`academy.proficiency`, respeitando `shareStudyHistory`) e conexão direta à `SkillTreeService` da Fase 10 respeitando o modo sem jogo (`useGameOn`) (13).
+- [x] Exportação completa em Markdown por trilha (`GET /academy/tracks/:id/export/markdown`) e de toda a Academia (`GET /academy/export/markdown`), incluindo roadmaps, notas rápidas, resumos, pesquisa, flashcards, quizzes, sessões e logs de tutoria (15 — parte 2).
 - [ ] QA completo desktop e mobile (`360px+`) de todos os 15 itens.

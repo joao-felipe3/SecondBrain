@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AIModule } from '../ai/ai.module';
+import { GamificationModule } from '../gamification/gamification.module';
 import { AcademyController } from './academy.controller';
 import { AcademyFlashcardsService } from './academy-flashcards.service';
 import { AcademyFocusController } from './academy-focus.controller';
 import { AcademyFocusService } from './academy-focus.service';
+import { AcademyMasteryController } from './academy-mastery.controller';
+import { AcademyMasteryService } from './academy-mastery.service';
 import { AcademyPlannerService } from './academy-planner.service';
 import { AcademyPracticeController } from './academy-practice.controller';
 import { AcademyQuizService } from './academy-quiz.service';
@@ -20,6 +23,7 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
 @Module({
   imports: [
     AIModule,
+    GamificationModule,
     MongooseModule.forFeature([
       { name: StudyTrack.name, schema: StudyTrackSchema },
       { name: StudyTutorMessage.name, schema: StudyTutorMessageSchema },
@@ -28,7 +32,12 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
       { name: StudySession.name, schema: StudySessionSchema },
     ]),
   ],
-  controllers: [AcademyController, AcademyPracticeController, AcademyFocusController],
+  controllers: [
+    AcademyController,
+    AcademyPracticeController,
+    AcademyFocusController,
+    AcademyMasteryController,
+  ],
   providers: [
     AcademyService,
     AcademyPlannerService,
@@ -37,6 +46,7 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
     AcademyFlashcardsService,
     AcademyQuizService,
     AcademyFocusService,
+    AcademyMasteryService,
   ],
   exports: [AcademyService],
 })

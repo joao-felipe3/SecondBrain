@@ -145,7 +145,13 @@
       @practice-changed="$emit('practice-changed')"
     />
 
-    <AcademyQuizTab v-else :track="track" @practice-changed="$emit('practice-changed')" />
+    <AcademyQuizTab
+      v-else-if="activeTab === 'quiz'"
+      :track="track"
+      @practice-changed="$emit('practice-changed')"
+    />
+
+    <AcademyProgressTab v-else :track="track" />
 
     <AcademyStudyMode
       v-if="focusModeModuleId"
@@ -174,6 +180,7 @@ import {
   type TutorMessage,
 } from '../academy.types';
 import AcademyFlashcardsTab from './AcademyFlashcardsTab.vue';
+import AcademyProgressTab from './AcademyProgressTab.vue';
 import AcademyQuizTab from './AcademyQuizTab.vue';
 import AcademyResearchTab from './AcademyResearchTab.vue';
 import AcademyRoadmapTab from './AcademyRoadmapTab.vue';
@@ -181,7 +188,7 @@ import AcademyStudyMode from './AcademyStudyMode.vue';
 import AcademySummaryTab from './AcademySummaryTab.vue';
 import AcademyTutorChatTab from './AcademyTutorChatTab.vue';
 
-type WorkspaceTab = 'roadmap' | 'research' | 'summary' | 'chat' | 'flashcards' | 'quiz';
+type WorkspaceTab = 'roadmap' | 'research' | 'summary' | 'chat' | 'flashcards' | 'quiz' | 'progress';
 
 const TABS: readonly { id: WorkspaceTab; icon: string; label: string }[] = [
   { id: 'roadmap', icon: '🗺️', label: 'Roadmap' },
@@ -190,6 +197,7 @@ const TABS: readonly { id: WorkspaceTab; icon: string; label: string }[] = [
   { id: 'chat', icon: '💬', label: 'Chat com o Tutor' },
   { id: 'flashcards', icon: '🃏', label: 'Flashcards e Revisão' },
   { id: 'quiz', icon: '🎯', label: 'Quizzes e Drills' },
+  { id: 'progress', icon: '🌳', label: 'Progresso e Exportação' },
 ];
 
 const props = defineProps<{

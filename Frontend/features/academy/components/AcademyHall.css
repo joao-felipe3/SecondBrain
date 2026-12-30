@@ -1589,3 +1589,147 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Fatia 5: Painel de Progresso, Skill Trees e Exportação Markdown */
+.academy-mastery-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.academy-kpi-card {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.78rem 0.9rem;
+  border: 1px solid rgb(227 179 103 / 28%);
+  border-radius: 0.78rem;
+  background: rgb(25 16 10 / 74%);
+}
+
+.academy-kpi-label {
+  color: #cbb58d;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.academy-kpi-card strong {
+  color: #ffe6ae;
+  font-size: 1.3rem;
+}
+
+.academy-kpi-card small {
+  color: #d6c3a1;
+  font-size: 0.76rem;
+}
+
+.academy-assessment-card {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(230 184 104 / 45%);
+  border-radius: 0.82rem;
+  background: rgb(42 27 17 / 84%);
+}
+
+.academy-assessment-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.academy-assessment-cols h4,
+.academy-mastery-modules h4,
+.academy-skill-branch h4 {
+  margin: 0 0 0.35rem;
+  color: #ffe3a6;
+  font-size: 0.88rem;
+}
+
+.academy-mastery-row {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.78rem 0.95rem;
+  border: 1px solid rgb(227 179 103 / 24%);
+  border-radius: 0.75rem;
+  background: rgb(28 19 12 / 78%);
+}
+
+.academy-mastery-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.academy-badge.is-tier-novice {
+  background: rgb(92 78 62 / 55%);
+  color: #e6dac4;
+}
+
+.academy-badge.is-tier-apprentice {
+  background: rgb(134 86 24 / 62%);
+  color: #ffe6b8;
+}
+
+.academy-badge.is-tier-practitioner {
+  background: rgb(35 78 118 / 65%);
+  color: #d8eeff;
+}
+
+.academy-badge.is-tier-master {
+  background: rgb(42 96 52 / 68%);
+  color: #d8f8dd;
+}
+
+.academy-skill-branches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.academy-skill-branch {
+  padding: 0.72rem 0.85rem;
+  border: 1px solid rgb(227 179 103 / 26%);
+  border-radius: 0.75rem;
+  background: rgb(24 15 10 / 74%);
+}
+
+.academy-skill-pills {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.academy-skill-pill {
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(227 179 103 / 20%);
+  background: rgb(38 25 16 / 65%);
+  color: #bda884;
+  font-size: 0.8rem;
+}
+
+.academy-skill-pill.is-unlocked {
+  border-color: rgb(126 204 138 / 55%);
+  background: rgb(35 76 42 / 62%);
+  color: #dbf7df;
+  font-weight: 600;
+}
+
+.academy-skill-pill.is-ready {
+  border-color: rgb(245 202 114 / 75%);
+  background: rgb(104 68 20 / 62%);
+  color: #ffeab8;
+}
+
+@media (max-width: 820px) {
+  .academy-mastery-kpis,
+  .academy-assessment-cols,
+  .academy-skill-branches {
+    grid-template-columns: 1fr;
+  }
+}
