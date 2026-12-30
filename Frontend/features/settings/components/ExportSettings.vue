@@ -20,8 +20,8 @@
 <script setup lang="ts">
 // "Exportar tudo" (Fase 17B, item 7).
 import { ref } from 'vue';
-import { apiErrorMessage, apiRequest } from '~/composables/api/http';
-import { todayKey } from '~/composables/utils/dayKeys';
+import { apiErrorMessage } from '~/composables/api/http';
+import { downloadExport } from '~/composables/utils/downloadExport';
 
 const busy = ref(false);
 const failed = ref(false);
@@ -32,15 +32,7 @@ async function download() {
   failed.value = false;
   message.value = '';
   try {
-    const file = await apiRequest<ArrayBuffer>('/data-export', { responseType: 'arrayBuffer' });
-    const url = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `second-brain-${todayKey()}.json`;
-    link.click();
-    // o navegador ainda lê o endereço por um instante depois do clique
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    message.value = `Pronto: ${link.download} foi para os seus downloads.`;
+    message.value = `Pronto: ${await downloadExport()} foi para os seus downloads.`;
   } catch (cause) {
     failed.value = true;
     message.value = apiErrorMessage(cause, 'Não foi possível exportar agora. Tente de novo.');

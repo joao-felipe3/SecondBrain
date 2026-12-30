@@ -24,6 +24,7 @@ import { RecoveryModule } from './recovery/recovery.module';
 import { BackupModule } from './backup/backup.module';
 import { HeartbeatModule } from './heartbeat/heartbeat.module';
 import { DataExportModule } from './data-export/data-export.module';
+import { DataResetModule } from './data-reset/data-reset.module';
 import { AbsenceModule } from './absence/absence.module';
 import { DueItemsModule } from './due-items/due-items.module';
 import { LifeAreasModule } from './life-areas/life-areas.module';
@@ -140,6 +141,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     BackupModule,
     HeartbeatModule,
     DataExportModule,
+    DataResetModule,
     RemindersModule,
     ClosedAppNoticesModule,
     AbsenceModule,
