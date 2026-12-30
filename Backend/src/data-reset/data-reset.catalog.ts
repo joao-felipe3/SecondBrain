@@ -92,7 +92,13 @@ export const RESET_GROUPS = {
     'shopping_lists',
     'kitchen_prep_plans',
   ],
-  treino: ['training_exercises', 'training_macrocycles', 'training_microcycles'],
+  treino: [
+    'training_exercises',
+    'training_macrocycles',
+    'training_microcycles',
+    'training_workout_logs',
+    'training_pain_logs',
+  ],
   rotina: ['routine_blocks', 'commitments', 'absences', 'due_items', 'life_areas', 'if_then_rules'],
 } as const;
 

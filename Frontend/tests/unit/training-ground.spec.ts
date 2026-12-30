@@ -137,6 +137,27 @@ describe('Campo de Treino (Fase 19 Fatia 3)', () => {
       if (url === '/training/exercises') return Promise.resolve([sampleExercise]);
       if (url === '/training/macrocycles') return Promise.resolve([sampleMacro]);
       if (url.startsWith('/training/microcycles/week')) return Promise.resolve(sampleMicro(false));
+      if (url.startsWith('/training/workouts')) return Promise.resolve([]);
+      if (url.startsWith('/training/pain-logs')) return Promise.resolve([]);
+      if (url.startsWith('/training/analytics')) {
+        return Promise.resolve({
+          weekStart: '2026-12-28',
+          weekEnd: '2027-01-03',
+          sessionsThisWeek: 0,
+          totalWorkingSetsThisWeek: 0,
+          totalVolumeKgThisWeek: 0,
+          weeklyMuscleVolume: [],
+          exerciseRecords: [],
+          cardioSummary: {
+            weekSessions: 0,
+            weekMinutes: 0,
+            weekDistanceKm: 0,
+            fit3SyncedCount: 0,
+            zones: {},
+            recent: [],
+          },
+        });
+      }
       return Promise.resolve(null);
     });
     apiFetch.post.mockImplementation((url: string) => {
@@ -231,8 +252,8 @@ describe('Campo de Treino (Fase 19 Fatia 3)', () => {
     await flushPromises();
 
     const tabs = wrapper.findAll('[role="tab"]');
-    // Aba 2: Macro & Mesociclos
-    await tabs[1]?.trigger('click');
+    // Aba 4: Macro & Mesociclos
+    await tabs[3]?.trigger('click');
     expect(wrapper.text()).toContain('Temporada Força 2027');
     expect(wrapper.text()).toContain('Bloco Hipertrofia');
 
@@ -269,8 +290,8 @@ describe('Campo de Treino (Fase 19 Fatia 3)', () => {
       expect.objectContaining({ intensity: 'heavy' }),
     );
 
-    // Aba 3: Catálogo de exercícios
-    await tabs[2]?.trigger('click');
+    // Aba 5: Catálogo de exercícios
+    await tabs[4]?.trigger('click');
     expect(wrapper.text()).toContain('Agachamento livre');
     expect(wrapper.text()).toContain('Leg press 45°');
 

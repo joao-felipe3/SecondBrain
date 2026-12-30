@@ -53,3 +53,250 @@
   display: grid;
   gap: 0.2rem;
 }
+
+.training-offline-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(226, 181, 108, 0.14);
+  border: 1px solid rgba(226, 181, 108, 0.42);
+  font-size: 0.84rem;
+}
+
+.rest-timer-bar {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: 12px;
+  background: rgba(28, 22, 16, 0.96);
+  border: 1px solid rgba(118, 194, 112, 0.65);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.rest-timer-info {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.rest-timer-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.training-session-title-input {
+  max-width: 320px;
+  font-weight: 600;
+}
+
+.workout-exercises-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.workout-ex-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.last-mark-pill {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: #f3d28c;
+}
+
+.progression-banner {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(118, 194, 112, 0.1);
+  border: 1px solid rgba(118, 194, 112, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.progression-rule-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.progression-rule-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(244, 234, 214, 0.84);
+}
+
+.sets-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sets-header,
+.sets-row {
+  display: grid;
+  grid-template-columns:
+    24px minmax(52px, 1fr) minmax(66px, 1.15fr) minmax(46px, 0.85fr) minmax(46px, 0.85fr)
+    40px;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.sets-header {
+  font-size: 0.72rem;
+  color: rgba(244, 234, 214, 0.66);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sets-row.is-done {
+  opacity: 0.85;
+}
+
+.set-num {
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.set-input {
+  padding: 0.38rem 0.42rem;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.set-done-btn {
+  height: 36px;
+  width: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(244, 234, 214, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.set-done-btn.is-checked {
+  background: rgba(118, 194, 112, 0.25);
+  border-color: rgba(118, 194, 112, 0.75);
+  color: #b7f0b2;
+}
+
+.pain-guidance-box {
+  padding: 0.8rem 0.95rem;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border: 1px solid rgba(242, 166, 73, 0.5);
+  background: rgba(242, 166, 73, 0.12);
+}
+
+.pain-guidance-box.is-seek_professional {
+  border-color: rgba(232, 108, 92, 0.7);
+  background: rgba(232, 108, 92, 0.14);
+}
+
+.pain-guidance-box p {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.pain-disclaimer {
+  font-size: 0.75rem !important;
+  color: rgba(244, 234, 214, 0.72);
+  font-style: italic;
+}
+
+.training-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.65rem;
+}
+
+.training-kpi-card {
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(255, 248, 232, 0.045);
+  border: 1px solid rgba(226, 181, 108, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.training-kpi-card strong {
+  font-size: 1.2rem;
+}
+
+.progress-section-card {
+  padding: 0.95rem;
+  border-radius: 12px;
+  background: rgba(255, 248, 232, 0.035);
+  border: 1px solid rgba(244, 234, 214, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.volume-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.volume-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.volume-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+}
+
+.volume-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(244, 234, 214, 0.1);
+  overflow: hidden;
+}
+
+.volume-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d7a64f, #7ec678);
+}
+
+.evolution-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.evolution-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(22, 16, 12, 0.6);
+  font-size: 0.84rem;
+}

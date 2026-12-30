@@ -8,7 +8,14 @@ import { offline } from './connection';
 import { getUserId } from '../utils/userId';
 
 export type OutboxKind =
-  'mood' | 'morning' | 'brain-dump' | 'pomodoro' | 'day-layout' | 'wellbeing' | 'note';
+  | 'mood'
+  | 'morning'
+  | 'brain-dump'
+  | 'pomodoro'
+  | 'day-layout'
+  | 'wellbeing'
+  | 'note'
+  | 'training-session';
 
 export interface OutboxItem {
   id: string;

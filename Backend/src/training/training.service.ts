@@ -8,6 +8,7 @@ import { userIdOr } from '../shared/user/default-user';
 import { TrainingExercise } from './schemas/training-exercise.schema';
 import { TrainingMacrocycle } from './schemas/training-macrocycle.schema';
 import { TrainingMicrocycle } from './schemas/training-microcycle.schema';
+import { TrainingWorkoutService } from './training-workout.service';
 import type {
   AddMesocycleDto,
   CreateExerciseDto,
@@ -180,6 +181,7 @@ export class TrainingService {
     @InjectModel(TrainingMicrocycle.name) private readonly microModel: Model<TrainingMicrocycle>,
     private readonly routine: RoutineService,
     @Optional() private readonly commitments?: CommitmentsService,
+    @Optional() private readonly workouts?: TrainingWorkoutService,
   ) {}
 
   // ------------------------------------------------------------------------------- catálogo de exercícios
@@ -768,7 +770,7 @@ export class TrainingService {
 
   async exportAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [exercises, macrocycles, microcycles] = await Promise.all([
+    const [exercises, macrocycles, microcycles, extra] = await Promise.all([
       this.listExercises(uid),
       this.listMacrocycles(uid),
       this.microModel
@@ -776,6 +778,7 @@ export class TrainingService {
         .sort({ weekStart: -1 })
         .lean()
         .exec(),
+      this.workouts ? this.workouts.exportAll(uid) : Promise.resolve({ workoutLogs: [], painLogs: [] }),
     ]);
     return {
       exportedAt: new Date().toISOString(),
@@ -783,15 +786,18 @@ export class TrainingService {
       exercises,
       macrocycles,
       microcycles,
+      workoutLogs: extra.workoutLogs,
+      painLogs: extra.painLogs,
     };
   }
 
   async deleteAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [exercises, macrocycles, microcycles] = await Promise.all([
+    const [exercises, macrocycles, microcycles, extra] = await Promise.all([
       this.exerciseModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.macroModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.microModel.deleteMany({ userId: { $eq: uid } }).exec(),
+      this.workouts ? this.workouts.deleteAll(uid) : Promise.resolve({ workoutLogs: 0, painLogs: 0 }),
     ]);
     return {
       deleted: true,
@@ -799,6 +805,8 @@ export class TrainingService {
         exercises: exercises.deletedCount ?? 0,
         macrocycles: macrocycles.deletedCount ?? 0,
         microcycles: microcycles.deletedCount ?? 0,
+        workoutLogs: extra.workoutLogs,
+        painLogs: extra.painLogs,
       },
     };
   }

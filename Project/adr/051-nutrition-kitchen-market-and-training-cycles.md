@@ -62,6 +62,14 @@ A decisão de produto (registrada em `Project/REQUISITOS.md`) prioriza **começa
 - **Periodização (`training.rules.ts`):** `buildMesocycleWeeks` gera ondas de volume/intensidade com semana leve (deload, `60%` volume, RPE `6`) automática; `findBestTrainingSlotInRoutine` encaixa sessões no bloco `workout` da Rotina Invisível ou na melhor janela livre; `evaluateRescheduleRecovery` verifica o descanso mínimo de 48h por grupo muscular principal ao remarcar e sugere um dia alternativo na semana sem bloquear nem punir.
 - **Campo de Treino na Cidade:** `training` passa para `open` apontando para `/training`, completando a abertura de todos os 6 marcos da cidade de Athenodora.
 
+### 2.7 Fatia 4: Sessão Offline, Progressão Visível, Evolução, Cardio Fit3 e Cuidado com Dor (Itens 24–28)
+
+- **Coleções dedicadas registradas em `EXPORTED` (`data-export.catalog.ts`) e no grupo `treino` de `data-reset.catalog.ts`:** `training_workout_logs` (com índice único parcial em `{ userId, clientId }` para idempotência na fila offline) e `training_pain_logs` (também incluídas em `GET /training/export` e `DELETE /training/data`).
+- **Sessão offline (`useTrainingSession` + `outbox` `'training-session'`):** rascunho ativo gravado em `localStorage` a cada série marcada, cronômetro de descanso integrado e envio via `sendOrKeep` do `outbox` existente para que sessões concluídas sem internet na academia sejam sincronizadas automaticamente ao reconectar.
+- **Progressão com regra visível (`training-workout.rules.ts`):** dupla progressão transparente (ex.: bater o topo da faixa em todas as séries com RPE ≤ 8.5 → +2,5 kg superior / +5 kg inferior), respeitando semana leve (`deload`) e bloqueando aumento automático quando há dor recente registrada — sempre opcional para a pessoa aceitar ou manter.
+- **Cardio + Fit3 (ADR-049):** leitura explícita sob demanda via `phoneHealth().between()` no Android para resumir FC média/máxima, passos e zona (Z1–Z5) sem envio silencioso de batimentos brutos.
+- **Registro seguro de dor (`evaluatePainSafety`):** nunca diagnostica; oferece substitutos do catálogo em dor moderada e orienta parar e procurar profissional de saúde em dor aguda ou recorrência (≥ 2 registros em 14 dias na mesma região).
+
 ## 3. Onde no código
 
 - `Backend/src/nutrition/` (`nutrition.module.ts`, `nutrition.controller.ts`, `nutrition.service.ts`, `nutrition.rules.ts`, `nutrition.dto.ts`, `schemas/`)

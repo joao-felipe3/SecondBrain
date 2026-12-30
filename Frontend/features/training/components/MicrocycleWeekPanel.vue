@@ -204,6 +204,16 @@
         </ul>
 
         <div class="slot-quick-actions">
+          <button
+            type="button"
+            class="kitchen-btn is-primary is-xs"
+            :disabled="busy"
+            :data-start-session="session.id"
+            @click="emit('start-session', session)"
+          >
+            ▶ Iniciar sessão
+          </button>
+
           <select
             :value="session.status"
             class="kitchen-select is-xs"
@@ -296,6 +306,7 @@ const emit = defineEmits<{
   'reschedule-session': [sessionId: string, targetDate: string];
   'reserve-session': [sessionId: string];
   'delete-session': [sessionId: string];
+  'start-session': [session: MicrocycleSession];
 }>();
 
 const showForm = ref(false);
