@@ -405,7 +405,7 @@ function onCityDoorHover() {
 
 async function handleCityDoorClick() {
   if (isNavigating.value) return;
-  await navigateThroughPortal('64% 58%', '/city/plaza', () => {
+  await navigateThroughPortal('64% 58%', '/city', () => {
     playDoorOpenSound(450);
     playSFX('footsteps-stone');
   });

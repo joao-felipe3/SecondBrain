@@ -1589,8 +1589,10 @@
 
 ## 🏙️ Fase 17A - A Cidade
 
+> **Mudança de 30/12/2026:** a tela da praça saiu; o mapa faz o papel dela (ADR-024). Os itens 2 e 10 ficam sem efeito.
+
 > **Objetivo:** O herói sai da Guilda. Ela continua sendo a casa do trabalho, e a cidade dá lugar ao resto da vida: estudo,
-> corpo, casa e pessoas. Esta fase entrega só a base: praça, mapa e portão. Cada fase seguinte traz o seu prédio.
+> corpo, casa e pessoas. Esta fase entrega só a base: mapa e portão. Cada fase seguinte traz o seu prédio.
 >
 > **Ordem:** depois da Fase 17 e do release em nuvem, e antes da Fase 18. O item 2 da Fase 17 ("Interface com mapa ou cidade
 > interativa") virou esta fase. Como a auditoria mobile já terá passado, a cidade faz o próprio teste no celular (item 15).
@@ -1598,7 +1600,6 @@
 | Lugar                   | O que fica nele                                                                                         | Chega na      |
 | ----------------------- | ------------------------------------------------------------------------------------------------------- | ------------- |
 | **Guilda**              | Tudo o que já existe hoje: saguão, mural, biblioteca, campanhas, taverna, gabinete, crônicas e evolução | já existe     |
-| **Praça**               | Ligação entre os prédios e o mapa                                                                       | Fase 17A      |
 | **Portão**              | Saída para fora dos muros: mapa da Campanha, regiões da Aventura e destinos                             | Fase 17A      |
 | **Academia dos Sábios** | Agentes tutores, roteiros de estudo e revisão                                                           | Fase 18       |
 | **Campo de Treino**     | Ciclos, sessões e evolução do treino                                                                    | Fase 19       |
@@ -1607,33 +1608,33 @@
 
 ### Sair da Guilda
 
-| #   | Requisito                                                                                                                                               | Tipo        | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 1   | **Porta para a cidade**: uma saída do Saguão leva à praça, com transição curta, som próprio e volta pelo mesmo caminho                                  | Funcional   |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 2   | **Praça central**: cena que liga os prédios, com luz conforme a hora real e poucos habitantes em movimento                                              | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 3   | **Mapa da cidade**: abre de qualquer tela, mostra os prédios e vai direto ao escolhido                                                                  | Funcional   |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 4   | **Atalho sempre à mão**: qualquer tela de uso diário fica a no máximo 2 toques, sem passar pela praça. A busca e os links diretos continuam funcionando | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 5   | **Lista simples dos lugares**, por teclado e leitor de tela, para quem não quer ou não pode usar a cena pintada                                         | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                              | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | :-------: | :------: | :-----: | :-: |
+| 1   | **Porta para a cidade**: uma saída do Saguão leva ao mapa, com transição curta, som próprio e volta pelo mesmo caminho                                 | Funcional   |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 2   | ~~**Praça central**~~: retirada em 30/12/2026                                                                                                          | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 3   | **Mapa da cidade**: abre de qualquer tela, mostra os prédios e vai direto ao escolhido                                                                 | Funcional   |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 4   | **Atalho sempre à mão**: qualquer tela de uso diário fica a no máximo 2 toques, sem passar pelo mapa. A busca e os links diretos continuam funcionando | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 5   | **Lista simples dos lugares**, por teclado e leitor de tela, para quem não quer ou não pode usar a cena pintada                                        | Usabilidade |    ⬜     |    ✅    |   ⬜    | ⬜  |
 
 ### Prédios e crescimento
 
-| #   | Requisito                                                                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer na praça                                                                                | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                                                                             | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 8   | **A Guilda continua sendo a casa do trabalho**: todas as 8 salas atuais (Saguão, Mural, Biblioteca, Campanhas, Taverna, Gabinete, Salão de Crônicas e Evolução) continuam dentro da Guilda, sem mudar de rota     | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 9   | **Portão da cidade** leva para fora dos muros (`/city/gate`), reunindo o mapa da Campanha, a trilha/lugares da Aventura e o Mapa de Destinos; as marcas da campanha também aparecem na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ✅    |   ✅    | ⬜  |
-| 10  | Entrada guiada na primeira visita, em até 3 passos, que pode ser pulada                                                                                                                                           | Usabilidade   |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                     | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer no mapa à mão                                                                       | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                                                                         | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 8   | **A Guilda continua sendo a casa do trabalho**: todas as 8 salas atuais (Saguão, Mural, Biblioteca, Campanhas, Taverna, Gabinete, Salão de Crônicas e Evolução) continuam dentro da Guilda, sem mudar de rota | Funcional     |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 9   | **Portão da cidade** leva para fora dos muros (`/city/gate`), reunindo o mapa da Campanha, a trilha/lugares da Aventura e o Mapa de Destinos; as marcas da campanha aparecem nele (ex.: Orvalho salva)        | Funcional     |    ⬜     |    ✅    |   ✅    | ⬜  |
+| 10  | ~~Entrada guiada na primeira visita~~: saiu com a praça                                                                                                                                                       | Usabilidade   |    ⬜     |    ✅    |   ⬜    | ⬜  |
 
 ### Arte e desempenho
 
-| #   | Requisito                                                                                                                                 | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 11  | Arte no estilo pintado das salas atuais, com versões desktop e mobile. O pixel art continua só no combate e na Aventura (ADR-020)         | Usabilidade   |    ✅     |    ✅    |   ⬜    | ⬜  |
-| 12  | Orçamento de arte aprovado antes de gerar qualquer cena: praça primeiro, um prédio por fase, com parada para revisão                      | Não Funcional |    ✅     |    ⬜    |   ⬜    | ⬜  |
-| 13  | Cada cena só carrega ao ser aberta, com modo leve nos aparelhos fracos e "reduzir movimento" respeitado                                   | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
-| 14  | Registrar em ADR o modelo da cidade: catálogo, rotas, camadas da ADR-006 e regra dos 2 toques                                             | Não Funcional |    ✅     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Pronta quando praça, mapa e portão funcionam em desktop e celular (a partir de 360px), sem tornar mais longo nenhum caminho de uso diário | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                          | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 11  | Arte no estilo pintado das salas atuais, com versões desktop e mobile. O pixel art continua só no combate e na Aventura (ADR-020)  | Usabilidade   |    ✅     |    ✅    |   ⬜    | ⬜  |
+| 12  | Orçamento de arte aprovado antes de gerar qualquer cena: um prédio por fase, com parada para revisão                               | Não Funcional |    ✅     |    ⬜    |   ⬜    | ⬜  |
+| 13  | Cada cena só carrega ao ser aberta, com modo leve nos aparelhos fracos e "reduzir movimento" respeitado                            | Não Funcional |    ⬜     |    ✅    |   ⬜    | ⬜  |
+| 14  | Registrar em ADR o modelo da cidade: catálogo, rotas, camadas da ADR-006 e regra dos 2 toques                                      | Não Funcional |    ✅     |    ⬜    |   ⬜    | ⬜  |
+| 15  | Pronta quando mapa e portão funcionam em desktop e celular (a partir de 360px), sem tornar mais longo nenhum caminho de uso diário | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 > **Origem (22/12/2026):** virou fase própria para o release da Fase 17 não esperar por cenas novas. Chama-se 17A para não mudar o
 > número das fases que ADRs e comentários no código já citam. Andamento em [FASE-17A-CHECKLIST.md](FASE-17A-CHECKLIST.md).

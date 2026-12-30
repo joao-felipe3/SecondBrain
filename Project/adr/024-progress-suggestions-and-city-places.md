@@ -51,26 +51,28 @@ próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede 
 - Lugar novo entra **no fim da lista**: o atalho Alt+número usa a posição.
 - Rotas atuais não mudam. Todas as 8 salas já criadas (incluindo o Salão de Crônicas em `/chronicles`) permanecem dentro da Guilda; o Portão da cidade abre a rota própria `/city/gate` ("Fora dos Muros"), dedicada ao mapa da Campanha e às regiões da Aventura.
 - Prédio em construção não tem rota.
-- A ordem inicial preserva as oito salas da Guilda; o mapa é o nono lugar (`/city`) e a Praça Central é o décimo (`/city/plaza`).
+- A ordem inicial preserva as oito salas da Guilda; o mapa é o nono lugar (`/city`) e o Portão é o décimo (`/city/gate`).
   `Alt+1` a `Alt+9` mantêm seus destinos; `Alt+0` alcança o décimo lugar aberto.
 
-### 2.4 Mapa de Athenodora e Praça Central
+### 2.4 Mapa de Athenodora
 
-- `/city` abre em tela cheia (`100vw × 100dvh`) com o mapa isométrico ilustrado interativo de Athenodora — destacando os **7 marcos da Cidade** (`Guilda`, `Praça Central`, `Portão` e os 4 prédios em obra, vinculados dinamicamente a `GUILD_ROOMS`, carregados sob demanda em WebP responsivo `public/imagens/city/athenodora-map*.webp`, com hover em toda a silhueta, anel cartográfico/partículas em CSS/SVG e rolagem panorâmica no celular) — e alterna em 1 toque pelo botão **Lista** para a lista textual acessível completa (salas dentro da Guilda + lugares fora dela); `/city/plaza` abre a cena aproximada da Praça Central; `/city/gate` abre o Portão da Cidade ("Fora dos Muros") com `CampaignMap`, trilha da região atual (`AdventureMap` + `AdventurePlaces`), marcos conquistados e `DestinyMap`.
+**Mudança de 30/12/2026:** a tela da Praça Central saiu. O mapa já liga os prédios e o Portão já mostra a campanha, então a praça
+não tinha função própria. `/city/plaza` abre o mapa; a fonte continua na arte, sem ser clicável.
+
+- `/city` abre em tela cheia (`100vw × 100dvh`) com o mapa isométrico ilustrado interativo de Athenodora — destacando os **lugares da Cidade** (`Guilda`, `Portão`, `Academia` e os 3 prédios em obra, vinculados dinamicamente a `GUILD_ROOMS`, carregados sob demanda em WebP responsivo `public/imagens/city/athenodora-map*.webp`, com hover em toda a silhueta, anel cartográfico/partículas em CSS/SVG e rolagem panorâmica no celular) — e alterna em 1 toque pelo botão **Lista** para a lista textual acessível completa (salas dentro da Guilda + lugares fora dela); `/city/gate` abre o Portão da Cidade ("Fora dos Muros") com `CampaignMap`, trilha da região atual (`AdventureMap` + `AdventurePlaces`), marcos conquistados e `DestinyMap`.
 - As cenas e suas ilustrações só são entregues quando suas rotas são abertas. A luz deriva da hora local e se atualiza durante a visita.
-  Habitantes reutilizam `GuildPuppetCanvas` em modo independente; o perfil conservador desativa os bonecos, e ambos os componentes respeitam
-  `prefers-reduced-motion`.
-- As ilustrações atuais seguem o traço desenhado à mão da Guilda em continuidade visual entre o mapa panorâmico e o recorte da praça (`public/imagens/city/athenodora-map*.webp` e `public/imagens/city/plaza*.webp`), mantendo os PNGs originais apenas em `art-source/mockups/` (excluídos da imagem Docker via `.dockerignore`). O orçamento adicional autorizado em 29/12 foi de até 3 chamadas Gemini (2/3 consumidas); novas gerações dependem de nova autorização.
-- A composição segue as camadas diegéticas da [ADR-006](006-diegetic-ui-architecture.md): arte de fundo, luz e habitantes; os
-  títulos, ações, mapa e lista permanecem elementos DOM acessíveis.
-- A porta do Saguão usa um componente próprio e a transição curta de câmera já existente. O retorno explícito à Guilda mantém a
-  navegação direta; no celular, o Saguão também oferece um acesso direto à praça.
-- O Portão na cena da praça e no mapa é um link DOM acessível para `/city/gate`. A apresentação da praça aparece na primeira visita, tem três passos
-  e pode ser pulada; a conclusão fica no armazenamento local do navegador.
-- Marcas de progresso da campanha não são inferidas pela cena. A praça lê `GET /adventure/campaign-progress/:userId`,
+  À noite o mapa não recebe véu escuro: a noite vem de uma ilustração própria.
+- As ilustrações seguem o traço desenhado à mão da Guilda (`public/imagens/city/athenodora-map*.webp`), mantendo os PNGs originais
+  apenas em `art-source/mockups/` (excluídos da imagem Docker via `.dockerignore`). Novas gerações pagas dependem de autorização.
+- A composição segue as camadas diegéticas da [ADR-006](006-diegetic-ui-architecture.md): arte de fundo e luz; os títulos, ações,
+  mapa e lista permanecem elementos DOM acessíveis.
+- A porta do Saguão usa um componente próprio e a transição curta de câmera já existente, e leva ao mapa. O retorno explícito à
+  Guilda mantém a navegação direta; no celular, o Saguão também oferece um acesso direto à cidade.
+- O Portão no mapa é um link DOM acessível para `/city/gate`.
+- Marcas de progresso da campanha não são inferidas pela cena. O Portão lê `GET /adventure/campaign-progress/:userId`,
   que consulta o estado existente sem criar uma campanha vazia e devolve somente regiões alcançadas e marcos conquistados.
   Regiões futuras não fazem parte da resposta, mesmo como destinos bloqueados.
-- O mapa abre em um toque (`CityMapAccess`, oculto no Modo Foco e na própria rota `/city`, posicionado acima da `PhoneBar` no celular para não cobrir controles de topo) e o destino é escolhido em outro. A `PhoneBar` mantém os caminhos diários existentes, sem obrigar a pessoa a passar pela praça.
+- O mapa abre em um toque (`CityMapAccess`, oculto no Modo Foco e na própria rota `/city`, posicionado acima da `PhoneBar` no celular para não cobrir controles de topo) e o destino é escolhido em outro. A `PhoneBar` mantém os caminhos diários existentes, sem obrigar a pessoa a passar pelo mapa.
 
 ## 3. Drivers
 

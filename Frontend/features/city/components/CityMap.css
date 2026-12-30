@@ -71,13 +71,19 @@
   filter: brightness(0.84) contrast(1.03) saturate(0.95);
 }
 
+/* a arte da noite já é escura: ao apontar um lugar, o resto quase não apaga */
+.is-night .has-focus .city-map-art,
+.is-night .city-map-patch {
+  filter: brightness(0.96);
+}
+
 /* Subtle atmospheric edge vignette + real-time local lighting wash */
 .city-map-vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 48%, transparent 60%, rgb(14 8 4 / 38%) 100%);
+  background: radial-gradient(ellipse at 50% 48%, transparent 60%, rgb(14 8 4 / 18%) 100%);
 }
 
 .city-map-light {
@@ -95,11 +101,6 @@
 
 .is-dusk .city-map-light {
   background: linear-gradient(150deg, rgb(255 180 96 / 8%) 15%, rgb(176 78 38 / 24%) 100%);
-  mix-blend-mode: multiply;
-}
-
-.is-night .city-map-light {
-  background: rgb(16 27 56 / 34%);
   mix-blend-mode: multiply;
 }
 

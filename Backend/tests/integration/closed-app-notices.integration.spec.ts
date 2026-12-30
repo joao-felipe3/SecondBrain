@@ -41,7 +41,11 @@ describe('Avisos com o app fechado', () => {
   let send: jest.SpyInstance;
 
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    // o dia dos testes é fixo: com o relógio de verdade já depois dele, a limpeza de vencidos do MongoDB (a cada
+    // 60 s) apagava o cronômetro ou a chave do aviso no meio de um teste
+    mongo = await MongoMemoryServer.create({
+      instance: { args: ['--setParameter', 'ttlMonitorEnabled=false'] },
+    });
     process.env.MONGODB_URI = mongo.getUri('closed-app-notices');
     process.env.GEMINI_API_KEY = 'test-key-not-used';
     delete process.env.REDIS_URL;
