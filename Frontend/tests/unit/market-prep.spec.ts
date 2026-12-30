@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MarketView from '~/features/market/components/MarketView.vue';
+import { useMarketPrep } from '~/features/market/composables/useMarketPrep';
 import type { BatchPrepPlan, PantryOverview, ShoppingList } from '~/features/market/market.types';
 
 const apiFetch = vi.hoisted(() => ({
@@ -34,9 +35,22 @@ const samplePantry: PantryOverview = {
       daysLeft: 1,
       notes: '',
     },
+    {
+      id: 'p2',
+      name: 'Arroz',
+      quantity: 100,
+      unit: 'g',
+      aisle: 'pantry',
+      status: 'low',
+      storageLocation: 'pantry',
+      expiresOn: null,
+      expiryState: 'none',
+      daysLeft: null,
+      notes: '',
+    },
   ],
   expiringCount: 1,
-  lowCount: 0,
+  lowCount: 1,
   suggestedRecipes: [
     {
       recipeId: 'r1',
@@ -114,22 +128,32 @@ describe('Mercado & Dia de Cozinhar (Fase 19 Fatia 2)', () => {
       if (url.startsWith('/nutrition/prep-plan')) return Promise.resolve(samplePrep(false));
       return Promise.resolve(null);
     });
-    apiFetch.patch.mockResolvedValue({
-      ...sampleShopping,
-      checkedItems: 1,
-      items: [{ ...sampleShopping.items[0], checked: true, addedToPantry: true }],
+    apiFetch.patch.mockImplementation((url: string) => {
+      if (url.includes('/prep-plan/')) return Promise.resolve(samplePrep(true));
+      if (url.includes('/pantry/')) return Promise.resolve({ id: 'p1' });
+      return Promise.resolve({
+        ...sampleShopping,
+        checkedItems: 1,
+        items: [{ ...sampleShopping.items[0], checked: true, addedToPantry: true }],
+      });
     });
     apiFetch.post.mockImplementation((url: string) => {
       if (url.includes('reserve-routine')) return Promise.resolve(samplePrep(true));
+      if (url.includes('/prep-plan/')) return Promise.resolve(samplePrep(false));
+      if (url === '/nutrition/pantry') return Promise.resolve({ id: 'p3' });
       return Promise.resolve(sampleShopping);
+    });
+    apiFetch.remove.mockImplementation((url: string) => {
+      if (url.includes('/shopping-list/'))
+        return Promise.resolve({ ...sampleShopping, items: [], totalItems: 0 });
+      return Promise.resolve({ deleted: true });
     });
   });
 
-  it('mostra lista por setor com desconto da despensa, receitas de vencimento e reserva na rotina', async () => {
+  it('mostra lista por setor com desconto da despensa, adiciona/remove item e regenera', async () => {
     const wrapper = mount(MarketView, { global: { stubs } });
     await flushPromises();
 
-    // Aba 1: Lista de compras
     expect(wrapper.text()).toContain('Açougue / Proteínas');
     expect(wrapper.text()).toContain('Peito de frango · 500 g');
     expect(wrapper.text()).toContain('já descontado 300 g da despensa');
@@ -141,17 +165,77 @@ describe('Mercado & Dia de Cozinhar (Fase 19 Fatia 2)', () => {
       expect.objectContaining({ checked: true, sendToPantry: true }),
     );
 
-    // Aba 2: Despensa com receitas que aproveitam item vencendo logo
+    await wrapper.get('[data-action="regenerate-shopping"]').trigger('click');
+    await flushPromises();
+    expect(apiFetch.post).toHaveBeenCalledWith('/nutrition/shopping-list/generate', {
+      weekStart: '2026-12-28',
+    });
+
+    const input = wrapper.get('input[aria-label="Nome do item manual"]');
+    await input.setValue('Azeite');
+    await wrapper.get('form.market-quick-form').trigger('submit');
+    await flushPromises();
+    expect(apiFetch.post).toHaveBeenCalledWith(
+      '/nutrition/shopping-list/items',
+      expect.objectContaining({ name: 'Azeite' }),
+    );
+
+    await wrapper.get('button[aria-label="Remover item"]').trigger('click');
+    await flushPromises();
+    expect(apiFetch.remove).toHaveBeenCalled();
+
+    wrapper.unmount();
+  });
+
+  it('filtra despensa, cria/atualiza/remove item e gerencia Dia de Cozinhar + lembretes', async () => {
+    const wrapper = mount(MarketView, { global: { stubs } });
+    await flushPromises();
+
     const tabs = wrapper.findAll('[role="tab"]');
     await tabs[1]?.trigger('click');
     expect(wrapper.text()).toContain('Receitas para aproveitar o que vence logo');
     expect(wrapper.text()).toContain('Frango com brócolis');
+
+    // Filtra vencendo e acabando
+    const filterButtons = wrapper.findAll('.filter-pill');
+    await filterButtons[1]?.trigger('click');
+    await filterButtons[2]?.trigger('click');
+    await filterButtons[0]?.trigger('click');
+
+    // Abre formulário e adiciona item na despensa
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('+ Item na despensa'))
+      ?.trigger('click');
+    await wrapper.get('form.recipe-form input[required]').setValue('Tomate');
+    await wrapper.get('form.recipe-form').trigger('submit');
+    await flushPromises();
+    expect(apiFetch.post).toHaveBeenCalledWith(
+      '/nutrition/pantry',
+      expect.objectContaining({ name: 'Tomate' }),
+    );
+
+    // Altera status e remove item da despensa
+    await wrapper.get('select[aria-label="Status de Brócolis"]').setValue('low');
+    await flushPromises();
+    expect(apiFetch.patch).toHaveBeenCalledWith('/nutrition/pantry/p1', { status: 'low' });
+
+    await wrapper.get('button[aria-label="Remover da despensa"]').trigger('click');
+    await flushPromises();
+    expect(apiFetch.remove).toHaveBeenCalledWith('/nutrition/pantry/p1');
 
     // Aba 3: Dia de Cozinhar e Lembretes na véspera
     await tabs[2]?.trigger('click');
     expect(wrapper.text()).toContain('2 geladeira');
     expect(wrapper.text()).toContain('2 congelador');
     expect(wrapper.text()).toContain('Descongelar marmita para 31/12');
+
+    await wrapper.get('[data-action="generate-prep"]').trigger('click');
+    await flushPromises();
+    expect(apiFetch.post).toHaveBeenCalledWith(
+      '/nutrition/prep-plan/generate',
+      expect.objectContaining({ weekStart: '2026-12-28' }),
+    );
 
     await wrapper.get('[data-action="reserve-routine"]').trigger('click');
     await flushPromises();
@@ -160,6 +244,45 @@ describe('Mercado & Dia de Cozinhar (Fase 19 Fatia 2)', () => {
       expect.objectContaining({ weekStart: '2026-12-28' }),
     );
     expect(wrapper.find('[data-routine-reserved="true"]').exists()).toBe(true);
+
+    await wrapper.get('[data-prep-step="step_portion_r1"]').setValue(true);
+    await flushPromises();
+    expect(apiFetch.patch).toHaveBeenCalledWith(
+      '/nutrition/prep-plan/steps/step_portion_r1',
+      expect.objectContaining({ done: true }),
+    );
+
+    await wrapper.get('[data-reminder-done="rem_thaw_2026-12-31"]').trigger('click');
+    await flushPromises();
+    expect(apiFetch.patch).toHaveBeenCalledWith(
+      '/nutrition/prep-plan/reminders/rem_thaw_2026-12-31',
+      expect.objectContaining({ status: 'done' }),
+    );
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('+ Lembrete extra'))
+      ?.trigger('click');
+    await wrapper.get('form.market-quick-form input[type="text"]').setValue('Descongelar peixe');
+    await wrapper.get('form.market-quick-form').trigger('submit');
+    await flushPromises();
+    expect(apiFetch.post).toHaveBeenCalledWith(
+      '/nutrition/prep-plan/reminders',
+      expect.objectContaining({ title: 'Descongelar peixe' }),
+    );
+
     wrapper.unmount();
+  });
+
+  it('cobre navegação de semana e tratamento de erro no composable useMarketPrep', async () => {
+    const market = useMarketPrep();
+    await market.loadAll('2026-12-28');
+    await market.stepWeek(1);
+    expect(apiFetch.get).toHaveBeenCalledWith('/nutrition/shopping-list?weekStart=2027-01-04');
+
+    apiFetch.post.mockRejectedValueOnce(new Error('Falha de rede'));
+    const res = await market.regenerateShopping();
+    expect(res).toBeNull();
+    expect(market.error.value).toBe('Falha de rede');
   });
 });

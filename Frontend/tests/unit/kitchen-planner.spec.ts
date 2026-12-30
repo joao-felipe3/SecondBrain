@@ -167,6 +167,38 @@ describe('Casa do Herói — Cozinha (Fase 19 Fatia 1)', () => {
     const numberlessCheckbox = wrapper.get('[data-toggle="numberless-mode"]')
       .element as HTMLInputElement;
     expect(numberlessCheckbox.checked).toBe(true);
+
+    await wrapper.get('[data-action="export-health"]').trigger('click');
+    await flushPromises();
+    expect(apiFetch.get).toHaveBeenCalledWith('/nutrition/export');
+    wrapper.unmount();
+  });
+
+  it('sincroniza com a rotina, repete semana anterior e salva perfil/receita', async () => {
+    apiFetch.fetch.mockResolvedValue(sampleProfile());
+    apiFetch.post.mockResolvedValue(sampleWeekPlan());
+
+    const wrapper = mount(HeroHouseView, { global: { stubs } });
+    await flushPromises();
+
+    await wrapper.get('[data-action="sync-routine"]').trigger('click');
+    await wrapper.get('[data-action="repeat-prev"]').trigger('click');
+    await flushPromises();
+    expect(apiFetch.post).toHaveBeenCalledWith('/nutrition/meal-plans/week/sync-routine', {
+      weekStart: '2026-12-28',
+    });
+    expect(apiFetch.post).toHaveBeenCalledWith('/nutrition/meal-plans/week/repeat', {
+      targetWeekStart: '2026-12-28',
+    });
+
+    const tabs = wrapper.findAll('[role="tab"]');
+    await tabs[2]?.trigger('click');
+    await wrapper.get('form.profile-form').trigger('submit');
+    await flushPromises();
+    expect(apiFetch.fetch).toHaveBeenCalledWith(
+      '/nutrition/profile',
+      expect.objectContaining({ method: 'PUT' }),
+    );
     wrapper.unmount();
   });
 });
