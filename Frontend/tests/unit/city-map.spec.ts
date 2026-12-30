@@ -36,6 +36,7 @@ describe('mapa de Athenodora', () => {
         '/',
         '/city/plaza',
         '/city/gate',
+        '/academy',
       ]);
 
       const gatePin = map.get('[data-place-id="gate"]');
@@ -59,6 +60,7 @@ describe('mapa de Athenodora', () => {
         '/evolution',
         '/city/plaza',
         '/city/gate',
+        '/academy',
       ]);
       expect(directory.findAll('a').every((link) => link.element.tagName === 'A')).toBe(true);
     } finally {
@@ -71,18 +73,19 @@ describe('mapa de Athenodora', () => {
 
     try {
       const mapConstructions = map.findAll('[data-map-pin="true"][data-place-state="construction"]');
-      expect(mapConstructions).toHaveLength(4);
+      expect(mapConstructions).toHaveLength(3);
       expect(mapConstructions.every((building) => !building.find('a, button').exists())).toBe(true);
       expect(map.text()).not.toMatch(/\b20\d{2}\b/);
 
       await map.get('.city-view-toggle').trigger('click');
       const directory = map.get('[data-city-directory="true"]');
       const directoryConstructions = directory.findAll('[data-place-state="construction"]');
-      expect(directoryConstructions).toHaveLength(4);
+      expect(directoryConstructions).toHaveLength(3);
       expect(directoryConstructions.every((building) => !building.find('a, button').exists())).toBe(
         true,
       );
       expect(directory.get('a[href="/city/plaza"]').text()).toContain('Praça Central');
+      expect(directory.get('a[href="/academy"]').text()).toContain('Academia dos Sábios');
       const gate = directory
         .findAll('[data-place-state="open"]')
         .find((el) => el.text().includes('Portão'));
@@ -102,7 +105,7 @@ describe('mapa de Athenodora', () => {
       await map.get('.city-view-toggle').trigger('click');
       const links = map.get('[data-city-directory="true"]').findAll('a');
       expect(links.map((link) => link.attributes('href'))).not.toContain('/shop');
-      expect(links).toHaveLength(9);
+      expect(links).toHaveLength(10);
     } finally {
       map.unmount();
     }

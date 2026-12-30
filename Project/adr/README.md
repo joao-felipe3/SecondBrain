@@ -53,6 +53,7 @@
 | **ADR-047** | Nivelamento dinâmico para Flow e correção "foi fácil / foi difícil" (Fase 16)                   | Backend e Frontend                  |   ✅ Aceito    | [047-dynamic-flow-leveling-and-audit.md](047-dynamic-flow-leveling-and-audit.md)                                         |
 | **ADR-048** | Função de recompensa configurável com feature flags no aprendizado (Fase 16)                    | Backend e Frontend                  |   ✅ Aceito    | [048-configurable-learning-reward-flags.md](048-configurable-learning-reward-flags.md)                                   |
 | **ADR-049** | Sono e passos pelo Health Connect (Fase 17)                                                     | Android, Backend e Frontend         |  📝 Proposto   | [049-sleep-and-steps-from-health-connect.md](049-sleep-and-steps-from-health-connect.md)                                 |
+| **ADR-050** | Academia dos Sábios — Trilhas de Estudo, Tutores e Pesquisa em Dois Níveis (Fase 18)            | Backend e Frontend                  |   ✅ Aceito    | [050-academy-study-tracks-and-tutors.md](050-academy-study-tracks-and-tutors.md)                                         |
 
 ---
 

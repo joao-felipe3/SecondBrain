@@ -1,0 +1,46 @@
+# Fase 18: checklist da Academia dos Sábios
+
+**Domínio:** Agentes Tutores e Aprendizado Acelerado (`Backend/src/academy/`, `Frontend/features/academy/`, rota `/academy`).
+Os números entre parênteses correspondem aos 15 itens da Fase 18 em [REQUISITOS.md](REQUISITOS.md). Arquitetura registrada na [ADR-050](adr/050-academy-study-tracks-and-tutors.md).
+
+## Decisões fechadas antes do código
+
+- [x] Entidade própria `StudyTrack` na Academia (`/academy`) com vínculo opcional a um `Project` da Guilda.
+- [x] Pesquisa web em dois níveis: busca rápida econômica por padrão + botão explícito de Pesquisa Profunda (`DeepResearchService`) com aviso de reserva de custo.
+- [x] Visual da Fatia 1: UI diegética limpa em pergaminho/madeira (sem gasto de arte até validar o fluxo).
+- [x] ADR-050 publicada e vinculada ao índice de ADRs.
+
+## Fatia 1: Fundação da Academia, Tutor, Pré-requisitos e Roadmap
+
+- [x] Abrir `Academia dos Sábios` (`/academy`) no catálogo único `GUILD_ROOMS` e no mapa interativo de Athenodora.
+- [x] CRUD de trilhas de estudo com configuração de tutor: tom, complexidade, objetivo, base atual e vínculo opcional a projeto (1).
+- [x] Controles de privacidade por trilha escolhendo explicitamente o que enviar para a IA: usar IA, compartilhar base atual, histórico de estudo e pesquisa web (15 — parte 1).
+- [x] Mapeamento e validação de pré-requisitos com geração de módulos de aquecimento (`kind: 'warmup'`) e opção de marcar como já dominado ou pulado (4).
+- [x] Geração assistida por IA (`academy.roadmap` no `PROMPT_CATALOG` + `generateValidated`) e fallback determinístico local para roadmaps sequenciais editáveis com tempo estimado por módulo (3).
+- [x] Interface completa da Academia (`/academy`) responsiva a partir de 360px: lista de trilhas, criação/edição do tutor e privacidade, diagnóstico de pré-requisitos e gerenciamento interativo de módulos (adicionar, reordenar, editar tempo/status, remover).
+- [x] Testes unitários Backend + Frontend, `lint`, `lint:deps`, `typecheck` e `build` verdes.
+
+## Fatia 2: Pesquisa, Curadoria, Resumos/Analogias e Chat do Tutor
+
+- [x] Pesquisa web econômica por etapa (curadoria de links gratuitos: docs, artigos, vídeos curtos + links manuais com validação de URL segura) + botão explícito de Pesquisa Profunda (`DeepResearchService`) com status de orçamento e retomada em segundo plano (2, 5).
+- [x] Resumos executivos e analogias sob demanda em múltiplos níveis de profundidade (`ELI10`, `Prático`, `Aprofundado`) com pontos-chave, checagem de Active Recall e fallback local (6).
+- [x] Chat contínuo com o tutor da trilha (`study_tutor_messages`), escopo por trilha ou módulo, sugestões de continuação e busca web opcional respeitando as chaves de privacidade (10).
+
+## Fatia 3: Memória Ativa — Flashcards, SRS (SM-2) e Quizzes
+
+- [ ] Geração automática (e edição manual) de flashcards a partir de resumos/módulos (7).
+- [ ] Motor SRS SM-2 determinístico com fila diária de revisão (`Errei / Difícil / Bom / Fácil`) (8).
+- [ ] Quizzes e drills dinâmicos (objetivos e de código) com correção comentada imediata (9).
+
+## Fatia 4: Modo de Estudo Minimalista, Bloqueios e Intervenção
+
+- [ ] Modo de Estudo Minimalista (leitura/material + Pomodoro + notas rápidas ocultando distrações) (14).
+- [ ] Detecção de bloqueios e fadiga de estudo (tempo excessivo na lição, desvio de estimativa, RPE alto) (11).
+- [ ] Intervenção tutorada antiprocrastinação (micro-exercício de 2 min, exemplo comentado, pausa ativa) (12).
+- [ ] Ativar a fonte `'study'` em `progress-sources.ts` para sugestões de progresso vinculadas a projetos (`ADR-024`).
+
+## Fatia 5: Progresso (Skill Trees), Exportação Markdown e QA
+
+- [ ] Painel de Progresso do Aprendizado e proficiência conectado às Skill Trees da Fase 10 (respeitando modo sem jogo) (13).
+- [ ] Exportação completa em Markdown de trilhas, roadmaps, resumos, flashcards e logs de tutoria (15 — parte 2).
+- [ ] QA completo desktop e mobile (`360px+`) de todos os 15 itens.

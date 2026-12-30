@@ -1,0 +1,76 @@
+# ADR-050: Academia dos Sábios — Trilhas de Estudo, Tutores e Pesquisa em Dois Níveis (Fase 18)
+
+- **Status**: ✅ Aceito
+- **Data**: 2026-12-29
+- **Domínio**: Backend e Frontend
+
+## 1. Contexto
+
+A Fase 18 entrega a **Academia dos Sábios** (`/academy`), primeiro prédio fora da Guilda dedicado ao aprendizado acelerado com agentes tutores, pré-requisitos, roadmaps, pesquisa web, flashcards/SRS, quizzes, modo de estudo minimalista e acompanhamento de proficiência.
+
+O domínio de estudos precisa crescer de forma incremental (5 fatias) sem acoplar o novo prédio às regras de entrega de projetos da Guilda, sem estourar custos de IA com chamadas caras de pesquisa profunda e sem vazar dados pessoais de estudo para o modelo sem consentimento explícito.
+
+## 2. Decisão
+
+### 2.1 Entidade própria `StudyTrack` com vínculo opcional a `Project`
+
+- O módulo `Backend/src/academy/` persiste **Trilhas de Estudo (`StudyTrack`)** próprias em coleção dedicada (`study_tracks`), separadas da coleção de projetos da Guilda (`projects`).
+- Cada trilha possui um `projectId` opcional: quem quiser conectar a trilha a um projeto existente na Biblioteca (e habilitar sugestões da fonte `study` na Fatia 4, prevista na [ADR-024](024-progress-suggestions-and-city-places.md)) pode fazê-lo, sem tornar obrigatório criar um projeto para estudar um tema.
+- Na cidade de Athenodora (`Frontend/composables/ui/useRoomNav.ts`), `academy` muda de `construction` para `open` apontando para `/academy`, acendendo o marco da Academia dos Sábios automaticamente no mapa interativo (`/city`).
+
+### 2.2 Configuração de tutor e controles explícitos de privacidade (Itens 1 e 15)
+
+- Cada trilha configura seu tutor:
+  - `tone`: `'socratic' | 'direct' | 'practical' | 'gentle'`
+  - `complexity`: `'beginner' | 'intermediate' | 'advanced'`
+  - `goal`: objetivo claro do estudante
+  - `currentBackground`: base atual informada pela pessoa (usada para checar pré-requisitos)
+  - `weeklyHours`: disponibilidade semanal estimada
+- **Privacidade por trilha (`privacy`) — controle explícito do que sai para a IA:**
+  - `allowAi`: liga/desliga o uso de IA na trilha (quando desligado, roadmaps e revisões usam regras locais ou edição manual).
+  - `shareBackground`: decide se a biografia/base atual do estudante é enviada nos prompts do tutor (padrão `true` apenas se a pessoa preencher e deixar marcado).
+  - `shareStudyHistory`: decide se o histórico de módulos concluídos e notas de desempenho é enviado para personalizar respostas (padrão `false` — opt-in explícito).
+  - `allowWebResearch`: autoriza consultas web para a trilha (padrão `false` — opt-in explícito).
+
+### 2.3 Pré-requisitos, módulos de aquecimento e Roadmap editável (Itens 3 e 4)
+
+- Cada trilha guarda:
+  - `prerequisites`: lista estruturada de conceitos-base (`topic`, `status: 'known' | 'needs-warmup' | 'skipped'`, `reason`, `warmupModuleId?`).
+  - `modules`: sequência ordenada de módulos (`id`, `order`, `title`, `summary`, `kind: 'warmup' | 'core' | 'practice'`, `estimatedMinutes`, `status: 'pending' | 'in_progress' | 'completed'`, `objectives`).
+- A geração assistida por IA passa obrigatoriamente pelo registro de prompts (`PROMPT_CATALOG` em `Backend/src/ai/registry/prompt-catalog.ts`, prompt `academy.roadmap`) validado via `generateValidated` ([ADR-014](014-prompt-registry-and-ai-guardrails.md), [ADR-033](033-background-jobs-and-app-changes.md)).
+- **Plano B determinístico local:** se a IA estiver desligada (`privacy.allowAi === false`), sem chave, ou acima do teto diário (`AiBudgetService`), a Academia monta um roadmap estruturado e módulos de aquecimento por regra local editável, nunca travando o estudo.
+
+### 2.4 Pesquisa web em dois níveis com proteção de custo (Itens 2 e 5 — Fatia 2)
+
+- **Nível 1 (padrão diário econômico):** busca rápida e barata via Gemini com Search Grounding para curadoria de links gratuitos (documentações, artigos, vídeos curtos) e resumos por módulo.
+- **Nível 2 (sob demanda explícita):** botão dedicado **"Pesquisa Profunda"** reutilizando `DeepResearchService` (`Backend/src/ai/services/core/deep-research.service.ts`), exibindo antes a reserva estimada em dólares e o saldo diário de `AI_DAILY_BUDGET_USD`.
+
+### 2.5 Entrega em 5 fatias verticais
+
+1. **Fatia 1:** Fundação da Academia (`/academy`), CRUD de trilhas, configuração de tutor + privacidade, pré-requisitos com aquecimento e roadmap gerável/editável (itens 1, 3, 4 e base do 15).
+2. **Fatia 2:** Pesquisa web em dois níveis, curadoria por módulo, resumos/analogias em múltiplos níveis (`ELI10`, `Prático`, `Aprofundado`) e chat contínuo com o tutor (itens 2, 5, 6 e 10).
+3. **Fatia 3:** Flashcards automáticos/manuais, motor SRS SM-2 determinístico e quizzes/drills dinâmicos com correção comentada (itens 7, 8 e 9).
+4. **Fatia 4:** Modo de Estudo Minimalista (leitura + Pomodoro + notas rápidas), detecção de bloqueios/fadiga, intervenções tutoradas antiprocrastinação e ativação da fonte `'study'` em `progress-sources.ts` (itens 11, 12 e 14).
+5. **Fatia 5:** Painel de Progresso conectado às Skill Trees (desligável no modo minimalista), exportação completa em Markdown e QA em desktop/mobile `360px` (itens 13 e 15).
+
+## 3. Drivers
+
+- Manter a Guilda (trabalho/execução) e a Cidade/Academia (estudo/vida) coesas e desacopladas.
+- Proteger o orçamento diário de IA (`AiBudgetService`) evitando disparos automáticos de `DeepResearchService`.
+- Respeitar a regra `ai-not-to-domain` (`Backend/.dependency-cruiser.js`): prompts ficam em `src/ai/prompts/academy/`, sem importar o módulo de domínio `src/academy/`.
+- Garantir autonomia local: toda trilha e roadmap podem ser criados, reordenados e concluídos manualmente sem depender de LLM.
+
+## 4. Consequências
+
+- **Positivas:** o prédio `Academia dos Sábios` já abre na cidade de Athenodora na Fatia 1; as fatias 2–5 ampliam o mesmo módulo `Backend/src/academy/` e `Frontend/features/academy/` sem migrar contratos existentes.
+- **Trade-offs:** o modelo de `StudyTrack` começa enxuto e cresce por subdocumentos/coleções irmãs (flashcards, mensagens do tutor, relatórios de pesquisa) nas fatias seguintes.
+
+## 5. Onde no código
+
+- `Backend/src/academy/` (`academy.module.ts`, `academy.controller.ts`, `study-track.schema.ts`, `academy.service.ts`, `academy-planner.service.ts`, `academy.rules.ts`)
+- `Backend/src/ai/prompts/academy/roadmap.prompts.ts` e `Backend/src/ai/registry/prompt-catalog.ts` (`academy.roadmap`)
+- `Frontend/pages/academy/index.vue`, `Frontend/features/academy/`, `Frontend/composables/ui/useRoomNav.ts`
+
+## 6. ADRs Relacionadas
+
+- [ADR-002](002-module-separation.md) · [ADR-014](014-prompt-registry-and-ai-guardrails.md) · [ADR-021](021-classes-and-skill-tree-progression.md) · [ADR-024](024-progress-suggestions-and-city-places.md) · [ADR-033](033-background-jobs-and-app-changes.md) · [ADR-039](039-notes.md)
