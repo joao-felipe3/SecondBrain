@@ -31,7 +31,7 @@
 | Fase 17 - Polimento, Segurança e Mobile           | 38    | 25/28       | 32/35      | 30/33    | 11/38      | 🟡 92%      |
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 7/15        | 7/15       | 7/15     | 0/15       | 🟡 47%      |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 10/15       | 10/15      | 10/15    | 0/15       | 🟡 67%      |
 | Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36     | 0/36       | ⬜ 0%       |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%       |
 
@@ -1480,7 +1480,7 @@
 >
 > **Situação (29/12/2026):** o app está no ar em casa, no notebook sem uso, com login e HTTPS, e as telas principais do celular passaram por redesign visual (Saguão, Mural, Agenda, Novo Contrato, Projetos, Crônicas, Evolução e Taverna). Dos 38 itens ativos (o iPhone saiu do escopo em 28/12/2026; a distribuição por lojas e o app no relógio foram e quatro itens que dependem de HRV ou estresse foram adiados em 29/12/2026), 35 estão no código, e 11 deles já têm o QA feito.
 >
-> - **Feito em parte:** o 11 tem a [auditoria no celular simulado](FASE-17-AUDITORIA-MOBILE.md) pronta (falta aparelho real); o 14 tem imagens leves, modo leve no Saguão e combate simplificado em celular fraco (faltam medir em 4G e a meta do Saguão); o 29 deixa escolher o que ler no celular; o 31 já traz botões nos avisos (faltam teste na Fit3 e o widget nativo).
+> - **Feito em parte:** o 11 tem a [auditoria no celular simulado](FASE-17-AUDITORIA-MOBILE.md) pronta (falta aparelho real); o 14 tem imagens leves, modo leve no Saguão e combate simplificado em celular fraco (faltam medir em 4G e a meta do Saguão); o 29 deixa escolher o que ler no celular; o 31 já traz botões nos avisos e no widget da tela inicial (faltam teste no celular e na Fit3, e a nota de esforço de 1 a 5 fora do app).
 > - **QA feito:** o 34 e o 45 pela pessoa, no computador e no celular; os itens 5 a 8, 35, 37, 38 e 40 por teste automático ou no app de casa. Do 6, falta guardar uma cópia fora do notebook.
 > - **QA que falta:** os outros esperam uso. O 39 depende de copiar os dados para o banco de teste, e o 41, da conta que recebe o sinal de vida. O 16 e o 30 precisam do celular com a Fit3: ver [FASE-17-AVISOS-NO-CELULAR-CHECKLIST.md](FASE-17-AVISOS-NO-CELULAR-CHECKLIST.md).
 
@@ -1736,9 +1736,9 @@
 | 4   | **Mapeamento e Validação de Pré-requisitos**: Analisar se o usuário tem a base necessária para o tópico proposto e sugerir pequenos "módulos de aquecimento" quando necessário para reduzir a frustração                      | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 5   | **Curadoria de Conteúdo Sem Fricção**: Buscar e agregar links diretos para materiais gratuitos de qualidade (artigos, documentações, vídeos curtos relevantes) para cada etapa do roadmap de estudos                          | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 6   | **Resumos Executivos e Analogias por IA**: Gerar explicações simplificadas e analogias sob demanda para conceitos complexos, com opção de múltiplos níveis de profundidade (ex: "explique como se eu tivesse 10 anos")        | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
-| 7   | **Geração de Flashcards Automáticos**: Converter trechos teóricos lidos ou resumos em flashcards com pergunta e resposta para revisão ativa                                                                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | **Sistema de Repetição Espaçada (SRS)**: Algoritmo interno (estilo SuperMemo/SM2) que programa revisões periódicas de flashcards para consolidar a memória de longo prazo                                                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | **Quizzes e Drills Dinâmicos**: Gerar mini-testes objetivos ou de código para validar o conhecimento prático da etapa atual de estudos, com correção comentada imediata por IA                                                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | **Geração de Flashcards Automáticos**: Converter trechos teóricos lidos ou resumos em flashcards com pergunta e resposta para revisão ativa                                                                                   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 8   | **Sistema de Repetição Espaçada (SRS)**: Algoritmo interno (estilo SuperMemo/SM2) que programa revisões periódicas de flashcards para consolidar a memória de longo prazo                                                     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | **Quizzes e Drills Dinâmicos**: Gerar mini-testes objetivos ou de código para validar o conhecimento prático da etapa atual de estudos, com correção comentada imediata por IA                                                | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 10  | **Chat Integrado com o Tutor**: Canal de comunicação contínuo associado ao projeto de estudos para tirar dúvidas de sintaxe, teoria ou conceitos específicos                                                                  | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 11  | **Detecção de Bloqueios e Fadiga de Estudo**: Identificar anomalias cognitivas (ex: tempo excessivo na mesma lição, desvio de estimativa, RPE subjetivo alto) e propor uma intervenção leve                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 12  | **Intervenção Tutorada Antiprocrastinação**: Oferecer alternativas personalizadas de coping ao travar, como "iniciar micro-exercício de 2 min", "analisar código de exemplo pronto" ou "fazer uma pausa ativa"                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |

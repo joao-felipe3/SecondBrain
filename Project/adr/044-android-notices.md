@@ -21,3 +21,21 @@
 - Os botões do aviso são repetidos na parte nativa: quem mexer nos do `sw.js` mexe também em `Notices.java`. Concluir e adiar
   respondem direto ao servidor, com a chave de uso único; pausar e "Mais 10 min" abrem o app, onde o relógio vive.
 - Quem usar o app e o navegador no mesmo celular recebe em dobro, até desligar um.
+
+## Widget da tela inicial (Fase 17, item 31, 29/12/2026)
+
+- O widget mostra o último aviso que pede resposta, com os mesmos botões da notificação. Ele reaproveita a chave de uso único
+  do aviso: não há credencial nova, consulta ao servidor nem mudança no Backend.
+- O aviso sai do widget quando é respondido ou depois de 12 h. Os botões do relógio somem depois de 30 min, o mesmo prazo do
+  app.
+- Sem aviso ao vivo, não há botão: o widget não controla um cronômetro que não pediu nada. A nota de esforço continua no app.
+- Só na tela inicial: o Android do celular não põe widgets de apps na tela de bloqueio.
+- **Visual:** um cenário do app, o foguinho animado (`ViewFlipper`) com a cara da situação e botões grossos. O título e os
+  rótulos são desenhados em imagem com a Irish Grover (licença Apache 2.0, do repositório Google Fonts), porque o widget não
+  aplica fonte própria nos textos.
+
+O foguinho do widget tem dez cenas, animadas com o PixelLab a partir do sprite original: sem aviso, a hora do dia
+escolhe entre espreguiçar, chá, leitura, marshmallow e sono; dois dias sem abrir o app o deixam quase apagando e
+quatro o congelam (o aparelho guarda a hora do último uso, sem perguntar ao servidor); um aviso faz o foguinho acenar, um lembrete sem resposta há meia hora o deixa
+preocupado, e o foco concluído vira festa. A troca acontece quando um aviso chega ou na atualização de meia em meia
+hora do próprio Android.

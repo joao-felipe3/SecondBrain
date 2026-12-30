@@ -28,9 +28,9 @@ Os números entre parênteses correspondem aos 15 itens da Fase 18 em [REQUISITO
 
 ## Fatia 3: Memória Ativa — Flashcards, SRS (SM-2) e Quizzes
 
-- [ ] Geração automática (e edição manual) de flashcards a partir de resumos/módulos (7).
-- [ ] Motor SRS SM-2 determinístico com fila diária de revisão (`Errei / Difícil / Bom / Fácil`) (8).
-- [ ] Quizzes e drills dinâmicos (objetivos e de código) com correção comentada imediata (9).
+- [x] Geração automática (e edição manual) de flashcards a partir de resumos/módulos em `study_flashcards`, com deduplicação e fallback local (7).
+- [x] Motor SRS SM-2 determinístico (`academy-srs.rules.ts`) com fila diária de revisão (`Errei / Difícil / Bom / Fácil`), atalhos de teclado e contador de revisões pendentes por trilha (8).
+- [x] Quizzes e drills dinâmicos (objetivos, discursivos e de código) em `study_quizzes`, gabarito oculto enquanto aberto, correção objetiva local e correção comentada por IA com fallback de autoavaliação (9).
 
 ## Fatia 4: Modo de Estudo Minimalista, Bloqueios e Intervenção
 

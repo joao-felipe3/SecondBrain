@@ -6,8 +6,8 @@
           <p class="academy-eyebrow">Athenodora · Academia dos Sábios</p>
           <h1>Academia dos Sábios</h1>
           <p class="academy-subtitle">
-            Configure tutores especializados, cure conteúdos verificados, gere resumos em múltiplos
-            níveis e tire dúvidas direto com seu tutor.
+            Configure tutores especializados, cure conteúdos, gere resumos, revise com flashcards SM-2,
+            pratique com quizzes e tire dúvidas direto com seu tutor.
           </p>
         </div>
 
@@ -49,6 +49,9 @@
                   }}
                   módulos
                 </small>
+                <span v-if="(dueCounts[item.id] ?? 0) > 0" class="academy-due-pill">
+                  🃏 {{ dueCounts[item.id] }} para revisar
+                </span>
                 <div class="academy-track-mini-bar" aria-hidden="true">
                   <span :style="{ width: `${item.summary.progressPercent}%` }" />
                 </div>
@@ -91,6 +94,7 @@
           @ask-tutor="onAskTutor"
           @clear-chat="onClearChat"
           @open-chat="onOpenChat"
+          @practice-changed="loadDueCounts"
         />
 
         <section v-else class="academy-empty-stage">
@@ -184,6 +188,7 @@ const {
 
 const { get } = useApiFetch();
 const projectOptions = ref<Array<{ id: string; name: string }>>([]);
+const dueCounts = ref<Record<string, number>>({});
 const formOpen = ref(false);
 const editingTrack = ref<StudyTrack | null>(null);
 
@@ -319,10 +324,22 @@ async function loadOptionalProjects() {
   }
 }
 
+async function loadDueCounts() {
+  try {
+    const raw = await get<Record<string, number>>('/academy/review/due-counts');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      dueCounts.value = raw;
+    }
+  } catch {
+    // badge de revisão é opcional
+  }
+}
+
 onMounted(() => {
   void loadTracks();
   void loadDeepResearchStatus();
   void loadOptionalProjects();
+  void loadDueCounts();
 });
 </script>
 

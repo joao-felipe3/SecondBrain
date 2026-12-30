@@ -91,6 +91,7 @@ public class NoticesPlugin extends Plugin {
     @PluginMethod
     public void unregister(PluginCall call) {
         prefs(getContext()).edit().clear().apply();
+        NoticeWidget.refresh(getContext());
         try {
             FirebaseMessaging.getInstance().deleteToken();
         } catch (IllegalStateException noFirebase) {

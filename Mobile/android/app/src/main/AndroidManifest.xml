@@ -33,6 +33,13 @@
 
         <receiver android:name=".NoticeActionReceiver" android:exported="false" />
 
+        <receiver android:name=".NoticeWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/notice_widget" />
+        </receiver>
+
         <!-- Guardião (ADR-045) -->
         <service
             android:name=".GuardianService"

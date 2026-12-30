@@ -94,6 +94,11 @@ import {
   buildAcademyTutorChatPrompt,
   buildAcademyTutorChatWebPrompt,
 } from '../prompts/academy/study-assistant.prompts';
+import {
+  buildAcademyFlashcardsPrompt,
+  buildAcademyQuizGradePrompt,
+  buildAcademyQuizPrompt,
+} from '../prompts/academy/practice.prompts';
 
 /*
  * Catálogo de prompts (Fase 7, Onda D, itens 9 e 10). A chave é o id (`contexto.nome`) e tem de ser igual ao `id`
@@ -1083,6 +1088,78 @@ export const PROMPT_CATALOG = {
     build: buildAcademyTutorChatWebPrompt,
     output: aiRequiredText(5000),
     budget: { maxPromptTokens: 4500 },
+  }),
+
+  // Academia dos Sábios: flashcards automáticos (Fase 18, Fatia 3, item 7)
+  'academy.flashcards': definePrompt({
+    id: 'academy.flashcards',
+    version: 1,
+    description: 'Gera flashcards de evocação ativa (pergunta e resposta) a partir de um módulo',
+    model: 'default',
+    format: 'object',
+    build: buildAcademyFlashcardsPrompt,
+    output: aiLooseObject({
+      cards: z
+        .array(
+          aiLooseObject({
+            front: aiRequiredText(300),
+            back: aiRequiredText(800),
+          }),
+        )
+        .min(1)
+        .max(12),
+    }),
+    budget: { maxPromptTokens: 3000 },
+  }),
+
+  // Academia dos Sábios: quizzes e drills dinâmicos (Fase 18, Fatia 3, item 9)
+  'academy.quiz': definePrompt({
+    id: 'academy.quiz',
+    version: 1,
+    description: 'Gera quiz objetivo, curto ou de código para validar o domínio de um módulo',
+    model: 'default',
+    format: 'object',
+    build: buildAcademyQuizPrompt,
+    output: aiLooseObject({
+      questions: z
+        .array(
+          aiLooseObject({
+            kind: aiEnum(['multiple-choice', 'short-answer', 'code'] as const).default('short-answer'),
+            prompt: aiRequiredText(600),
+            options: aiTextList(240, 0, 5).default([]),
+            correctIndex: aiInt(0, 4).optional(),
+            modelAnswer: aiText(1500).default(''),
+            explanation: aiText(800).default(''),
+            codeLanguage: aiText(30).optional(),
+          }),
+        )
+        .min(1)
+        .max(8),
+    }),
+    budget: { maxPromptTokens: 2500 },
+  }),
+
+  // Academia dos Sábios: correção comentada de respostas abertas/código (Fase 18, Fatia 3, item 9)
+  'academy.quiz-grade': definePrompt({
+    id: 'academy.quiz-grade',
+    version: 1,
+    description: 'Corrige respostas abertas e de código com veredito, nota e comentário do tutor',
+    model: 'default',
+    format: 'object',
+    build: buildAcademyQuizGradePrompt,
+    output: aiLooseObject({
+      results: z
+        .array(
+          aiLooseObject({
+            questionId: aiRequiredText(40),
+            verdict: aiEnum(['correct', 'partial', 'incorrect'] as const).default('incorrect'),
+            scorePercent: aiInt(0, 100).default(0),
+            comment: aiText(600).default(''),
+          }),
+        )
+        .max(8),
+    }),
+    budget: { maxPromptTokens: 3500 },
   }),
 } as const;
 
