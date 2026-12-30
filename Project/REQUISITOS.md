@@ -28,7 +28,7 @@
 | Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
-| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 35/38      | 🟡100%      |
+| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 37/38      | 🟡100%      |
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA |
@@ -1478,14 +1478,14 @@
 
 > **Objetivo:** Fechar o produto: acabamento, segurança e **funcionamento completo no celular**, no navegador móvel e em app nativo, incluindo o Guardião do OS da Fase 13 e a biometria que alimenta os vitais da Fase 14.
 >
-> **Situação (30/12/2026):** o app está no ar em casa, no notebook sem uso, com login e HTTPS, e as telas principais do celular passaram por redesign visual (Saguão, Mural, Agenda, Novo Contrato, Projetos, Crônicas, Evolução e Taverna). Dos 38 itens ativos (o iPhone saiu do escopo em 28/12/2026; a distribuição por lojas e o app no relógio foram e quatro itens que dependem de HRV ou estresse foram adiados em 29/12/2026), todos os 38 estão no código, e 35 já têm o QA feito.
+> **Situação (30/12/2026):** o app está no ar em casa, no notebook sem uso, com login e HTTPS, e as telas principais do celular passaram por redesign visual (Saguão, Mural, Agenda, Novo Contrato, Projetos, Crônicas, Evolução e Taverna). Dos 38 itens ativos (o iPhone saiu do escopo em 28/12/2026; a distribuição por lojas e o app no relógio foram e quatro itens que dependem de HRV ou estresse foram adiados em 29/12/2026), todos os 38 estão no código, e 37 já têm o QA feito.
 >
 > - **No 31:** a Fit3 não mostra os botões (visto em 27/12/2026), então as ações ficam na notificação do celular e no widget; a nota de esforço aparece depois do "Concluir", de 1 a 5 no widget e como Leve, Médio e Pesado na notificação, que só leva três botões.
 > - **QA feito:** pela pessoa, no app do celular, em 30/12/2026, pelo [roteiro](FASE-17-ROTEIRO-QA-CELULAR.md): 3, 4, 9 a 13,
 >   15 a 18, 22, 24, 26, 29 a 32, 42 a 44, 46 e 47. Antes: o 14 (29/12/2026), o 34 e o 45; e, por teste automático ou no
 >   app de casa, os itens 5 a 8, 35, 37, 38 e 40. Do 6, falta guardar uma cópia fora do notebook.
-> - **QA que falta:** 36, o Guardião do computador; 39, que depende de copiar os dados para o banco de teste; e 41, da conta
->   que recebe o sinal de vida.
+> - **QA que falta:** só o 41. Numa queda de internet em 30/12/2026 nenhum aviso saiu: a conta que recebe o sinal de vida
+>   (passo 9 do [DEPLOY.md](DEPLOY.md)) ainda não foi criada. O 36 e o 39 foram aprovados pela pessoa em 30/12/2026.
 
 ### Usabilidade
 
@@ -1566,10 +1566,10 @@
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 34  | **Login de um dono só**, sem cadastro nem recuperação por e-mail. O usuário vem da sessão, nunca do `userId` enviado pelo cliente. Antes o app usava um usuário fixo (`default-user`), sem senha                                  | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 | 35  | **Toda a API fechada por padrão**, incluindo o socket do combate e a documentação do Swagger. Aberto só o que precisa ser, como o login e o webhook do GitHub, que já confere assinatura                                          | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
-| 36  | Guardião do desktop entra com credencial própria por aparelho, que pode ser revogada. A extensão só conversa com ele, dentro do computador                                                                                        | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 36  | Guardião do desktop entra com credencial própria por aparelho, que pode ser revogada. A extensão só conversa com ele, dentro do computador                                                                                        | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 | 37  | **Hospedagem**: Backend, Frontend, MongoDB e Redis em nuvem, com HTTPS, domínio e custo mensal definido antes de contratar. Feita em casa: notebook com Docker, HTTPS pelo Tailscale, banco no Atlas, sem Redis e sem mensalidade | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
 | 38  | **Migração dos dados reais** do computador para a nuvem, ensaiada numa cópia, com conferência e caminho de volta. Não foi preciso mover: o banco já estava no Atlas                                                               | Não Funcional |     —     |    —     |   ✅    | ✅  |
-| 39  | Ambiente de teste separado do de uso, deploy pelo CI só com os testes verdes e volta à versão anterior em um passo                                                                                                                | Não Funcional |     —     |    ✅    |   ✅    | ⬜  |
+| 39  | Ambiente de teste separado do de uso, deploy pelo CI só com os testes verdes e volta à versão anterior em um passo                                                                                                                | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
 | 40  | Segredos fora do repositório, limite de requisições e **teto de gasto com IA** por dia                                                                                                                                            | Não Funcional |     —     |    —     |   ✅    | ✅  |
 | 41  | Aviso quando o app cair ou começar a dar erro, e log sem texto pessoal                                                                                                                                                            | Não Funcional |     —     |    —     |   ✅    | ⬜  |
 
