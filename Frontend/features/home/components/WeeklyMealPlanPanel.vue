@@ -152,6 +152,7 @@
             :busy="busy"
             @update-slot="(id, payload) => emit('update-slot', id, payload)"
             @toggle-plan-b="(id) => emit('toggle-plan-b', id)"
+            @log-slot="(id) => emit('log-slot', id)"
           />
         </div>
       </article>
@@ -187,6 +188,7 @@ const emit = defineEmits<{
   'delete-template': [templateId: string];
   'update-slot': [slotId: string, payload: Record<string, unknown>];
   'toggle-plan-b': [slotId: string];
+  'log-slot': [slotId: string];
 }>();
 
 const viewMode = ref<'day' | 'week'>('day');

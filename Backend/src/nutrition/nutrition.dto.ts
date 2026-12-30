@@ -60,6 +60,71 @@ export class HealthPrivacyDto {
   allowHealthAi?: boolean;
 }
 
+export class NumericRangeDto {
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(10000)
+  min?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(10000)
+  max?: number | null;
+}
+
+export class MacroTargetRangesDto {
+  @ValidateNested()
+  @Type(() => NumericRangeDto)
+  kcal: NumericRangeDto;
+
+  @ValidateNested()
+  @Type(() => NumericRangeDto)
+  proteinG: NumericRangeDto;
+
+  @ValidateNested()
+  @Type(() => NumericRangeDto)
+  carbsG: NumericRangeDto;
+
+  @ValidateNested()
+  @Type(() => NumericRangeDto)
+  fatG: NumericRangeDto;
+
+  @ValidateNested()
+  @Type(() => NumericRangeDto)
+  fiberG: NumericRangeDto;
+}
+
+export class NutritionTargetSettingsDto {
+  @IsString()
+  @MaxLength(10)
+  effectiveFrom: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  prescribedBy?: string;
+
+  @ValidateNested()
+  @Type(() => MacroTargetRangesDto)
+  defaultRanges: MacroTargetRangesDto;
+
+  @IsOptional()
+  @IsBoolean()
+  useTrainingDayTargets?: boolean;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MacroTargetRangesDto)
+  trainingDayRanges?: MacroTargetRangesDto | null;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MacroTargetRangesDto)
+  restDayRanges?: MacroTargetRangesDto | null;
+}
+
 export class UpsertHealthProfileDto {
   @IsOptional()
   @IsIn(HEALTH_GOALS)
@@ -115,6 +180,11 @@ export class UpsertHealthProfileDto {
   @IsOptional()
   @IsBoolean()
   numberlessMode?: boolean;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NutritionTargetSettingsDto)
+  nutritionTargets?: NutritionTargetSettingsDto | null;
 }
 
 export class RecipeIngredientDto {

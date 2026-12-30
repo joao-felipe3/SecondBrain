@@ -70,6 +70,17 @@ A decisão de produto (registrada em `Project/REQUISITOS.md`) prioriza **começa
 - **Cardio + Fit3 (ADR-049):** leitura explícita sob demanda via `phoneHealth().between()` no Android para resumir FC média/máxima, passos e zona (Z1–Z5) sem envio silencioso de batimentos brutos.
 - **Registro seguro de dor (`evaluatePainSafety`):** nunca diagnostica; oferece substitutos do catálogo em dor moderada e orienta parar e procurar profissional de saúde em dor aguda ou recorrência (≥ 2 registros em 14 dias na mesma região).
 
+### 2.8 Fatia 5: Metas em Faixas, Modo sem Números, Base TACO, Código de Barras e Registro Alimentar (Itens 2–4 e 13–19)
+
+- **Conferência de licença das bases brasileiras (Item 14):**
+  - **TACO (4ª ed. revisada e ampliada, NEPA/UNICAMP):** permite reprodução total ou parcial com citação obrigatória da fonte. Adotada como catálogo curado (`taco-brazil-foods.data.ts`) com medidas caseiras brasileiras e atribuição explícita (`Tabela TACO (4ª ed., NEPA/UNICAMP)`).
+  - **TBCA (FoRC/USP):** consulta livre na interface oficial, mas exige licenciamento comercial formal para importação em sistemas de terceiros — **não importada**.
+  - **Open Food Facts (ODbL):** usado sob demanda para código de barras (`GET /nutrition/foods/barcode/:barcode`), com correção manual salva em `nutrition_foods` e indicação clara de origem (`open_food_facts` vs. `open_food_facts_edited`).
+- **Coleções dedicadas registradas em `EXPORTED` (`data-export.catalog.ts`) e no grupo `cozinha` de `data-reset.catalog.ts`:** `nutrition_foods` e `nutrition_meal_logs` (também incluídas em `GET /nutrition/export` e `DELETE /nutrition/data`).
+- **Metas em faixas e Modo sem números (Itens 2–4):** `health_profiles.nutritionTargets` guarda faixas mín–máx com `effectiveFrom`, autor e opção de faixas diferentes para dia de treino vs. descanso; o app nunca cria nem reduz metas sozinho. Com `numberlessMode`, calorias, macros, gramas e micronutrientes numéricos ficam ocultos em toda a Cozinha.
+- **Texto livre com privacidade e confirmação obrigatória (Item 16):** `POST /nutrition/logs/parse-text` nunca persiste nada antes da confirmação explícita da pessoa e respeita `health_profiles.privacy.allowHealthAi` (quando desligado, usa parser determinístico local sobre a TACO).
+- **Planejado vs. Comido, micronutrientes semanais e "sem dado" (Itens 17–19):** dias sem registro aparecem como `status: 'no_data'` (**"Sem dado"**), nunca como zero nem falha; a média semanal de micronutrientes considera apenas dias registrados, informa `% de dado confiável` e nunca aponta deficiências.
+
 ## 3. Onde no código
 
 - `Backend/src/nutrition/` (`nutrition.module.ts`, `nutrition.controller.ts`, `nutrition.service.ts`, `nutrition.rules.ts`, `nutrition.dto.ts`, `schemas/`)

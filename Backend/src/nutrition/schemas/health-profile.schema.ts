@@ -6,6 +6,7 @@ import {
   type DefaultMealSlot,
   type HealthGoal,
   type HealthPrivacySettings,
+  type NutritionTargetSettings,
 } from '../nutrition.types';
 
 @Schema({ _id: false })
@@ -75,6 +76,10 @@ export class HealthProfile extends Document {
   /** Modo sem números: usar cardápio, compras e treino sem ver calorias, peso nem custos numéricos. */
   @Prop({ default: false })
   numberlessMode: boolean;
+
+  /** Metas em faixas (calorias e macros) com data de início e opção treino vs. descanso (Itens 2 e 3). */
+  @Prop({ type: Object, default: null })
+  nutritionTargets: NutritionTargetSettings | null;
 
   createdAt?: Date;
   updatedAt?: Date;
