@@ -85,7 +85,13 @@ export const RESET_GROUPS = {
     'study_quizzes',
     'study_sessions',
   ],
-  cozinha: ['nutrition_recipes', 'nutrition_meal_plans'],
+  cozinha: [
+    'nutrition_recipes',
+    'nutrition_meal_plans',
+    'pantry_items',
+    'shopping_lists',
+    'kitchen_prep_plans',
+  ],
   rotina: ['routine_blocks', 'commitments', 'absences', 'due_items', 'life_areas', 'if_then_rules'],
 } as const;
 
