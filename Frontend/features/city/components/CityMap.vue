@@ -210,11 +210,13 @@
                       ? 'Fora dos muros: Campanha e Aventura'
                       : place.id === 'academy'
                         ? 'Tutores de estudo, pré-requisitos e roadmaps'
-                        : place.id === 'market'
-                          ? 'Lista de compras automática, despensa e Dia de Cozinhar'
-                          : place.id === 'home'
-                            ? 'Cozinha: cardápio semanal na rotina, receitas e Plano B'
-                            : 'Visitar este lugar'
+                        : place.id === 'training'
+                          ? 'Macro, meso e microciclos de treino e catálogo de exercícios'
+                          : place.id === 'market'
+                            ? 'Lista de compras automática, despensa e Dia de Cozinhar'
+                            : place.id === 'home'
+                              ? 'Cozinha: cardápio semanal na rotina, receitas e Plano B'
+                              : 'Visitar este lugar'
                   }}</span>
                 </span>
               </NuxtLink>
