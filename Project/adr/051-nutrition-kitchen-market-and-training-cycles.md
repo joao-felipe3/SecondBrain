@@ -56,6 +56,12 @@ A decisão de produto (registrada em `Project/REQUISITOS.md`) prioriza **começa
 - **Dia de cozinhar e lembretes na véspera:** ordena o lote em 4 fases (`mise_en_place` → `cook` → `portion` → `store`), divide porções entre geladeira (`shelfLifeDays`) e congelador (`canFreeze`), reserva o bloco como compromisso real na Rotina Invisível via `CommitmentsService` e gera lembretes na véspera (comprar o que falta, descongelar marmita e separar marmita fora de casa).
 - **Mercado na Cidade:** `market` passa de `construction` para `open` apontando para `/market`.
 
+### 2.6 Fatia 3: Campo de Treino — Macro/Meso/Microciclos e Catálogo (Itens 20–23)
+
+- **Módulo dedicado `Backend/src/training/`** (zero ciclos; importa apenas `RoutineModule`), com 3 coleções registradas em `EXPORTED` (`data-export.catalog.ts`) e no grupo `treino` de `data-reset.catalog.ts`: `training_exercises`, `training_macrocycles` e `training_microcycles`.
+- **Periodização (`training.rules.ts`):** `buildMesocycleWeeks` gera ondas de volume/intensidade com semana leve (deload, `60%` volume, RPE `6`) automática; `findBestTrainingSlotInRoutine` encaixa sessões no bloco `workout` da Rotina Invisível ou na melhor janela livre; `evaluateRescheduleRecovery` verifica o descanso mínimo de 48h por grupo muscular principal ao remarcar e sugere um dia alternativo na semana sem bloquear nem punir.
+- **Campo de Treino na Cidade:** `training` passa para `open` apontando para `/training`, completando a abertura de todos os 6 marcos da cidade de Athenodora.
+
 ## 3. Onde no código
 
 - `Backend/src/nutrition/` (`nutrition.module.ts`, `nutrition.controller.ts`, `nutrition.service.ts`, `nutrition.rules.ts`, `nutrition.dto.ts`, `schemas/`)

@@ -1,8 +1,10 @@
 <template>
   <section class="study-material" aria-label="Material de estudo">
     <p class="academy-section-sub">
-      Estimado: {{ formatStudyDuration(module.estimatedMinutes) }} · Acumulado:
-      <strong>{{ formatStudyDuration(loggedMinutes) }}</strong>
+      Estimado: {{ formatStudyDuration(module.estimatedMinutes) }}
+      <template v-if="loggedMinutes !== undefined">
+        · Acumulado: <strong>{{ formatStudyDuration(loggedMinutes) }}</strong>
+      </template>
       <template v-if="averageRpe"> · RPE médio: {{ averageRpe }}/10</template>
     </p>
     <div v-if="module.summaries.length > 1" class="academy-inline-row">
@@ -67,8 +69,8 @@ import {
 
 const props = defineProps<{
   module: StudyModule;
-  loggedMinutes: number;
-  averageRpe: number | null;
+  loggedMinutes?: number;
+  averageRpe?: number | null;
 }>();
 
 const selectedDepth = ref<StudySummaryDepth>('practical');
