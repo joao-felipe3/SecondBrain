@@ -72,10 +72,10 @@
     </div>
 
     <nav class="study-bar" aria-label="Ações do estudo">
-      <button type="button" class="academy-btn primary study-play" @click="toggleTimer">
+      <button type="button" class="academy-btn primary study-play" @click="timer.toggle">
         {{ running ? '⏸ Pausar' : '▶ Iniciar foco' }}
       </button>
-      <button type="button" class="academy-btn" @click="resetTimer">↺ Reiniciar</button>
+      <button type="button" class="academy-btn" @click="timer.reset">↺ Reiniciar</button>
       <button
         v-for="item in PANELS"
         :key="item.id"
@@ -152,6 +152,9 @@
           <input v-model="stuckSignal" type="checkbox" />
           <span>Senti travamento ou fadiga nesta sessão</span>
         </label>
+        <p v-if="gameOn" class="academy-quiz-count">
+          XP e Aventura contam só o tempo do cronômetro, a partir de 5 minutos.
+        </p>
         <button type="submit" class="academy-btn primary" :disabled="loggingSession">
           {{ loggingSession ? 'Registrando…' : 'Registrar sessão de estudo' }}
         </button>
@@ -167,6 +170,7 @@ import type { StudyTrack } from '../academy.types';
 import { useGameOn } from '~/composables/useGameSwitch';
 import { formatTimerClock, type CopingKind, type CopingUsed } from '../academy-focus.types';
 import { useAcademyFocus } from '../composables/useAcademyFocus';
+import { useStudyTimer } from '../composables/useStudyTimer';
 import AcademyCopingPanel from './AcademyCopingPanel.vue';
 import AcademyStudyMaterial from './AcademyStudyMaterial.vue';
 
@@ -235,56 +239,21 @@ const notesDirty = computed(() => notesReady.value && notesDraft.value !== saved
 const AUTOSAVE_MS = 1500;
 let autosaveHandle: ReturnType<typeof setTimeout> | null = null;
 let pendingSave: Promise<void> = Promise.resolve();
-const timerMinutes = ref(25);
-const secondsLeft = ref(25 * 60);
-const running = ref(false);
+const timer = useStudyTimer();
+const { timerMinutes, secondsLeft, running } = timer;
 const logMinutes = ref(25);
 const rpe = ref(5);
 const stuckSignal = ref(false);
 const copingUsed = ref<CopingUsed>('none');
-let intervalHandle: ReturnType<typeof setInterval> | null = null;
-let startedAtIso: string | null = null;
 
 const activeModule = computed(
   () =>
     props.track.modules.find((mod) => mod.id === activeModuleId.value) ?? props.track.modules[0] ?? null,
 );
 
-function stopTick() {
-  running.value = false;
-  if (intervalHandle) {
-    clearInterval(intervalHandle);
-    intervalHandle = null;
-  }
-}
-
 function selectPreset(minutes: number) {
-  stopTick();
-  timerMinutes.value = minutes;
-  secondsLeft.value = minutes * 60;
+  timer.select(minutes);
   logMinutes.value = minutes;
-}
-
-function toggleTimer() {
-  if (running.value) {
-    stopTick();
-    return;
-  }
-  if (!startedAtIso) startedAtIso = new Date().toISOString();
-  running.value = true;
-  intervalHandle = setInterval(() => {
-    if (secondsLeft.value > 0) {
-      secondsLeft.value -= 1;
-    } else {
-      stopTick();
-    }
-  }, 1000);
-}
-
-function resetTimer() {
-  stopTick();
-  secondsLeft.value = timerMinutes.value * 60;
-  startedAtIso = null;
 }
 
 async function hydrateModule(moduleId: string) {
@@ -335,14 +304,16 @@ async function onLogSession() {
     stuckSignal: stuckSignal.value,
     notes: notesReady.value ? notesDraft.value : undefined,
     copingUsed: copingUsed.value,
-    startedAt: startedAtIso ?? undefined,
+    startedAt: timer.startedAt() ?? undefined,
     endedAt: new Date().toISOString(),
+    timedSeconds: timer.timedSeconds(),
   });
   if (res) {
     savedNotes.value = notesDraft.value;
     stuckSignal.value = false;
     copingUsed.value = 'none';
-    startedAtIso = null;
+    // o mesmo tempo cronometrado não vale duas vezes
+    timer.reset();
     panel.value = null;
     emit('session-logged');
   }
@@ -362,11 +333,11 @@ function onStartCopingTimer(minutes: number, kind: CopingKind) {
   copingUsed.value = kind;
   panel.value = null;
   selectPreset(minutes);
-  toggleTimer();
+  timer.toggle();
 }
 
 function closeMode() {
-  stopTick();
+  timer.stop();
   exitFocusMode();
   emit('close');
 }
@@ -395,7 +366,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   flushNotes();
-  stopTick();
+  timer.stop();
   window.removeEventListener('keydown', onKeydown);
   exitFocusMode();
 });

@@ -234,6 +234,32 @@ export class GameLedgerService {
       .map(({ dayKey }) => ({ day: dayKey }));
   }
 
+  /**
+   * Já há um ganho de foco (ou de estudo) que cobre parte deste intervalo? Serve para o mesmo tempo não render duas
+   * vezes quando o pomodoro roda junto com o cronômetro da Academia.
+   */
+  async hasFocusBetween(userId: string, from: Date, to: Date): Promise<boolean> {
+    const rows = await this.ledger
+      .find({ userId, kind: 'focus-session', occurredAt: { $gt: from } })
+      .select({ occurredAt: 1, meta: 1 })
+      .lean();
+    return rows.some((row) => {
+      const minutes = Number(row.meta?.minutes ?? 0);
+      return new Date(row.occurredAt).getTime() - minutes * 60_000 < to.getTime();
+    });
+  }
+
+  /** Há um ganho de estudo que terminou exatamente neste instante? */
+  async hasStudyEndingAt(userId: string, endedAt: Date): Promise<boolean> {
+    return Boolean(
+      await this.ledger.exists({
+        userId,
+        occurredAt: endedAt,
+        'source.event': DomainEvents.StudySessionLogged,
+      }),
+    );
+  }
+
   /** Lançamentos usados na verificação de evidência real da Skill Tree. */
   async evidenceEntries(userId: string) {
     return this.ledger

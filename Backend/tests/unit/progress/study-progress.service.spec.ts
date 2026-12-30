@@ -15,6 +15,7 @@ describe('StudyProgressService e fonte study (Fase 18, Fatia 4, ADR-024)', () =>
     startedAt: new Date('2026-12-29T18:00:00Z'),
     endedAt: new Date('2026-12-29T18:25:00Z'),
     durationMinutes: 25,
+    timedSeconds: 0,
   };
 
   it('expõe a fonte study pronta no catálogo de fontes de progresso', () => {
