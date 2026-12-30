@@ -57,6 +57,7 @@
                 android:textStyle="bold" />
 
             <FrameLayout
+                android:id="@+id/widget_pet"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginTop="6dp"
@@ -64,90 +65,6 @@
                 android:layout_weight="1"
                 android:importantForAccessibility="noHideDescendants">
 
-                <ViewFlipper
-                    android:id="@+id/widget_happy"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:autoStart="true"
-                    android:flipInterval="110"
-                    android:visibility="gone">
-
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_0" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_1" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_2" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_3" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_4" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_5" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_6" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_7" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_happy_8" />
-                </ViewFlipper>
-                <ViewFlipper
-                    android:id="@+id/widget_call"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:autoStart="true"
-                    android:flipInterval="120"
-                    android:visibility="gone">
-
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_0" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_1" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_2" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_3" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_4" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_5" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_6" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_call_7" />
-                </ViewFlipper>
-                <ViewFlipper
-                    android:id="@+id/widget_sleep"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:autoStart="true"
-                    android:flipInterval="1100"
-                    android:visibility="gone">
-
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_sleep_0" />
-                    <ImageView
-                        style="@style/WidgetFrame"
-                        android:src="@drawable/widget_sleep_1" />
-                </ViewFlipper>
             </FrameLayout>
         </LinearLayout>
 

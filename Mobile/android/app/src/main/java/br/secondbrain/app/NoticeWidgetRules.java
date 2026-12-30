@@ -28,6 +28,26 @@ final class NoticeWidgetRules {
         return "break".equals(clock) ? Mood.BREAK_DONE : Mood.OTHER;
     }
 
+    /** O que o foguinho está fazendo, como um mascote que não repete sempre a mesma pose. */
+    enum Scene {
+        SLEEP,
+        TEA,
+        READ,
+        PARTY,
+        WAVE,
+        WORRIED
+    }
+
+    /** Sem aviso, o dia decide. Um lembrete sem resposta há meia hora deixa o foguinho preocupado. */
+    static Scene scene(Mood mood, int hour, long age) {
+        if (mood == Mood.FOCUS_DONE) return Scene.PARTY;
+        if (mood == Mood.BREAK_DONE) return Scene.READ;
+        if (mood == Mood.REMINDER) return age < CLOCK_MS ? Scene.WAVE : Scene.WORRIED;
+        if (mood == Mood.OTHER) return Scene.WAVE;
+        if (hour < 7 || hour >= 22) return Scene.SLEEP;
+        return hour < 11 || hour >= 18 ? Scene.TEA : Scene.READ;
+    }
+
     static boolean shown(long at, long now) {
         return at > 0 && now - at < SHOWN_MS;
     }

@@ -14,6 +14,7 @@ import android.os.Build;
 import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,9 +98,9 @@ public class NoticeWidget extends AppWidgetProvider {
         boolean shown = NoticeWidgetRules.shown(at, now);
         JSONObject data = shown ? notice.optJSONObject("data") : null;
 
-        String title = "Tudo em dia";
-        String body = "O foguinho está cochilando.";
         NoticeWidgetRules.Mood mood = NoticeWidgetRules.Mood.NOTHING;
+        String title = "";
+        String body = "";
         if (shown && data != null) {
             JSONObject timer = data.optJSONObject("timer");
             mood = NoticeWidgetRules.mood(
@@ -117,19 +118,24 @@ public class NoticeWidget extends AppWidgetProvider {
                 title = "Psiu!";
             }
         }
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        NoticeWidgetRules.Scene scene = NoticeWidgetRules.scene(mood, hour, now - at);
+        if (mood == NoticeWidgetRules.Mood.NOTHING) {
+            title = "Tudo em dia";
+            if (scene == NoticeWidgetRules.Scene.TEA && hour < 11) title = "Bom dia!";
+            if (scene == NoticeWidgetRules.Scene.TEA && hour >= 18) title = "Boa noite!";
+            if (scene == NoticeWidgetRules.Scene.SLEEP) body = "O foguinho está cochilando.";
+            if (scene == NoticeWidgetRules.Scene.TEA) body = "O foguinho está tomando um chá.";
+            if (scene == NoticeWidgetRules.Scene.READ) body = "O foguinho está lendo um pouco.";
+        }
+        if (scene == NoticeWidgetRules.Scene.WORRIED) title = "Ei, ainda dá!";
         views.setImageViewBitmap(R.id.widget_title, text(context, title, big ? 40 : 26, 0xFFFFD36B, true));
         views.setContentDescription(R.id.widget_title, title);
         views.setTextViewText(R.id.widget_body, body);
 
-        boolean happy = mood == NoticeWidgetRules.Mood.FOCUS_DONE;
-        boolean asleep = mood == NoticeWidgetRules.Mood.NOTHING;
-        int scene = big ? R.drawable.widget_bg_call_big : R.drawable.widget_bg_call;
-        if (happy) scene = big ? R.drawable.widget_bg_pause_big : R.drawable.widget_bg_pause;
-        if (asleep) scene = big ? R.drawable.widget_bg_calm_big : R.drawable.widget_bg_calm;
-        views.setImageViewResource(R.id.widget_scene, scene);
-        views.setViewVisibility(R.id.widget_happy, happy ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_sleep, asleep ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_call, happy || asleep ? View.GONE : View.VISIBLE);
+        views.setImageViewResource(R.id.widget_scene, background(scene, big));
+        views.removeAllViews(R.id.widget_pet);
+        views.addView(R.id.widget_pet, new RemoteViews(context.getPackageName(), pet(scene)));
 
         Intent app = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         views.setOnClickPendingIntent(
@@ -152,6 +158,37 @@ public class NoticeWidget extends AppWidgetProvider {
         }
         for (int i = used; i < BUTTONS.length; i++) views.setViewVisibility(BUTTONS[i], View.GONE);
         return views;
+    }
+
+    private static int pet(NoticeWidgetRules.Scene scene) {
+        switch (scene) {
+            case SLEEP:
+                return R.layout.widget_pet_sleep;
+            case TEA:
+                return R.layout.widget_pet_tea;
+            case READ:
+                return R.layout.widget_pet_read;
+            case PARTY:
+                return R.layout.widget_pet_party;
+            case WORRIED:
+                return R.layout.widget_pet_worried;
+            default:
+                return R.layout.widget_pet_wave;
+        }
+    }
+
+    /** A taverna para as pausas, a torre à noite e quando aperta, o mural para o que chama. */
+    private static int background(NoticeWidgetRules.Scene scene, boolean big) {
+        switch (scene) {
+            case TEA:
+            case PARTY:
+                return big ? R.drawable.widget_bg_pause_big : R.drawable.widget_bg_pause;
+            case SLEEP:
+            case WORRIED:
+                return big ? R.drawable.widget_bg_calm_big : R.drawable.widget_bg_calm;
+            default:
+                return big ? R.drawable.widget_bg_call_big : R.drawable.widget_bg_call;
+        }
     }
 
     /** Uma linha na fonte dos títulos do app, desenhada em imagem. */

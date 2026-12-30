@@ -33,4 +33,17 @@ public class NoticeWidgetRulesTest {
         assertEquals(NoticeWidgetRules.Mood.OTHER, NoticeWidgetRules.mood("pomodoro", false, ""));
         assertEquals(NoticeWidgetRules.Mood.OTHER, NoticeWidgetRules.mood("vigil", false, ""));
     }
+
+    @Test
+    public void theFamiliarChangesWithTheDayAndTheWait() {
+        NoticeWidgetRules.Mood idle = NoticeWidgetRules.Mood.NOTHING;
+        assertEquals(NoticeWidgetRules.Scene.SLEEP, NoticeWidgetRules.scene(idle, 23, 0));
+        assertEquals(NoticeWidgetRules.Scene.TEA, NoticeWidgetRules.scene(idle, 8, 0));
+        assertEquals(NoticeWidgetRules.Scene.READ, NoticeWidgetRules.scene(idle, 14, 0));
+        assertEquals(NoticeWidgetRules.Scene.TEA, NoticeWidgetRules.scene(idle, 19, 0));
+        NoticeWidgetRules.Mood reminder = NoticeWidgetRules.Mood.REMINDER;
+        assertEquals(NoticeWidgetRules.Scene.WAVE, NoticeWidgetRules.scene(reminder, 14, 29 * MINUTE));
+        assertEquals(NoticeWidgetRules.Scene.WORRIED, NoticeWidgetRules.scene(reminder, 14, 30 * MINUTE));
+        assertEquals(NoticeWidgetRules.Scene.PARTY, NoticeWidgetRules.scene(NoticeWidgetRules.Mood.FOCUS_DONE, 3, 0));
+    }
 }

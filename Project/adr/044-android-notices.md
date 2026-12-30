@@ -33,3 +33,8 @@
 - **Visual:** um cenário do app, o foguinho animado (`ViewFlipper`) com a cara da situação e botões grossos. O título e os
   rótulos são desenhados em imagem com a Irish Grover (licença Apache 2.0, do repositório Google Fonts), porque o widget não
   aplica fonte própria nos textos.
+
+O foguinho do widget tem seis cenas, animadas com o PixelLab a partir do sprite original: sem aviso, a hora do dia
+escolhe entre chá, leitura e sono; um aviso faz o foguinho acenar, um lembrete sem resposta há meia hora o deixa
+preocupado, e o foco concluído vira festa. A troca acontece quando um aviso chega ou na atualização de meia em meia
+hora do próprio Android.
