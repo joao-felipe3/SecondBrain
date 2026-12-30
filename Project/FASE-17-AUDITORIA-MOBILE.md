@@ -112,3 +112,9 @@ foi testado.
 - Saguão sem nada salvo, três vezes: maior conteúdo em 1,9 a 2,2 s, saltos de layout de 0,05, 4,1 MB baixados. A rede
   era a local, então **não** vale como medida de 4G.
 - Fluidez nas salas em torno de 45 quadros por segundo. Na primeira volta a Evolução caiu para 25; na segunda não.
+
+## Fechamento: 30/12/2026
+
+A pessoa percorreu o app instalado no Moto Edge 50 Pro pelo [roteiro de QA](FASE-17-ROTEIRO-QA-CELULAR.md) e aprovou
+todos os passos. A única falha apontada: "Um dia e lixeira" ficava escondido no fim dos filtros do Mural, e ganhou um
+botão no cabeçalho. No Chrome do Android as ações não foram repetidas; lá valem as passadas de abertura e medida acima.
