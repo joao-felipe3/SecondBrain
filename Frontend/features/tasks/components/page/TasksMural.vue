@@ -85,6 +85,16 @@
             <button
               type="button"
               class="sign-sound"
+              title="Um dia e lixeira"
+              aria-label="Um dia e lixeira"
+              :disabled="zoomed"
+              @click="openTaskArchive"
+            >
+              🗃️
+            </button>
+            <button
+              type="button"
+              class="sign-sound"
               :title="isMuted ? 'Ativar efeitos sonoros' : 'Silenciar efeitos sonoros'"
               @click="toggleMute"
             >
@@ -199,6 +209,7 @@ import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useLifeAreas } from '~/composables/useLifeAreas';
+import { openTaskArchive } from '~/composables/useTaskArchive';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { describeActiveFilters } from '~/composables/utils/taskFilterOptions';
 import { notify } from '~/composables/ui/useNotice';
