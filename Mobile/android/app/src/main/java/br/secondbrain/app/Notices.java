@@ -64,6 +64,14 @@ final class Notices {
         List<Button> result = new ArrayList<>();
         if (data == null) return result;
         String url = data.optString("url", "/");
+        // a notificação só leva três botões; o widget mostra a escala inteira (`ratings`)
+        String effort = data.optString("rpeKey");
+        if (!effort.isEmpty()) {
+            result.add(rating(context, tag, "Leve", effort, 3, url));
+            result.add(rating(context, tag, "Médio", effort, 6, url));
+            result.add(rating(context, tag, "Pesado", effort, 9, url));
+            return result;
+        }
         String reminder = data.optString("reminderKey");
         if (!reminder.isEmpty()) {
             result.add(answer(context, tag, "Concluir", "/api/reminders/actions", reminder, "done", url));
@@ -85,6 +93,20 @@ final class Notices {
             }
         }
         return result;
+    }
+
+    /** De 1 a 5 no widget; o servidor conta de 1 a 10. Vazio quando o aviso não pede a nota. */
+    static List<Button> ratings(Context context, String tag, JSONObject data) {
+        List<Button> result = new ArrayList<>();
+        String effort = data == null ? "" : data.optString("rpeKey");
+        for (int i = 1; !effort.isEmpty() && i <= 5; i++) {
+            result.add(rating(context, tag, String.valueOf(i), effort, i * 2, data.optString("url", "/")));
+        }
+        return result;
+    }
+
+    private static Button rating(Context context, String tag, String title, String key, int rpe, String url) {
+        return answer(context, tag, title, "/api/reminders/effort", key, "rpe-" + rpe, url);
     }
 
     private static String clockPath(JSONObject data, String action) {

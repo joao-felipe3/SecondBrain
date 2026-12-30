@@ -3,11 +3,15 @@ package br.secondbrain.app;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Um botão do aviso respondido com o app fechado. A chave do aviso vale uma vez e dispensa a sessão. */
@@ -25,26 +29,42 @@ public class NoticeActionReceiver extends BroadcastReceiver {
         PendingResult pending = goAsync();
         new Thread(() -> {
             try {
-                int status = send(context, intent);
-                if (status < 200 || status >= 300) warn(context, status, intent.getStringExtra("url"));
+                Answer answer = send(context, intent);
+                String url = intent.getStringExtra("url");
+                if (answer.status < 200 || answer.status >= 300) warn(context, answer.status, url);
+                else if (!answer.effortKey.isEmpty()) askEffort(context, answer.effortKey, url);
             } finally {
                 pending.finish();
             }
         }).start();
     }
 
-    /** O código da resposta, ou 0 quando o servidor não respondeu. */
-    private static int send(Context context, Intent intent) {
+    /** O código da resposta (0 quando o servidor não respondeu) e a chave da nota de esforço, se ele a pediu. */
+    private static final class Answer {
+
+        final int status;
+        final String effortKey;
+
+        Answer(int status, String effortKey) {
+            this.status = status;
+            this.effortKey = effortKey;
+        }
+    }
+
+    private static Answer send(Context context, Intent intent) {
         String host = ServerAddressPlugin.savedHost(context);
-        if (host == null) return 0;
+        if (host == null) return new Answer(0, "");
         HttpsURLConnection connection = null;
         try {
-            JSONObject body = new JSONObject()
-                .put("key", intent.getStringExtra("key"))
-                .put("action", intent.getStringExtra("action"));
+            String action = intent.getStringExtra("action");
+            JSONObject body = new JSONObject().put("key", intent.getStringExtra("key"));
+            if (action.startsWith("rpe-")) body.put("rpe", Integer.parseInt(action.substring(4)));
+            else body.put("action", action);
             connection = (HttpsURLConnection) new URL("https://" + host + intent.getStringExtra("path")).openConnection();
             connection.setRequestMethod("POST");
             connection.setRequestProperty("content-type", "application/json");
+            // só o app sabe mostrar a pergunta; um servidor antigo ignora o cabeçalho
+            if ("done".equals(action)) connection.setRequestProperty("x-ask-effort", "1");
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
@@ -52,11 +72,40 @@ public class NoticeActionReceiver extends BroadcastReceiver {
             try (OutputStream out = connection.getOutputStream()) {
                 out.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
-            return connection.getResponseCode();
+            int status = connection.getResponseCode();
+            return new Answer(status, status == 200 && "done".equals(action) ? effortKey(connection) : "");
         } catch (Exception unreachable) {
-            return 0;
+            return new Answer(0, "");
         } finally {
             if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static String effortKey(HttpsURLConnection connection) {
+        try (InputStream in = connection.getInputStream(); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[256];
+            for (int read = in.read(chunk); read > 0 && bytes.size() < 4096; read = in.read(chunk)) {
+                bytes.write(chunk, 0, read);
+            }
+            return new JSONObject(bytes.toString("UTF-8")).optString("rpeKey");
+        } catch (Exception unreadable) {
+            return "";
+        }
+    }
+
+    /** Sem o nome da tarefa: este aviso nasce no aparelho e não sabe do modo privado. Não toca de novo. */
+    private static void askEffort(Context context, String key, String url) {
+        String tag = "effort";
+        String title = "O quanto isso drenou sua barra?";
+        String body = "Missão concluída. Sua nota ajusta a previsão de energia.";
+        try {
+            JSONObject data = new JSONObject().put("rpeKey", key).put("url", url);
+            NotificationCompat.Builder builder = Notices.builder(context, tag, title, body, url).setSilent(true);
+            Notices.addButtons(context, builder, tag, data);
+            NoticeWidget.show(context, tag, title, body, data);
+            Notices.post(context, tag, builder);
+        } catch (JSONException impossible) {
+            // as duas chaves são textos fixos
         }
     }
 

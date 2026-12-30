@@ -29,7 +29,13 @@ public class NoticeWidget extends AppWidgetProvider {
 
     private static final String KEY = "widget";
     private static final String USED = "widgetUsed";
-    private static final int[] BUTTONS = { R.id.widget_first, R.id.widget_second, R.id.widget_third };
+    private static final int[] BUTTONS = {
+        R.id.widget_first,
+        R.id.widget_second,
+        R.id.widget_third,
+        R.id.widget_fourth,
+        R.id.widget_fifth
+    };
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -147,6 +153,11 @@ public class NoticeWidget extends AppWidgetProvider {
             }
         }
         if (scene == NoticeWidgetRules.Scene.WORRIED) title = "Ei, ainda dá!";
+        List<Notices.Button> ratings = Notices.ratings(context, shown ? notice.optString("tag") : "", data);
+        if (!ratings.isEmpty()) {
+            title = "Cansou?";
+            body = "De 1 a 5, o quanto isso drenou sua barra?";
+        }
         views.setImageViewBitmap(R.id.widget_title, text(context, title, big ? 40 : 26, 0xFFFFD36B, true));
         views.setContentDescription(R.id.widget_title, title);
         views.setTextViewText(R.id.widget_body, body);
@@ -163,7 +174,10 @@ public class NoticeWidget extends AppWidgetProvider {
 
         int used = 0;
         if (data != null) {
-            for (Notices.Button button : Notices.buttons(context, notice.optString("tag"), data)) {
+            List<Notices.Button> offered = ratings.isEmpty()
+                ? Notices.buttons(context, notice.optString("tag"), data)
+                : ratings;
+            for (Notices.Button button : offered) {
                 if (used == BUTTONS.length) break;
                 if (!NoticeWidgetRules.useful(button.action, at, now)) continue;
                 int color = used == 0 ? 0xFF3A1C02 : 0xFFFFE3A6;

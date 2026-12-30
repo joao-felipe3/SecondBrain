@@ -98,6 +98,18 @@
                 style="@style/WidgetButton"
                 android:background="@drawable/widget_button"
                 android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/widget_fourth"
+                style="@style/WidgetButton"
+                android:background="@drawable/widget_button"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/widget_fifth"
+                style="@style/WidgetButton"
+                android:background="@drawable/widget_button"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

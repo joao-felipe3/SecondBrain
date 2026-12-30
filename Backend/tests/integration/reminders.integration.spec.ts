@@ -53,7 +53,14 @@ describe('Lembrete com data e hora', () => {
     await mongo?.stop();
   });
   beforeEach(async () => {
-    for (const name of ['tasks', 'task_trash', 'background_jobs', 'reminder_keys', 'character_state']) {
+    for (const name of [
+      'tasks',
+      'task_trash',
+      'background_jobs',
+      'reminder_keys',
+      'character_state',
+      'effort_logs',
+    ]) {
       await conn.collection(name).deleteMany({});
     }
     send = jest
@@ -165,6 +172,20 @@ describe('Lembrete com data e hora', () => {
     expect(send).toHaveBeenCalledTimes(2);
     await act(keyOf(), 'done').expect(204);
     expect((await read(_id)).isConcluded).toBe(true);
+  });
+
+  it('"Concluir" no app do celular pergunta o esforço, e a chave dele só dá a nota', async () => {
+    const { _id } = await create({ remindAt: later(-1000) });
+    await at(now);
+    const key = keyOf();
+    await http.post('/reminders/effort').send({ key, rpe: 6 }).expect(410);
+    const { body } = await act(key, 'done').set('x-ask-effort', '1').expect(200);
+    expect(body).toEqual({ rpeKey: expect.any(String) });
+    await act(body.rpeKey, 'snooze').expect(410);
+    await http.post('/reminders/effort').send({ key: body.rpeKey, rpe: 11 }).expect(400);
+    await http.post('/reminders/effort').send({ key: body.rpeKey, rpe: 6 }).expect(204);
+    await http.post('/reminders/effort').send({ key: body.rpeKey, rpe: 6 }).expect(410);
+    expect(await conn.collection('effort_logs').findOne({ taskId: _id })).toMatchObject({ rpe: 6 });
   });
 
   it('"Concluir" no aviso, com o checklist aberto, não conclui', async () => {

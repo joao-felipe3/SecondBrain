@@ -18,6 +18,10 @@ export class ReminderKey {
 
   @Prop({ required: true })
   expireAt!: Date;
+
+  /** `effort` responde só a nota de esforço, depois de concluir pelo aviso; sem isto, concluir e adiar. */
+  @Prop()
+  use?: string;
 }
 
 export const ReminderKeySchema = SchemaFactory.createForClass(ReminderKey);
