@@ -453,6 +453,7 @@
             <OutsideKeys :active="dialog && section === 'vigilia'" />
             <MemorySettings :active="dialog && section === 'vigilia'" />
             <BackupSettings :active="dialog && section === 'vigilia'" />
+            <TourSettings @started="dialog = false" />
             <ExportSettings />
             <ResetSettings />
             <ProgressSourcesSection
@@ -518,6 +519,7 @@ import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import BackupSettings from '~/features/settings/components/BackupSettings.vue';
 import ExportSettings from '~/features/settings/components/ExportSettings.vue';
 import ResetSettings from '~/features/settings/components/ResetSettings.vue';
+import TourSettings from '~/features/tour/components/TourSettings.vue';
 import LifeAreasSettings from '~/features/areas/components/LifeAreasSettings.vue';
 import AbsenceSettings from '~/features/absence/components/AbsenceSettings.vue';
 import MemorySettings from '~/features/settings/components/MemorySettings.vue';

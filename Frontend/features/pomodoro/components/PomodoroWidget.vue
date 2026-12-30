@@ -90,7 +90,9 @@
     <!-- todos os passos marcados: oferece concluir a missão e encerrar o foco com o tempo real -->
     <div v-if="allStepsDone" class="focus-finish" role="status">
       <p>Todos os passos feitos.</p>
-      <button type="button" class="pw-btn pw-btn--main" @click="onFinishTask">Concluir missão</button>
+      <button type="button" class="pw-btn pw-btn--main" data-tour="concluir" @click="onFinishTask">
+        Concluir missão
+      </button>
     </div>
 
     <div class="focus-actions">
