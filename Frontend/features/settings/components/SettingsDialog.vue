@@ -454,6 +454,7 @@
             <MemorySettings :active="dialog && section === 'vigilia'" />
             <BackupSettings :active="dialog && section === 'vigilia'" />
             <ExportSettings />
+            <ResetSettings />
             <ProgressSourcesSection
               v-model:sources="localSettings.progressSources"
               :active="dialog && section === 'vigilia'"
@@ -516,6 +517,7 @@ import OutsideKeys from '~/features/session/components/OutsideKeys.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import BackupSettings from '~/features/settings/components/BackupSettings.vue';
 import ExportSettings from '~/features/settings/components/ExportSettings.vue';
+import ResetSettings from '~/features/settings/components/ResetSettings.vue';
 import LifeAreasSettings from '~/features/areas/components/LifeAreasSettings.vue';
 import AbsenceSettings from '~/features/absence/components/AbsenceSettings.vue';
 import MemorySettings from '~/features/settings/components/MemorySettings.vue';
