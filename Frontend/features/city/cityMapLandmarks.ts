@@ -74,9 +74,10 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 22,
     badgeTop: 76,
     shortLabel: 'Campo de Treino',
-    hint: 'Arena para ciclos, sessões físicas e acompanhamento da evolução do treino.',
-    cta: 'Em construção',
+    hint: 'Macro, meso e microciclos de treino encaixados na rotina e catálogo de exercícios.',
+    cta: 'Entrar no Campo',
     cardSide: 'left',
+    featured: true,
   },
   {
     id: 'market',
