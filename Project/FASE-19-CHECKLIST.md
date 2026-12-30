@@ -15,11 +15,11 @@
 
 ## Fatia 2 — Mercado, Despensa, Dia de Cozinhar e Lembretes (Itens 8, 9, 10, 11)
 
-- [ ] Abrir **Mercado (`/market`)** no mapa de Athenodora
-- [ ] Despensa simples (`pantry_items`: tem / acabando / vence logo + receitas sugeridas)
-- [ ] Lista de compras gerada do cardápio por setor já descontando a despensa
-- [ ] Dia de cozinhar (sequência do lote, geladeira vs. congelador, reserva de bloco na rotina)
-- [ ] Lembretes de logística na véspera (descongelar, separar marmita, comprar o que falta)
+- [x] Abrir **Mercado (`/market`)** no mapa de Athenodora
+- [x] Despensa simples (`pantry_items`: tem / acabando / vence logo + receitas sugeridas)
+- [x] Lista de compras gerada do cardápio por setor já descontando a despensa
+- [x] Dia de cozinhar (sequência do lote, geladeira vs. congelador, reserva de bloco na rotina)
+- [x] Lembretes de logística na véspera (descongelar, separar marmita, comprar o que falta)
 
 ## Fatia 3 — Campo de Treino: Ciclos e Catálogo (Itens 20, 21, 22, 23)
 

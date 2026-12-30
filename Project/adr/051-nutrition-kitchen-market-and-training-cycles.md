@@ -49,6 +49,13 @@ A decisão de produto (registrada em `Project/REQUISITOS.md`) prioriza **começa
 - Em `Frontend/composables/ui/useRoomNav.ts`, `home` passa de `construction` para `open` apontando para `/home`, com animação de destaque em `cityMapLife.ts`.
 - A tela `/home` abre diretamente na **Cozinha** (prioridade da Fase 19) e sinaliza discretamente o **Quarto / Diário trancado** como espaço futuro da Fase 20, sem botões mortos.
 
+### 2.5 Fatia 2: Mercado, Despensa, Dia de Cozinhar e Lembretes na Véspera (Itens 8–11)
+
+- **Coleções dedicadas registradas em `EXPORTED` (`data-export.catalog.ts`):** `pantry_items`, `shopping_lists` e `kitchen_prep_plans` (incluídas também em `GET /nutrition/export` e `DELETE /nutrition/data`).
+- **Despensa e compras (`market-prep.rules.ts`):** classifica vencimentos (alerta com até 3 dias), sugere receitas que aproveitam itens vencendo/acabando e soma os ingredientes do cardápio por nome normalizado + unidade, separados por setor e descontando o estoque disponível na despensa. Marcar um item comprado pode adicioná-lo direto à despensa.
+- **Dia de cozinhar e lembretes na véspera:** ordena o lote em 4 fases (`mise_en_place` → `cook` → `portion` → `store`), divide porções entre geladeira (`shelfLifeDays`) e congelador (`canFreeze`), reserva o bloco como compromisso real na Rotina Invisível via `CommitmentsService` e gera lembretes na véspera (comprar o que falta, descongelar marmita e separar marmita fora de casa).
+- **Mercado na Cidade:** `market` passa de `construction` para `open` apontando para `/market`.
+
 ## 3. Onde no código
 
 - `Backend/src/nutrition/` (`nutrition.module.ts`, `nutrition.controller.ts`, `nutrition.service.ts`, `nutrition.rules.ts`, `nutrition.dto.ts`, `schemas/`)
