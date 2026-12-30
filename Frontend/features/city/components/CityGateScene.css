@@ -58,6 +58,8 @@
 
 .gate-grid {
   display: grid;
+  /* sem o mínimo zero, o mapa da campanha (480 px) alarga a coluna e corta os painéis no celular */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
