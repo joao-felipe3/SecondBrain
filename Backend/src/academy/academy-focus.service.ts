@@ -281,7 +281,8 @@ export class AcademyFocusService {
         moduleSummary: mod.summary,
         objectives: mod.objectives,
         kind,
-        signals: state.diagnostics.signals.map((s) => s.label),
+        // os sinais saem das sessões anteriores: só vão com o histórico autorizado
+        signals: track.privacy.shareStudyHistory ? state.diagnostics.signals.map((s) => s.label) : [],
         symptom: dto.symptom?.trim() || undefined,
       });
 

@@ -50,8 +50,8 @@ export function useAcademyFocus() {
     });
   }
 
+  // sem aviso no topo: a gravação é automática e o botão das notas já mostra o estado
   function saveQuickNotes(trackId: string, moduleId: string, notes: string) {
-    notice.value = null;
     return runAction(savingNotes, 'Não foi possível salvar suas notas rápidas.', async () => {
       const res = await patch<{ quickNotes: string }>(
         `/academy/tracks/${trackId}/modules/${moduleId}/notes`,
@@ -60,7 +60,6 @@ export function useAcademyFocus() {
       if (state.value && state.value.moduleId === moduleId) {
         state.value = { ...state.value, quickNotes: res.quickNotes };
       }
-      notice.value = 'Notas rápidas salvas.';
       return res;
     });
   }
