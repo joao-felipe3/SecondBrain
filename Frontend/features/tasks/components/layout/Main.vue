@@ -38,7 +38,12 @@
     <transition name="fade" appear>
       <div v-if="!zoomed && layout === 'scene'" class="create-anchor">
         <!-- tábua de madeira com ferragens, no mesmo estilo do quadro -->
-        <button type="button" class="create-plank" @click="$emit('task-created')">
+        <button
+          type="button"
+          class="create-plank"
+          data-tour="novo-contrato"
+          @click="$emit('task-created')"
+        >
           <span class="plank-label">Novo Contrato</span>
         </button>
       </div>

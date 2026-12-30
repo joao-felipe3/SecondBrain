@@ -59,7 +59,12 @@
           <div class="more-grabber" aria-hidden="true" />
           <h2 class="more-heading">Criação Rápida</h2>
           <div class="create-list">
-            <NuxtLink to="/tasks?new=1" class="create-row" @click="createOpen = false">
+            <NuxtLink
+              to="/tasks?new=1"
+              data-tour="nova-missao"
+              class="create-row"
+              @click="createOpen = false"
+            >
               <span class="create-row-icon" aria-hidden="true"
                 ><PhoneIcon name="mural" :size="20"
               /></span>
@@ -117,6 +122,7 @@
       <button
         type="button"
         class="bar-item bar-focus"
+        data-tour="criar"
         :class="{ 'is-running': isRunning, 'is-active-timer': !isIdle }"
         :aria-expanded="isIdle ? createOpen : focusPanel.isOpen.value"
         :aria-controls="isIdle ? 'phone-create' : undefined"
