@@ -23,9 +23,9 @@
 
 ## Fatia 3 — Campo de Treino: Ciclos e Catálogo (Itens 20, 21, 22, 23)
 
-- [ ] Abrir **Campo de Treino (`/training`)** no mapa de Athenodora
-- [ ] Macrociclo, Mesociclo (semanas com volume/intensidade e semana leve) e Microciclo encaixado na rotina
-- [ ] Catálogo de exercícios (grupo muscular, equipamento, observações, substitutos)
+- [x] Abrir **Campo de Treino (`/training`)** no mapa de Athenodora
+- [x] Macrociclo, Mesociclo (semanas com volume/intensidade e semana leve) e Microciclo encaixado na rotina
+- [x] Catálogo de exercícios (grupo muscular, equipamento, observações, substitutos)
 
 ## Fatia 4 — Campo de Treino: Sessão Offline, Progressão, Cardio e Dor (Itens 24, 25, 26, 27, 28)
 

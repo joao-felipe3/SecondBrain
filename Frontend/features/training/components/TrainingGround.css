@@ -1,0 +1,55 @@
+.meso-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.meso-card {
+  padding: 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 248, 232, 0.045);
+  border: 1px solid rgba(226, 181, 108, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.meso-weeks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.5rem;
+}
+
+.meso-week-chip {
+  padding: 0.6rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(22, 16, 12, 0.78);
+  border: 1px solid rgba(244, 234, 214, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  font-size: 0.8rem;
+}
+
+.meso-week-chip.is-light {
+  border-color: rgba(118, 194, 112, 0.55);
+  background: rgba(102, 168, 96, 0.12);
+}
+
+.meso-week-chip.is-heavy {
+  border-color: rgba(242, 166, 73, 0.6);
+  background: rgba(235, 146, 52, 0.12);
+}
+
+.meso-week-chip small {
+  color: rgba(244, 234, 214, 0.72);
+}
+
+.training-ex-preview {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.84rem;
+  color: rgba(244, 234, 214, 0.86);
+  display: grid;
+  gap: 0.2rem;
+}

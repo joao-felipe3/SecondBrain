@@ -36,8 +36,7 @@ describe('mapa de Athenodora', () => {
       expect(map.get('[data-place-id="gate"]').classes()).toContain('is-highlighted');
       expect(map.get('[data-place-id="hall"]').classes()).not.toContain('is-highlighted');
       expect(map.get('[data-shelf-id="gate"] a').attributes('href')).toBe('/city/gate');
-      expect(map.find('[data-shelf-id="training"] a').exists()).toBe(false);
-      expect(map.get('[data-shelf-id="training"]').text()).toContain('Em obra');
+      expect(map.get('[data-shelf-id="training"] a').attributes('href')).toBe('/training');
     } finally {
       map.unmount();
       resetPhoneLayout();
@@ -63,6 +62,7 @@ describe('mapa de Athenodora', () => {
         '/',
         '/city/gate',
         '/academy',
+        '/training',
         '/market',
         '/home',
       ]);
@@ -88,6 +88,7 @@ describe('mapa de Athenodora', () => {
         '/evolution',
         '/city/gate',
         '/academy',
+        '/training',
         '/market',
         '/home',
       ]);
@@ -102,24 +103,20 @@ describe('mapa de Athenodora', () => {
 
     try {
       const mapConstructions = map.findAll('[data-map-pin="true"][data-place-state="construction"]');
-      expect(mapConstructions).toHaveLength(1);
-      expect(mapConstructions.every((building) => !building.find('a, button').exists())).toBe(true);
+      expect(mapConstructions).toHaveLength(0);
       expect(map.text()).not.toMatch(/\b20\d{2}\b/);
 
       await map.get('.city-view-toggle').trigger('click');
       const directory = map.get('[data-city-directory="true"]');
       const directoryConstructions = directory.findAll('[data-place-state="construction"]');
-      expect(directoryConstructions).toHaveLength(1);
-      expect(directoryConstructions.every((building) => !building.find('a, button').exists())).toBe(
-        true,
-      );
+      expect(directoryConstructions).toHaveLength(0);
       expect(directory.get('a[href="/academy"]').text()).toContain('Academia dos Sábios');
+      expect(directory.get('a[href="/training"]').text()).toContain('Campo de Treino');
       const gate = directory
         .findAll('[data-place-state="open"]')
         .find((el) => el.text().includes('Portão'));
       expect(gate?.attributes('href')).toBe('/city/gate');
       expect(gate?.text()).toContain('Fora dos muros');
-      expect(directory.text()).toContain('Em construção');
       expect(directory.text()).not.toMatch(/\b20\d{2}\b/);
     } finally {
       map.unmount();
@@ -132,16 +129,13 @@ describe('mapa de Athenodora', () => {
     try {
       expect(map.find('[data-life]').exists()).toBe(false);
 
-      for (const id of ['hall', 'gate', 'academy', 'market', 'home']) {
+      for (const id of ['hall', 'gate', 'academy', 'training', 'market', 'home']) {
         const pin = map.get(`[data-place-id="${id}"]`);
         await pin.trigger('mouseenter');
         expect(map.get('[data-life]').attributes('data-life')).toBe(id);
         await pin.trigger('mouseleave');
         expect(map.find('[data-life]').exists()).toBe(false);
       }
-
-      await map.get('[data-place-id="training"]').trigger('mouseenter');
-      expect(map.find('[data-life]').exists()).toBe(false);
     } finally {
       map.unmount();
     }
@@ -169,7 +163,7 @@ describe('mapa de Athenodora', () => {
       await map.get('.city-view-toggle').trigger('click');
       const links = map.get('[data-city-directory="true"]').findAll('a');
       expect(links.map((link) => link.attributes('href'))).not.toContain('/shop');
-      expect(links).toHaveLength(11);
+      expect(links).toHaveLength(12);
     } finally {
       map.unmount();
     }

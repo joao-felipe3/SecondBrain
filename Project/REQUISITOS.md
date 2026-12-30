@@ -32,7 +32,7 @@
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
-| Fase 19 - Treino e Alimentação                    | 36    | 9/36        | 9/36       | 9/36     | 0/36       | 🟡 Em andamento |
+| Fase 19 - Treino e Alimentação                    | 36    | 13/36       | 13/36      | 13/36    | 0/36       | 🟡 Em andamento |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%           |
 
 ---
@@ -1804,10 +1804,10 @@
 
 | #   | Requisito                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 20  | **Macrociclo**: objetivo e data-alvo, dividido em mesociclos com foco próprio (ex.: força, hipertrofia, base aeróbica)                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | **Mesociclo**: semanas com volume e intensidade planejados, incluindo semana leve                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | **Microciclo**: a semana real, com sessões encaixadas na rotina e remarcação que respeita a recuperação                                             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Catálogo de exercícios com grupo muscular, equipamento, observações e substitutos                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 20  | **Macrociclo**: objetivo e data-alvo, dividido em mesociclos com foco próprio (ex.: força, hipertrofia, base aeróbica)                              | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 21  | **Mesociclo**: semanas com volume e intensidade planejados, incluindo semana leve                                                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 22  | **Microciclo**: a semana real, com sessões encaixadas na rotina e remarcação que respeita a recuperação                                             | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 23  | Catálogo de exercícios com grupo muscular, equipamento, observações e substitutos                                                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 24  | **Tela da sessão** para usar na academia: séries, repetições, carga, RPE ou repetições em reserva, descanso e a última marca. Funciona sem internet | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 25  | Sugestão de progressão com regra visível (ex.: subir a carga ao bater todas as repetições), que a pessoa aceita ou não                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 26  | Volume semanal por grupo muscular, recordes e evolução por exercício                                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
