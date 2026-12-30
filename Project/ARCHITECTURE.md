@@ -174,6 +174,7 @@ para ler ou gravar.
 | `BackupModule`          | `backup/`             | a cópia criptografada do banco, uma por dia e a pedido (`BACKUP.md`)                           | nenhuma                                              |  não   |
 | `HeartbeatModule`       | `heartbeat/`          | o sinal de vida do app, para o aviso de queda (`DEPLOY.md`)                                    | nenhuma                                              |  não   |
 | `DataExportModule`      | `data-export/`        | o "Exportar tudo". Coleção nova precisa entrar no catálogo dele, ou um teste falha             | nenhuma                                              |  não   |
+| `DataResetModule`       | `data-reset/`         | o "Recomeçar do zero". Coleção nova precisa entrar num grupo ou em `KEPT`, ou um teste falha   | nenhuma                                              |  não   |
 
 ### Como os contextos se ligam
 
