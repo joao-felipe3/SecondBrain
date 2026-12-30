@@ -7,33 +7,33 @@
 
 ## 📊 Resumo do Progresso
 
-| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso   |
-| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | ----------- |
-| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%     |
-| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%     |
-| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%     |
-| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%     |
-| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%     |
-| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%     |
-| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%     |
-| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%     |
-| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%     |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%     |
-| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%     |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA |
-| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%     |
-| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%     |
-| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%     |
-| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
-| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
-| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 35/38      | 🟡100%      |
-| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
-| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA |
-| Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36     | 0/36       | ⬜ 0%       |
-| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%       |
+| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso       |
+| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | --------------- |
+| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%         |
+| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%         |
+| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%         |
+| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%         |
+| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%         |
+| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%         |
+| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%         |
+| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%         |
+| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%         |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%         |
+| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%         |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA     |
+| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%         |
+| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%         |
+| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%         |
+| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
+| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%          |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA     |
+| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 35/38      | 🟡 100%         |
+| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
+| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
+| Fase 19 - Treino e Alimentação                    | 36    | 5/36        | 5/36       | 5/36     | 0/36       | 🟡 Em andamento |
+| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%           |
 
 ---
 
@@ -1766,7 +1766,7 @@
 
 | #   | Requisito                                                                                                                                          | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 1   | Perfil: objetivo, alergias, restrições, alimentos que não gosta, equipamento disponível e dias possíveis de treino                                 | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Perfil: objetivo, alergias, restrições, alimentos que não gosta, equipamento disponível e dias possíveis de treino                                 | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 2   | Metas de calorias e macros digitadas pela pessoa ou pelo nutricionista, em **faixas** e com data de início. O app não cria nem reduz metas sozinho | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 3   | Metas diferentes para dia de treino e de descanso, opcionais                                                                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 4   | Modo sem números: usar cardápio, compras e treino sem ver calorias nem peso                                                                        | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
@@ -1777,14 +1777,14 @@
 
 | #   | Requisito                                                                                                                                   | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 5   | **Cardápio da semana** montado sobre a Rotina Invisível: em cada refeição, onde a pessoa vai estar, quanto tempo tem e se há como esquentar | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | **Plano B por refeição**: opção rápida, pronta ou de rua para quando o dia mudar, trocada com 1 toque                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Receitas com ingredientes, porções, tempo, custo aproximado, validade e se podem ser congeladas ou levadas                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | **Cardápio da semana** montado sobre a Rotina Invisível: em cada refeição, onde a pessoa vai estar, quanto tempo tem e se há como esquentar | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 6   | **Plano B por refeição**: opção rápida, pronta ou de rua para quando o dia mudar, trocada com 1 toque                                       | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 7   | Receitas com ingredientes, porções, tempo, custo aproximado, validade e se podem ser congeladas ou levadas                                  | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 8   | **Lista de compras** gerada do cardápio, somada por ingrediente, separada por setor e já sem o que há na despensa                           | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 9   | Despensa simples: o que tem, o que está acabando e o que vence logo, com receitas que usam esses itens                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 10  | **Dia de cozinhar**: sequência de preparo do lote, porções para geladeira e congelador, e bloco reservado na rotina                         | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 11  | Lembretes de logística na véspera: descongelar, separar a marmita, comprar o que falta                                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Repetir a semana anterior ou um cardápio salvo, mudando só o necessário                                                                     | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | Repetir a semana anterior ou um cardápio salvo, mudando só o necessário                                                                     | Usabilidade |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Registro e nutrição
 

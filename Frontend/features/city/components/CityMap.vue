@@ -7,7 +7,7 @@
     <section
       v-if="showIllustratedMap"
       class="city-map-atlas"
-      :class="{ 'has-focus': activePlaceId !== null }"
+      :class="{ 'has-focus': focusId !== null }"
       aria-label="Mapa ilustrado de Athenodora"
     >
       <header class="city-floating-hud">
@@ -36,7 +36,7 @@
               v-if="!imageFailed"
               :src="mapArt.src"
               :srcset="mapArt.srcset"
-              sizes="(max-width: 900px) 920px, 100vw"
+              sizes="(max-width: 900px) 1200px, 100vw"
               class="city-map-art"
               @load="rememberArt"
               alt="Mapa isométrico ilustrado da cidade medieval de Athenodora, com a Guilda a oeste, a fonte no centro, o Portão ao norte e prédios em construção a leste e ao sul"
@@ -66,7 +66,7 @@
                   class="map-hotspot is-open"
                   :class="{
                     'is-featured': landmark.featured,
-                    'is-highlighted': activePlaceId === landmark.id,
+                    'is-highlighted': focusId === landmark.id,
                   }"
                   :style="hotspotStyle(landmark)"
                   :aria-label="`${landmark.shortLabel} — ${landmark.hint}`"
@@ -100,7 +100,7 @@
                 <div
                   v-else
                   class="map-hotspot is-construction"
-                  :class="{ 'is-highlighted': activePlaceId === landmark.id }"
+                  :class="{ 'is-highlighted': focusId === landmark.id }"
                   :style="hotspotStyle(landmark)"
                   data-map-pin="true"
                   :data-place-id="landmark.id"
@@ -132,6 +132,16 @@
           Mapa interativo de Athenodora. Use o botão Lista para abrir a navegação textual completa.
         </figcaption>
       </figure>
+
+      <CityMapShelf
+        v-if="isPhone && !imageFailed"
+        class="city-map-shelf"
+        :landmarks="landmarks"
+        :art="loadedArt"
+        :selected="selectedId"
+        @select="showPlace"
+        @enter="playStepSound"
+      />
 
       <p v-if="imageFailed" class="city-map-error" role="alert">
         Não foi possível carregar a ilustração do mapa. Use o botão Lista no topo direito para navegar
@@ -200,7 +210,9 @@
                       ? 'Fora dos muros: Campanha e Aventura'
                       : place.id === 'academy'
                         ? 'Tutores de estudo, pré-requisitos e roadmaps'
-                        : 'Visitar este lugar'
+                        : place.id === 'home'
+                          ? 'Cozinha: cardápio semanal na rotina, receitas e Plano B'
+                          : 'Visitar este lugar'
                   }}</span>
                 </span>
               </NuxtLink>
@@ -220,13 +232,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { GUILD_ROOMS, roomsFor, type GuildRoomId } from '~/composables/ui/useRoomNav';
 import { cityLightPeriodForHour, type CityLightPeriod } from '../cityLight';
 import { cityMapLandmarks, type CityMapLandmark } from '../cityMapLandmarks';
 import { CITY_LIFE_SHAPES, type CityLifeId } from '../cityMapLife';
 import CityMapLife from './CityMapLife.vue';
+import CityMapShelf from './CityMapShelf.vue';
 
 // a noite tem ilustração própria, alinhada à do dia: contornos e posições valem para as duas
 const artOf = (name: string) => ({
@@ -274,8 +288,12 @@ const loadedArt = ref(DAY_ART.src);
 function rememberArt(event: Event) {
   loadedArt.value = (event.target as HTMLImageElement).currentSrc || mapArt.value.src;
 }
+// no celular não há hover: o lugar escolhido na faixa de cartões fica aceso no mapa
+const { isPhone } = usePhoneLayout();
+const selectedId = ref<GuildRoomId>('hall');
+const focusId = computed(() => activePlaceId.value ?? (isPhone.value ? selectedId.value : null));
 const lifePlace = computed(() => {
-  const id = activePlaceId.value;
+  const id = focusId.value;
   return id && id in CITY_LIFE_SHAPES && !imageFailed.value ? (id as CityLifeId) : null;
 });
 let lightTimer: ReturnType<typeof setInterval> | undefined;
@@ -289,6 +307,31 @@ function hotspotStyle(landmark: CityMapLandmark) {
     '--badge-top': `${landmark.badgeTop}%`,
   };
 }
+
+function panTo(id: GuildRoomId, behavior: ScrollBehavior) {
+  const viewport = viewportRef.value;
+  const landmark = landmarks.find((item) => item.id === id);
+  if (!viewport || !landmark) return;
+  const left = (viewport.scrollWidth * landmark.x) / 100 - viewport.clientWidth / 2;
+  viewport.scrollTo?.({ left: Math.round(left), behavior });
+}
+
+function showPlace(id: GuildRoomId) {
+  selectedId.value = id;
+  activePlaceId.value = null;
+  panTo(id, 'smooth');
+}
+
+// vale na montagem, ao voltar da lista e ao girar o aparelho
+watch(
+  [isPhone, showIllustratedMap],
+  async ([phone, map]) => {
+    if (!phone || !map) return;
+    await nextTick();
+    panTo(selectedId.value, 'auto');
+  },
+  { immediate: true },
+);
 
 function playStepSound() {
   playFootstepsStoneSound();

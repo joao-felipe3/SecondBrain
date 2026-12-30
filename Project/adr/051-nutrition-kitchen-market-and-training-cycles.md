@@ -1,0 +1,61 @@
+# ADR-051: Fase 19 — Cozinha da Casa, Mercado e Campo de Treino (Logística, Nutrição e Ciclos)
+
+- **Status**: ✅ Aceito
+- **Data**: 2026-12-30
+- **Domínio**: Backend e Frontend
+
+## 1. Contexto
+
+A Fase 19 (**Treino e Alimentação**) traz 36 requisitos distribuídos em três lugares da cidade de Athenodora:
+
+- **Casa do Herói — Cozinha** (`/home`): perfil alimentar/treino, receitas, cardápio semanal sobre a Rotina Invisível, Plano B em 1 toque, dia de cozinhar, registro e revisão.
+- **Mercado** (`/market`): despensa simples e lista de compras gerada do cardápio por setor.
+- **Campo de Treino** (`/training`): macro/meso/microciclos de treino, catálogo de exercícios, sessão offline, progressão, cardio e registro seguro de dor/desconforto.
+
+A decisão de produto (registrada em `Project/REQUISITOS.md`) prioriza **começar pela logística alimentar — em especial planejar o cardápio da semana encaixado na Rotina Invisível** — garantindo desde o primeiro commit os cuidados de segurança emocional e privacidade (itens 32, 33 e 36).
+
+## 2. Decisão
+
+### 2.1 Separação de módulos e entregas em 6 fatias verticais
+
+- **`Backend/src/nutrition/`**: dono do perfil de saúde/rotina (`health_profiles`), receitas (`nutrition_recipes`), cardápios semanais e templates (`nutrition_meal_plans`), e nas fatias seguintes despensa, lista de compras, dia de cozinhar e registros nutricionais.
+- **`Backend/src/training/`** (Fatias 3–4): dono dos ciclos de treino (macro/meso/micro), catálogo de exercícios, sessões offline e cardio — reaproveitando as regras puras de periodização (`ADR-046`) sem acoplar ao plano de trabalho mental (`cycle_plans`).
+- **6 fatias verticais:**
+  1. **Fatia 1 (Parte 1A — Casa do Herói / Cozinha):** abre `/home` na Cidade; perfil alimentar e de treino (Item 1), receitas com ingredientes estruturados por setor, porções, tempo, custo, validade, congelamento e marmita (Item 7), cardápio semanal montado sobre a Rotina Invisível (Item 5), Plano B por refeição com troca em 1 toque (Item 6), repetir semana anterior ou cardápio salvo (Item 12) e base de privacidade/sem culpa (Itens 32, 33 e 36).
+  2. **Fatia 2 (Parte 1B — Mercado e Preparo):** abre `/market`; despensa simples com vencimento e receitas sugeridas (Item 9), lista de compras automática por setor já descontando a despensa (Item 8), Dia de Cozinhar com reserva de bloco na rotina (Item 10) e lembretes de logística na véspera (Item 11).
+  3. **Fatia 3 (Parte 2A — Campo de Treino: Ciclos e Catálogo):** abre `/training`; macro/meso/microciclos encaixados na rotina e catálogo de exercícios (Itens 20–23).
+  4. **Fatia 4 (Parte 2B — Campo de Treino: Sessão Offline e Evolução):** tela de sessão offline, progressão com regra visível, volume/recordes, cardio (com Fit3) e registro seguro de dor (Itens 24–28).
+  5. **Fatia 5 (Parte 3 — Registro e Nutrição):** metas em faixas, modo sem números completo, registro em 1 toque, base brasileira (licença verificada antes de importar), código de barras Open Food Facts, texto livre via IA sempre confirmado, painel planejado vs. comido, micronutrientes semanais e "sem dado" (Itens 2–4, 13–19).
+  6. **Fatia 6 (Parte 4 — Integração e Revisão):** treino na capacidade/Energia (Fase 14), cardápio acompanhando ciclo, Durabilidade pela regularidade, XP ético, revisão em 5 min, medidas opcionais em tendência e fechamento de privacidade (Itens 29–36).
+
+### 2.2 Cardápio montado sobre a Rotina Invisível (`RoutineModule`)
+
+- `NutritionModule` importa `RoutineModule` (somente leitura de `RoutineService.inForce` e `RoutineService.commitmentsBetween`, zero ciclos em `dependency-cruiser`).
+- Para cada dia da semana (`weekStart` sempre alinhado à segunda-feira `YYYY-MM-DD`) e cada refeição configurada no perfil, `deriveWeekMealSlotsFromRoutine` calcula automaticamente:
+  - `location` (`home`, `work`, `street`, `transit`, `gym`, `other`) a partir dos blocos fixos adjacentes (`work`/`class` → `work`, `commute` → `transit`, `workout` → `gym`, padrão → `home`);
+  - `canReheat` (`true` em `home`/`work`, `false` em `street`/`transit`/`gym`);
+  - `availableMinutes` (duração do bloco `meal` correspondente ou tempo até o próximo compromisso fixo);
+  - `routineHint` (explicação curta do encaixe na rotina).
+- A sincronização com a rotina (`POST /nutrition/meal-plans/week/sync-routine`) atualiza apenas contexto logístico e nunca sobrescreve receitas, Planos B ou status já escolhidos pela pessoa.
+
+### 2.3 Privacidade e ausência de culpa desde a Fatia 1 (Itens 32, 33 e 36)
+
+- `health_profiles.privacy.allowHealthAi` nasce **`false`** por padrão: nenhum dado de alimentação ou treino sai para prompts de IA sem opt-in explícito.
+- Todas as coleções da fase (`health_profiles`, `nutrition_recipes`, `nutrition_meal_plans`) entram imediatamente em `EXPORTED` de `Backend/src/data-export/data-export.catalog.ts`, além de endpoints dedicados `GET /nutrition/export` e `DELETE /nutrition/data` para portabilidade e exclusão imediata.
+- Pular uma refeição ou acionar o Plano B nunca reduz HP, nunca quebra sequência e nunca exibe mensagem de culpa. O app alerta conflitos logísticos (ex.: receita que precisa esquentar em horário sem micro-ondas ou ingrediente marcado como alergia) de forma informativa e editável, sem bloquear a pessoa.
+
+### 2.4 Abertura da Casa do Herói na Cidade de Athenodora
+
+- Em `Frontend/composables/ui/useRoomNav.ts`, `home` passa de `construction` para `open` apontando para `/home`, com animação de destaque em `cityMapLife.ts`.
+- A tela `/home` abre diretamente na **Cozinha** (prioridade da Fase 19) e sinaliza discretamente o **Quarto / Diário trancado** como espaço futuro da Fase 20, sem botões mortos.
+
+## 3. Onde no código
+
+- `Backend/src/nutrition/` (`nutrition.module.ts`, `nutrition.controller.ts`, `nutrition.service.ts`, `nutrition.rules.ts`, `nutrition.dto.ts`, `schemas/`)
+- `Backend/src/data-export/data-export.catalog.ts` (`saudePerfil`, `cozinhaReceitas`, `cozinhaCardapios`)
+- `Frontend/pages/home/index.vue`, `Frontend/features/home/`
+- `Frontend/composables/ui/useRoomNav.ts`, `Frontend/features/city/cityMapLandmarks.ts`, `Frontend/features/city/cityMapLife.ts`, `Frontend/features/city/components/CityMap.vue`
+
+## 4. ADRs Relacionadas
+
+- [ADR-002](002-module-separation.md) · [ADR-024](024-progress-suggestions-and-city-places.md) · [ADR-046](046-work-periodization-and-recovery-days.md) · [ADR-049](049-sleep-and-steps-from-health-connect.md) · [ADR-050](050-academy-study-tracks-and-tutors.md)

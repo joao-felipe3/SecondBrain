@@ -74,7 +74,7 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   cityPlace('academy', '/academy', 'Academia dos Sábios', '📖', 'open', 'city-academy'),
   cityPlace('training', null, 'Campo de Treino', '⚔️', 'construction', 'city-training'),
   cityPlace('market', null, 'Mercado', '🛒', 'construction', 'city-market'),
-  cityPlace('home', null, 'Casa do Herói', '🏠', 'construction', 'city-home'),
+  cityPlace('home', '/home', 'Casa do Herói', '🏠', 'open', 'city-home'),
 ];
 
 /** Destinos ativos da navegação; lugares em construção e apelidos de outra sala ficam fora da barra. */

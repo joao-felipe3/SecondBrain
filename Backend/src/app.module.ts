@@ -31,6 +31,7 @@ import { LifeAreasModule } from './life-areas/life-areas.module';
 import { NotesModule } from './notes/notes.module';
 import { OutsideModule } from './outside/outside.module';
 import { AcademyModule } from './academy/academy.module';
+import { NutritionModule } from './nutrition/nutrition.module';
 import { WeekPrioritiesModule } from './week-priorities/week-priorities.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { WellbeingModule } from './wellbeing/wellbeing.module';
@@ -151,6 +152,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     NotesModule,
     OutsideModule,
     AcademyModule,
+    NutritionModule,
   ],
   controllers: [HealthController],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
