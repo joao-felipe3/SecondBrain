@@ -779,6 +779,8 @@ a.place-card:focus-visible {
   .city-map-stage {
     width: max(920px, calc(100dvh * 43 / 24));
     height: 100%;
+    /* centrado, o que sobra à esquerda ficaria fora do alcance da rolagem */
+    justify-self: start;
   }
 
   .city-map-pan-hint {
@@ -845,5 +847,61 @@ a.place-card:focus-visible {
   a.place-card:hover,
   a.place-card:focus-visible {
     transform: none;
+  }
+}
+
+/* No celular (classe do <html>): o mapa ocupa a tela até a faixa de cartões, e os prédios levam só o ícone */
+html.is-phone .city-map-viewport {
+  display: block;
+  height: calc(100dvh - var(--phone-bar, 0px) - 136px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+html.is-phone .city-map-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+html.is-phone .city-map-stage {
+  width: max(100%, calc((100dvh - var(--phone-bar, 0px) - 136px) * 43 / 24));
+  height: 100%;
+}
+
+html.is-phone .city-map-pan-hint {
+  display: none;
+}
+
+html.is-phone .city-map-shelf {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: calc(var(--phone-bar, 0px) + 2px);
+  left: 0;
+  background: linear-gradient(transparent, #140d08 14%);
+}
+
+html.is-phone
+  .map-hotspot:not(.is-highlighted)
+  .hotspot-beacon
+  > span:not(.map-pin-icon, .beacon-sheen) {
+  display: none;
+}
+
+html.is-phone .map-hotspot.is-highlighted .map-pin-tag {
+  display: none;
+}
+
+html.is-phone .hotspot-card {
+  display: none;
+}
+
+@media (max-height: 520px) {
+  html.is-phone .city-map-viewport {
+    height: calc(100dvh - var(--phone-bar, 0px) - 56px);
+  }
+
+  html.is-phone .city-map-stage {
+    width: max(100%, calc((100dvh - var(--phone-bar, 0px) - 56px) * 43 / 24));
   }
 }

@@ -3,6 +3,7 @@
     v-if="visible"
     to="/city"
     class="city-map-access"
+    :class="{ 'on-gate': onGatePage }"
     aria-label="Abrir mapa de Athenodora"
     title="Mapa da cidade"
   >
@@ -19,10 +20,10 @@ import { useFocusMode } from '~/composables/ui/useFocusMode';
 
 const { isFocusMode } = useFocusMode();
 const route = inject(routeLocationKey, null);
-const onMapPage = computed(() => {
-  const path = route?.path?.toLowerCase().replace(/\/+$/, '') || '';
-  return path === '/city';
-});
+const pagePath = computed(() => route?.path?.toLowerCase().replace(/\/+$/, '') || '');
+const onMapPage = computed(() => pagePath.value === '/city');
+// o Portão já tem o "‹ Athenodora" no topo, e o botão flutuante cobria o conteúdo
+const onGatePage = computed(() => pagePath.value === '/city/gate');
 const visible = computed(() => !isFocusMode.value && !onMapPage.value);
 </script>
 
@@ -80,5 +81,8 @@ const visible = computed(() => !isFocusMode.value && !onMapPage.value);
     white-space: nowrap;
     clip-path: inset(50%);
   }
+}
+.city-map-access.on-gate {
+  display: none;
 }
 </style>

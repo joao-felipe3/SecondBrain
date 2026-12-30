@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { routeLocationKey } from 'vue-router';
 import { enterFocusMode, exitFocusMode } from '~/composables/ui/useFocusMode';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import CityMap from '~/features/city/components/CityMap.vue';
 import CityMapAccess from '~/features/city/components/CityMapAccess.vue';
 
@@ -18,6 +19,32 @@ const stubs = {
 };
 
 describe('mapa de Athenodora', () => {
+  it('no celular, o cartão tocado acende o lugar no mapa e "Entrar" leva até ele', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
+
+    try {
+      await map.vm.$nextTick();
+      expect(map.get('[data-place-id="hall"]').classes()).toContain('is-highlighted');
+      expect(map.findAll('[data-shelf-id]')).toHaveLength(6);
+
+      await map.get('[data-shelf-id="gate"] button').trigger('click');
+      expect(map.get('[data-place-id="gate"]').classes()).toContain('is-highlighted');
+      expect(map.get('[data-place-id="hall"]').classes()).not.toContain('is-highlighted');
+      expect(map.get('[data-shelf-id="gate"] a').attributes('href')).toBe('/city/gate');
+      expect(map.find('[data-shelf-id="market"] a').exists()).toBe(false);
+      expect(map.get('[data-shelf-id="market"]').text()).toContain('Em obra');
+    } finally {
+      map.unmount();
+      resetPhoneLayout();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('abre em tela cheia apenas com o mapa ilustrado (7 marcos) e alterna para a lista acessível', async () => {
     const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
 
