@@ -58,6 +58,11 @@ final class NoticeWidgetRules {
         return hour < 18 ? Scene.READ : Scene.MARSHMALLOW;
     }
 
+    /** A resposta não chegou ao servidor (0) ou ele falhou: vale tocar de novo. Um "não" dele é definitivo. */
+    static boolean retryable(int status) {
+        return status == 0 || status >= 500;
+    }
+
     static boolean shown(long at, long now) {
         return at > 0 && now - at < SHOWN_MS;
     }

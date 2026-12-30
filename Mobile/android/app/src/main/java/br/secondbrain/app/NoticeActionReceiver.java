@@ -1,8 +1,11 @@
 package br.secondbrain.app;
 
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import java.io.ByteArrayOutputStream;
@@ -23,6 +26,9 @@ public class NoticeActionReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         String tag = intent.getStringExtra("tag");
+        // guardados para voltar caso a resposta não chegue ao servidor
+        Notification shown = posted(context, tag);
+        String onWidget = NoticeWidget.snapshot(context, tag);
         NotificationManagerCompat.from(context).cancel(tag, 0);
         NoticeWidget.forget(context, tag);
         NoticeWidget.used(context);
@@ -31,6 +37,10 @@ public class NoticeActionReceiver extends BroadcastReceiver {
             try {
                 Answer answer = send(context, intent);
                 String url = intent.getStringExtra("url");
+                if (NoticeWidgetRules.retryable(answer.status)) {
+                    NoticeWidget.restore(context, onWidget);
+                    if (shown != null) repost(context, tag, shown);
+                }
                 if (answer.status < 200 || answer.status >= 300) warn(context, answer.status, url);
                 else if (!answer.effortKey.isEmpty()) askEffort(context, answer.effortKey, url);
             } finally {
@@ -81,6 +91,22 @@ public class NoticeActionReceiver extends BroadcastReceiver {
         }
     }
 
+    private static Notification posted(Context context, String tag) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        for (StatusBarNotification active : manager.getActiveNotifications()) {
+            if (tag != null && tag.equals(active.getTag())) return active.getNotification();
+        }
+        return null;
+    }
+
+    private static void repost(Context context, String tag, Notification notification) {
+        try {
+            NotificationManagerCompat.from(context).notify(tag, 0, notification);
+        } catch (SecurityException withoutPermission) {
+            // sem permissão não há o que devolver
+        }
+    }
+
     private static String effortKey(HttpsURLConnection connection) {
         try (InputStream in = connection.getInputStream(); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
             byte[] chunk = new byte[256];
@@ -113,7 +139,10 @@ public class NoticeActionReceiver extends BroadcastReceiver {
         String title = "Não deu para responder daqui";
         if (status == 409) title = "Ainda faltam passos do checklist";
         if (status == 410) title = "Este aviso já foi respondido";
+        String body = NoticeWidgetRules.retryable(status)
+            ? "Sem contato com o servidor. Confira a internet e a VPN e toque de novo no botão."
+            : "Toque para abrir o app.";
         String tag = "reminder-problem";
-        Notices.post(context, tag, Notices.builder(context, tag, title, "Toque para abrir o app.", url));
+        Notices.post(context, tag, Notices.builder(context, tag, title, body, url));
     }
 }

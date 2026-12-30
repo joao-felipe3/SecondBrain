@@ -26,6 +26,15 @@ public class NoticeWidgetRulesTest {
     }
 
     @Test
+    public void onlyAnAnswerThatDidNotGetThroughGivesTheButtonsBack() {
+        assertTrue(NoticeWidgetRules.retryable(0));
+        assertTrue(NoticeWidgetRules.retryable(502));
+        assertFalse(NoticeWidgetRules.retryable(204));
+        assertFalse(NoticeWidgetRules.retryable(409));
+        assertFalse(NoticeWidgetRules.retryable(410));
+    }
+
+    @Test
     public void theMoodFollowsWhatHappened() {
         assertEquals(NoticeWidgetRules.Mood.REMINDER, NoticeWidgetRules.mood("reminder-1", true, ""));
         assertEquals(NoticeWidgetRules.Mood.FOCUS_DONE, NoticeWidgetRules.mood("pomodoro", false, "focus"));
