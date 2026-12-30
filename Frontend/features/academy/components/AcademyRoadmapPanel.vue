@@ -124,7 +124,7 @@
     />
 
     <AcademyTutorChatTab
-      v-else
+      v-else-if="activeTab === 'chat'"
       :track="track"
       :selected-module="selectedModule"
       :messages="messages"
@@ -134,6 +134,14 @@
       @ask="$emit('ask-tutor', $event)"
       @clear="$emit('clear-chat')"
     />
+
+    <AcademyFlashcardsTab
+      v-else-if="activeTab === 'flashcards'"
+      :track="track"
+      @practice-changed="$emit('practice-changed')"
+    />
+
+    <AcademyQuizTab v-else :track="track" @practice-changed="$emit('practice-changed')" />
   </article>
 </template>
 
@@ -152,18 +160,22 @@ import {
   type StudyTrack,
   type TutorMessage,
 } from '../academy.types';
+import AcademyFlashcardsTab from './AcademyFlashcardsTab.vue';
+import AcademyQuizTab from './AcademyQuizTab.vue';
 import AcademyResearchTab from './AcademyResearchTab.vue';
 import AcademyRoadmapTab from './AcademyRoadmapTab.vue';
 import AcademySummaryTab from './AcademySummaryTab.vue';
 import AcademyTutorChatTab from './AcademyTutorChatTab.vue';
 
-type WorkspaceTab = 'roadmap' | 'research' | 'summary' | 'chat';
+type WorkspaceTab = 'roadmap' | 'research' | 'summary' | 'chat' | 'flashcards' | 'quiz';
 
 const TABS: readonly { id: WorkspaceTab; icon: string; label: string }[] = [
   { id: 'roadmap', icon: '🗺️', label: 'Roadmap' },
   { id: 'research', icon: '📚', label: 'Curadoria e Pesquisa' },
   { id: 'summary', icon: '💡', label: 'Resumos e Analogias' },
   { id: 'chat', icon: '💬', label: 'Chat com o Tutor' },
+  { id: 'flashcards', icon: '🃏', label: 'Flashcards e Revisão' },
+  { id: 'quiz', icon: '🎯', label: 'Quizzes e Drills' },
 ];
 
 const props = defineProps<{
@@ -202,6 +214,7 @@ const emit = defineEmits<{
   'ask-tutor': [payload: { question: string; moduleId: string | null; useWeb: boolean }];
   'clear-chat': [];
   'open-chat': [];
+  'practice-changed': [];
 }>();
 
 const activeTab = ref<WorkspaceTab>('roadmap');

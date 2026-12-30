@@ -115,6 +115,7 @@ describe('Academia dos Sábios (/academy)', () => {
     apiMock.get.mockImplementation((url: string) => {
       if (url === '/academy/tracks') return Promise.resolve([]);
       if (url === '/academy/deep-research/status') return Promise.resolve(defaultDeepStatus);
+      if (url === '/academy/review/due-counts') return Promise.resolve({});
       if (url === '/projects') return Promise.resolve([{ _id: 'proj-1', name: 'Aprender Filosofia' }]);
       return Promise.resolve([]);
     });

@@ -13,7 +13,9 @@ import {
   UpdateStudyModuleDto,
   UpdateStudyTrackDto,
 } from './academy.dto';
+import { AcademyFlashcardsService } from './academy-flashcards.service';
 import { AcademyPlannerService } from './academy-planner.service';
+import { AcademyQuizService } from './academy-quiz.service';
 import { AcademyResearchService } from './academy-research.service';
 import { AcademyService } from './academy.service';
 import { AcademyTutorService } from './academy-tutor.service';
@@ -26,6 +28,8 @@ export class AcademyController {
     private readonly planner: AcademyPlannerService,
     private readonly research: AcademyResearchService,
     private readonly tutor: AcademyTutorService,
+    private readonly flashcards: AcademyFlashcardsService,
+    private readonly quizzes: AcademyQuizService,
   ) {}
 
   @Get('deep-research/status')
@@ -61,7 +65,11 @@ export class AcademyController {
   @Delete('tracks/:id')
   @ApiOperation({ summary: 'Excluir uma trilha de estudo' })
   async removeTrack(@CurrentUser() userId: string, @Param('id') id: string) {
-    await this.tutor.clearMessages(userId, id);
+    await Promise.all([
+      this.tutor.clearMessages(userId, id),
+      this.flashcards.clearTrack(userId, id),
+      this.quizzes.clearTrack(userId, id),
+    ]);
     return this.academy.remove(userId, id);
   }
 

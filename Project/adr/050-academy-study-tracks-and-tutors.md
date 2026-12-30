@@ -45,7 +45,13 @@ O domínio de estudos precisa crescer de forma incremental (5 fatias) sem acopla
 - **Nível 1 (padrão diário econômico):** busca rápida e barata via Gemini com Search Grounding para curadoria de links gratuitos (documentações, artigos, vídeos curtos) e resumos por módulo.
 - **Nível 2 (sob demanda explícita):** botão dedicado **"Pesquisa Profunda"** reutilizando `DeepResearchService` (`Backend/src/ai/services/core/deep-research.service.ts`), exibindo antes a reserva estimada em dólares e o saldo diário de `AI_DAILY_BUDGET_USD`.
 
-### 2.5 Entrega em 5 fatias verticais
+### 2.5 Fatia 3: Flashcards, SRS (SM-2) e Quizzes (Itens 7, 8 e 9)
+
+- **Coleções irmãs dedicadas:** `study_flashcards` e `study_quizzes` (ambas registradas no `EXPORTED` de `data-export.catalog.ts`), com posse validada sempre via `AcademyService.getById(userId, trackId)` e filtros Mongo protegidos por `{ $eq }` / `isValidObjectId`.
+- **SM-2 determinístico (`academy-srs.rules.ts`):** `easeFactor` inicial `2.5` (limites `1.3`–`3.0`), reaprendizado de `10 min` ao marcar `again` (com incremento de `lapses`), teto de `365 dias`, limite de `20` cartões novos por sessão e marco de maturidade em `21 dias`.
+- **Gabarito oculto e fallback local:** enquanto `status === 'open'`, `toClientQuestion` omite `correctIndex`, `modelAnswer` e `explanation`. Questões objetivas são corrigidas localmente; respostas abertas/código passam por `academy.quiz-grade` (com `sanitizeAiText`), caindo para modo `self-check` (`scorePercent: null`) quando `allowAi === false` ou a IA falha.
+
+### 2.6 Entrega em 5 fatias verticais
 
 1. **Fatia 1:** Fundação da Academia (`/academy`), CRUD de trilhas, configuração de tutor + privacidade, pré-requisitos com aquecimento e roadmap gerável/editável (itens 1, 3, 4 e base do 15).
 2. **Fatia 2:** Pesquisa web em dois níveis, curadoria por módulo, resumos/analogias em múltiplos níveis (`ELI10`, `Prático`, `Aprofundado`) e chat contínuo com o tutor (itens 2, 5, 6 e 10).
