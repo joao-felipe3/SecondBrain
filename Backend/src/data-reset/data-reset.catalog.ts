@@ -91,6 +91,8 @@ export const RESET_GROUPS = {
     'pantry_items',
     'shopping_lists',
     'kitchen_prep_plans',
+    'nutrition_foods',
+    'nutrition_meal_logs',
   ],
   treino: [
     'training_exercises',

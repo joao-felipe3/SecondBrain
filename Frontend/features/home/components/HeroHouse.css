@@ -650,4 +650,106 @@
   .ingredient-row {
     grid-template-columns: 1fr 1fr;
   }
+
+  .macro-compare-head,
+  .macro-compare-row {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.targets-subhead {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  color: #f3d28c;
+}
+
+.targets-range-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.target-range-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.3fr) 1fr 1fr;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 0.84rem;
+}
+
+.composer-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.taco-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.taco-food-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(22, 16, 12, 0.68);
+  border: 1px solid rgba(244, 234, 214, 0.12);
+  font-size: 0.84rem;
+}
+
+.macro-compare-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.macro-compare-head,
+.macro-compare-row {
+  display: grid;
+  grid-template-columns: 1.15fr 0.9fr 0.95fr 1.15fr 1.05fr;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.83rem;
+}
+
+.macro-compare-head {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: rgba(244, 234, 214, 0.66);
+}
+
+.macro-compare-row {
+  background: rgba(22, 16, 12, 0.62);
+}
+
+.macro-status-pill {
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  text-align: center;
+  background: rgba(244, 234, 214, 0.1);
+}
+
+.macro-status-pill.is-within_range {
+  background: rgba(118, 194, 112, 0.22);
+  color: #b7f0b2;
+}
+
+.macro-status-pill.is-below_range,
+.macro-status-pill.is-above_range {
+  background: rgba(226, 181, 108, 0.2);
+  color: #f3d28c;
+}
+
+.context-chip.is-logged-day {
+  border-color: rgba(118, 194, 112, 0.55);
+  color: #c7f3c3;
 }

@@ -32,7 +32,7 @@
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
-| Fase 19 - Treino e Alimentação                    | 36    | 18/36       | 18/36      | 18/36    | 0/36       | 🟡 Em andamento |
+| Fase 19 - Treino e Alimentação                    | 36    | 28/36       | 28/36      | 28/36    | 0/36       | 🟡 Em andamento |
 | Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%           |
 
 ---
@@ -1767,9 +1767,9 @@
 | #   | Requisito                                                                                                                                          | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
 | 1   | Perfil: objetivo, alergias, restrições, alimentos que não gosta, equipamento disponível e dias possíveis de treino                                 | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
-| 2   | Metas de calorias e macros digitadas pela pessoa ou pelo nutricionista, em **faixas** e com data de início. O app não cria nem reduz metas sozinho | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Metas diferentes para dia de treino e de descanso, opcionais                                                                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Modo sem números: usar cardápio, compras e treino sem ver calorias nem peso                                                                        | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 2   | Metas de calorias e macros digitadas pela pessoa ou pelo nutricionista, em **faixas** e com data de início. O app não cria nem reduz metas sozinho | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 3   | Metas diferentes para dia de treino e de descanso, opcionais                                                                                       | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 4   | Modo sem números: usar cardápio, compras e treino sem ver calorias nem peso                                                                        | Usabilidade |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Logística das refeições (Cozinha e Mercado)
 
@@ -1790,13 +1790,13 @@
 
 | #   | Requisito                                                                                                             | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 13  | **Registro em 1 toque** quando a pessoa come o planejado; ajuste rápido de porção e de troca                          | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | Base de alimentos brasileira (avaliar TACO e TBCA), com medidas caseiras. Conferir a licença de uso antes de importar | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Código de barras (avaliar Open Food Facts), com correção manual e indicação da origem do dado                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Registro por texto livre ("2 ovos e pão"), interpretado pela IA e **sempre confirmado** antes de salvar. Opcional     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Calorias, proteínas, carboidratos, gorduras e fibras do dia contra a faixa, separando planejado e comido              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | Micronutrientes pela **média da semana**, com aviso de quanto do registro tem dado confiável. Não apontar deficiência | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | Dia sem registro aparece como "sem dado", nunca como zero nem como falha                                              | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | **Registro em 1 toque** quando a pessoa come o planejado; ajuste rápido de porção e de troca                          | Usabilidade   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 14  | Base de alimentos brasileira (avaliar TACO e TBCA), com medidas caseiras. Conferir a licença de uso antes de importar | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 15  | Código de barras (avaliar Open Food Facts), com correção manual e indicação da origem do dado                         | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 16  | Registro por texto livre ("2 ovos e pão"), interpretado pela IA e **sempre confirmado** antes de salvar. Opcional     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 17  | Calorias, proteínas, carboidratos, gorduras e fibras do dia contra a faixa, separando planejado e comido              | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 18  | Micronutrientes pela **média da semana**, com aviso de quanto do registro tem dado confiável. Não apontar deficiência | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 19  | Dia sem registro aparece como "sem dado", nunca como zero nem como falha                                              | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Treino em ciclos (Campo de Treino)
 

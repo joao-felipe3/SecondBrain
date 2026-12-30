@@ -87,6 +87,8 @@
         </div>
       </div>
 
+      <NutritionTargetsCard v-model="draft.nutritionTargets" :numberless-mode="draft.numberlessMode" />
+
       <div class="profile-card">
         <h3>🛡️ Conforto e Privacidade (Item 36)</h3>
 
@@ -159,7 +161,14 @@
 
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
-import { GOAL_LABELS, WEEKDAY_NAMES, type HealthGoal, type HealthProfile } from '../kitchen.types';
+import {
+  GOAL_LABELS,
+  WEEKDAY_NAMES,
+  type HealthGoal,
+  type HealthProfile,
+  type NutritionTargetSettings,
+} from '../kitchen.types';
+import NutritionTargetsCard from './NutritionTargetsCard.vue';
 
 const props = defineProps<{
   profile: HealthProfile;
@@ -184,6 +193,7 @@ const draft = reactive({
   trainingDays: [1, 3, 5] as number[],
   numberlessMode: false,
   allowHealthAi: false,
+  nutritionTargets: null as NutritionTargetSettings | null,
 });
 
 function splitCsv(text: string): string[] {
@@ -205,6 +215,7 @@ watch(
     draft.trainingDays = [...p.trainingDays];
     draft.numberlessMode = p.numberlessMode;
     draft.allowHealthAi = p.privacy.allowHealthAi;
+    draft.nutritionTargets = p.nutritionTargets ?? null;
   },
   { immediate: true },
 );
@@ -228,6 +239,7 @@ function submitProfile() {
     trainingDays: draft.trainingDays,
     numberlessMode: draft.numberlessMode,
     privacy: { allowHealthAi: draft.allowHealthAi },
+    ...(draft.nutritionTargets ? { nutritionTargets: draft.nutritionTargets } : {}),
   });
 }
 

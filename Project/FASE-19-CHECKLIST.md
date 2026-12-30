@@ -35,10 +35,10 @@
 
 ## Fatia 5 — Registro e Nutrição (Itens 2, 3, 4, 13, 14, 15, 16, 17, 18, 19)
 
-- [ ] Metas em faixas (com data de início e opção treino vs. descanso, sem ajuste automático) + Modo sem números completo
-- [ ] Registro em 1 toque do planejado, ajuste rápido de porção/troca
-- [ ] Base de alimentos brasileira (conferir licença TACO/TBCA antes de importar) + código de barras (Open Food Facts) + texto livre via IA sempre confirmado
-- [ ] Painel planejado vs. comido, micronutrientes pela média semanal com % de dado confiável e dia sem registro como "sem dado"
+- [x] Metas em faixas (com data de início e opção treino vs. descanso, sem ajuste automático) + Modo sem números completo
+- [x] Registro em 1 toque do planejado, ajuste rápido de porção/troca
+- [x] Base de alimentos brasileira (licença conferida: TACO 4ª ed., NEPA/UNICAMP com medidas caseiras; TBCA/USP descartada por exigir licença comercial) + código de barras (Open Food Facts) + texto livre via IA sempre confirmado
+- [x] Painel planejado vs. comido, micronutrientes pela média semanal com % de dado confiável e dia sem registro como "sem dado"
 
 ## Fatia 6 — Integração, Revisão Semanal e Fechamento (Itens 29, 30, 31, 32, 33, 34, 35, 36)
 

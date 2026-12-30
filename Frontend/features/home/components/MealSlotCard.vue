@@ -50,6 +50,17 @@
 
     <div class="slot-quick-actions">
       <button
+        v-if="activeMealLabel && mealSlot.status !== 'done'"
+        type="button"
+        class="kitchen-btn is-primary is-xs"
+        :disabled="busy"
+        data-action="log-planned-slot"
+        @click="emit('log-slot', mealSlot.id)"
+      >
+        ✅ Comi (1 toque)
+      </button>
+
+      <button
         v-if="mealSlot.planBTitle || mealSlot.planBRecipeId"
         type="button"
         class="kitchen-btn is-planb is-xs"
@@ -188,6 +199,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update-slot': [slotId: string, payload: Record<string, unknown>];
   'toggle-plan-b': [slotId: string];
+  'log-slot': [slotId: string];
 }>();
 
 const editing = ref(false);

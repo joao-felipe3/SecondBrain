@@ -14,6 +14,28 @@ export interface DefaultMealSlot {
   defaultDurationMinutes: number;
 }
 
+export interface NumericRange {
+  min: number | null;
+  max: number | null;
+}
+
+export interface MacroTargetRanges {
+  kcal: NumericRange;
+  proteinG: NumericRange;
+  carbsG: NumericRange;
+  fatG: NumericRange;
+  fiberG: NumericRange;
+}
+
+export interface NutritionTargetSettings {
+  effectiveFrom: string;
+  prescribedBy: string;
+  defaultRanges: MacroTargetRanges;
+  useTrainingDayTargets: boolean;
+  trainingDayRanges: MacroTargetRanges | null;
+  restDayRanges: MacroTargetRanges | null;
+}
+
 export interface HealthProfile {
   id: string | null;
   goal: HealthGoal;
@@ -26,6 +48,7 @@ export interface HealthProfile {
   defaultMealSlots: DefaultMealSlot[];
   privacy: { allowHealthAi: boolean };
   numberlessMode: boolean;
+  nutritionTargets?: NutritionTargetSettings | null;
 }
 
 export interface RecipeIngredient {
@@ -174,4 +197,165 @@ export function todayMondayKey(): string {
   const dow = new Date(`${key}T12:00:00.000Z`).getUTCDay();
   const offset = dow === 0 ? -6 : 1 - dow;
   return shiftDateKey(key, offset);
+}
+
+// --------------------------------------------------------------------------- Fatia 5 (Itens 2–4, 13–19)
+
+export type FoodSource =
+  | 'taco_unicamp'
+  | 'open_food_facts'
+  | 'open_food_facts_edited'
+  | 'manual'
+  | 'recipe_estimate'
+  | 'ai_estimated';
+
+export interface MacroTotals {
+  kcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+}
+
+export interface MicronutrientTotals {
+  ironMg: number;
+  calciumMg: number;
+  potassiumMg: number;
+  vitaminCMg: number;
+  vitaminDMcg: number;
+  vitaminB12Mcg: number;
+  magnesiumMg: number;
+  sodiumMg: number;
+}
+
+export interface HouseholdMeasure {
+  label: string;
+  grams: number;
+}
+
+export interface FoodReferenceItem {
+  id: string;
+  name: string;
+  category: string;
+  barcode: string | null;
+  source: FoodSource;
+  sourceAttribution: string;
+  reliableMicronutrients: boolean;
+  per100g: MacroTotals;
+  microsPer100g: MicronutrientTotals;
+  householdMeasures: HouseholdMeasure[];
+}
+
+export interface LoggedFoodItem {
+  foodId: string | null;
+  name: string;
+  quantity: number;
+  unitLabel: string;
+  grams: number;
+  source: FoodSource;
+  sourceAttribution: string;
+  reliableMicronutrients: boolean;
+  macros: MacroTotals;
+  micros: MicronutrientTotals;
+}
+
+export interface MealLogItem {
+  id: string;
+  date: string;
+  weekStart: string;
+  slotId: string | null;
+  mealType: MealType;
+  title: string;
+  fromPlannedSlot: boolean;
+  portionMultiplier: number;
+  items: LoggedFoodItem[];
+  totals: MacroTotals;
+  microTotals: MicronutrientTotals;
+  notes: string;
+}
+
+export type MacroRangeStatus = 'no_data' | 'no_target' | 'within_range' | 'below_range' | 'above_range';
+
+export interface MacroComparisonItem {
+  planned: number;
+  eaten: number | null;
+  target: NumericRange;
+  status: MacroRangeStatus;
+}
+
+export interface DailyNutritionSummary {
+  date: string;
+  weekStart: string;
+  status: 'logged' | 'no_data';
+  statusLabel: string;
+  dayMode: 'default' | 'training' | 'rest';
+  effectiveFrom: string | null;
+  prescribedBy: string;
+  loggedMealsCount: number;
+  plannedSlotsCount: number;
+  planned: MacroTotals;
+  eaten: MacroTotals | null;
+  comparison: {
+    kcal: MacroComparisonItem;
+    proteinG: MacroComparisonItem;
+    carbsG: MacroComparisonItem;
+    fatG: MacroComparisonItem;
+    fiberG: MacroComparisonItem;
+  };
+}
+
+export interface WeeklyMicronutrientsSummary {
+  weekStart: string;
+  weekEnd: string;
+  loggedDaysCount: number;
+  totalDays: number;
+  reliableDataPercent: number;
+  reliabilityNote: string;
+  disclaimer: string;
+  days: Array<{ date: string; status: 'logged' | 'no_data'; mealsCount: number }>;
+  averages: Array<{
+    key: keyof MicronutrientTotals;
+    label: string;
+    unit: string;
+    dailyAverage: number | null;
+  }>;
+}
+
+export interface BarcodeLookupResult {
+  found: boolean;
+  barcode: string;
+  food: FoodReferenceItem | null;
+  sourceAttribution: string;
+  message: string;
+}
+
+export interface ParsedMealDraftResult {
+  requiresConfirmation: true;
+  usedAi: boolean;
+  aiDisabledByPrivacy: boolean;
+  note: string;
+  items: LoggedFoodItem[];
+  totals: MacroTotals;
+}
+
+export const FOOD_SOURCE_LABELS: Record<FoodSource, string> = {
+  taco_unicamp: 'TACO (NEPA/UNICAMP)',
+  open_food_facts: 'Open Food Facts',
+  open_food_facts_edited: 'Open Food Facts (corrigido)',
+  manual: 'Cadastro manual',
+  recipe_estimate: 'Estimativa de receita',
+  ai_estimated: 'Estimativa via IA (confirmada)',
+};
+
+export const RANGE_STATUS_LABELS: Record<MacroRangeStatus, string> = {
+  no_data: 'Sem dado',
+  no_target: 'Sem faixa definida',
+  within_range: 'Dentro da faixa',
+  below_range: 'Abaixo da faixa',
+  above_range: 'Acima da faixa',
+};
+
+export function todayDateKeyLocal(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }

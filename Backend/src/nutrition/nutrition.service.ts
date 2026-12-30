@@ -28,11 +28,14 @@ import type {
   HealthPrivacySettings,
   MealPlanSlotData,
   MealType,
+  NutritionTargetSettings,
   RecipeIngredient,
   SlotCompatibilityWarning,
 } from './nutrition.types';
 import { BatchPrepPlan } from './schemas/batch-prep-plan.schema';
 import { HealthProfile } from './schemas/health-profile.schema';
+import { NutritionFood } from './schemas/nutrition-food.schema';
+import { NutritionMealLog } from './schemas/nutrition-meal-log.schema';
 import { NutritionRecipe } from './schemas/nutrition-recipe.schema';
 import { PantryItem } from './schemas/pantry-item.schema';
 import { ShoppingList } from './schemas/shopping-list.schema';
@@ -50,6 +53,7 @@ export interface HealthProfileView {
   defaultMealSlots: DefaultMealSlot[];
   privacy: HealthPrivacySettings;
   numberlessMode: boolean;
+  nutritionTargets: NutritionTargetSettings | null;
 }
 
 export interface RecipeView {
@@ -132,6 +136,7 @@ function toProfileView(doc: Record<string, unknown> | null): HealthProfileView {
       defaultMealSlots: defaultMealSlotsTemplate(),
       privacy: { allowHealthAi: false },
       numberlessMode: false,
+      nutritionTargets: null,
     };
   }
   const slots = (doc.defaultMealSlots as DefaultMealSlot[] | undefined) ?? [];
@@ -148,6 +153,7 @@ function toProfileView(doc: Record<string, unknown> | null): HealthProfileView {
     defaultMealSlots: slots.length > 0 ? slots : defaultMealSlotsTemplate(),
     privacy: { allowHealthAi: privacy.allowHealthAi === true },
     numberlessMode: doc.numberlessMode === true,
+    nutritionTargets: (doc.nutritionTargets as NutritionTargetSettings | null) ?? null,
   };
 }
 
@@ -261,6 +267,10 @@ export class NutritionService {
     @Optional() @InjectModel(PantryItem.name) private readonly pantryModel?: Model<PantryItem>,
     @Optional() @InjectModel(ShoppingList.name) private readonly shoppingModel?: Model<ShoppingList>,
     @Optional() @InjectModel(BatchPrepPlan.name) private readonly prepModel?: Model<BatchPrepPlan>,
+    @Optional() @InjectModel(NutritionFood.name) private readonly foodModel?: Model<NutritionFood>,
+    @Optional()
+    @InjectModel(NutritionMealLog.name)
+    private readonly mealLogModel?: Model<NutritionMealLog>,
   ) {}
 
   // ----------------------------------------------------------------------------------------------- perfil
@@ -301,6 +311,8 @@ export class NutritionService {
         allowHealthAi: dto.privacy?.allowHealthAi ?? current.privacy.allowHealthAi,
       },
       numberlessMode: dto.numberlessMode ?? current.numberlessMode,
+      nutritionTargets:
+        dto.nutritionTargets !== undefined ? dto.nutritionTargets : current.nutritionTargets,
     };
 
     const saved = await this.profileModel
@@ -782,33 +794,47 @@ export class NutritionService {
 
   async exportAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [profile, recipes, mealPlans, pantryItems, shoppingLists, prepPlans] = await Promise.all([
-      this.getProfile(uid),
-      this.listRecipes(uid, { includeArchived: true }),
-      this.planModel
-        .find({ userId: { $eq: uid } })
-        .sort({ weekStart: -1 })
-        .lean()
-        .exec(),
-      this.pantryModel
-        ? this.pantryModel
-            .find({ userId: { $eq: uid } })
-            .lean()
-            .exec()
-        : Promise.resolve([]),
-      this.shoppingModel
-        ? this.shoppingModel
-            .find({ userId: { $eq: uid } })
-            .lean()
-            .exec()
-        : Promise.resolve([]),
-      this.prepModel
-        ? this.prepModel
-            .find({ userId: { $eq: uid } })
-            .lean()
-            .exec()
-        : Promise.resolve([]),
-    ]);
+    const [profile, recipes, mealPlans, pantryItems, shoppingLists, prepPlans, foods, mealLogs] =
+      await Promise.all([
+        this.getProfile(uid),
+        this.listRecipes(uid, { includeArchived: true }),
+        this.planModel
+          .find({ userId: { $eq: uid } })
+          .sort({ weekStart: -1 })
+          .lean()
+          .exec(),
+        this.pantryModel
+          ? this.pantryModel
+              .find({ userId: { $eq: uid } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.shoppingModel
+          ? this.shoppingModel
+              .find({ userId: { $eq: uid } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.prepModel
+          ? this.prepModel
+              .find({ userId: { $eq: uid } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.foodModel
+          ? this.foodModel
+              .find({ userId: { $eq: uid } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.mealLogModel
+          ? this.mealLogModel
+              .find({ userId: { $eq: uid } })
+              .sort({ date: -1 })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+      ]);
     return {
       exportedAt: new Date().toISOString(),
       domain: 'nutrition',
@@ -828,12 +854,14 @@ export class NutritionService {
       pantryItems,
       shoppingLists,
       prepPlans,
+      foods,
+      mealLogs,
     };
   }
 
   async deleteAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [profiles, recipes, mealPlans, pantry, shopping, prep] = await Promise.all([
+    const [profiles, recipes, mealPlans, pantry, shopping, prep, foods, mealLogs] = await Promise.all([
       this.profileModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.recipeModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.planModel.deleteMany({ userId: { $eq: uid } }).exec(),
@@ -846,6 +874,12 @@ export class NutritionService {
       this.prepModel
         ? this.prepModel.deleteMany({ userId: { $eq: uid } }).exec()
         : Promise.resolve(null),
+      this.foodModel
+        ? this.foodModel.deleteMany({ userId: { $eq: uid } }).exec()
+        : Promise.resolve(null),
+      this.mealLogModel
+        ? this.mealLogModel.deleteMany({ userId: { $eq: uid } }).exec()
+        : Promise.resolve(null),
     ]);
     return {
       deleted: true,
@@ -856,6 +890,8 @@ export class NutritionService {
         ...(pantry ? { pantryItems: pantry.deletedCount ?? 0 } : {}),
         ...(shopping ? { shoppingLists: shopping.deletedCount ?? 0 } : {}),
         ...(prep ? { prepPlans: prep.deletedCount ?? 0 } : {}),
+        ...(foods ? { foods: foods.deletedCount ?? 0 } : {}),
+        ...(mealLogs ? { mealLogs: mealLogs.deletedCount ?? 0 } : {}),
       },
     };
   }
