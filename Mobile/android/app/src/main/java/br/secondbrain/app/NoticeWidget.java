@@ -28,6 +28,7 @@ import org.json.JSONObject;
 public class NoticeWidget extends AppWidgetProvider {
 
     private static final String KEY = "widget";
+    private static final String USED = "widgetUsed";
     private static final int[] BUTTONS = { R.id.widget_first, R.id.widget_second, R.id.widget_third };
 
     @Override
@@ -60,6 +61,12 @@ public class NoticeWidget extends AppWidgetProvider {
         JSONObject notice = saved(context);
         if (notice == null || !notice.optString("tag").equals(tag)) return;
         NoticesPlugin.prefs(context).edit().remove(KEY).apply();
+        refresh(context);
+    }
+
+    /** A pessoa abriu o app ou respondeu um aviso: o foguinho volta a ficar aceso. */
+    static void used(Context context) {
+        NoticesPlugin.prefs(context).edit().putLong(USED, System.currentTimeMillis()).apply();
         refresh(context);
     }
 
@@ -119,14 +126,25 @@ public class NoticeWidget extends AppWidgetProvider {
             }
         }
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        NoticeWidgetRules.Scene scene = NoticeWidgetRules.scene(mood, hour, now - at);
+        long last = NoticesPlugin.prefs(context).getLong(USED, 0);
+        NoticeWidgetRules.Scene scene = NoticeWidgetRules.scene(mood, hour, now - at, last == 0 ? 0 : now - last);
         if (mood == NoticeWidgetRules.Mood.NOTHING) {
             title = "Tudo em dia";
-            if (scene == NoticeWidgetRules.Scene.TEA && hour < 11) title = "Bom dia!";
-            if (scene == NoticeWidgetRules.Scene.TEA && hour >= 18) title = "Boa noite!";
+            if (hour < 11) title = "Bom dia!";
+            if (hour >= 18) title = "Boa noite!";
             if (scene == NoticeWidgetRules.Scene.SLEEP) body = "O foguinho está cochilando.";
             if (scene == NoticeWidgetRules.Scene.TEA) body = "O foguinho está tomando um chá.";
             if (scene == NoticeWidgetRules.Scene.READ) body = "O foguinho está lendo um pouco.";
+            if (scene == NoticeWidgetRules.Scene.STRETCH) body = "O foguinho está se espreguiçando.";
+            if (scene == NoticeWidgetRules.Scene.MARSHMALLOW) body = "O foguinho está assando um marshmallow.";
+            if (scene == NoticeWidgetRules.Scene.FADING) {
+                title = "Quase apagando";
+                body = "Faz uns dias que você não aparece.";
+            }
+            if (scene == NoticeWidgetRules.Scene.FROZEN) {
+                title = "Congelei!";
+                body = "Abra o app para me esquentar.";
+            }
         }
         if (scene == NoticeWidgetRules.Scene.WORRIED) title = "Ei, ainda dá!";
         views.setImageViewBitmap(R.id.widget_title, text(context, title, big ? 40 : 26, 0xFFFFD36B, true));
@@ -172,6 +190,14 @@ public class NoticeWidget extends AppWidgetProvider {
                 return R.layout.widget_pet_party;
             case WORRIED:
                 return R.layout.widget_pet_worried;
+            case MARSHMALLOW:
+                return R.layout.widget_pet_marshmallow;
+            case STRETCH:
+                return R.layout.widget_pet_stretch;
+            case FADING:
+                return R.layout.widget_pet_fading;
+            case FROZEN:
+                return R.layout.widget_pet_frozen;
             default:
                 return R.layout.widget_pet_wave;
         }
@@ -182,9 +208,12 @@ public class NoticeWidget extends AppWidgetProvider {
         switch (scene) {
             case TEA:
             case PARTY:
+            case MARSHMALLOW:
                 return big ? R.drawable.widget_bg_pause_big : R.drawable.widget_bg_pause;
             case SLEEP:
             case WORRIED:
+            case FADING:
+            case FROZEN:
                 return big ? R.drawable.widget_bg_calm_big : R.drawable.widget_bg_calm;
             default:
                 return big ? R.drawable.widget_bg_call_big : R.drawable.widget_bg_call;

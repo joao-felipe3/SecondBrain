@@ -68,7 +68,7 @@
 
             <FrameLayout
                 android:id="@+id/widget_pet"
-                android:layout_width="88dp"
+                android:layout_width="124dp"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="noHideDescendants">
 

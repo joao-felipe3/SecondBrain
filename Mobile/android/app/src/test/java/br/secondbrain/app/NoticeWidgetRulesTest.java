@@ -36,14 +36,29 @@ public class NoticeWidgetRulesTest {
 
     @Test
     public void theFamiliarChangesWithTheDayAndTheWait() {
-        NoticeWidgetRules.Mood idle = NoticeWidgetRules.Mood.NOTHING;
-        assertEquals(NoticeWidgetRules.Scene.SLEEP, NoticeWidgetRules.scene(idle, 23, 0));
-        assertEquals(NoticeWidgetRules.Scene.TEA, NoticeWidgetRules.scene(idle, 8, 0));
-        assertEquals(NoticeWidgetRules.Scene.READ, NoticeWidgetRules.scene(idle, 14, 0));
-        assertEquals(NoticeWidgetRules.Scene.TEA, NoticeWidgetRules.scene(idle, 19, 0));
+        assertEquals(NoticeWidgetRules.Scene.SLEEP, idle(23, 0));
+        assertEquals(NoticeWidgetRules.Scene.STRETCH, idle(8, 0));
+        assertEquals(NoticeWidgetRules.Scene.TEA, idle(10, 0));
+        assertEquals(NoticeWidgetRules.Scene.READ, idle(14, 0));
+        assertEquals(NoticeWidgetRules.Scene.MARSHMALLOW, idle(19, 0));
         NoticeWidgetRules.Mood reminder = NoticeWidgetRules.Mood.REMINDER;
-        assertEquals(NoticeWidgetRules.Scene.WAVE, NoticeWidgetRules.scene(reminder, 14, 29 * MINUTE));
-        assertEquals(NoticeWidgetRules.Scene.WORRIED, NoticeWidgetRules.scene(reminder, 14, 30 * MINUTE));
-        assertEquals(NoticeWidgetRules.Scene.PARTY, NoticeWidgetRules.scene(NoticeWidgetRules.Mood.FOCUS_DONE, 3, 0));
+        assertEquals(NoticeWidgetRules.Scene.WAVE, NoticeWidgetRules.scene(reminder, 14, 29 * MINUTE, 0));
+        assertEquals(NoticeWidgetRules.Scene.WORRIED, NoticeWidgetRules.scene(reminder, 14, 30 * MINUTE, 0));
+        assertEquals(
+            NoticeWidgetRules.Scene.PARTY,
+            NoticeWidgetRules.scene(NoticeWidgetRules.Mood.FOCUS_DONE, 3, 0, 0)
+        );
+    }
+
+    @Test
+    public void daysWithoutTheAppDimAndThenFreezeTheFlame() {
+        long day = 24 * 60 * MINUTE;
+        assertEquals(NoticeWidgetRules.Scene.READ, idle(14, 2 * day - 1));
+        assertEquals(NoticeWidgetRules.Scene.FADING, idle(14, 2 * day));
+        assertEquals(NoticeWidgetRules.Scene.FROZEN, idle(23, 4 * day));
+    }
+
+    private static NoticeWidgetRules.Scene idle(int hour, long away) {
+        return NoticeWidgetRules.scene(NoticeWidgetRules.Mood.NOTHING, hour, 0, away);
     }
 }

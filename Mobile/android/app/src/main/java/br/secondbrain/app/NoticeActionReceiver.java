@@ -21,6 +21,7 @@ public class NoticeActionReceiver extends BroadcastReceiver {
         String tag = intent.getStringExtra("tag");
         NotificationManagerCompat.from(context).cancel(tag, 0);
         NoticeWidget.forget(context, tag);
+        NoticeWidget.used(context);
         PendingResult pending = goAsync();
         new Thread(() -> {
             try {

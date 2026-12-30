@@ -35,17 +35,27 @@ final class NoticeWidgetRules {
         READ,
         PARTY,
         WAVE,
-        WORRIED
+        WORRIED,
+        MARSHMALLOW,
+        STRETCH,
+        FADING,
+        FROZEN
     }
 
-    /** Sem aviso, o dia decide. Um lembrete sem resposta há meia hora deixa o foguinho preocupado. */
-    static Scene scene(Mood mood, int hour, long age) {
+    private static final long DAY = 24 * 60 * MINUTE;
+
+    /** Sem aviso, decidem há quanto tempo o app não é aberto e a hora do dia. Um lembrete sem resposta há meia hora deixa o foguinho preocupado. */
+    static Scene scene(Mood mood, int hour, long age, long away) {
         if (mood == Mood.FOCUS_DONE) return Scene.PARTY;
         if (mood == Mood.BREAK_DONE) return Scene.READ;
         if (mood == Mood.REMINDER) return age < CLOCK_MS ? Scene.WAVE : Scene.WORRIED;
         if (mood == Mood.OTHER) return Scene.WAVE;
+        if (away >= 4 * DAY) return Scene.FROZEN;
+        if (away >= 2 * DAY) return Scene.FADING;
         if (hour < 7 || hour >= 22) return Scene.SLEEP;
-        return hour < 11 || hour >= 18 ? Scene.TEA : Scene.READ;
+        if (hour < 9) return Scene.STRETCH;
+        if (hour < 11) return Scene.TEA;
+        return hour < 18 ? Scene.READ : Scene.MARSHMALLOW;
     }
 
     static boolean shown(long at, long now) {
