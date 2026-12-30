@@ -28,8 +28,8 @@
 <script setup lang="ts">
 // "Recomeçar do zero" (Fase 17).
 import { computed, ref } from 'vue';
-import { apiErrorMessage, apiRequest } from '~/composables/api/http';
-import { downloadExport } from '~/composables/utils/downloadExport';
+import { apiRequest } from '~/composables/api/http';
+import { downloadExport, exportErrorMessage } from '~/composables/utils/downloadExport';
 
 const GROUPS = [
   { id: 'missoes', name: 'Missões e projetos', what: 'hábitos, lixeira, "Um dia" e Descarga' },
@@ -55,18 +55,8 @@ async function run() {
   busy.value = true;
   error.value = '';
   try {
-    if ((globalThis as { Capacitor?: unknown }).Capacitor) {
-      // o app Android não baixa arquivos: só segue se o servidor tiver o backup, que ele faz antes de apagar
-      const { enabled } = await apiRequest<{ enabled: boolean }>('/backup');
-      if (!enabled) {
-        error.value = 'Sem backup no servidor, faça isto pelo computador, que baixa a cópia.';
-        busy.value = false;
-        return;
-      }
-    } else {
-      // sem a cópia, nada é apagado
-      await downloadExport();
-    }
+    // sem a cópia, nada é apagado
+    await downloadExport();
     await apiRequest('/data-reset', {
       method: 'POST',
       body: { groups: chosen.value, confirm: 'APAGAR' },
@@ -75,7 +65,7 @@ async function run() {
     localStorage.removeItem('secondbrain:pomodoro:state');
     window.location.assign('/');
   } catch (cause) {
-    error.value = apiErrorMessage(cause, 'Não foi possível apagar agora. Tente de novo.');
+    error.value = exportErrorMessage(cause, 'Não foi possível apagar agora. Tente de novo.');
     busy.value = false;
   }
 }

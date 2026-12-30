@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NoticesPlugin.class);
         registerPlugin(GuardianPlugin.class);
         registerPlugin(HealthPlugin.class);
+        registerPlugin(FilesPlugin.class);
         if (savedInstanceState == null) {
             tapped = path(getIntent());
             dismiss(getIntent());

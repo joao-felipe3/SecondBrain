@@ -20,8 +20,7 @@
 <script setup lang="ts">
 // "Exportar tudo" (Fase 17B, item 7).
 import { ref } from 'vue';
-import { apiErrorMessage } from '~/composables/api/http';
-import { downloadExport } from '~/composables/utils/downloadExport';
+import { downloadExport, exportErrorMessage } from '~/composables/utils/downloadExport';
 
 const busy = ref(false);
 const failed = ref(false);
@@ -32,10 +31,10 @@ async function download() {
   failed.value = false;
   message.value = '';
   try {
-    message.value = `Pronto: ${await downloadExport()} foi para os seus downloads.`;
+    message.value = `Pronto: ${await downloadExport()} foi salvo.`;
   } catch (cause) {
     failed.value = true;
-    message.value = apiErrorMessage(cause, 'Não foi possível exportar agora. Tente de novo.');
+    message.value = exportErrorMessage(cause, 'Não foi possível exportar agora. Tente de novo.');
   } finally {
     busy.value = false;
   }

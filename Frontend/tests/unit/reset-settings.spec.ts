@@ -5,7 +5,10 @@ import ResetSettings from '~/features/settings/components/ResetSettings.vue';
 const http = vi.hoisted(() => ({ apiRequest: vi.fn(), apiErrorMessage: vi.fn(() => 'Falhou.') }));
 const copy = vi.hoisted(() => ({ downloadExport: vi.fn() }));
 vi.mock('~/composables/api/http', () => http);
-vi.mock('~/composables/utils/downloadExport', () => copy);
+vi.mock('~/composables/utils/downloadExport', () => ({
+  ...copy,
+  exportErrorMessage: () => 'Falhou.',
+}));
 
 const buttonNamed = (wrapper: ReturnType<typeof mount>, text: string) =>
   wrapper.findAll('button').find((button) => button.text().includes(text))!;
@@ -38,15 +41,6 @@ describe('ResetSettings', () => {
       body: { groups: ['notas'], confirm: 'APAGAR' },
     });
     expect(window.location.assign).toHaveBeenCalledWith('/');
-  });
-
-  it('no app Android sem backup no servidor, não apaga nada', async () => {
-    vi.stubGlobal('Capacitor', {});
-    http.apiRequest.mockResolvedValueOnce({ enabled: false });
-    const wrapper = await confirmNotes();
-    vi.unstubAllGlobals();
-    expect(http.apiRequest).toHaveBeenCalledTimes(1);
-    expect(wrapper.text()).toContain('pelo computador');
   });
 
   it('sem a cópia, não apaga nada', async () => {
