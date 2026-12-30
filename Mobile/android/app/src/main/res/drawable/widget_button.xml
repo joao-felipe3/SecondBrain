@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- botão grosso: a borda de baixo, mais escura, dá o relevo -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#66FFFFFF">
+    <item>
+        <layer-list>
+            <item>
+                <shape>
+                    <solid android:color="#FF1D0C03" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+            <item android:bottom="4dp">
+                <shape>
+                    <solid android:color="#FF4A2410" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</ripple>

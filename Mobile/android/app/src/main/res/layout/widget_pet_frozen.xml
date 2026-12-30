@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoStart="true"
+    android:flipInterval="320">
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_0" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_1" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_2" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_3" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_4" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_5" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_6" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_frozen_7" />
+</ViewFlipper>

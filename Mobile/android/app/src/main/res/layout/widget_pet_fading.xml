@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoStart="true"
+    android:flipInterval="260">
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_0" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_1" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_2" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_3" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_4" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_5" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_6" />
+    <ImageView
+        style="@style/WidgetFrame"
+        android:src="@drawable/widget_fading_7" />
+</ViewFlipper>
