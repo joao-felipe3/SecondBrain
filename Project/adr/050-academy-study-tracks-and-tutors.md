@@ -58,7 +58,13 @@ O domínio de estudos precisa crescer de forma incremental (5 fatias) sem acopla
 - **Intervenção de coping (`academy.coping`):** gera `micro-exercise` (2 min), `worked-example` ou `active-break` (5 min) via `generateValidated` com fallback determinístico local quando `allowAi === false`.
 - **Fonte `'study'` (`ADR-024`):** ao registrar sessão, `AcademyFocusService` publica `study.session_logged` no `DomainEventBus`; `StudyProgressService` (desacoplado em `progress/`) propõe uma sugestão de sessão na tarefa aberta compatível do projeto vinculado quando a fonte `'study'` está ligada.
 
-### 2.7 Entrega em 5 fatias verticais
+### 2.7 Fatia 5: Progresso, Skill Trees e Exportação Markdown (Itens 13 e 15)
+
+- **Proficiência determinística + diagnóstico opcional por IA (`academy.proficiency`):** `computeTrackMastery` agrega status do módulo, maturidade SRS, média em quizzes e tempo focado em uma pontuação `0..100` (`Iniciante / Aprendiz / Praticante / Domínio`). A estimativa comentada por IA só envia dados de histórico quando `privacy.allowAi && privacy.shareStudyHistory`; caso contrário, devolve diagnóstico determinístico local.
+- **Conexão às Skill Trees da Fase 10:** `AcademyMasteryService` lê o snapshot real de `SkillTreeService` (`GamificationModule`), e `AcademyProgressTab.vue` oculta o bloco gamificado automaticamente quando o modo sem jogo (`useGameOn() === false`) está ativo.
+- **Exportação completa em Markdown:** `GET /academy/tracks/:id/export/markdown` e `GET /academy/export/markdown` geram Markdown limpo contendo pré-requisitos, roadmap, notas rápidas, links curados, resumos/analogias, dossiê Deep Research, flashcards, quizzes, sessões e logs completos do chat com o tutor.
+
+### 2.8 Entrega em 5 fatias verticais
 
 1. **Fatia 1:** Fundação da Academia (`/academy`), CRUD de trilhas, configuração de tutor + privacidade, pré-requisitos com aquecimento e roadmap gerável/editável (itens 1, 3, 4 e base do 15).
 2. **Fatia 2:** Pesquisa web em dois níveis, curadoria por módulo, resumos/analogias em múltiplos níveis (`ELI10`, `Prático`, `Aprofundado`) e chat contínuo com o tutor (itens 2, 5, 6 e 10).

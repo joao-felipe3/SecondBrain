@@ -100,6 +100,7 @@ import {
   buildAcademyQuizPrompt,
 } from '../prompts/academy/practice.prompts';
 import { buildAcademyCopingPrompt } from '../prompts/academy/focus.prompts';
+import { buildAcademyProficiencyPrompt } from '../prompts/academy/mastery.prompts';
 
 /*
  * Catálogo de prompts (Fase 7, Onda D, itens 9 e 10). A chave é o id (`contexto.nome`) e tem de ser igual ao `id`
@@ -1181,6 +1182,25 @@ export const PROMPT_CATALOG = {
       checkPrompt: aiRequiredText(240),
     }),
     budget: { maxPromptTokens: 2200 },
+  }),
+
+  // Academia dos Sábios: diagnóstico de proficiência pela IA (Fase 18, Fatia 5, item 13)
+  'academy.proficiency': definePrompt({
+    id: 'academy.proficiency',
+    version: 1,
+    description:
+      'Estima proficiência geral, pontos fortes, lacunas e próximo passo com base nas evidências da trilha',
+    model: 'default',
+    format: 'object',
+    build: buildAcademyProficiencyPrompt,
+    output: aiLooseObject({
+      overallScore: aiInt(0, 100).default(0),
+      levelLabel: aiRequiredText(40),
+      strengths: aiTextList(200, 1, 4),
+      gaps: aiTextList(200, 1, 4),
+      nextStep: aiRequiredText(260),
+    }),
+    budget: { maxPromptTokens: 2400 },
   }),
 } as const;
 
