@@ -30,6 +30,10 @@
         <item name="android:scaleType">centerInside</item>
     </style>
 
+    <style name="WidgetButton.Big">
+        <item name="android:layout_height">54dp</item>
+    </style>
+
     <style name="WidgetFrame">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>

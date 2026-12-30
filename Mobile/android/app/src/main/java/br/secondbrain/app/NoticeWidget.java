@@ -10,9 +10,13 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.os.Build;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -75,8 +79,18 @@ public class NoticeWidget extends AppWidgetProvider {
         }
     }
 
+    /** Do Android 12 em diante o launcher escolhe o desenho pelo tamanho que a pessoa deu ao widget. */
     private static RemoteViews views(Context context) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_notice);
+        if (Build.VERSION.SDK_INT < 31) return views(context, false);
+        Map<SizeF, RemoteViews> sizes = new HashMap<>();
+        sizes.put(new SizeF(180, 100), views(context, false));
+        sizes.put(new SizeF(180, 230), views(context, true));
+        return new RemoteViews(sizes);
+    }
+
+    private static RemoteViews views(Context context, boolean big) {
+        int layout = big ? R.layout.widget_notice_big : R.layout.widget_notice;
+        RemoteViews views = new RemoteViews(context.getPackageName(), layout);
         JSONObject notice = saved(context);
         long now = System.currentTimeMillis();
         long at = notice == null ? 0 : notice.optLong("at");
@@ -103,16 +117,16 @@ public class NoticeWidget extends AppWidgetProvider {
                 title = "Psiu!";
             }
         }
-        views.setImageViewBitmap(R.id.widget_title, text(context, title, 26, 0xFFFFD36B, true));
+        views.setImageViewBitmap(R.id.widget_title, text(context, title, big ? 40 : 26, 0xFFFFD36B, true));
         views.setContentDescription(R.id.widget_title, title);
         views.setTextViewText(R.id.widget_body, body);
 
         boolean happy = mood == NoticeWidgetRules.Mood.FOCUS_DONE;
         boolean asleep = mood == NoticeWidgetRules.Mood.NOTHING;
-        views.setImageViewResource(
-            R.id.widget_scene,
-            happy ? R.drawable.widget_bg_pause : asleep ? R.drawable.widget_bg_calm : R.drawable.widget_bg_call
-        );
+        int scene = big ? R.drawable.widget_bg_call_big : R.drawable.widget_bg_call;
+        if (happy) scene = big ? R.drawable.widget_bg_pause_big : R.drawable.widget_bg_pause;
+        if (asleep) scene = big ? R.drawable.widget_bg_calm_big : R.drawable.widget_bg_calm;
+        views.setImageViewResource(R.id.widget_scene, scene);
         views.setViewVisibility(R.id.widget_happy, happy ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_sleep, asleep ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_call, happy || asleep ? View.GONE : View.VISIBLE);
@@ -129,7 +143,7 @@ public class NoticeWidget extends AppWidgetProvider {
                 if (used == BUTTONS.length) break;
                 if (!NoticeWidgetRules.useful(button.action, at, now)) continue;
                 int color = used == 0 ? 0xFF3A1C02 : 0xFFFFE3A6;
-                views.setImageViewBitmap(BUTTONS[used], text(context, button.title, 17, color, false));
+                views.setImageViewBitmap(BUTTONS[used], text(context, button.title, big ? 20 : 17, color, false));
                 views.setContentDescription(BUTTONS[used], button.title);
                 views.setOnClickPendingIntent(BUTTONS[used], button.tap);
                 views.setViewVisibility(BUTTONS[used], View.VISIBLE);

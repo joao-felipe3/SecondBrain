@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cenário do app, o foguinho animado e botões grossos. O título e os rótulos são desenhados em NoticeWidget, porque o
+     widget não aplica fonte própria nos textos. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/widget_scene"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_bg_calm_big" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_frame" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:id="@+id/widget_text"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/widget_title"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/widget_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="3"
+                android:shadowColor="#FF000000"
+                android:shadowDy="2"
+                android:shadowRadius="4"
+                android:textColor="#FFFFF6E0"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="6dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="noHideDescendants">
+
+                <ViewFlipper
+                    android:id="@+id/widget_happy"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:autoStart="true"
+                    android:flipInterval="110"
+                    android:visibility="gone">
+
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_0" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_1" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_2" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_3" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_4" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_5" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_6" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_7" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_happy_8" />
+                </ViewFlipper>
+                <ViewFlipper
+                    android:id="@+id/widget_call"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:autoStart="true"
+                    android:flipInterval="120"
+                    android:visibility="gone">
+
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_0" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_1" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_2" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_3" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_4" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_5" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_6" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_call_7" />
+                </ViewFlipper>
+                <ViewFlipper
+                    android:id="@+id/widget_sleep"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:autoStart="true"
+                    android:flipInterval="1100"
+                    android:visibility="gone">
+
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_sleep_0" />
+                    <ImageView
+                        style="@style/WidgetFrame"
+                        android:src="@drawable/widget_sleep_1" />
+                </ViewFlipper>
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_first"
+                style="@style/WidgetButton.Big"
+                android:background="@drawable/widget_button_primary"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/widget_second"
+                style="@style/WidgetButton.Big"
+                android:background="@drawable/widget_button"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/widget_third"
+                style="@style/WidgetButton.Big"
+                android:background="@drawable/widget_button"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
