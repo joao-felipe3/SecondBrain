@@ -136,12 +136,44 @@ describe('portão da cidade (/city/gate)', () => {
       expect(gate.find('[data-adventure-map]').exists()).toBe(true);
       expect(gate.find('[data-adventure-places]').exists()).toBe(true);
 
-      await gate.get('button:not(.secondary)').trigger('click');
+      await gate.get('.gate-destiny-open').trigger('click');
       expect(gate.find('[data-destiny-map]').exists()).toBe(true);
 
-      const navLinks = gate.findAll('.gate-actions a').map((link) => link.attributes('href'));
+      const navLinks = gate.findAll('a').map((link) => link.attributes('href'));
       expect(navLinks).toEqual(['/city', '/']);
       expect(navLinks).not.toContain('/chronicles');
+    } finally {
+      gate.unmount();
+    }
+  });
+
+  it('desenha a trilha com o herói, esconde o nome das regiões fechadas e abre o mapa da trilha', async () => {
+    adventureMock.view = makeAdventureView({
+      region: 'forest',
+      nextRegion: null,
+      focusDone: 3,
+      length: 12,
+    });
+    const gate = mount(CityGateScene, { props: { gameOn: true }, global: { stubs } });
+
+    try {
+      expect(gate.findAll('.trail-stop')).toHaveLength(12);
+      expect(gate.findAll('.trail-stop.is-done')).toHaveLength(3);
+      expect(gate.get('.gate-trail-place').text()).toBe('Você está em: Entrada.');
+      expect(gate.get('.gate-diary').text()).toContain('Entrada');
+      expect(gate.findAll('.gate-diary li.is-blank')).toHaveLength(2);
+      expect(gate.get('.gate-tally').text()).toContain('1 de 5');
+      expect(gate.get('.gate-cta').text()).toContain('trecho 4');
+
+      const medals = gate.findAll('.gate-road li');
+      expect(medals).toHaveLength(5);
+      expect(medals.filter((medal) => medal.classes().includes('is-open'))).toHaveLength(1);
+      expect(gate.text()).not.toContain('Minas');
+
+      const toggle = gate.get('.gate-trail-toggle');
+      await toggle.trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
+      expect(gate.get('.gate-adventure-board').classes()).toContain('is-open');
     } finally {
       gate.unmount();
     }
