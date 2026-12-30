@@ -93,3 +93,12 @@ O domínio de estudos precisa crescer de forma incremental (5 fatias) sem acopla
 ## 6. ADRs Relacionadas
 
 - [ADR-002](002-module-separation.md) · [ADR-014](014-prompt-registry-and-ai-guardrails.md) · [ADR-021](021-classes-and-skill-tree-progression.md) · [ADR-024](024-progress-suggestions-and-city-places.md) · [ADR-033](033-background-jobs-and-app-changes.md) · [ADR-039](039-notes.md)
+
+## Estudo cronometrado no jogo (30/12/2026)
+
+- Uma sessão com pelo menos 5 minutos **no cronômetro** rende como um foco: XP, moedas, Sanidade e um dia de ação.
+  Minutos só digitados não rendem.
+- Ela anda a quest ativa da Aventura, qualquer que seja a tarefa dela, porque o estudo não tem tarefa.
+- O mesmo tempo não paga duas vezes: se um pomodoro já contou o intervalo, o estudo não rende; e a sugestão de progresso
+  que nasceu de um estudo premiado só registra o tempo.
+- Não entra no combate nem na evidência de Bloco Maker da árvore de habilidades.

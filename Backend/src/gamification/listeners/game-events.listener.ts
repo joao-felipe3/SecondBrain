@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { resolveCharacterClass } from '../rules/character-classes';
 import {
+  DomainEventBus,
   DomainEvents,
   OnDomainEvent,
+  StudyRewardedEvent,
   idText,
   type AnchorCompletedEvent,
   type AnchorSkippedEvent,
@@ -12,6 +14,7 @@ import {
   type PomodoroSessionTrackedEvent,
   type PomodoroSessionUntrackedEvent,
   type SettingsUpdatedEvent,
+  type StudySessionLoggedEvent,
   type TaskCompletedEvent,
   type TaskRecurringSkippedEvent,
 } from '../../shared/events';
@@ -35,6 +38,7 @@ import {
   isTrivialTask,
   rewardForFocus,
   rewardForTask,
+  REWARD_TUNING,
   xpForTracked,
   type TaskRewardInput,
 } from '../rules/reward-rules.util';
@@ -83,6 +87,7 @@ export class GameEventsListener {
     private readonly durability: DurabilityService,
     private readonly pressure: SanityPressureService,
     private readonly effort: EffortService,
+    private readonly events: DomainEventBus,
   ) {}
 
   /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
@@ -183,6 +188,8 @@ export class GameEventsListener {
     const userId = event.userId || DEFAULT_GAME_USER_ID;
     const settings = await this.character.settingsOf(userId);
     if (gameStatus(settings) !== 'active') return;
+    // a sugestão que veio de um estudo já premiado só registra o tempo na tarefa
+    if (await this.ledger.hasStudyEndingAt(userId, new Date(tracked.endedAt))) return;
     const xp = xpForTracked(tracked.seconds, CharacterService.weightsOf(settings));
     if (!xp) return;
     const occurredAt = new Date(tracked.endedAt);
@@ -210,16 +217,55 @@ export class GameEventsListener {
     );
   }
 
-  private async grantFocus(userId: string, session: LoggedSession): Promise<void> {
+  /** Estudo cronometrado na Academia rende como um foco (XP, moedas, Sanidade) e anda a Aventura. */
+  @OnDomainEvent(DomainEvents.StudySessionLogged, { retry: true })
+  async onStudySession(event: StudySessionLoggedEvent): Promise<void> {
+    const study = event?.session;
+    if (!study?.sessionId) return;
+    const seconds = study.timedSeconds ?? 0;
+    if (seconds < REWARD_TUNING.focusMinMinutes * 60) return;
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    const endedAt = new Date(study.endedAt);
+    const startedAt = new Date(endedAt.getTime() - seconds * 1000);
+    if (await this.ledger.hasFocusBetween(userId, startedAt, endedAt)) return;
+    const granted = await this.grantFocus(
+      userId,
+      {
+        id: study.sessionId,
+        taskId: null,
+        kind: 'focus',
+        plannedSeconds: seconds,
+        actualSeconds: seconds,
+        completed: true,
+        startedAt: new Date(study.startedAt),
+        endedAt,
+      },
+      {
+        key: `${DomainEvents.StudySessionLogged}:${study.sessionId}`,
+        event: DomainEvents.StudySessionLogged,
+        sessionKind: 'study',
+        explanation: 'Estudo na Academia',
+      },
+    );
+    if (granted) {
+      this.events.publish(DomainEvents.StudyRewarded, new StudyRewardedEvent(userId, study.sessionId));
+    }
+  }
+
+  private async grantFocus(
+    userId: string,
+    session: LoggedSession,
+    origin?: { key: string; event: string; sessionKind: string; explanation: string },
+  ): Promise<boolean> {
     const settings = await this.character.settingsOf(userId);
-    if (gameStatus(settings) !== 'active') return;
+    if (gameStatus(settings) !== 'active') return false;
     const reward = rewardForFocus(session, CharacterService.weightsOf(settings));
-    if (!reward.xp && !reward.coins) return;
+    if (!reward.xp && !reward.coins) return false;
 
     const tz = await this.character.tzOf(userId);
     const occurredAt = new Date(session.endedAt ?? Date.now());
     const dayKey = localDayKey(occurredAt, tz);
-    const key = focusSessionKey(userId, session.kind, session.startedAt);
+    const key = origin?.key ?? focusSessionKey(userId, session.kind, session.startedAt);
     const { reward: final, applied } = applyModifiers(
       reward,
       { source: 'focus-session', dayKey, seed: key, facts: { ...session } },
@@ -232,12 +278,12 @@ export class GameEventsListener {
       idempotencyKey: key,
       dayKey,
       occurredAt,
-      source: { event: DomainEvents.PomodoroSessionLogged, refId: session.id },
-      explanation: final.explanation,
+      source: { event: origin?.event ?? DomainEvents.PomodoroSessionLogged, refId: session.id },
+      explanation: origin ? [origin.explanation] : final.explanation,
       modifiers: applied,
       meta: {
         taskId: session.taskId,
-        sessionKind: session.kind,
+        sessionKind: origin?.sessionKind ?? session.kind,
         completed: session.completed,
         minutes: Math.round(session.actualSeconds / 60),
       },
@@ -252,6 +298,7 @@ export class GameEventsListener {
         .restoreSanity(userId, SANITY_TUNING.recoveryOnFocus, { source: 'app', cause: 'focus' })
         .catch(() => undefined);
     }
+    return Boolean(recorded);
   }
 
   /** Manutenção feita não rende nada (Fase 9, item 5), mas o dia foi de ação: não quebra a sequência nem custa vida. */

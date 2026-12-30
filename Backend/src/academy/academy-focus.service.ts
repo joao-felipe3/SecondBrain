@@ -72,6 +72,16 @@ function resolveSessionBounds(
   return { startedAt, endedAt, durationMinutes };
 }
 
+/** O tempo cronometrado nunca passa do que foi registrado nem do intervalo entre o começo e o fim. */
+function resolveTimedSeconds(
+  dto: LogStudySessionDto,
+  bounds: { startedAt: Date; endedAt: Date; durationMinutes: number },
+): number {
+  if (!dto.startedAt) return 0;
+  const elapsed = Math.round((bounds.endedAt.getTime() - bounds.startedAt.getTime()) / 1000);
+  return Math.max(0, Math.min(dto.timedSeconds ?? 0, bounds.durationMinutes * 60, elapsed));
+}
+
 @Injectable()
 export class AcademyFocusService {
   private readonly logger = new Logger(AcademyFocusService.name);
@@ -216,6 +226,7 @@ export class AcademyFocusService {
         startedAt: session.startedAt,
         endedAt: session.endedAt,
         durationMinutes: session.durationMinutes,
+        timedSeconds: resolveTimedSeconds(dto, bounds),
       }),
     );
 

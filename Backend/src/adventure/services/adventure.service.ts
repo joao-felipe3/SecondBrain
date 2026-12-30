@@ -68,6 +68,8 @@ export interface AdventureView {
 export interface FinishedFocus {
   sessionId: string;
   taskId: string | null;
+  /** estudo da Academia: vale para a quest ativa, sem conferir a tarefa */
+  anyTask?: boolean;
 }
 
 const DUPLICATE_KEY = 11000;
@@ -119,7 +121,7 @@ export class AdventureService {
     const now = this.now();
     const away = !!doc.lastFocusAt && now.getTime() - doc.lastFocusAt.getTime() >= AWAY_MS;
     const vigil = keepVigil(doc.vigil, now);
-    if (!doc.quest || doc.quest.taskId !== focus.taskId) {
+    if (!doc.quest || (!focus.anyTask && doc.quest.taskId !== focus.taskId)) {
       // a volta só é contada num foco da aventura: até lá, a ausência fica guardada
       await this.states.updateOne(
         { userId: String(userId) },

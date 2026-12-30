@@ -64,6 +64,14 @@ export class LogStudySessionDto {
   @IsOptional()
   @IsDateString()
   endedAt?: string;
+
+  /** Quanto o cronômetro da tela realmente rodou. Só esse tempo vale XP; o que se digita à mão não. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(21600)
+  timedSeconds?: number;
 }
 
 export class RequestCopingDto {
