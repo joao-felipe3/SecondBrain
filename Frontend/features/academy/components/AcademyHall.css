@@ -707,7 +707,7 @@
 
 @media (max-width: 860px) {
   .academy-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1180,6 +1180,17 @@
 }
 
 .academy-deck-toolbar,
+/* o nome longo de um módulo não alarga a página no celular */
+.academy-quiz-controls select {
+  width: 100%;
+  min-width: 0;
+}
+
+.academy-section,
+.academy-section > * {
+  min-width: 0;
+}
+
 .academy-quiz-controls {
   display: flex;
   flex-wrap: wrap;
