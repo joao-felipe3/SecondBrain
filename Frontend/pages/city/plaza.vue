@@ -1,7 +1,8 @@
 <template>
-  <CityPlazaScene />
+  <div />
 </template>
 
 <script setup lang="ts">
-import CityPlazaScene from '~/features/city/components/CityPlazaScene.vue';
+// a praça saiu (ADR-024): endereços e favoritos antigos abrem o mapa
+definePageMeta({ redirect: '/city' });
 </script>

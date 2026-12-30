@@ -37,13 +37,13 @@
         </div>
 
         <NuxtLink
-          to="/city/plaza"
+          to="/city"
           class="hall-city-exit"
-          aria-label="Sair da Guilda para a Praça Central de Athenodora"
+          aria-label="Sair da Guilda para o mapa de Athenodora"
           @click="playCityExitSound"
         >
           <PhoneIcon name="map" :size="19" />
-          <span>Praça</span>
+          <span>Cidade</span>
         </NuxtLink>
 
         <Transition name="agda-pop">

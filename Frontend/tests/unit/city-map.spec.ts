@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { routeLocationKey } from 'vue-router';
 import { enterFocusMode, exitFocusMode } from '~/composables/ui/useFocusMode';
@@ -34,7 +34,6 @@ describe('mapa de Athenodora', () => {
       expect(mapOpenPins.every((pin) => pin.element.tagName === 'A')).toBe(true);
       expect(mapOpenPins.map((pin) => pin.attributes('href'))).toEqual([
         '/',
-        '/city/plaza',
         '/city/gate',
         '/academy',
         '/home',
@@ -59,7 +58,6 @@ describe('mapa de Athenodora', () => {
         '/day',
         '/chronicles',
         '/evolution',
-        '/city/plaza',
         '/city/gate',
         '/academy',
         '/home',
@@ -86,7 +84,6 @@ describe('mapa de Athenodora', () => {
       expect(directoryConstructions.every((building) => !building.find('a, button').exists())).toBe(
         true,
       );
-      expect(directory.get('a[href="/city/plaza"]').text()).toContain('Praça Central');
       expect(directory.get('a[href="/academy"]').text()).toContain('Academia dos Sábios');
       const gate = directory
         .findAll('[data-place-state="open"]')
@@ -106,7 +103,7 @@ describe('mapa de Athenodora', () => {
     try {
       expect(map.find('[data-life]').exists()).toBe(false);
 
-      for (const id of ['hall', 'plaza', 'gate', 'academy', 'home']) {
+      for (const id of ['hall', 'gate', 'academy', 'home']) {
         const pin = map.get(`[data-place-id="${id}"]`);
         await pin.trigger('mouseenter');
         expect(map.get('[data-life]').attributes('data-life')).toBe(id);
@@ -121,6 +118,21 @@ describe('mapa de Athenodora', () => {
     }
   });
 
+  it('troca a arte pela ilustração noturna quando anoitece', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 30, 22, 0), toFake: ['Date'] });
+    const map = mount(CityMap, { props: { gameOn: true }, global: { stubs } });
+
+    try {
+      await map.vm.$nextTick();
+      const art = map.get('.city-map-art');
+      expect(art.attributes('src')).toBe('/imagens/city/athenodora-map-night.webp');
+      expect(art.attributes('srcset')).toContain('athenodora-map-night-mobile.webp');
+    } finally {
+      map.unmount();
+      vi.useRealTimers();
+    }
+  });
+
   it('oculta destinos desativados com a gamificação desligada no modo lista', async () => {
     const map = mount(CityMap, { props: { gameOn: false }, global: { stubs } });
 
@@ -128,7 +140,7 @@ describe('mapa de Athenodora', () => {
       await map.get('.city-view-toggle').trigger('click');
       const links = map.get('[data-city-directory="true"]').findAll('a');
       expect(links.map((link) => link.attributes('href'))).not.toContain('/shop');
-      expect(links).toHaveLength(11);
+      expect(links).toHaveLength(10);
     } finally {
       map.unmount();
     }
@@ -160,7 +172,7 @@ describe('mapa de Athenodora', () => {
       global: { stubs, provide: { [routeLocationKey as symbol]: currentRoute } },
     });
     expect(onCity.find('a').exists()).toBe(false);
-    currentRoute.path = '/city/plaza';
+    currentRoute.path = '/city/gate';
     await onCity.vm.$nextTick();
     expect(onCity.find('a').exists()).toBe(true);
     onCity.unmount();

@@ -229,10 +229,7 @@ const moreGroups = computed<Array<{ title: string; items: MoreItem[] }>>(() => [
   },
   {
     title: 'Cidade',
-    items: [
-      { icon: 'map', label: 'Mapa de Athenodora', to: '/city' },
-      { icon: 'map', label: 'Praça Central', to: '/city/plaza' },
-    ],
+    items: [{ icon: 'map', label: 'Mapa de Athenodora', to: '/city' }],
   },
   {
     title: 'Personagem & Guilda',
