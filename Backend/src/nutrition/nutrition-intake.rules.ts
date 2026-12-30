@@ -49,15 +49,15 @@ export const EMPTY_TARGET_RANGES: MacroTargetRanges = {
 export const MICRO_DISCLAIMER =
   'Média baseada apenas nos dias com registro (dias sem registro ficam como "sem dado"). Este painel é informativo e não aponta deficiências — converse com um nutricionista ou médico para avaliação individual.';
 
-const MICRO_META: ReadonlyArray<{ key: keyof MicronutrientTotals; label: string; unit: string }> = [
-  { key: 'ironMg', label: 'Ferro', unit: 'mg' },
-  { key: 'calciumMg', label: 'Cálcio', unit: 'mg' },
-  { key: 'potassiumMg', label: 'Potássio', unit: 'mg' },
-  { key: 'vitaminCMg', label: 'Vitamina C', unit: 'mg' },
-  { key: 'vitaminDMcg', label: 'Vitamina D', unit: 'µg' },
-  { key: 'vitaminB12Mcg', label: 'Vitamina B12', unit: 'µg' },
-  { key: 'magnesiumMg', label: 'Magnésio', unit: 'mg' },
-  { key: 'sodiumMg', label: 'Sódio', unit: 'mg' },
+const MICRO_META: ReadonlyArray<{ field: keyof MicronutrientTotals; label: string; unit: string }> = [
+  { field: 'ironMg', label: 'Ferro', unit: 'mg' },
+  { field: 'calciumMg', label: 'Cálcio', unit: 'mg' },
+  { field: 'potassiumMg', label: 'Potássio', unit: 'mg' },
+  { field: 'vitaminCMg', label: 'Vitamina C', unit: 'mg' },
+  { field: 'vitaminDMcg', label: 'Vitamina D', unit: 'µg' },
+  { field: 'vitaminB12Mcg', label: 'Vitamina B12', unit: 'µg' },
+  { field: 'magnesiumMg', label: 'Magnésio', unit: 'mg' },
+  { field: 'sodiumMg', label: 'Sódio', unit: 'mg' },
 ];
 
 function round1(val: number): number {
@@ -427,10 +427,10 @@ export function buildWeeklyMicronutrientsSummary(
   const totalMicros = sumMicros(loggedDayMicros);
 
   const averages: WeeklyMicronutrientAverage[] = MICRO_META.map((m) => ({
-    key: m.key,
+    key: m.field,
     label: m.label,
     unit: m.unit,
-    dailyAverage: loggedDaysCount > 0 ? round1(totalMicros[m.key] / loggedDaysCount) : null,
+    dailyAverage: loggedDaysCount > 0 ? round1(totalMicros[m.field] / loggedDaysCount) : null,
   }));
 
   const reliabilityNote =

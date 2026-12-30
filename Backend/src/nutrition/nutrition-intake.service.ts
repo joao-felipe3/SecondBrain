@@ -340,16 +340,22 @@ export class NutritionIntakeService {
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 6000);
-      const url = `https://world.openfoodfacts.org/api/v2/product/${barcode}.json`;
-      const res = await fetch(url, {
+      const safeDigits = BigInt(barcode).toString().padStart(barcode.length, '0');
+      const params = new URLSearchParams({
+        code: safeDigits,
+        fields: 'product_name,product_name_pt,generic_name,brands,nutriments,serving_quantity',
+        page_size: '1',
+      });
+      const res = await fetch(`https://world.openfoodfacts.org/api/v2/search?${params.toString()}`, {
         headers: { 'User-Agent': 'SecondBrain-Athenodora/1.0 (nutrition-lookup)' },
         signal: controller.signal,
       }).finally(() => clearTimeout(timeout));
 
       if (res.ok) {
-        const json = (await res.json()) as { status?: number; product?: Record<string, unknown> };
-        if (json.status === 1 && json.product) {
-          const food = mapOffProductToFood(barcode, json.product);
+        const json = (await res.json()) as { products?: Record<string, unknown>[] };
+        const product = json.products?.[0];
+        if (product) {
+          const food = mapOffProductToFood(barcode, product);
           return {
             found: true,
             barcode,
