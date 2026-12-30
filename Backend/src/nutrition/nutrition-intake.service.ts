@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
+import { generateValidated } from '../ai/guardrails/validated-generation';
+import { buildPrompt } from '../ai/registry/prompt-registry';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
 import { isDayKey } from '../routine/routine.util';
 import { userIdOr } from '../shared/user/default-user';
@@ -418,18 +420,12 @@ export class NutritionIntakeService {
   ): Promise<LoggedFoodItemData[] | null> {
     if (!this.gemini) return null;
     try {
-      const prompt = [
-        'Extraia os alimentos e gramas aproximadas do texto em português brasileiro abaixo.',
-        'Responda APENAS um JSON array: [{"name":"string","grams":number,"unitLabel":"string","kcal":number,"proteinG":number,"carbsG":number,"fatG":number,"fiberG":number}]',
-        `Texto: "${text.slice(0, 300)}"`,
-      ].join('\n');
-      const raw = await this.gemini.generateContent(prompt, {
+      const prompt = buildPrompt('nutrition.parse-meal', text);
+      const parsed = await generateValidated(this.gemini, 'nutrition.parse-meal', prompt, {
         responseMimeType: 'application/json',
         temperature: 0.1,
         maxOutputTokens: 700,
       });
-      const parsed = JSON.parse(raw) as Array<Record<string, unknown>>;
-      if (!Array.isArray(parsed)) return null;
 
       return parsed.slice(0, 12).map((row) => {
         const name = asStr(row.name, 'Alimento').trim();
