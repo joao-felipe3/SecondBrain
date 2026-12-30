@@ -1,7 +1,7 @@
-import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Param, Post, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../shared/auth/public.decorator';
-import { ReminderActionDto } from './reminders.dto';
+import { ReminderActionDto, ReminderEffortDto } from './reminders.dto';
 import { RemindersService } from './reminders.service';
 
 /** Marcar e tirar o lembrete é parte da ficha da tarefa (`remindAt`); aqui ficam os botões dele. */
@@ -14,8 +14,23 @@ export class RemindersController {
   @Public() // a chave de uso único do aviso vale no lugar da sessão
   @HttpCode(204)
   @ApiOperation({ summary: '"Concluir" ou "Adiar" tocado no próprio aviso' })
-  act(@Body() { key, action }: ReminderActionDto): Promise<void> {
-    return this.reminders.act(key, action);
+  async act(
+    @Body() { key, action }: ReminderActionDto,
+    @Headers('x-ask-effort') askEffort: string | undefined,
+    @Res({ passthrough: true }) response: { status(code: number): unknown },
+  ): Promise<{ rpeKey: string } | undefined> {
+    const rpeKey = await this.reminders.act(key, action, new Date(), askEffort === '1');
+    if (!rpeKey) return undefined;
+    response.status(200);
+    return { rpeKey };
+  }
+
+  @Post('effort')
+  @Public() // idem, a chave que o "Concluir" devolveu
+  @HttpCode(204)
+  @ApiOperation({ summary: 'A nota de esforço respondida no aviso ou no widget' })
+  async rate(@Body() { key, rpe }: ReminderEffortDto): Promise<void> {
+    await this.reminders.rate(key, rpe);
   }
 
   @Post(':taskId/snooze')

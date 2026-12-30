@@ -19,6 +19,7 @@ import { JobQueue } from '../shared/jobs/job-queue.service';
 import type { TaskRecord } from '../tasks/domain/task.types';
 import { TaskRepository } from '../tasks/repositories/task.repository';
 import { TasksCompletionService } from '../tasks/services/workflow';
+import { EffortService } from '../gamification/services/effort.service';
 import { ReminderKey } from './reminder-key.schema';
 import { DAY_MS, dueHabitReminder, reminderTitle } from './reminder.util';
 import type { ReminderAction } from './reminders.dto';
@@ -46,6 +47,7 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly tasks: TaskRepository,
     private readonly completion: TasksCompletionService,
+    private readonly effort: EffortService,
     private readonly push: PushService,
     private readonly queue: JobQueue,
     private readonly ledger: GameLedgerService,
@@ -148,16 +150,61 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     return (await this.tasks.update(taskId, { reminder })) ?? task;
   }
 
-  /** Um botão do aviso. A chave some ao ser usada, também quando a tarefa já mudou. */
-  async act(key: string, action: ReminderAction, now: Date = new Date()): Promise<void> {
-    const used = await this.keys.findOneAndDelete({ hash: hashOf(key), expireAt: { $gt: now } }).lean();
+  /**
+   * Um botão do aviso. A chave some ao ser usada, também quando a tarefa já mudou. Com `askEffort`, concluir devolve
+   * a chave da nota de esforço quando vale perguntar, pelas mesmas regras do app.
+   */
+  async act(
+    key: string,
+    action: ReminderAction,
+    now: Date = new Date(),
+    askEffort = false,
+  ): Promise<string | null> {
+    const used = await this.keys
+      .findOneAndDelete({ hash: hashOf(key), expireAt: { $gt: now }, use: null })
+      .lean();
     const task = used && (await this.tasks.findById(used.taskId));
     if (!task || task.reminder?.at.getTime() !== used.at.getTime()) {
       throw new GoneException('Este aviso já foi respondido ou não vale mais.');
     }
-    if (task.isConcluded) return;
-    if (action === 'done') await this.completion.markAsConcluded(task.id);
-    else await this.snooze(task.id, now);
+    if (task.isConcluded) return null;
+    if (action === 'snooze') {
+      await this.snooze(task.id, now);
+      return null;
+    }
+    await this.completion.markAsConcluded(task.id);
+    return askEffort ? this.effortKeyFor(task, now) : null;
+  }
+
+  /** A nota de esforço dada no aviso. */
+  async rate(key: string, rpe: number, now: Date = new Date()): Promise<void> {
+    const used = await this.keys
+      .findOneAndDelete({ hash: hashOf(key), expireAt: { $gt: now }, use: 'effort' })
+      .lean();
+    const task = used && (await this.tasks.findById(used.taskId));
+    if (!task) throw new GoneException('Este aviso já foi respondido ou não vale mais.');
+    await this.effort.answer(task.userId, task.id, rpe, now);
+  }
+
+  /** A conclusão é registrada por evento, um instante depois: espera um pouco por ela. */
+  private async effortKeyFor(task: TaskRecord, now: Date): Promise<string | null> {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const { status } = await this.effort.ask(task.userId, task.id);
+      if (status === 'skip') return null;
+      if (status === 'ask') {
+        const key = randomBytes(32).toString('base64url');
+        await this.keys.create({
+          hash: hashOf(key),
+          taskId: task.id,
+          at: now,
+          expireAt: new Date(now.getTime() + DAY_MS),
+          use: 'effort',
+        });
+        return key;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return null;
   }
 
   /** O fuso do aparelho da pessoa, que o app guarda ao abrir. */

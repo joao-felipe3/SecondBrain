@@ -39,3 +39,8 @@ escolhe entre espreguiçar, chá, leitura, marshmallow e sono; dois dias sem abr
 quatro o congelam (o aparelho guarda a hora do último uso, sem perguntar ao servidor); um aviso faz o foguinho acenar, um lembrete sem resposta há meia hora o deixa
 preocupado, e o foco concluído vira festa. A troca acontece quando um aviso chega ou na atualização de meia em meia
 hora do próprio Android.
+
+**Nota de esforço (item 31).** Ao concluir pelo aviso, o app manda o cabeçalho `x-ask-effort`, e o servidor, pelas
+mesmas regras da pergunta dentro do app, devolve uma chave de uso único que só serve para a nota (`POST
+/reminders/effort`). O app cria então um segundo aviso, sem som e sem o nome da tarefa (o aparelho não sabe do modo
+privado). A notificação leva três botões (3, 6 e 9 na escala de 1 a 10) e o widget, cinco (de 2 em 2).
