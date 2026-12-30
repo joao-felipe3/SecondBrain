@@ -102,16 +102,13 @@
   pointer-events: none;
 }
 
-.plaza-resident {
-  position: absolute;
+/* A classe cai no próprio canvas do boneco, que vem com inset: 0 e height: 100% */
+.plaza-resident.puppet-canvas {
+  right: auto;
+  bottom: auto;
   width: 4.4%;
+  height: auto;
   aspect-ratio: 1149 / 2370;
-}
-
-.plaza-resident :deep(canvas) {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .resident-mentor {
