@@ -28,6 +28,10 @@
       <p class="note">
         <strong>{{ state.needsLogin ? 'Precisa ligar de novo' : 'Ligado' }}</strong>
       </p>
+      <label v-if="state.hero !== undefined" class="note hero">
+        <input type="checkbox" :checked="state.hero" @change="showHero" />
+        Herói flutuante durante o foco
+      </label>
       <button type="button" class="action" :disabled="busy" @click="turnOff">Desligar</button>
     </template>
     <template v-if="state.sites === false">
@@ -62,6 +66,11 @@ async function refresh() {
 }
 
 const ask = (permission: 'usage' | 'overlay' | 'sites') => guardian?.ask({ permission });
+
+async function showHero(event: Event) {
+  await guardian?.hero({ on: (event.target as HTMLInputElement).checked });
+  await refresh();
+}
 
 /** O Guardião roda sem a sessão da tela: ele ganha uma credencial própria, que pode ser cancelada. */
 async function turnOn() {
@@ -123,6 +132,12 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
   padding: 8px 14px;
   border: 1px solid rgba(212, 165, 55, 0.5);
   border-radius: 8px;
+}
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
 }
 .action:disabled {
   opacity: 0.45;

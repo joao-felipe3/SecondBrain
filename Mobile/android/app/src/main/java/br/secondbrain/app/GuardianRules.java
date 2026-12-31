@@ -27,7 +27,7 @@ final class GuardianRules {
     static final String ESCALATION_HARD = "escalation-hard";
 
     private static final long ESCALATION_PASS_MS = 15 * 60_000;
-    private static final long DAY_MS = 24 * 60 * 60_000;
+    static final long DAY_MS = 24 * 60 * 60_000;
 
     /** O que a lista conhece pelo site, o celular conhece pelo app. */
     private static final Map<String, List<String>> APPS = new HashMap<>();

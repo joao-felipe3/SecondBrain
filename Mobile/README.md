@@ -33,3 +33,8 @@ chega duas vezes: desligue lá.
 
 Em **Configurações → Vigília → Guardião neste celular**: dê as duas permissões e ligue ([ADR-045](../Project/adr/045-guardian-on-android.md)).
 Se ele parar depois de um tempo, tire o SecondBrain da economia de bateria.
+
+Com o Guardião ligado, **Herói flutuante durante o foco** (ou o botão no aviso fixo dele) põe o herói sobre os outros
+apps enquanto o foco corre, com o tempo embaixo. Arraste para mudar de lugar, ou até o × para escondê-lo até o próximo
+foco. No fim, ele comemora e some. Quando a tela do Guardião abre no foco, ele aparece dentro dela: decepcionado, ou com
+raiva na reincidência (a terceira tela do dia, ou a escalada).

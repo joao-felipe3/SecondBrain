@@ -13,6 +13,7 @@ const plugin = {
   ask: vi.fn(),
   start: vi.fn(),
   stop: vi.fn(),
+  hero: vi.fn(),
 };
 const off = { usage: true, overlay: true, on: false, needsLogin: false };
 const button = (wrapper: ReturnType<typeof mount>, text: string) =>
@@ -77,5 +78,20 @@ describe('Guardião neste celular', () => {
     await flushPromises();
     expect(plugin.stop).toHaveBeenCalled();
     expect(http.fetch).toHaveBeenCalledWith('/auth/devices/d1', { method: 'DELETE' });
+  });
+});
+
+describe('Herói flutuante', () => {
+  it('num APK antigo não aparece; no novo, liga e desliga', async () => {
+    plugin.status.mockResolvedValue({ ...off, on: true });
+    const old = mount(PhoneGuardianSection);
+    await flushPromises();
+    expect(old.find('input[type="checkbox"]').exists()).toBe(false);
+
+    plugin.status.mockResolvedValue({ ...off, on: true, hero: false });
+    const wrapper = mount(PhoneGuardianSection);
+    await flushPromises();
+    await wrapper.find('input[type="checkbox"]').setValue(true);
+    expect(plugin.hero).toHaveBeenCalledWith({ on: true });
   });
 });

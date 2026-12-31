@@ -51,6 +51,8 @@ public class GuardianService extends Service {
 
     static final String CHOICE = "br.secondbrain.app.CHOICE";
     static final String TURN_OFF = "br.secondbrain.app.TURN_OFF";
+    /** O botão do aviso fixo que mostra ou esconde o herói. */
+    private static final String HERO = "br.secondbrain.app.HERO";
     /** Quem pediu para desligar espera o registro sair: a credencial é cancelada logo depois. */
     static volatile Runnable afterOff;
     static volatile boolean running;
@@ -58,6 +60,8 @@ public class GuardianService extends Service {
     static volatile boolean showing;
 
     private final GuardianVisits visits = new GuardianVisits();
+    private final HeroRules hero = new HeroRules();
+    private HeroOverlay overlay;
     private HandlerThread thread;
     private Handler handler;
     private GuardianMemory memory;
@@ -87,6 +91,7 @@ public class GuardianService extends Service {
         thread = new HandlerThread("guardiao");
         thread.start();
         handler = new Handler(thread.getLooper());
+        overlay = new HeroOverlay(this, prefs(this), () -> handler.post(hero::dismiss));
         memory = new GuardianMemory(prefs(this).getString("memory", null));
         contracts = new GuardianContract(prefs(this).getString("watch", null));
         try {
@@ -100,6 +105,9 @@ public class GuardianService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
+        if (intent != null && HERO.equals(intent.getAction())) {
+            prefs(this).edit().putBoolean("hero", !prefs(this).getBoolean("hero", false)).apply();
+        }
         ServiceCompat.startForeground(this, 1, notice(), type);
         if (intent != null && TURN_OFF.equals(intent.getAction())) {
             handler.post(this::turnOff);
@@ -120,6 +128,7 @@ public class GuardianService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        overlay.hide();
         handler.removeCallbacksAndMessages(null);
         thread.quitSafely();
         super.onDestroy();
@@ -139,10 +148,18 @@ public class GuardianService extends Service {
             new Intent(this, MainActivity.class),
             PendingIntent.FLAG_IMMUTABLE
         );
+        PendingIntent toggle = PendingIntent.getService(
+            this,
+            1,
+            new Intent(this, GuardianService.class).setAction(HERO),
+            PendingIntent.FLAG_IMMUTABLE
+        );
+        String label = prefs(this).getBoolean("hero", false) ? "Esconder o herói" : "Mostrar o herói no foco";
         return new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notice)
             .setContentTitle("Guardião ligado")
             .setContentIntent(app)
+            .addAction(0, label, toggle)
             .setOngoing(true)
             .build();
     }
@@ -194,6 +211,7 @@ public class GuardianService extends Service {
     /** Desligado no app: com um contrato valendo, fica registrado antes de a credencial sumir. */
     private void turnOff() {
         handler.removeCallbacksAndMessages(null);
+        overlay.hide();
         long now = System.currentTimeMillis();
         breaches(contracts.off(contractNow(now), "desligado", now));
         flush();
@@ -217,10 +235,39 @@ public class GuardianService extends Service {
                 synchronize();
             }
             look(now);
+            followHero(now);
         } else {
+            overlay.hide();
             add("signals", visits.close(shares(), tz()));
         }
         handler.postDelayed(this::tick, LOOK_MS);
+    }
+
+    /** Só durante o foco, e nunca por cima do próprio SecondBrain nem da tela da intenção. */
+    private void followHero(long now) {
+        if (!prefs(this).getBoolean("hero", false) || !Settings.canDrawOverlays(this)) {
+            overlay.hide();
+            return;
+        }
+        long endsAt = focusEnd();
+        HeroRules.Show show = hero.look(endsAt, now);
+        if (showing || getPackageName().equals(front)) overlay.hide();
+        else overlay.show(show, endsAt);
+    }
+
+    /** O fim do foco em andamento, ou 0 sem foco (a pausa não conta). */
+    private long focusEnd() {
+        JSONObject focus = sync == null ? null : sync.optJSONObject("focus");
+        return focus == null || "break".equals(focus.optString("phase")) ? 0 : focus.optLong("endsAt");
+    }
+
+    /** O herói que a tela da intenção mostra no lugar do flutuante, ou `null` se ele não está por perto. */
+    private String heroFace(GuardianRules.Cover cover, long now) {
+        if (!prefs(this).getBoolean("hero", false)) return null;
+        if (hero.look(focusEnd(), now) != HeroRules.Show.FOCUS) return null;
+        boolean escalated = GuardianRules.ESCALATION_HARD.equals(cover.phase);
+        long day = Math.floorDiv(now - tz() * 60_000L, GuardianRules.DAY_MS);
+        return (hero.scold(escalated, day) ? HeroClip.ANGRY : HeroClip.SAD).name();
     }
 
     private boolean shares() {
@@ -255,6 +302,7 @@ public class GuardianService extends Service {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra("cover", cover.json().toString())
                 .putExtra("site", host != null)
+                .putExtra("hero", heroFace(cover, now))
         );
     }
 
