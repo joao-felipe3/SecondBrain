@@ -7,6 +7,7 @@ mod block;
 mod bridge;
 mod capture;
 mod clock;
+mod companion;
 mod contract;
 mod documents;
 mod escalation;
@@ -42,6 +43,7 @@ const MAIN: &str = "main";
 const INTENTION: &str = "intention";
 const NOTICE: &str = "notice";
 const CAPTURE: &str = "capture";
+const COMPANION: &str = "companion";
 /// Distância do cartão da cota até a borda da tela.
 const NOTICE_MARGIN: f64 = 16.0;
 const END_CONTRACT: &str = "Emergência: encerrar o contrato";
@@ -111,6 +113,24 @@ fn set_connection(
     guardian: State<'_, Arc<Guardian>>,
 ) -> Result<(), String> {
     guardian.set_connection(&url, &user, &app_url, &token)
+}
+
+#[tauri::command]
+fn set_companion(on: bool, focus_only: bool, moods: bool, guardian: State<'_, Arc<Guardian>>) {
+    guardian.set_companion(on, focus_only, moods);
+}
+
+#[tauri::command]
+fn companion_view(guardian: State<'_, Arc<Guardian>>) -> companion::View {
+    guardian.companion(now_ms())
+}
+
+/// Comando próprio: a janela não precisa de nenhuma permissão do Tauri para ser arrastada.
+#[tauri::command]
+fn drag_companion(window: tauri::WebviewWindow) {
+    if window.label() == COMPANION {
+        let _ = window.start_dragging();
+    }
 }
 
 #[tauri::command]
@@ -248,6 +268,20 @@ fn corner(app: &AppHandle, width: f64, height: f64) -> Option<(f64, f64)> {
     Some((right - width - NOTICE_MARGIN, bottom - height - NOTICE_MARGIN))
 }
 
+/// Volta o herói para onde a pessoa o deixou, se aquele monitor ainda existe.
+fn restore_place(app: &AppHandle, window: &tauri::WebviewWindow) {
+    let Some((x, y)) = app.state::<Arc<Guardian>>().companion_at() else { return };
+    let visible = app.available_monitors().is_ok_and(|monitors| {
+        monitors.iter().any(|m| {
+            let (at, size) = (m.position(), m.size());
+            (at.x..at.x + size.width as i32).contains(&x) && (at.y..at.y + size.height as i32).contains(&y)
+        })
+    });
+    if visible {
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+}
+
 /// A janela só existe enquanto está aberta: escondida, ela tomaria o foco ao iniciar e gastaria memória.
 fn show(app: &AppHandle, label: &'static str) {
     open(app, label, false);
@@ -263,15 +297,26 @@ fn open(app: &AppHandle, label: &'static str, cover: bool) {
             let _ = window.set_focus();
         } else if let Some(config) = app.config().app.windows.iter().find(|w| w.label == label) {
             let built = WebviewWindowBuilder::from_config(&app, config).and_then(|b| {
-                let place = (label == NOTICE).then(|| corner(&app, config.width, config.height)).flatten();
+                // o cartão sobe quando o herói está no canto de baixo
+                let below = match app.config().app.windows.iter().find(|w| w.label == COMPANION) {
+                    Some(hero) if label == NOTICE && app.get_webview_window(COMPANION).is_some() => {
+                        hero.height
+                    }
+                    _ => 0.0,
+                };
+                let place = matches!(label, NOTICE | COMPANION)
+                    .then(|| corner(&app, config.width, config.height + below))
+                    .flatten();
                 let mut b = b.maximized(cover);
                 if let Some((x, y)) = place {
                     b = b.position(x, y);
                 }
                 b.build()
             });
-            if let Err(error) = built {
-                eprintln!("não abriu a janela: {error}");
+            match built {
+                Ok(window) if label == COMPANION => restore_place(&app, &window),
+                Ok(_) => {}
+                Err(error) => eprintln!("não abriu a janela: {error}"),
             }
         }
     });
@@ -353,6 +398,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             status,
             set_paused,
+            set_companion,
+            companion_view,
+            drag_companion,
             set_connection,
             autostart,
             set_autostart,
@@ -397,6 +445,8 @@ pub fn run() {
             let handle = app.handle().clone();
             let mut shown = String::new();
             let mut deal = (false, false, false);
+            // a posição só é lida de uma janela que já existia na volta anterior, e já foi posta no lugar
+            let mut hero_was_open = false;
             thread::spawn(move || loop {
                 watcher.pulse(pulse());
                 watcher.tick(now_ms(), foreground::read);
@@ -415,6 +465,14 @@ pub fn run() {
                 }
                 follow_prompt(&handle, watcher.prompt());
                 follow(&handle, NOTICE, watcher.notice(now_ms()).is_some(), false);
+                let hero = handle.get_webview_window(COMPANION);
+                if hero_was_open {
+                    if let Some(at) = hero.as_ref().and_then(|window| window.outer_position().ok()) {
+                        watcher.move_companion((at.x, at.y));
+                    }
+                }
+                hero_was_open = hero.is_some();
+                follow(&handle, COMPANION, watcher.companion_wanted(now_ms()), false);
                 let text = watcher.tooltip();
                 if text != shown {
                     if let Some(tray) = handle.tray_by_id("main") {

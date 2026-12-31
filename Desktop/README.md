@@ -18,6 +18,14 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
 `settings.json` com o endereço do backend de teste. Assim ele abre ao lado do Guardião de uso; para testar a extensão ao
 mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Extension/lib.js`.
 
+## Herói no canto
+
+Uma janela pequena, transparente e sempre na frente, com o herói animado e o tempo do cronômetro. Vem desligada; liga-se
+na janela do Guardião, em "Herói no canto". Ele lê no foco, balança a cabeça diante de uma fonte coberta, fecha a janela
+com um golpe em "voltar para a tarefa" e comemora o foco cumprido. Raiva e decepção são um segundo interruptor. Arrastar
+muda o lugar, e ele não toma o foco do teclado. As folhas de sprites ficam em `ui/companion/`; o que provoca cada reação
+está em `src/companion.rs`.
+
 ## Iniciar com o Windows
 
 Desligado por padrão. A opção fica na janela do Guardião, grava em `HKCU\...\CurrentVersion\Run` e também pode ser desligada

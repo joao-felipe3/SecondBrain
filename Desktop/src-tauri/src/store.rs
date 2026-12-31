@@ -22,6 +22,13 @@ pub struct Settings {
     pub paused: bool,
     /// Com hora para voltar; sem ela, a pausa vale até a pessoa retomar.
     pub paused_until_ms: Option<u64>,
+    /// O herói no canto da tela. Desligado por padrão.
+    pub companion: bool,
+    pub companion_focus_only: bool,
+    /// Raiva e decepção. Desligados por padrão: o Guardião é amigável.
+    pub companion_moods: bool,
+    /// Onde a pessoa o deixou, em pixels da tela.
+    pub companion_at: Option<(i32, i32)>,
     /// A credencial deste aparelho. Nunca vai no JSON: fica num arquivo próprio, cifrada.
     #[serde(skip)]
     pub token: Option<String>,
@@ -35,6 +42,10 @@ impl Default for Settings {
             app_url: "http://localhost:8080".into(),
             paused: false,
             paused_until_ms: None,
+            companion: false,
+            companion_focus_only: false,
+            companion_moods: false,
+            companion_at: None,
             token: None,
         }
     }

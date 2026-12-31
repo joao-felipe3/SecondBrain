@@ -43,6 +43,24 @@
         "create": false
       },
       {
+        "label": "companion",
+        "url": "companion.html",
+        "title": "Guardião",
+        "width": 180,
+        "height": 176,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "focusable": false,
+        "create": false
+      },
+      {
         "label": "capture",
         "url": "capture.html",
         "title": "Anotar na Descarga",
