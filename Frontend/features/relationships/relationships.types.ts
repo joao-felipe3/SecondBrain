@@ -74,9 +74,65 @@ export interface RelationshipPersonItem {
   circle: PersonCircleMember[];
   goals: PersonGoalItem[];
   notesSummary: string;
+  checkInIntervalDays?: number | null;
+  lastContactAt?: string | null;
+  lastTopic?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ThoughtOfYouSuggestion {
+  personId: string;
+  displayName: string;
+  role: PersonRole;
+  lastTopic: string;
+  prompt: string;
+}
+
+export type ResearchKind = 'gift' | 'date' | 'itinerary';
+
+export interface ForbiddenAiRefusal {
+  blocked: true;
+  category: 'judge_or_evaluate' | 'write_personal_message';
+  reason: string;
+  reflectionQuestions: string[];
+}
+
+export interface ResearchPreviewResult {
+  blocked: boolean;
+  refusal: ForbiddenAiRefusal | null;
+  previewText: string;
+  removedItems: string[];
+  linkedNoteId: string | null;
+  linkedNoteExcerpt: string;
+}
+
+export interface ResearchOptionItem {
+  title: string;
+  summary: string;
+  url: string | null;
+  consultedAt: string;
+  linkedNoteReason: string;
+  isSuggestion: true;
+  source: 'ai_grounded' | 'local_vault';
+}
+
+export interface ResearchExecutionResult {
+  blocked: boolean;
+  refusal: ForbiddenAiRefusal | null;
+  aiUsed: boolean;
+  consultedAt: string;
+  approvedPreviewText: string;
+  notice: string;
+  options: ResearchOptionItem[];
+}
+
+export const PERSON_ROLE_LABELS: Record<PersonRole, string> = {
+  partner: 'Par',
+  family: 'Família',
+  friend: 'Amigo(a)',
+  other: 'Outra pessoa',
+};
 
 export interface RelationshipNoteItem {
   id: string;

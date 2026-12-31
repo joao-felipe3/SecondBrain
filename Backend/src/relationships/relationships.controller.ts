@@ -7,6 +7,7 @@ import {
   CreateRelationshipThreadDto,
   RegisterBiometricDto,
   SetupVaultDto,
+  TouchPersonContactDto,
   UnlockBiometricDto,
   UnlockVaultDto,
   UpdateRelationshipNoteDto,
@@ -117,6 +118,27 @@ export class RelationshipsController {
     @Body() dto: UpsertPersonDto,
   ) {
     return this.relationships.updatePerson(userId, vaultToken, personId, dto);
+  }
+
+  @Post('people/:personId/touch')
+  @ApiOperation({ summary: 'Registrar contato feito ("Mandei um oi" — Item 35)' })
+  recordContactTouch(
+    @CurrentUser() userId: string,
+    @Headers('x-vault-token') vaultToken: string | undefined,
+    @Param('personId') personId: string,
+    @Body() dto: TouchPersonContactDto,
+  ) {
+    return this.relationships.recordContactTouch(userId, vaultToken, personId, dto);
+  }
+
+  @Get('thought-of-you')
+  @ApiOperation({ summary: 'Sugestões calmas "Pensei em você" sem contador de atraso (Item 35)' })
+  listThoughtOfYou(
+    @CurrentUser() userId: string,
+    @Headers('x-vault-token') vaultToken: string | undefined,
+    @Query('referenceDate') referenceDate?: string,
+  ) {
+    return this.relationships.listThoughtOfYouSuggestions(userId, vaultToken, referenceDate);
   }
 
   @Post('people/:personId/circle')

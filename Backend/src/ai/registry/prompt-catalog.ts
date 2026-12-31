@@ -44,6 +44,7 @@ import { buildWoopPrompt } from '../prompts/cognitive/woop.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildNutritionParseMealPrompt } from '../prompts/nutrition/parse-meal.prompts';
+import { buildRelationshipResearchPrompt } from '../prompts/relationships/research-suggestions.prompts';
 import { buildRpgEntityPrompt } from '../prompts/rpg/rpg-entity.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
@@ -1226,6 +1227,19 @@ export const PROMPT_CATALOG = {
         }),
       )
       .max(12),
+    budget: { maxPromptTokens: 1200 },
+  }),
+
+  // Relacionamentos (Fase 20, Fatia 6, itens 36–39): pesquisa sob pedido com prévia mínima aprovada
+  'relationships.research-suggestions': definePrompt({
+    id: 'relationships.research-suggestions',
+    version: 1,
+    description:
+      'Pesquisa objetiva sob pedido (presente, encontro ou roteiro) usando apenas critérios mínimos aprovados',
+    model: 'default',
+    format: 'text',
+    build: buildRelationshipResearchPrompt,
+    output: aiRequiredText(2400),
     budget: { maxPromptTokens: 1200 },
   }),
 } as const;

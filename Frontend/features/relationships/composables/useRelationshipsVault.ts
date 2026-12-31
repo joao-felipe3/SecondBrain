@@ -13,6 +13,7 @@ import type {
 } from '../relationships.types';
 import { useCareAndGifts } from './useCareAndGifts';
 import { useDatesAndTime } from './useDatesAndTime';
+import { usePeopleAndResearch } from './usePeopleAndResearch';
 import { useRelationshipJournal } from './useRelationshipJournal';
 import { useVaultSession } from './useVaultSession';
 
@@ -37,6 +38,7 @@ export function useRelationshipsVault() {
       careGifts.clearCareAndGifts();
       datesTime.clearDatesAndTime();
       journal.clearJournal();
+      peopleResearch.clearPeopleAndResearch();
     },
   );
 
@@ -46,6 +48,13 @@ export function useRelationshipsVault() {
   const careGifts = useCareAndGifts(sharedDeps);
   const datesTime = useDatesAndTime(sharedDeps);
   const journal = useRelationshipJournal(sharedDeps);
+  const peopleResearch = usePeopleAndResearch({
+    apiRequest,
+    vaultHeaders,
+    run,
+    notice,
+    people,
+  });
 
   async function loadUnlockedData(personId?: string) {
     if (!vaultToken.value) return;
@@ -62,6 +71,7 @@ export function useRelationshipsVault() {
       careGifts.clearCareAndGifts();
       datesTime.clearDatesAndTime();
       journal.clearJournal();
+      peopleResearch.clearPeopleAndResearch();
       return;
     }
     const [personNotes, personThreads] = await Promise.all([
@@ -76,6 +86,7 @@ export function useRelationshipsVault() {
       careGifts.loadCareAndGifts(targetId).catch(() => undefined),
       datesTime.loadDatesAndTime(targetId).catch(() => undefined),
       journal.loadJournal(targetId).catch(() => undefined),
+      peopleResearch.loadThoughtOfYou().catch(() => undefined),
     ]);
     notes.value = personNotes;
     threads.value = personThreads;
@@ -89,6 +100,8 @@ export function useRelationshipsVault() {
       isPrimaryPartner?: boolean;
       essentials?: Partial<PartnerEssentials>;
       notesSummary?: string;
+      checkInIntervalDays?: number | null;
+      lastTopic?: string;
     },
     existingId?: string,
   ) {
@@ -326,6 +339,7 @@ export function useRelationshipsVault() {
     ...careGifts,
     ...datesTime,
     ...journal,
+    ...peopleResearch,
     people,
     activePerson,
     activePersonId,

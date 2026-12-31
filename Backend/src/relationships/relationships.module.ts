@@ -1,13 +1,17 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AIModule } from '../ai/ai.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { RoutineModule } from '../routine/routine.module';
+import { SettingsModule } from '../settings/settings.module';
 import { RelationshipCareGiftsController } from './relationship-care-gifts.controller';
 import { RelationshipCareGiftsService } from './relationship-care-gifts.service';
 import { RelationshipDatesTimeController } from './relationship-dates-time.controller';
 import { RelationshipDatesTimeService } from './relationship-dates-time.service';
 import { RelationshipJournalController } from './relationship-journal.controller';
 import { RelationshipJournalService } from './relationship-journal.service';
+import { RelationshipResearchController } from './relationship-research.controller';
+import { RelationshipResearchService } from './relationship-research.service';
 import { RelationshipVaultService } from './relationship-vault.service';
 import { RelationshipsController } from './relationships.controller';
 import { RelationshipsService } from './relationships.service';
@@ -60,12 +64,13 @@ const relationshipsFeature = MongooseModule.forFeature([
  * fora da memória/busca global e cifrado em repouso.
  */
 @Module({
-  imports: [relationshipsFeature, RoutineModule, GamificationModule],
+  imports: [relationshipsFeature, RoutineModule, GamificationModule, AIModule, SettingsModule],
   controllers: [
     RelationshipsController,
     RelationshipCareGiftsController,
     RelationshipDatesTimeController,
     RelationshipJournalController,
+    RelationshipResearchController,
   ],
   providers: [
     RelationshipVaultService,
@@ -73,6 +78,7 @@ const relationshipsFeature = MongooseModule.forFeature([
     RelationshipCareGiftsService,
     RelationshipDatesTimeService,
     RelationshipJournalService,
+    RelationshipResearchService,
   ],
   exports: [
     RelationshipVaultService,
@@ -80,6 +86,7 @@ const relationshipsFeature = MongooseModule.forFeature([
     RelationshipCareGiftsService,
     RelationshipDatesTimeService,
     RelationshipJournalService,
+    RelationshipResearchService,
     relationshipsFeature,
   ],
 })

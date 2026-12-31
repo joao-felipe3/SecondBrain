@@ -10,6 +10,7 @@ import type {
   CreateRelationshipThreadDto,
   UpdateRelationshipNoteDto,
   UpdateRelationshipThreadDto,
+  TouchPersonContactDto,
   UpsertCircleMemberDto,
   UpsertPersonDto,
   UpsertPersonGoalDto,
@@ -31,6 +32,7 @@ import type {
   PersonGoalItem,
   PersonRole,
   SafetySupportNotice,
+  ThoughtOfYouSuggestion,
   ThreadDecryptedPayload,
   ThreadKind,
   ThreadStatus,
@@ -197,6 +199,10 @@ export class RelationshipsService {
       circle: (payload.circle ?? []).slice(),
       goals: (payload.goals ?? []).slice(),
       notesSummary: payload.notesSummary ?? '',
+      checkInIntervalDays:
+        typeof payload.checkInIntervalDays === 'number' ? payload.checkInIntervalDays : null,
+      lastContactAt: payload.lastContactAt ?? null,
+      lastTopic: payload.lastTopic ?? '',
       createdAt: asIso(doc.createdAt),
       updatedAt: asIso(doc.updatedAt),
     };
@@ -260,6 +266,10 @@ export class RelationshipsService {
       circle: [],
       goals: [],
       notesSummary: (dto.notesSummary ?? '').trim(),
+      checkInIntervalDays:
+        dto.checkInIntervalDays !== undefined ? dto.checkInIntervalDays : role === 'partner' ? null : 21,
+      lastContactAt: role === 'partner' ? null : todayKey(),
+      lastTopic: (dto.lastTopic ?? '').trim(),
     };
 
     const created = await this.personModel.create({
@@ -295,6 +305,12 @@ export class RelationshipsService {
       goals: current.goals ?? [],
       notesSummary:
         dto.notesSummary !== undefined ? dto.notesSummary.trim() : (current.notesSummary ?? ''),
+      checkInIntervalDays:
+        dto.checkInIntervalDays !== undefined
+          ? dto.checkInIntervalDays
+          : (current.checkInIntervalDays ?? null),
+      lastContactAt: current.lastContactAt ?? null,
+      lastTopic: dto.lastTopic !== undefined ? dto.lastTopic.trim() : (current.lastTopic ?? ''),
     };
 
     if (dto.role) doc.role = dto.role;
@@ -303,6 +319,66 @@ export class RelationshipsService {
     await doc.save();
 
     return this.decryptPersonDoc(dek, doc.toObject());
+  }
+
+  /** Registra que você mandou um oi hoje (Item 35), atualizando opcionalmente o último assunto. */
+  async recordContactTouch(
+    userId: string | undefined,
+    vaultToken: string | undefined,
+    personId: string,
+    dto: TouchPersonContactDto,
+  ): Promise<PersonView> {
+    const uid = userIdOr(userId);
+    const dek = this.vault.requireDek(uid, vaultToken);
+    assertObjectId(personId, 'ID da pessoa');
+
+    const doc = await this.personModel
+      .findOne({ _id: { $eq: String(personId) }, userId: { $eq: uid } })
+      .exec();
+    if (!doc) throw new NotFoundException('Pessoa não encontrada no Diário.');
+
+    const current = decryptPayload<PersonDecryptedPayload>(dek, doc.encryptedPayload);
+    const next: PersonDecryptedPayload = {
+      ...current,
+      lastContactAt: todayKey(),
+      lastTopic: dto.lastTopic !== undefined ? dto.lastTopic.trim() : (current.lastTopic ?? ''),
+    };
+    doc.encryptedPayload = encryptPayload(dek, next);
+    await doc.save();
+    return this.decryptPersonDoc(dek, doc.toObject());
+  }
+
+  /**
+   * "Pensei em você" (Item 35): sugere mandar um oi para família/amigos no intervalo escolhido,
+   * com o último assunto e SEM jamais expor contador de dias em atraso.
+   */
+  async listThoughtOfYouSuggestions(
+    userId: string | undefined,
+    vaultToken: string | undefined,
+    referenceDate?: string,
+  ): Promise<ThoughtOfYouSuggestion[]> {
+    const people = await this.listPeople(userId, vaultToken);
+    const today = referenceDate && isDayKey(referenceDate) ? referenceDate : todayKey();
+    const todayMs = Date.parse(`${today}T00:00:00Z`);
+
+    return people
+      .filter((p) => !p.isPrimaryPartner && typeof p.checkInIntervalDays === 'number')
+      .filter((p) => {
+        if (!p.lastContactAt) return true;
+        const lastMs = Date.parse(`${p.lastContactAt}T00:00:00Z`);
+        if (!Number.isFinite(lastMs)) return true;
+        const elapsedDays = Math.floor((todayMs - lastMs) / 86_400_000);
+        return elapsedDays >= (p.checkInIntervalDays as number);
+      })
+      .map((p) => ({
+        personId: p.id,
+        displayName: p.displayName,
+        role: p.role,
+        lastTopic: p.lastTopic ?? '',
+        prompt: p.lastTopic
+          ? `Que tal mandar um oi para ${p.displayName}? Último assunto: ${p.lastTopic}.`
+          : `Que tal mandar um oi para ${p.displayName}?`,
+      }));
   }
 
   /** Quem é quem: família e amigos dela (Item 5). */
