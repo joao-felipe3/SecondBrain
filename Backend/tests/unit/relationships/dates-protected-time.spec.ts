@@ -139,7 +139,10 @@ describe('Fase 20 — Fatia 3: serviço de Tempo Protegido, Rotina "Reservado" e
         lean: () => ({ exec: jest.fn().mockResolvedValue(storedBlock) }),
       })),
     };
-    const vault = { requireDek: jest.fn().mockReturnValue(dek) };
+    const vault = {
+      requireDek: jest.fn().mockReturnValue(dek),
+      today: async () => new Date().toISOString().slice(0, 10),
+    };
     const commitments = {
       create: jest.fn().mockResolvedValue({ id: 'comm-reserved-1', name: 'Reservado' }),
       remove: jest.fn().mockResolvedValue({ deleted: true }),
@@ -256,7 +259,7 @@ describe('Fase 20 — Fatia 3: serviço de Tempo Protegido, Rotina "Reservado" e
       new Date('2026-05-15T21:30:00.000Z'),
     );
 
-    expect(res).toEqual({ sent: 0, deferred: true, reason: 'protected-window' });
+    expect(res).toMatchObject({ sent: 0, deferred: true, reason: 'protected-window' });
   });
 
   it('cobre ProtectedWindowService, regras auxiliares e todos os métodos de serviço/controller da Fatia 3', async () => {
@@ -401,7 +404,10 @@ describe('Fase 20 — Fatia 3: serviço de Tempo Protegido, Rotina "Reservado" e
       }),
       countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
     };
-    const vault = { requireDek: jest.fn().mockReturnValue(dek) };
+    const vault = {
+      requireDek: jest.fn().mockReturnValue(dek),
+      today: async () => new Date().toISOString().slice(0, 10),
+    };
     const commitments = {
       create: jest.fn().mockResolvedValue({ id: 'comm-2', name: 'Reservado' }),
       remove: jest.fn().mockResolvedValue({ deleted: true }),

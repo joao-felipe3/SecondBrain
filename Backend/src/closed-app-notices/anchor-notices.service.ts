@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { runsBackgroundWork } from '../config/env';
 import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
-import { PushService, mayArriveLater, type PushPayload } from '../notifications-push/push.service';
+import { PushService, retryLater, type PushPayload } from '../notifications-push/push.service';
 import { AnchorService, type AnchorView } from '../routine/anchor.service';
 import { minuteOfDay } from '../routine/anchor.util';
 import { RoutineService } from '../routine/routine.service';
@@ -100,7 +100,7 @@ export class AnchorNoticesService implements OnModuleInit, OnModuleDestroy {
       chosenTime: true,
       ttlSeconds: (anchor.end - minute) * 60,
     });
-    if (mayArriveLater(result)) throw new Error(`O aviso não saiu: ${result.reason}`);
+    retryLater(result);
   }
 
   private async localTime(userId: string, now: Date, on?: string) {

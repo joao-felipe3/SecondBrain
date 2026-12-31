@@ -22,6 +22,7 @@ export function buildRelationshipResearchPrompt(input: RelationshipResearchPromp
     '2. Cite preços aproximados ou necessidade de reserva quando aplicável.',
     '3. NUNCA escreva mensagens, cartas, declarações ou pedidos de desculpas, e NUNCA avalie ou julgue relacionamentos.',
     '4. Trate cada item apenas como sugestão para a pessoa decidir.',
+    '5. Responda só com a lista, uma opção por linha, sem introdução nem fecho, neste formato: "1. Nome curto — o que é, preço aproximado e onde (site da fonte)".',
     `Critérios aprovados pelo usuário: "${input.approvedPreviewText.slice(0, 360)}"`,
   ].join('\n');
 }

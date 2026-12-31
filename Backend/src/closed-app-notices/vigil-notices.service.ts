@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import type { InterventionTriggerType } from '../monitoring/rules/intervention-types';
 import type { InterventionLog } from '../monitoring/schemas/intervention-log.schema';
 import { InterventionEngineService } from '../monitoring/services/intervention-engine.service';
-import { PushService, mayArriveLater, type PushPayload } from '../notifications-push/push.service';
+import { PushService, retryLater, type PushPayload } from '../notifications-push/push.service';
 import { SettingsService } from '../settings/settings.service';
 import { DomainEvents, OnDomainEvent, type InterventionOpenedEvent } from '../shared/events';
 import { JobQueue } from '../shared/jobs/job-queue.service';
@@ -73,7 +73,7 @@ export class VigilNoticesService implements OnModuleInit {
       urgent: true,
       ttlSeconds: (HAPPENING_NOW.has(item.triggerType) ? 10 : 60) * 60,
     });
-    if (mayArriveLater(result)) throw new Error(`O aviso não saiu: ${result.reason}`);
+    retryLater(result);
   }
 
   /** A pausa do foco para o relógio, que vive no app: esse botão o abre. Os outros respondem por fora. */

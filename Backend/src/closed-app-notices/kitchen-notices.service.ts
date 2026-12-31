@@ -4,7 +4,7 @@ import { Model } from 'mongoose';
 import { runsBackgroundWork } from '../config/env';
 import { addDays, localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
-import { PushService, mayArriveLater } from '../notifications-push/push.service';
+import { PushService, retryLater } from '../notifications-push/push.service';
 import { BatchPrepPlan, type KitchenReminderData } from '../nutrition/schemas/batch-prep-plan.schema';
 import { BodyMeasurement } from '../nutrition/schemas/body-measurement.schema';
 import { HealthProfile } from '../nutrition/schemas/health-profile.schema';
@@ -85,7 +85,7 @@ export class KitchenNoticesService implements OnModuleInit, OnModuleDestroy {
       // a hora é a do cardápio, à noite: sem isto, o silêncio o seguraria para depois de valer
       { chosenTime: true },
     );
-    if (mayArriveLater(result)) throw new Error(`O aviso não saiu: ${result.reason}`);
+    retryLater(result);
   }
 
   private async sweepReminders(now: Date): Promise<void> {

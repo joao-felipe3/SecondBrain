@@ -23,10 +23,11 @@ describe('RelationshipNoticesService (Fase 20 — Item 41: push discreto com app
       findOne: jest.fn().mockReturnValue({
         select: () => ({
           lean: () => ({
-            exec: jest.fn().mockResolvedValue({ paused: Boolean(overrides?.paused) }),
+            exec: jest.fn().mockResolvedValue(overrides?.paused ? null : { userId: 'u1' }),
           }),
         }),
       }),
+      updateOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
     };
     const threads = {
       countDocuments: jest
@@ -43,6 +44,9 @@ describe('RelationshipNoticesService (Fase 20 — Item 41: push discreto com app
         .fn()
         .mockReturnValue({ exec: jest.fn().mockResolvedValue(overrides?.dueGifts ?? 0) }),
     };
+    const none = () => ({
+      countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+    });
     const ledger = {
       getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }),
     };
@@ -74,6 +78,8 @@ describe('RelationshipNoticesService (Fase 20 — Item 41: push discreto com app
       push as never,
       queue as never,
       absences as never,
+      none() as never,
+      none() as never,
     );
 
     return { service, push, queue };

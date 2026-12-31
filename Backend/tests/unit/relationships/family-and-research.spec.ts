@@ -103,6 +103,7 @@ describe('Fase 20 — Fatia 5: Família e Amigos + "Pensei em você" (Itens 34�
     };
     const vault = {
       requireDek: jest.fn().mockReturnValue(dek),
+      today: async () => new Date().toISOString().slice(0, 10),
       getStatus: jest.fn().mockResolvedValue({ researchAiEnabled: true }),
     };
     const service = new RelationshipsService(
@@ -226,6 +227,9 @@ describe('Fase 20 — Fatia 6: Pesquisa sob pedido, prévia mínima e recusa det
     };
 
     const personModel = {
+      find: jest.fn().mockReturnValue({
+        select: () => ({ lean: () => ({ exec: jest.fn().mockResolvedValue([personDoc]) }) }),
+      }),
       findOne: jest.fn().mockReturnValue({
         lean: () => ({ exec: jest.fn().mockResolvedValue(personDoc) }),
       }),
@@ -249,6 +253,7 @@ describe('Fase 20 — Fatia 6: Pesquisa sob pedido, prévia mínima e recusa det
     };
     const vault = {
       requireDek: jest.fn().mockReturnValue(dek),
+      today: async () => new Date().toISOString().slice(0, 10),
       getStatus: jest.fn().mockResolvedValue({ researchAiEnabled: true }),
     };
     const executor = {

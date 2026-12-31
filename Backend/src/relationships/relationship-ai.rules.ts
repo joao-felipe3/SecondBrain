@@ -43,7 +43,11 @@ const JUDGE_PATTERNS: readonly RegExp[] = [
   /(julgue|julgar|analise|analisar)\s+(a\s+|nossa\s+|essa\s+)?briga/i,
   /(avalie|avaliar|nota\s+para)\s+(a\s+|o\s+|minha\s+|nossa\s+)?(rela[cç][aã]o|relacionamento|namoro|casamento)/i,
   /(ela|ele)\s+est[aá]\s+(errada|errado|sendo\s+injusta|manipulando)/i,
-  /devo\s+terminar/i,
+  /(devo|deveria|vale\s+a\s+pena)\s+(eu\s+)?(terminar|me\s+separar|perdoar|continuar\s+com)/i,
+  /\b(ela|ele|eu)\s+(tem|tenho|tinha)\s+raz[aã]o/i,
+  /\beu\s+(estou|t[oô]|estava)\s+(errado|errada|certo|certa)/i,
+  /\b(ela|ele)\s+(me\s+ama|gosta\s+de\s+mim|est[aá]\s+me\s+traindo)/i,
+  /\b(nosso|meu)\s+(relacionamento|namoro|casamento)\s+(é|est[aá]|vai|tem\s+futuro)/i,
 ];
 
 const WRITE_MESSAGE_PATTERNS: readonly RegExp[] = [
@@ -51,6 +55,11 @@ const WRITE_MESSAGE_PATTERNS: readonly RegExp[] = [
   /o\s+que\s+(eu\s+)?(mando|envio|respondo|falo)\s+(no\s+whatsapp|pra\s+ela|para\s+ela|pra\s+ele|para\s+ele)/i,
   /responda\s+(por\s+mim|para\s+ela|pra\s+ela)/i,
   /mensagem\s+de\s+(desculpa|anivers[aá]rio|amor|bom\s+dia)/i,
+  /\b(pedir|pe[cç]o|pe[cç]a|pedindo)\s+(as\s+|umas\s+)?(desculpas?|perd[aã]o)/i,
+  /\b(me\s+desculpar|fazer\s+as\s+pazes)\b/i,
+  /\b(escrev|redig|reescrev)\w*\s+.{0,20}(mensagem|carta|texto|bilhete|declara[cç]|poema)/i,
+  /\b(mensagem|carta|texto|bilhete|poema)\s+(para|pra)\s+(ela|ele|minha|meu)\b/i,
+  /\b(o\s+que|como)\s+(eu\s+)?(digo|dizer|falo|falar|escrevo|escrever|mando|mandar|respondo|responder)\b.{0,40}\b(ela|ele)\b/i,
 ];
 
 const SENSITIVE_STRIP_PATTERNS: readonly { label: string; regex: RegExp }[] = [
@@ -60,11 +69,11 @@ const SENSITIVE_STRIP_PATTERNS: readonly { label: string; regex: RegExp }[] = [
   {
     label: 'saúde/diagnóstico',
     regex:
-      /\b(depress[aã]o|ansiedade|rem[eé]dio|medicamento|terapia|psic[oó]logo|psiquiatra|diagn[oó]stico|cirurgia|doen[cç]a)\b/gi,
+      /\b(depress[aã]o|ansiedade|rem[eé]dios?|medicamentos?|terapia|psic[oó]log[oa]|psiquiatra|deprimid[oa]|ansios[oa]|burnout|gravidez|gr[aá]vida|diagn[oó]stico|cirurgia|doen[cç]a)\b/gi,
   },
   {
     label: 'briga/conflito',
-    regex: /\b(briga|brigamos|discuss[aã]o|discutimos|ci[uú]mes|trai[cç][aã]o)\b/gi,
+    regex: /\b(brigas?|brigamos|brigou|discuss[aã]o|discutimos|ci[uú]mes|trai[cç][aã]o)\b/gi,
   },
 ];
 
@@ -108,7 +117,38 @@ export function detectForbiddenAiIntent(text: string): ForbiddenAiRefusal | null
 }
 
 function escapeRegExp(raw: string): string {
-  return raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return raw.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+const NAME_PARTICLES = new Set(['da', 'das', 'de', 'do', 'dos', 'e']);
+/** Dizem o parentesco, e não quem é: "presente para a mãe dela" continua fazendo sentido na pesquisa. */
+const RELATION_WORDS = new Set(
+  'mae pai mamae papai irma irmao avo vo vovo tia tio sogra sogro prima primo amiga amigo filha filho cunhada cunhado madrinha padrinho'.split(
+    ' ',
+  ),
+);
+
+const withoutAccents = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '');
+
+/** O nome inteiro e cada parte dele: "Ana Maria" também esconde "Ana". */
+export function namesToHide(names: ReadonlyArray<string | null | undefined>): string[] {
+  const out = new Set<string>();
+  for (const raw of names) {
+    const name = raw?.trim();
+    if (!name) continue;
+    const parts = name.split(/[\s-]+/).filter((part) => part.length >= 3);
+    for (const one of [name, ...parts]) {
+      const key = withoutAccents(one).toLowerCase();
+      if (!NAME_PARTICLES.has(key) && !RELATION_WORDS.has(key)) out.add(one);
+    }
+  }
+  return [...out].sort((a, b) => b.length - a.length);
+}
+
+/** Acha o nome com ou sem acento, e só como palavra inteira (o `\b` do JavaScript não conhece letras acentuadas). */
+function nameMatcher(name: string): RegExp {
+  const letters = [...withoutAccents(name)].map((char) => `${escapeRegExp(char)}\\p{M}*`).join('');
+  return new RegExp(`(?<![\\p{L}\\p{N}\\p{M}_])${letters}(?![\\p{L}\\p{N}\\p{M}_])`, 'giu');
 }
 
 const EDGE_PUNCTUATION = new Set([',', ';', '.', '-', ' ', '\t', '\r', '\n']);
@@ -141,10 +181,11 @@ export function sanitizeResearchCriteriaText(
   for (const name of forbiddenNames) {
     const trimmed = name.trim();
     if (trimmed.length < 2) continue;
-    const re = new RegExp(`\\b${escapeRegExp(trimmed)}\\b`, 'gi');
-    if (re.test(out)) {
+    const spelled = out.normalize('NFD');
+    const without = spelled.replace(nameMatcher(trimmed), '');
+    if (without !== spelled) {
       removed.add('nome/apelido');
-      out = out.replace(re, '').trim();
+      out = without.normalize('NFC').trim();
     }
   }
 
@@ -203,41 +244,70 @@ export function normalizeResearchUrl(raw?: string | null): string | null {
   }
 }
 
-/** Extrai opções curtas do texto/fontes grounded da IA (sempre marcadas como sugestão). */
+const MAX_OPTIONS = 4;
+const LIST_MARK = /^\s*(?:\d+\s*[.)-]|[-*•])\s+/;
+const NUMBER_MARK = /^\s*\d+\s*[.)-]\s+/;
+
+const plain = (text: string): string =>
+  text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`#]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Cada item da lista que a IA devolveu, com o que vier recuado abaixo dele. */
+function listItems(aiText: string): string[] {
+  const lines = aiText.split(/\r?\n/).filter((line) => line.trim());
+  const mark = lines.some((line) => NUMBER_MARK.test(line)) ? NUMBER_MARK : LIST_MARK;
+  const items: string[] = [];
+  for (const line of lines) {
+    if (mark.test(line)) items.push(line.replace(mark, ''));
+    // o que vem antes do primeiro item é só introdução
+    else if (items.length) items[items.length - 1] += ` ${line.replace(LIST_MARK, '')}`;
+  }
+  return items.length ? items : [lines.join(' ')];
+}
+
+/** "Título — descrição", "**Título**: descrição" ou uma frase só. */
+function splitOption(item: string): { title: string; summary: string } {
+  const text = plain(item);
+  const cut = /\s+[—–-]\s+|:\s+/.exec(text);
+  if (cut && cut.index > 0 && cut.index <= 90) {
+    const summary = text.slice(cut.index + cut[0].length).trim();
+    if (summary) return { title: text.slice(0, cut.index).trim(), summary: summary.slice(0, 360) };
+  }
+  const sentence = /^.{10,80}?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+  return { title: sentence.slice(0, 80).replace(/[.\s]+$/, ''), summary: text.slice(0, 360) };
+}
+
+const siteOf = (title: string): string =>
+  withoutAccents(title)
+    .toLowerCase()
+    .replace(/^www\./, '');
+
+/** As opções que a IA escreveu, cada uma com a fonte que ela cita; sem citação, a próxima fonte livre. */
 export function buildGroundedResearchOptions(
   aiText: string,
   sources: ReadonlyArray<{ title: string; url: string }>,
   consultedAt: string,
   linkedNoteReason: string,
 ): ResearchOptionItem[] {
-  const cleanSummary = aiText.trim().slice(0, 360);
-  const validSources = sources
-    .map((s) => ({ title: s.title.trim(), url: normalizeResearchUrl(s.url) }))
-    .filter((s): s is { title: string; url: string } => Boolean(s.url))
-    .slice(0, 4);
-
-  if (validSources.length > 0) {
-    return validSources.map((src, idx) => ({
-      title: src.title || `Opção ${idx + 1}`,
-      summary: idx === 0 && cleanSummary ? cleanSummary : 'Opção encontrada na pesquisa web.',
-      url: src.url,
-      consultedAt,
-      linkedNoteReason,
-      isSuggestion: true,
-      source: 'ai_grounded',
-    }));
-  }
-
-  if (!cleanSummary) return [];
-  return [
-    {
-      title: 'Resumo de sugestões encontradas',
-      summary: cleanSummary,
-      url: null,
-      consultedAt,
-      linkedNoteReason,
-      isSuggestion: true,
-      source: 'ai_grounded',
-    },
-  ];
+  if (!aiText.trim()) return [];
+  const free = sources
+    .map((s) => ({ site: siteOf(s.title.trim()), url: normalizeResearchUrl(s.url) }))
+    .filter((s): s is { site: string; url: string } => Boolean(s.url));
+  const items = listItems(aiText).slice(0, MAX_OPTIONS);
+  const urls = items.map((item) => {
+    const text = withoutAccents(item).toLowerCase();
+    const cited = free.findIndex(({ site }) => site && text.includes(site));
+    return cited < 0 ? null : free.splice(cited, 1)[0].url;
+  });
+  return items.map((item, i) => ({
+    ...splitOption(item),
+    url: urls[i] ?? free.shift()?.url ?? null,
+    consultedAt,
+    linkedNoteReason,
+    isSuggestion: true,
+    source: 'ai_grounded',
+  }));
 }

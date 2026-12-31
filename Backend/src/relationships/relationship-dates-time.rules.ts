@@ -1,3 +1,4 @@
+import { addDays } from '../routine/routine.util';
 import type {
   DateCostLevel,
   DateEnergyRequired,
@@ -201,6 +202,28 @@ export function evaluateNextWeekSpace(
     scheduledProtectedCount,
     suggestedSlots,
   };
+}
+
+/** O que a rotina e o Guardião reservam: o encontro com a ida e a volta. */
+export function spanWithTravel(
+  startMinute: number,
+  durationMinutes: number,
+  travelMinutes: number,
+): { startMinute: number; durationMinutes: number } {
+  const travel = Math.max(0, travelMinutes);
+  // a ida não passa para o dia anterior
+  const start = Math.max(0, startMinute - travel);
+  return {
+    startMinute: start,
+    durationMinutes: Math.min(1440, startMinute - start + durationMinutes + travel),
+  };
+}
+
+/** A primeira data do ritual: o próximo dia da semana escolhido, a partir da data informada. */
+export function firstOnWeekday(date: string, weekday: number | null | undefined): string {
+  if (typeof weekday !== 'number') return date;
+  const current = new Date(`${date}T12:00:00.000Z`).getUTCDay();
+  return addDays(date, (weekday - current + 7) % 7);
 }
 
 /** Converte `YYYY-MM-DD`, minuto inicial local e duração em instantes UTC para `ProtectedWindow`. */

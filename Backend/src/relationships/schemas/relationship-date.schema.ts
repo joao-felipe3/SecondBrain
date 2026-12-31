@@ -17,6 +17,10 @@ export class RelationshipDate extends Document {
   @Prop({ type: String, default: null, index: true })
   nextRemindAt: string | null;
 
+  /** Os dias de todos os avisos dos próximos anos, sem dizer de quê: o servidor os lê com o cofre trancado. */
+  @Prop({ type: [String], default: undefined })
+  remindDays?: string[];
+
   @Prop({ type: Object, required: true })
   encryptedPayload: EncryptedEnvelope;
 

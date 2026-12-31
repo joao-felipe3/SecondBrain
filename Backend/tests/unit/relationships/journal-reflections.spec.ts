@@ -123,7 +123,10 @@ describe('Fase 20 — Fatia 4: serviço de Momentos, Visão de Fora (Item 31), S
         }),
       })),
     };
-    const vault = { requireDek: jest.fn().mockReturnValue(dek) };
+    const vault = {
+      requireDek: jest.fn().mockReturnValue(dek),
+      today: async () => new Date().toISOString().slice(0, 10),
+    };
 
     const service = new RelationshipJournalService(
       personModel as never,
@@ -238,7 +241,10 @@ describe('Fase 20 — Fatia 4: serviço de Momentos, Visão de Fora (Item 31), S
         .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue({ deletedCount: 1 }) })
         .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue({ deletedCount: 0 }) }),
     };
-    const vault = { requireDek: jest.fn().mockReturnValue(dek) };
+    const vault = {
+      requireDek: jest.fn().mockReturnValue(dek),
+      today: async () => new Date().toISOString().slice(0, 10),
+    };
 
     const service = new RelationshipJournalService(
       personModel as never,

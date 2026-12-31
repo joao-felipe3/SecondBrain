@@ -17,7 +17,7 @@ import type {
   UpsertPersonGoalDto,
 } from './relationships.dto';
 import {
-  computeGoodNewsFollowUpDate,
+  defaultFollowUp,
   detectSafetyConcern,
   needsPeriodicReview,
   normalizeLookupText,
@@ -87,10 +87,6 @@ export interface NoteWriteResult {
 export interface ThreadWriteResult {
   thread: ThreadView;
   safetyNotice: SafetySupportNotice;
-}
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function assertObjectId(id: string, label: string): void {
@@ -271,7 +267,7 @@ export class RelationshipsService {
       notesSummary: (dto.notesSummary ?? '').trim(),
       checkInIntervalDays:
         dto.checkInIntervalDays !== undefined ? dto.checkInIntervalDays : role === 'partner' ? null : 21,
-      lastContactAt: role === 'partner' ? null : todayKey(),
+      lastContactAt: role === 'partner' ? null : await this.vault.today(uid),
       lastTopic: (dto.lastTopic ?? '').trim(),
     };
 
@@ -343,7 +339,7 @@ export class RelationshipsService {
     const current = decryptPayload<PersonDecryptedPayload>(dek, doc.encryptedPayload);
     const next: PersonDecryptedPayload = {
       ...current,
-      lastContactAt: todayKey(),
+      lastContactAt: await this.vault.today(uid),
       lastTopic: dto.lastTopic !== undefined ? dto.lastTopic.trim() : (current.lastTopic ?? ''),
     };
     doc.encryptedPayload = encryptPayload(dek, next);
@@ -361,7 +357,8 @@ export class RelationshipsService {
     referenceDate?: string,
   ): Promise<ThoughtOfYouSuggestion[]> {
     const people = await this.listPeople(userId, vaultToken);
-    const today = referenceDate && isDayKey(referenceDate) ? referenceDate : todayKey();
+    const today =
+      referenceDate && isDayKey(referenceDate) ? referenceDate : await this.vault.today(userId);
     const todayMs = Date.parse(`${today}T00:00:00Z`);
 
     return people
@@ -470,8 +467,14 @@ export class RelationshipsService {
 
     let linkedThreadId = prev?.linkedThreadId ?? null;
     let createdThread: ThreadView | null = null;
+    // um marco novo volta a ser lembrado, mesmo que a pessoa já tenha perguntado do anterior
+    const isNewMilestone =
+      nextMilestone !== prev?.nextMilestone || milestoneDate !== prev?.milestoneDate;
 
-    if (nextMilestone) {
+    if (!nextMilestone) {
+      await this.dropLinkedThread(uid, linkedThreadId);
+      linkedThreadId = null;
+    } else {
       const threadPayload: ThreadDecryptedPayload = {
         title: `${dto.title.trim()} — ${nextMilestone}`,
         details: (dto.howToSupport ?? '').trim(),
@@ -489,16 +492,16 @@ export class RelationshipsService {
               $set: {
                 remindAt: milestoneDate,
                 encryptedPayload: encryptPayload(dek, threadPayload),
+                ...(isNewMilestone ? { status: 'open' as const } : {}),
               },
             },
             { returnDocument: 'after' },
           )
           .lean()
           .exec();
-        if (updated) {
-          createdThread = this.decryptThreadDoc(dek, updated);
-        }
-      } else {
+        if (updated) createdThread = this.decryptThreadDoc(dek, updated);
+      }
+      if (!createdThread) {
         const created = await this.threadModel.create({
           userId: uid,
           personId: String(personId),
@@ -536,6 +539,12 @@ export class RelationshipsService {
     };
   }
 
+  /** O marco sai junto com o objetivo: sem isto, o lembrete dele continuaria chegando. */
+  private async dropLinkedThread(uid: string, threadId: string | null | undefined): Promise<void> {
+    if (!threadId || !isValidObjectId(threadId)) return;
+    await this.threadModel.deleteOne({ _id: { $eq: String(threadId) }, userId: { $eq: uid } }).exec();
+  }
+
   async removeGoal(
     userId: string | undefined,
     vaultToken: string | undefined,
@@ -557,6 +566,7 @@ export class RelationshipsService {
       goals: (current.goals ?? []).filter((g) => g.id !== goalId),
     });
     await doc.save();
+    await this.dropLinkedThread(uid, current.goals?.find((g) => g.id === goalId)?.linkedThreadId);
     return this.decryptPersonDoc(dek, doc.toObject());
   }
 
@@ -579,7 +589,7 @@ export class RelationshipsService {
     if (filters.inboxOnly) query.inInbox = { $eq: true };
 
     const docs = await this.noteModel.find(query).sort({ createdAt: -1 }).lean().exec();
-    const today = todayKey();
+    const today = await this.vault.today(uid);
     let list = docs.map((d) => this.decryptNoteDoc(dek, d as unknown as RelationshipNote, today));
 
     if (filters.category && filters.category !== 'all') {
@@ -607,7 +617,8 @@ export class RelationshipsService {
     const inInbox = dto.inInbox ?? !dto.category;
     const category: NoteCategory = dto.category ?? (inInbox ? 'inbox' : 'general');
     const origin: NoteOrigin = dto.origin ?? 'she_told';
-    const observedDate = dto.observedDate && isDayKey(dto.observedDate) ? dto.observedDate : todayKey();
+    const observedDate =
+      dto.observedDate && isDayKey(dto.observedDate) ? dto.observedDate : await this.vault.today(uid);
 
     const payload: NoteDecryptedPayload = {
       text,
@@ -628,7 +639,7 @@ export class RelationshipsService {
 
     const safetyNotice = detectSafetyConcern(text);
     return {
-      note: this.decryptNoteDoc(dek, created.toObject(), todayKey()),
+      note: this.decryptNoteDoc(dek, created.toObject(), await this.vault.today(uid)),
       safetyNotice,
     };
   }
@@ -681,7 +692,7 @@ export class RelationshipsService {
     await doc.save();
 
     return {
-      note: this.decryptNoteDoc(dek, doc.toObject(), todayKey()),
+      note: this.decryptNoteDoc(dek, doc.toObject(), await this.vault.today(uid)),
       safetyNotice: detectSafetyConcern(nextText),
     };
   }
@@ -734,13 +745,12 @@ export class RelationshipsService {
     assertObjectId(dto.personId, 'ID da pessoa');
 
     const kind: ThreadKind = dto.kind ?? 'event';
+    const today = await this.vault.today(uid);
     const targetDate = dto.targetDate && isDayKey(dto.targetDate) ? dto.targetDate : null;
     const followUpDate =
       dto.followUpDate && isDayKey(dto.followUpDate)
         ? dto.followUpDate
-        : kind === 'good_news'
-          ? computeGoodNewsFollowUpDate(targetDate ?? todayKey())
-          : targetDate;
+        : defaultFollowUp(kind, targetDate ?? (kind === 'good_news' ? today : null));
 
     const payload: ThreadDecryptedPayload = {
       title: dto.title.trim(),
@@ -789,7 +799,12 @@ export class RelationshipsService {
       title: dto.title !== undefined ? dto.title.trim() : current.title,
       details: dto.details !== undefined ? dto.details.trim() : current.details,
       targetDate: dto.targetDate !== undefined ? dto.targetDate : current.targetDate,
-      followUpDate: dto.followUpDate !== undefined ? dto.followUpDate : current.followUpDate,
+      followUpDate:
+        dto.followUpDate !== undefined
+          ? dto.followUpDate
+          : dto.targetDate !== undefined && dto.targetDate !== current.targetDate
+            ? defaultFollowUp(doc.kind, dto.targetDate)
+            : current.followUpDate,
       savedForHardDays:
         dto.savedForHardDays !== undefined ? dto.savedForHardDays : current.savedForHardDays,
       celebrationNote:

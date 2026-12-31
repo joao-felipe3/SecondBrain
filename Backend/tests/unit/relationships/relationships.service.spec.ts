@@ -141,6 +141,7 @@ describe('RelationshipVaultService & RelationshipsService (Fase 20 — Fatia 1)'
       deleteMany: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ deletedCount: 1 }) }),
     };
     const blockModel = {
+      countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
       find: jest.fn().mockImplementation((q?: { status?: string }) => ({
         select: () => ({
           lean: () => ({ exec: jest.fn().mockResolvedValue([futureBlockDoc]) }),

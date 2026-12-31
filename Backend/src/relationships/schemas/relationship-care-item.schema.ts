@@ -34,6 +34,10 @@ export class RelationshipCareItem extends Document {
   @Prop({ type: String, default: null })
   routineCommitmentId: string | null;
 
+  /** Os dias em que há lembrete, sem dizer de quê. */
+  @Prop({ type: [String], default: [] })
+  remindDays: string[];
+
   @Prop({ type: Object, required: true })
   encryptedPayload: EncryptedEnvelope;
 

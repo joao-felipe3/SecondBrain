@@ -4,6 +4,7 @@ import type {
   NoteDecryptedPayload,
   SafetyResource,
   SafetySupportNotice,
+  ThreadKind,
 } from './relationships.types';
 
 const SAFETY_RESOURCES: readonly SafetyResource[] = [
@@ -29,35 +30,38 @@ const SAFETY_RESOURCES: readonly SafetyResource[] = [
   },
 ];
 
-const SAFETY_KEYWORDS: readonly string[] = [
-  'medo dele',
-  'medo dela',
-  'tenho medo',
-  'com medo de voltar',
-  'me ameacou',
-  'me ameaça',
-  'ameacou me',
-  'ameaca de morte',
-  'me bateu',
-  'bate em mim',
-  'me empurrou',
-  'agressao fisica',
-  'agrediu',
-  'violencia domestica',
-  'me trancou',
-  'me impede de sair',
-  'controla meu celular',
-  'controla onde vou',
-  'proibe de ver minha familia',
-  'me xinga todo dia',
-  'chantagem emocional grave',
-  'coercao',
-  'perseguicao',
+/** Texto já sem acentos e em minúsculas. Na dúvida, mostra os canais de ajuda: um aviso a mais custa menos que um a menos. */
+const SAFETY_PATTERNS: readonly RegExp[] = [
+  // medo da pessoa, e não "o maior medo dela é avião"
+  /(?<!\b(?:o|maior|grande|principal) )\bmedo (?:d(?:ele|ela)|d[oa] (?:meu|minha) (?:namorad[oa]|marido|espos[oa]|mulher|parceir[oa]|companheir[oa]|ex))\b/,
+  /\bmedo de (?:voltar|ir) (?:pra|para|a) (?:minha )?casa\b/,
+  /\bmedo de (?:apanhar|falar com (?:ele|ela)|contar (?:pra|para) (?:ele|ela))\b/,
+  /\bcom medo de voltar\b/,
+  /\btenho medo\b(?! de (?:altura|avi(?:ao|oes)|voar|barata|aranha|cobra|bicho|inseto|cachorro|gato|cavalo|escuro|dentista|medico|agulha|injecao|palhaco|mar|agua|elevador|trovao|raio|chuva|dirigir|prova|filme|perder|errar|falhar|esquecer|decepcionar|magoar|nao|fracassar|falar em publico))/,
+  /\bme ameac\w*/,
+  /\bameac\w*[- ]me\b/,
+  /\bameac\w* (?:de morte|de me|me |que (?:vai|ia))/,
+  /\b(?:fui|sou|era|foi|sendo|sido) (?:ameacad|agredid|perseguid|coagid|espancad)[oa]\b/,
+  // "me bateu uma saudade" não é agressão
+  /\bme (?:bate|bateu|batia|bater)\b(?! (?:um|uma|umas|aquel[ae]|a|o|as|os|saudades?|vontade|curiosidade|tristeza|fome|sono|preguica|medo|inseguranca)\b)/,
+  /\bbat(?:e|eu|ia|er) em mim\b/,
+  /\bme (?:empurr|espanc|agred|agrid|estrangul|enforc|estape|tranc|humilh|xing)\w*/,
+  /\b(?:ele|ela) (?:ja |sempre |quase )?me (?:chutou|socou|machuc\w+|persegu\w+|forc\w+|obrig\w+)/,
+  /\b(?:levei|tomei|levo|me deu) (?:um |uns |uma )?(?:tapas?|socos?|chutes?|empurr(?:ao|oes)|surra)\b/,
+  /\bapanh(?:o|ei|ava|ando) d(?:ele|ela)\b/,
+  /\b(?:agress(?:ao|oes) fisicas?|agressiv[oa] comigo|agrediu|violencia (?:domestica|fisica|psicologica)|coercao|chantage\w+ emociona(?:l|is)|me chantage\w+)\b/,
+  /(?<!\b(?:cena|cenas|filme|filmes) de )\bperseguicao\b/,
+  /\bstalk\w*/,
+  /\b(?:controla|controlava|vigia|vigiava|fiscaliza) (?:o |a |os |as )?(?:meu|minha|meus|minhas) (?:celular|dinheiro|salario|contas?|cartao|senhas?|roupas?|redes|mensagens|horarios?|vida|amizades|amig[oa]s)\b/,
+  /\bcontrola (?:onde|com quem|o que|quanto|quando) (?:eu )?\w+/,
+  /\bme (?:proib\w+|imped\w+)/,
+  /\bproib\w* (?:de |que eu )(?:sair|saia|ver|veja|falar|fale|trabalhar|trabalhe|estudar|estude|usar|use)\b/,
+  /\b(?:ele|ela) nao me deix(?:a|ou|ava) (?:sair|ver|falar|trabalhar|estudar|usar|encontrar|ter)\b/,
+  /\b(?:forc|obrig)\w+ .{0,15}(?:sexo|transar)\b/,
 ];
 
 export function normalizeLookupText(raw: string): string {
   return raw
-    .slice(0, 2000)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
@@ -69,7 +73,7 @@ export function normalizeLookupText(raw: string): string {
  */
 export function detectSafetyConcern(rawText: string): SafetySupportNotice {
   const normalized = normalizeLookupText(rawText);
-  const matched = SAFETY_KEYWORDS.some((kw) => normalized.includes(kw));
+  const matched = SAFETY_PATTERNS.some((pattern) => pattern.test(normalized));
   if (!matched) {
     return { triggered: false, message: '', resources: [] };
   }
@@ -100,6 +104,7 @@ const LOCAL_CATEGORY_RULES: readonly CategoryRule[] = [
       'gluten',
       'amendoim',
       'camarao',
+      'camaroes',
     ],
   },
   {
@@ -112,6 +117,7 @@ const LOCAL_CATEGORY_RULES: readonly CategoryRule[] = [
       'sapato',
       'tenis',
       'anel',
+      'aneis',
       'camiseta',
       'vestido',
       'numero 3',
@@ -199,11 +205,18 @@ const LOCAL_CATEGORY_RULES: readonly CategoryRule[] = [
   },
 ];
 
+/** A palavra inteira, com plural e verbo conjugado: "anel" não está em "janela", nem "prova" em "provavelmente". */
+const mentions = (text: string, keyword: string): boolean => {
+  // "numero 3" vale para 37
+  const ending = /\d$/.test(keyword) ? '\\d*' : '(?:s|es|r|m|va|vam|ndo)?';
+  return new RegExp(`\\b${keyword}${ending}\\b`).test(text);
+};
+
 /** Sugestão local de categoria para a caixa de entrada (Item 8 — sem IA). */
 export function suggestNoteCategory(rawText: string): { category: NoteCategory; reason: string } {
   const normalized = normalizeLookupText(rawText);
   for (const rule of LOCAL_CATEGORY_RULES) {
-    if (rule.keywords.some((kw) => normalized.includes(kw))) {
+    if (rule.keywords.some((kw) => mentions(normalized, kw))) {
       return { category: rule.category, reason: rule.reason };
     }
   }
@@ -233,4 +246,11 @@ export function needsPeriodicReview(note: NoteDecryptedPayload, todayKey: string
 /** Boas notícias ganham lembrete dias depois para perguntar como seguiu ou comemorar (Item 10). */
 export function computeGoodNewsFollowUpDate(eventDate: string): string {
   return addDays(eventDate, 4);
+}
+
+/** Quando perguntar, se a pessoa não escolheu: "como foi?" só faz sentido depois do acontecimento (Item 9). */
+export function defaultFollowUp(kind: ThreadKind, targetDate: string | null): string | null {
+  if (!targetDate) return null;
+  if (kind === 'good_news') return computeGoodNewsFollowUpDate(targetDate);
+  return kind === 'event' ? addDays(targetDate, 1) : targetDate;
 }

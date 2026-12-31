@@ -25,7 +25,11 @@ export class RelationshipVault extends Document {
   @Prop({ default: false })
   paused: boolean;
 
-  /** Notificação discreta por padrão ("você tem um lembrete"), também no relógio (Item 41). */
+  /** O último dia em que o aviso discreto saiu no celular: o mesmo lembrete não se repete no dia seguinte. */
+  @Prop({ type: String, default: null })
+  lastNoticeDay: string | null;
+
+  /** Aviso discreto no celular e no relógio ("você tem um lembrete", Item 41). Desligado, só dentro do app. */
   @Prop({ default: true })
   discreteNotifications: boolean;
 

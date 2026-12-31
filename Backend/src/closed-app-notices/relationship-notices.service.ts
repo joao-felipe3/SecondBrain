@@ -4,23 +4,32 @@ import { Model } from 'mongoose';
 import { runsBackgroundWork } from '../config/env';
 import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
-import { PushService, mayArriveLater } from '../notifications-push/push.service';
+import { PushService, retryLater } from '../notifications-push/push.service';
+import { dueFilters, NOTICE_GRACE_DAYS } from '../relationships/relationship-due.rules';
+import { RelationshipCareItem } from '../relationships/schemas/relationship-care-item.schema';
 import { RelationshipDate } from '../relationships/schemas/relationship-date.schema';
 import { RelationshipGift } from '../relationships/schemas/relationship-gift.schema';
+import { RelationshipProtectedBlock } from '../relationships/schemas/relationship-protected-block.schema';
 import { RelationshipThread } from '../relationships/schemas/relationship-thread.schema';
 import { RelationshipVault } from '../relationships/schemas/relationship-vault.schema';
+import { addDays } from '../routine/routine.util';
 import { SettingsService } from '../settings/settings.service';
 import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
-import { JobQueue } from '../shared/jobs/job-queue.service';
+import { JobPostponed, JobQueue } from '../shared/jobs/job-queue.service';
 import { RELATIONSHIP_JOB } from './notice-jobs';
 
 const CHECK_EVERY_MS = 5 * 60_000;
 /** Hora local mínima para avisos discretos do Quarto & Diário (09:00), sem acordar de madrugada. */
 const REMINDER_START_MINUTE = 9 * 60;
+/** No horário de silêncio, tenta de novo daqui a meia hora, ainda no mesmo dia. */
+const QUIET_RECHECK_MS = 30 * 60_000;
+
+const CAN_NOTIFY = { paused: { $ne: true }, discreteNotifications: { $ne: false } };
 
 /**
  * Leva para o celular e relógio os lembretes discretos da Fase 20 (Itens 9, 15, 19 e 41):
- * fios abertos, datas importantes escalonadas e prazos de compra de presentes.
+ * fios abertos, datas importantes escalonadas, prazos de compra de presentes, ajudas combinadas e reservas.
+ * Cada lembrete avisa uma vez só: `lastNoticeDay` guarda até que dia já foi avisado.
  * NUNCA inclui nome, assunto nem conteúdo — apenas "Você tem um lembrete" (inclusive no relógio).
  * Silencia completamente quando o Quarto está pausado (Item 45).
  */
@@ -39,6 +48,9 @@ export class RelationshipNoticesService implements OnModuleInit, OnModuleDestroy
     private readonly push: PushService,
     private readonly queue: JobQueue,
     private readonly absences: AbsenceCalendar,
+    @InjectModel(RelationshipCareItem.name) private readonly care: Model<RelationshipCareItem>,
+    @InjectModel(RelationshipProtectedBlock.name)
+    private readonly blocks: Model<RelationshipProtectedBlock>,
   ) {}
 
   onModuleInit(): void {
@@ -60,18 +72,14 @@ export class RelationshipNoticesService implements OnModuleInit, OnModuleDestroy
 
   /** Enfileira no máximo 1 aviso discreto por dia quando há lembretes vencendo no Quarto. */
   async sweep(now: Date = new Date()): Promise<void> {
-    const activeVaults = await this.vaults
-      .find({ paused: { $ne: true } })
-      .select('userId')
-      .lean()
-      .exec();
+    const activeVaults = await this.vaults.find(CAN_NOTIFY).select('userId lastNoticeDay').lean().exec();
 
-    for (const { userId } of activeVaults) {
+    for (const { userId, lastNoticeDay } of activeVaults) {
       if (!(await this.wantsPush(userId))) continue;
       const { day, minute } = await this.localTime(userId, now);
       if (minute < REMINDER_START_MINUTE) continue;
       if ((await this.absences.away(userId)).has(day)) continue;
-      if ((await this.countDueReminders(userId, day)) === 0) continue;
+      if (!(await this.hasNews(userId, day, lastNoticeDay))) continue;
 
       await this.queue.add(RELATIONSHIP_JOB, `rel:${userId}:${day}`, { userId, day }, now);
       this.queue.wake();
@@ -84,14 +92,11 @@ export class RelationshipNoticesService implements OnModuleInit, OnModuleDestroy
     if (!(await this.wantsPush(userId))) return;
 
     const vault = await this.vaults
-      .findOne({ userId: { $eq: userId } })
-      .select('paused')
+      .findOne({ userId: { $eq: userId }, ...CAN_NOTIFY })
+      .select('lastNoticeDay')
       .lean()
       .exec();
-    if (!vault || vault.paused === true) return;
-
-    const dueCount = await this.countDueReminders(userId, day);
-    if (dueCount === 0) return;
+    if (!vault || !(await this.hasNews(userId, day, vault.lastNoticeDay))) return;
 
     const result = await this.push.sendPush(
       userId,
@@ -107,35 +112,30 @@ export class RelationshipNoticesService implements OnModuleInit, OnModuleDestroy
       },
       now,
     );
-    if (mayArriveLater(result)) {
-      throw new Error(`O lembrete discreto não saiu ainda: ${result.reason}`);
+    if (result.sent) {
+      await this.vaults.updateOne({ userId: { $eq: userId } }, { $set: { lastNoticeDay: day } }).exec();
+      return;
     }
+    if (result.reason === 'quiet-hours') {
+      throw new JobPostponed(new Date(now.getTime() + QUIET_RECHECK_MS), result.reason);
+    }
+    retryLater(result);
   }
 
-  private async countDueReminders(userId: string, day: string): Promise<number> {
-    const [dueThreads, dueDates, dueGifts] = await Promise.all([
-      this.threads
-        .countDocuments({
-          userId: { $eq: userId },
-          status: { $eq: 'open' },
-          remindAt: { $ne: null, $lte: day },
-        })
-        .exec(),
-      this.dates
-        .countDocuments({
-          userId: { $eq: userId },
-          nextRemindAt: { $ne: null, $lte: day },
-        })
-        .exec(),
-      this.gifts
-        .countDocuments({
-          userId: { $eq: userId },
-          status: { $in: ['idea', 'planned'] },
-          orderDeadlineAt: { $ne: null, $lte: day },
-        })
-        .exec(),
+  /** Se há lembrete que ainda não foi avisado. */
+  private async hasNews(userId: string, day: string, lastNoticeDay?: string | null): Promise<boolean> {
+    const oldest = addDays(day, -NOTICE_GRACE_DAYS);
+    const after = lastNoticeDay && lastNoticeDay > oldest ? lastNoticeDay : oldest;
+    if (after >= day) return false;
+    const due = dueFilters(userId, day, after);
+    const counts = await Promise.all([
+      this.threads.countDocuments(due.threads).exec(),
+      this.dates.countDocuments(due.dates).exec(),
+      this.gifts.countDocuments(due.gifts).exec(),
+      this.care.countDocuments(due.care).exec(),
+      this.blocks.countDocuments(due.blocks).exec(),
     ]);
-    return dueThreads + dueDates + dueGifts;
+    return counts.some((count) => count > 0);
   }
 
   private async wantsPush(userId: string): Promise<boolean> {

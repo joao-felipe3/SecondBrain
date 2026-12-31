@@ -47,6 +47,12 @@ export class RelationshipsController {
     return this.vault.unlockVault(userId, dto);
   }
 
+  @Post('vault/recovery-code')
+  @ApiOperation({ summary: 'Gerar outro código de recuperação (o anterior deixa de valer)' })
+  renewRecoveryCode(@CurrentUser() userId: string, @Headers('x-vault-token') vaultToken?: string) {
+    return this.vault.renewRecoveryCode(userId, vaultToken);
+  }
+
   @Post('vault/lock')
   @ApiOperation({ summary: 'Trancar o Diário imediatamente limpando a chave da memória' })
   lockVault(@CurrentUser() userId: string, @Headers('x-vault-token') vaultToken?: string) {
