@@ -10,7 +10,11 @@ import type { SafetySupportNotice } from '../relationships.types';
 interface CareGiftsDeps {
   apiRequest: <T>(
     endpoint: string,
-    options?: { method?: string; body?: unknown; headers?: Record<string, string> },
+    options?: {
+      method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+      body?: unknown;
+      headers?: Record<string, string>;
+    },
   ) => Promise<T>;
   vaultHeaders: () => Record<string, string>;
   run: <T>(fallback: string, fn: () => Promise<T>) => Promise<T | null>;
