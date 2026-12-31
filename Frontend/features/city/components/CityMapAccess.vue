@@ -22,8 +22,8 @@ const { isFocusMode } = useFocusMode();
 const route = inject(routeLocationKey, null);
 const pagePath = computed(() => route?.path?.toLowerCase().replace(/\/+$/, '') || '');
 const onMapPage = computed(() => pagePath.value === '/city');
-// o Portão já tem o "‹ Athenodora" no topo, e o botão flutuante cobria o conteúdo
-const onGatePage = computed(() => pagePath.value === '/city/gate');
+// o Portão e a Academia têm a própria volta ao mapa, e o botão flutuante cobria o conteúdo
+const onGatePage = computed(() => ['/city/gate', '/academy'].includes(pagePath.value));
 const visible = computed(() => !isFocusMode.value && !onMapPage.value);
 </script>
 
