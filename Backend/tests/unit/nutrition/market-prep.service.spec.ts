@@ -48,6 +48,7 @@ describe('MarketPrepService (Fase 19 — Fatia 2)', () => {
       shoppingModel as never,
       prepModel as never,
       nutritionMock,
+      { getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }) } as never,
       commitmentsMock,
     );
   });

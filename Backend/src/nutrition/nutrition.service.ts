@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { RoutineService } from '../routine/routine.service';
 import { addDays } from '../routine/routine.util';
 import { userIdOr } from '../shared/user/default-user';
@@ -18,10 +19,10 @@ import {
   deriveWeekMealSlotsFromRoutine,
   evaluateRecipeForSlot,
   mergeRoutineIntoMealSlots,
-  mondayOfWeek,
   normalizeTagList,
   normalizeTrainingDays,
 } from './nutrition.rules';
+import { weekStartFor } from './nutrition-today';
 import type {
   DefaultMealSlot,
   HealthGoal,
@@ -264,6 +265,7 @@ export class NutritionService {
     @InjectModel(NutritionRecipe.name) private readonly recipeModel: Model<NutritionRecipe>,
     @InjectModel(WeeklyMealPlan.name) private readonly planModel: Model<WeeklyMealPlan>,
     private readonly routine: RoutineService,
+    private readonly ledger: GameLedgerService,
     @Optional() @InjectModel(PantryItem.name) private readonly pantryModel?: Model<PantryItem>,
     @Optional() @InjectModel(ShoppingList.name) private readonly shoppingModel?: Model<ShoppingList>,
     @Optional() @InjectModel(BatchPrepPlan.name) private readonly prepModel?: Model<BatchPrepPlan>,
@@ -457,7 +459,7 @@ export class NutritionService {
 
   async getWeekPlan(userId: string | undefined, weekStartRaw?: string): Promise<WeeklyMealPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const [profile, existing] = await Promise.all([
       this.getProfile(uid),
       this.planModel
@@ -516,7 +518,7 @@ export class NutritionService {
     weekStartRaw?: string,
   ): Promise<WeeklyMealPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const profile = await this.getProfile(uid);
     const derived = await this.deriveSlots(uid, weekStart, profile);
     const existing = await this.planModel
@@ -580,7 +582,7 @@ export class NutritionService {
   ): Promise<WeeklyMealPlanView> {
     const uid = userIdOr(userId);
     const inferredDate = slotId.slice(0, 10);
-    const weekStart = mondayOfWeek(dto.weekStart ?? inferredDate);
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart ?? inferredDate);
     const profile = await this.getProfile(uid);
     const plan = await this.ensurePersistedWeekPlan(uid, weekStart, profile);
 
@@ -617,7 +619,7 @@ export class NutritionService {
     weekStartRaw?: string,
   ): Promise<WeeklyMealPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw ?? slotId.slice(0, 10));
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw ?? slotId.slice(0, 10));
     const profile = await this.getProfile(uid);
     const plan = await this.ensurePersistedWeekPlan(uid, weekStart, profile);
 
@@ -650,7 +652,7 @@ export class NutritionService {
 
   async repeatWeekPlan(userId: string | undefined, dto: RepeatWeekPlanDto): Promise<WeeklyMealPlanView> {
     const uid = userIdOr(userId);
-    const targetWeekStart = mondayOfWeek(dto.targetWeekStart);
+    const targetWeekStart = await weekStartFor(this.ledger, uid, dto.targetWeekStart);
     const profile = await this.getProfile(uid);
 
     let source: WeeklyMealPlan | null = null;
@@ -662,7 +664,7 @@ export class NutritionService {
       if (!source) throw new NotFoundException('Cardápio salvo não encontrado.');
     } else {
       const sourceWeek = dto.sourceWeekStart
-        ? mondayOfWeek(dto.sourceWeekStart)
+        ? await weekStartFor(this.ledger, uid, dto.sourceWeekStart)
         : addDays(targetWeekStart, -7);
       source = await this.planModel
         .findOne({ userId: { $eq: uid }, isTemplate: { $eq: false }, weekStart: { $eq: sourceWeek } })
@@ -737,7 +739,7 @@ export class NutritionService {
     const name = dto.templateName?.trim();
     if (!name) throw new BadRequestException('Dê um nome ao cardápio salvo.');
 
-    const weekStart = mondayOfWeek(dto.weekStart);
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart);
     const current = await this.getWeekPlan(uid, weekStart);
     const created = await this.planModel.create({
       userId: uid,

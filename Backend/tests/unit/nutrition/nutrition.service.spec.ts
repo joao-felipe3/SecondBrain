@@ -51,6 +51,7 @@ describe('NutritionService (Fase 19 — Fatia 1)', () => {
       recipeModel as never,
       planModel as never,
       routineMock,
+      { getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }) } as never,
     );
   });
 

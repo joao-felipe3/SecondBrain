@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { GamificationModule } from '../gamification/gamification.module';
 import { RoutineModule } from '../routine/routine.module';
 import { MarketPrepController } from './market-prep.controller';
 import { MarketPrepService } from './market-prep.service';
@@ -28,7 +29,7 @@ const nutritionFeature = MongooseModule.forFeature([
 ]);
 
 @Module({
-  imports: [nutritionFeature, RoutineModule],
+  imports: [nutritionFeature, RoutineModule, GamificationModule],
   controllers: [NutritionController, MarketPrepController, NutritionIntakeController],
   providers: [NutritionService, MarketPrepService, NutritionIntakeService],
   exports: [NutritionService, MarketPrepService, NutritionIntakeService, nutritionFeature],
