@@ -160,7 +160,7 @@ export function useDatesAndTime(deps: DatesTimeDeps) {
       deps.notice.value =
         res.createdCount && res.createdCount > 1
           ? `${res.createdCount} ocorrências semanais do ritual reservadas como "Reservado" na rotina.`
-          : 'Tempo protegido reservado na rotina como "Reservado" (Guardião e avisos de trabalho silenciados na janela).';
+          : 'Tempo protegido reservado na rotina como "Reservado" (o Guardião cobre as distrações e os avisos esperam).';
       void refreshWeekWarning(personId);
     }
     return res;

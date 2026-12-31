@@ -129,6 +129,7 @@
 import { reactive, ref } from 'vue';
 import { formatShortDate } from '~/features/home/kitchen.types';
 import type { ImportantDateView } from '../care-gifts.types';
+import { useAfterSave } from '../composables/useAfterSave';
 
 const props = defineProps<{
   personId: string;
@@ -142,6 +143,7 @@ const emit = defineEmits<{
   'delete-date': [id: string];
 }>();
 
+const afterSave = useAfterSave();
 const dateForm = reactive({ title: '', exactDate: '', leadDaysText: '21, 7, 1', recurringYearly: true });
 const editingDateId = ref<string | null>(null);
 const dateEditForm = reactive({
@@ -168,8 +170,10 @@ function submitDate() {
     recurringYearly: dateForm.recurringYearly,
     leadDays: parseLeadDays(dateForm.leadDaysText),
   });
-  dateForm.title = '';
-  dateForm.exactDate = '';
+  afterSave(() => {
+    dateForm.title = '';
+    dateForm.exactDate = '';
+  });
 }
 
 function startDateEdit(d: ImportantDateView) {
@@ -188,6 +192,8 @@ function saveDateEdit(id: string) {
     recurringYearly: dateEditForm.recurringYearly,
     leadDays: parseLeadDays(dateEditForm.leadDaysText),
   });
-  editingDateId.value = null;
+  afterSave(() => {
+    editingDateId.value = null;
+  });
 }
 </script>

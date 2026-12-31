@@ -36,10 +36,12 @@
         <label>
           <span>Foto (PNG/JPEG/WebP — opcional)</span>
           <input
+            ref="photoInput"
             type="file"
             accept="image/png,image/jpeg,image/webp"
             class="kitchen-input"
             data-input="moment-photo"
+            @click="emit('picking-photo')"
             @change="onPhotoSelected"
           />
         </label>
@@ -61,15 +63,22 @@
         />
       </label>
 
+      <img
+        v-if="form.photoDataUrl"
+        :src="form.photoDataUrl"
+        alt="Foto escolhida"
+        class="moment-photo-preview"
+        data-photo-preview="true"
+      />
       <p v-if="photoError" class="kitchen-banner is-error" role="alert">{{ photoError }}</p>
 
       <button
         type="submit"
         class="kitchen-btn is-primary is-sm"
-        :disabled="busy || !form.text.trim()"
+        :disabled="busy || readingPhoto || !form.text.trim()"
         data-action="add-moment"
       >
-        + Guardar momento na linha do tempo
+        {{ readingPhoto ? 'Preparando a foto…' : '+ Guardar momento na linha do tempo' }}
       </button>
     </form>
 
@@ -101,8 +110,11 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
+import { todayKey } from '~/composables/utils/dayKeys';
 import { formatShortDate } from '~/features/home/kitchen.types';
+import { useAfterSave } from '../composables/useAfterSave';
 import type { MomentView } from '../journal.types';
+import { readPhoto } from '../photo.util';
 
 const props = defineProps<{
   personId: string;
@@ -114,35 +126,35 @@ const emit = defineEmits<{
   'create-moment': [payload: Record<string, unknown>];
   'delete-moment': [id: string];
   'export-album': [];
+  'picking-photo': [];
 }>();
 
+const afterSave = useAfterSave();
+const photoInput = ref<HTMLInputElement | null>(null);
+const readingPhoto = ref(false);
 const photoError = ref<string | null>(null);
 const form = reactive({
   title: '',
-  date: new Date().toISOString().slice(0, 10),
+  date: todayKey(),
   text: '',
   photoDataUrl: null as string | null,
   photoCaption: '',
 });
 
-function onPhotoSelected(event: Event) {
+async function onPhotoSelected(event: Event) {
   photoError.value = null;
   const input = event.target as HTMLInputElement | null;
   const file = input?.files?.[0];
-  if (!file) {
-    form.photoDataUrl = null;
-    return;
+  form.photoDataUrl = null;
+  if (!file) return;
+  readingPhoto.value = true;
+  try {
+    form.photoDataUrl = await readPhoto(file);
+  } catch {
+    photoError.value = 'Não foi possível abrir esta foto. Tente outra, em JPEG ou PNG.';
+  } finally {
+    readingPhoto.value = false;
   }
-  if (file.size > 680_000) {
-    photoError.value = 'A imagem deve ter no máximo ~680 KB para cifrar com agilidade.';
-    form.photoDataUrl = null;
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    form.photoDataUrl = typeof reader.result === 'string' ? reader.result : null;
-  };
-  reader.readAsDataURL(file);
 }
 
 function submitMoment() {
@@ -155,9 +167,12 @@ function submitMoment() {
     photoDataUrl: form.photoDataUrl,
     photoCaption: form.photoCaption.trim(),
   });
-  form.title = '';
-  form.text = '';
-  form.photoDataUrl = null;
-  form.photoCaption = '';
+  afterSave(() => {
+    form.title = '';
+    form.text = '';
+    form.photoDataUrl = null;
+    form.photoCaption = '';
+    if (photoInput.value) photoInput.value.value = '';
+  });
 }
 </script>

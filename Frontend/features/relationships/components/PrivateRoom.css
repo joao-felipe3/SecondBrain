@@ -26,3 +26,35 @@
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 0.65rem;
 }
+
+.moment-photo-preview {
+  display: block;
+  max-width: 160px;
+  max-height: 160px;
+  border-radius: 8px;
+}
+
+/* o erro acompanha a rolagem: o formulário que falhou pode estar longe do topo */
+.private-room > .kitchen-banner.is-error {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  background: #4a1d1d;
+}
+
+/* no celular, as abas ficam numa linha só e a captura aparece sem rolar */
+@media (max-width: 640px) {
+  .private-room.is-open .hero-house-subtitle {
+    display: none;
+  }
+
+  .private-room .kitchen-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .private-room .kitchen-tab {
+    flex: none;
+  }
+}

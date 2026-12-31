@@ -20,6 +20,7 @@ interface JournalDeps {
   run: <T>(fallback: string, fn: () => Promise<T>) => Promise<T | null>;
   notice: Ref<string | null>;
   safetyNotice: Ref<SafetySupportNotice | null>;
+  saveToDevice: (name: string, text: string, type: string, saved: string) => Promise<void>;
 }
 
 export function useRelationshipJournal(deps: JournalDeps) {
@@ -87,15 +88,13 @@ export function useRelationshipJournal(deps: JournalDeps) {
         { method: 'GET', headers: deps.vaultHeaders() },
       ),
     );
-    if (res && typeof window !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const blob = new Blob([res.html], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = res.fileName;
-      a.click();
-      URL.revokeObjectURL(url);
-      deps.notice.value = `Álbum com ${res.count} momento(s) baixado em HTML offline.`;
+    if (res) {
+      await deps.saveToDevice(
+        res.fileName,
+        res.html,
+        'text/html',
+        `Álbum com ${res.count} momento(s) salvo em HTML, para abrir sem internet.`,
+      );
     }
     return res;
   }

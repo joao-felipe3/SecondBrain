@@ -148,6 +148,7 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
 import { formatShortDate } from '~/features/home/kitchen.types';
+import { useAfterSave } from '../composables/useAfterSave';
 import type { RelationshipPersonItem } from '../relationships.types';
 
 const props = defineProps<{
@@ -171,6 +172,7 @@ const emit = defineEmits<{
   'remove-goal': [personId: string, goalId: string];
 }>();
 
+const afterSave = useAfterSave();
 const circleForm = reactive({ name: '', relation: '', lastTopic: '' });
 const goalForm = reactive({
   title: '',
@@ -187,9 +189,11 @@ function submitCircle() {
     relation: circleForm.relation.trim(),
     lastTopic: circleForm.lastTopic.trim(),
   });
-  circleForm.name = '';
-  circleForm.relation = '';
-  circleForm.lastTopic = '';
+  afterSave(() => {
+    circleForm.name = '';
+    circleForm.relation = '';
+    circleForm.lastTopic = '';
+  });
 }
 
 function submitGoal() {
@@ -201,10 +205,12 @@ function submitGoal() {
     milestoneDate: goalForm.milestoneDate || null,
     howToSupport: goalForm.howToSupport.trim(),
   });
-  goalForm.title = '';
-  goalForm.whyItMatters = '';
-  goalForm.nextMilestone = '';
-  goalForm.milestoneDate = '';
-  goalForm.howToSupport = '';
+  afterSave(() => {
+    goalForm.title = '';
+    goalForm.whyItMatters = '';
+    goalForm.nextMilestone = '';
+    goalForm.milestoneDate = '';
+    goalForm.howToSupport = '';
+  });
 }
 </script>

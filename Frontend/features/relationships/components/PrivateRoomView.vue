@@ -1,5 +1,5 @@
 <template>
-  <main class="hero-house-page">
+  <main class="hero-house-page private-room" :class="{ 'is-open': vault.vaultToken.value }">
     <header class="hero-house-header">
       <div class="hero-house-title-wrap">
         <NuxtLink to="/home" class="kitchen-back-link">← Casa do Herói (Cozinha)</NuxtLink>
@@ -30,17 +30,18 @@
       {{ vault.error.value }}
     </div>
 
-    <!-- Código de recuperação único exibido uma vez na criação (Item 40) -->
+    <!-- Código de recuperação (Item 40): só com o Quarto aberto, até a pessoa anotar -->
     <section
-      v-if="vault.freshRecoveryCode.value"
+      v-if="vault.vaultToken.value && vault.freshRecoveryCode.value"
+      ref="recoveryBanner"
       class="profile-card recovery-code-banner"
       role="alert"
       data-recovery-banner="true"
     >
       <h3>🔑 Guarde seu código de recuperação único</h3>
       <p class="kitchen-muted">
-        Este código aparece <strong>uma única vez</strong>. Se você esquecer a senha do Diário, ele é a
-        única forma de recuperar seus registros cifrados.
+        Ele fica aqui até você dizer que anotou. Se você esquecer a senha do Diário, ele é a única forma
+        de recuperar seus registros cifrados. Códigos anteriores não valem mais.
       </p>
       <p class="recovery-code-display" data-recovery-code="true">{{ vault.freshRecoveryCode.value }}</p>
       <button
@@ -159,7 +160,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import '~/features/home/components/HeroHouse.css';
 import { useRelationshipsVault } from '../composables/useRelationshipsVault';
 import PrivateRoomTabsPanel, { type RoomTabId } from './PrivateRoomTabsPanel.vue';
@@ -169,6 +170,10 @@ import './PrivateRoom.css';
 const activeTab = ref<RoomTabId>('capture');
 const partnerDraft = reactive({ displayName: '', nickname: '', supportStyle: '' });
 const vault = useRelationshipsVault();
+
+// o botão de gerar outro código fica no fim da página, e o código aparece no topo
+const recoveryBanner = ref<HTMLElement | null>(null);
+watch(recoveryBanner, (banner) => banner?.scrollIntoView?.({ block: 'center' }));
 
 const openThreadsCount = computed(() => vault.threads.value.filter((t) => t.status === 'open').length);
 
@@ -203,13 +208,14 @@ async function selectPerson(personId: string) {
 
 async function createFirstPartner() {
   if (!partnerDraft.displayName.trim()) return;
-  await vault.savePerson({
+  const saved = await vault.savePerson({
     displayName: partnerDraft.displayName.trim(),
     nickname: partnerDraft.nickname.trim(),
     role: 'partner',
     isPrimaryPartner: true,
     essentials: { supportStyle: partnerDraft.supportStyle.trim() },
   });
+  if (!saved) return;
   partnerDraft.displayName = '';
   partnerDraft.nickname = '';
   partnerDraft.supportStyle = '';

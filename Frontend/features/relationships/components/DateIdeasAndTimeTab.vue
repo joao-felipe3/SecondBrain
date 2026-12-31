@@ -188,6 +188,17 @@
           <input v-model="ideaForm.needsReservation" type="checkbox" data-toggle="date-idea-reserve" />
           <span>Precisa de reserva prévia</span>
         </label>
+        <label v-if="ideaForm.needsReservation">
+          <span>Reservar quantos dias antes</span>
+          <input
+            v-model.number="ideaForm.reservationLeadDays"
+            type="number"
+            min="0"
+            max="60"
+            class="kitchen-input"
+            data-input="date-idea-reservation-lead"
+          />
+        </label>
 
         <button
           type="submit"
@@ -249,6 +260,8 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import { todayKey } from '~/composables/utils/dayKeys';
+import { useAfterSave } from '../composables/useAfterSave';
 import {
   DATE_COST_LABELS,
   DATE_ENERGY_LABELS,
@@ -294,12 +307,13 @@ const filterNewOnly = ref(false);
 const prefillIdea = ref<DateIdeaView | null>(null);
 
 const suggestForm = reactive({
-  date: new Date().toISOString().slice(0, 10),
+  date: todayKey(),
   maxBudgetBrl: null as number | null,
   weather: 'any' as DateWeatherFit,
   onlyNewTogether: false,
 });
 
+const afterSave = useAfterSave();
 const ideaForm = reactive({
   title: '',
   costLevel: 'low' as DateCostLevel,
@@ -309,6 +323,7 @@ const ideaForm = reactive({
   weather: 'any' as DateWeatherFit,
   energyRequired: 'medium' as DateEnergyRequired,
   needsReservation: false,
+  reservationLeadDays: 2,
   reservationInfo: '',
 });
 
@@ -344,11 +359,16 @@ function submitIdea() {
     weather: ideaForm.weather,
     energyRequired: ideaForm.energyRequired,
     needsReservation: ideaForm.needsReservation,
+    ...(ideaForm.needsReservation
+      ? { reservationLeadDays: Math.max(0, Math.min(60, ideaForm.reservationLeadDays || 0)) }
+      : {}),
     reservationInfo: ideaForm.reservationInfo.trim(),
   });
-  ideaForm.title = '';
-  ideaForm.estimatedCostBrl = null;
-  ideaForm.needsReservation = false;
-  ideaForm.reservationInfo = '';
+  afterSave(() => {
+    ideaForm.title = '';
+    ideaForm.estimatedCostBrl = null;
+    ideaForm.needsReservation = false;
+    ideaForm.reservationInfo = '';
+  });
 }
 </script>

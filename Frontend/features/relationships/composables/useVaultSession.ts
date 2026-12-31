@@ -8,6 +8,10 @@ import {
   writeLocalBiometricId,
 } from '../vault-biometric.util';
 
+/** Tempo entre o toque e a janela de escolher arquivo tomar a tela, e quanto esperar por ela. */
+const PICKER_OPENS_MS = 4_000;
+const PICKER_WAIT_MS = 3 * 60_000;
+
 /** Sessão do Diário Trancado (Item 40): token somente em memória, auto-bloqueio e biometria WebAuthn. */
 export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () => void) {
   const { fetch: apiRequest } = useApiFetch();
@@ -22,6 +26,10 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
   const error = ref<string | null>(null);
 
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  let awayTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastContactAt = 0;
+  let pickerOpenedAt = 0;
+  let lastSave: Promise<boolean> = Promise.resolve(true);
 
   function vaultHeaders(): Record<string, string> {
     return vaultToken.value ? { 'x-vault-token': vaultToken.value } : {};
@@ -36,11 +44,43 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
     }, minutes * 60_000);
   }
 
-  async function run<T>(fallback: string, fn: () => Promise<T>): Promise<T | null> {
+  function run<T>(fallback: string, fn: () => Promise<T>): Promise<T | null> {
+    const saving = attempt(fallback, fn);
+    lastSave = saving.then((result) => result !== null);
+    return saving;
+  }
+
+  /** Só depois que o pedido em curso der certo. Se falhar, `done` não roda e o texto continua na tela. */
+  function afterSave(done: () => void) {
+    void lastSave.then((ok) => {
+      if (ok) done();
+    });
+  }
+
+  /** Escrever também é atividade: adia o bloqueio daqui e o do servidor, que só vê os pedidos. */
+  function onActivity() {
+    if (!vaultToken.value) return;
+    resetIdleTimer();
+    const minutes = vaultStatus.value?.autoLockMinutes ?? 10;
+    if (Date.now() - lastContactAt < (minutes * 60_000) / 3) return;
+    lastContactAt = Date.now();
+    void apiRequest<VaultStatus>('/relationships/vault/status', {
+      method: 'GET',
+      headers: vaultHeaders(),
+    }).catch(() => undefined);
+  }
+
+  /** Escolher uma foto ou onde salvar tira o app da frente; isso não é sair do Quarto. */
+  function expectPicker() {
+    pickerOpenedAt = Date.now();
+  }
+
+  async function attempt<T>(fallback: string, fn: () => Promise<T>): Promise<T | null> {
     busy.value = true;
     error.value = null;
     try {
       const result = await fn();
+      lastContactAt = Date.now();
       resetIdleTimer();
       return result;
     } catch (err) {
@@ -113,9 +153,10 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
       clearTimeout(idleTimer);
       idleTimer = null;
     }
+    if (awayTimer) clearTimeout(awayTimer);
+    awayTimer = null;
     const token = vaultToken.value;
     vaultToken.value = null;
-    freshRecoveryCode.value = null;
     onLocked();
     if (token) {
       await apiRequest('/relationships/vault/lock', {
@@ -127,6 +168,19 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
       vaultStatus.value = { ...vaultStatus.value, unlocked: false };
     }
     if (reason) notice.value = reason;
+  }
+
+  /** Troca o código de recuperação; o anterior deixa de valer. */
+  async function renewRecoveryCode() {
+    notice.value = null;
+    const res = await run('Não foi possível gerar um código novo.', () =>
+      apiRequest<{ recoveryCode: string }>('/relationships/vault/recovery-code', {
+        method: 'POST',
+        headers: vaultHeaders(),
+      }),
+    );
+    if (res) freshRecoveryCode.value = res.recoveryCode;
+    return res;
   }
 
   async function updateVaultSettings(payload: {
@@ -215,21 +269,31 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
   }
 
   function onVisibilityChange() {
-    if (typeof document !== 'undefined' && document.hidden && vaultToken.value) {
-      void lockVault('Diário trancado automaticamente ao sair da aba.');
-    }
+    if (awayTimer) clearTimeout(awayTimer);
+    awayTimer = null;
+    if (!document.hidden || !vaultToken.value) return;
+    const lock = () => void lockVault('Diário trancado automaticamente ao sair da aba.');
+    if (Date.now() - pickerOpenedAt < PICKER_OPENS_MS) awayTimer = setTimeout(lock, PICKER_WAIT_MS);
+    else lock();
   }
 
   onMounted(() => {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', onVisibilityChange);
+      document.addEventListener('pointerdown', onActivity);
+      document.addEventListener('keydown', onActivity);
+      document.addEventListener('input', onActivity);
     }
   });
 
   onBeforeUnmount(() => {
     if (idleTimer) clearTimeout(idleTimer);
+    if (awayTimer) clearTimeout(awayTimer);
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('pointerdown', onActivity);
+      document.removeEventListener('keydown', onActivity);
+      document.removeEventListener('input', onActivity);
     }
   });
 
@@ -245,6 +309,9 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
     error,
     vaultHeaders,
     run,
+    afterSave,
+    expectPicker,
+    renewRecoveryCode,
     loadStatus,
     setupVault,
     unlockVault,

@@ -163,6 +163,7 @@ import type {
   RelationshipNoteItem,
   RelationshipPersonItem,
 } from '../relationships.types';
+import { useAfterSave } from '../composables/useAfterSave';
 import PartnerCircleAndGoalsCard from './PartnerCircleAndGoalsCard.vue';
 import PartnerNotesCard from './PartnerNotesCard.vue';
 
@@ -200,6 +201,7 @@ const emit = defineEmits<{
   'remove-goal': [personId: string, goalId: string];
 }>();
 
+const afterSave = useAfterSave();
 const editingProfile = ref(false);
 const isPartner = computed(() => props.person.role === 'partner');
 
@@ -262,6 +264,8 @@ function saveEssentials() {
     },
     props.person.id,
   );
-  editingProfile.value = false;
+  afterSave(() => {
+    editingProfile.value = false;
+  });
 }
 </script>

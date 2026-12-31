@@ -35,8 +35,8 @@
         <label class="kitchen-checkbox">
           <input v-model="discreteNotifications" type="checkbox" data-toggle="discrete-notices" />
           <span>
-            <strong>Notificação discreta por padrão (Item 41):</strong> exibe apenas
-            <em>"Você tem um lembrete"</em>, sem nome nem conteúdo (inclusive no relógio)
+            <strong>Avisar no celular (Item 41):</strong> chega apenas <em>"Você tem um lembrete"</em>,
+            sem nome nem conteúdo (inclusive no relógio). Desligado, os lembretes só aparecem aqui dentro
           </span>
         </label>
 
@@ -78,6 +78,15 @@
             @click="emit('disable-biometric')"
           >
             Desativar biometria
+          </button>
+          <button
+            type="button"
+            class="kitchen-btn is-ghost is-sm"
+            :disabled="busy"
+            data-action="renew-recovery"
+            @click="emit('renew-recovery')"
+          >
+            🔑 Gerar novo código de recuperação
           </button>
         </div>
       </form>
@@ -164,6 +173,7 @@ const emit = defineEmits<{
       newPassphrase?: string;
     },
   ];
+  'renew-recovery': [];
   'pause-vault': [];
   'enable-biometric': [];
   'disable-biometric': [];

@@ -31,8 +31,8 @@
       <h3>🛡️ Tempo protegido (Itens 25–26)</h3>
       <p class="kitchen-muted">
         Encontros e rituais viram um bloco <strong>"Reservado"</strong> na Rotina Invisível (sem nome nem
-        motivo). Durante a janela, o <strong>Guardião silencia distrações</strong> e o app segura avisos
-        de trabalho.
+        motivo). Durante a janela, com a ida e a volta, o
+        <strong>Guardião cobre os sites e apps de distração</strong> e os avisos do app esperam.
       </p>
 
       <form class="review-form" @submit.prevent="submitBlock">
@@ -98,12 +98,12 @@
             </select>
           </label>
           <label>
-            <span>Semanas para reservar agora (1–8)</span>
+            <span>Semanas para reservar agora (1–26)</span>
             <input
               v-model.number="blockForm.repeatWeeks"
               type="number"
               min="1"
-              max="8"
+              max="26"
               class="kitchen-input"
               data-input="ritual-repeat-weeks"
             />
@@ -111,15 +111,26 @@
         </div>
         <label class="kitchen-checkbox">
           <input v-model="blockForm.silenceGuardian" type="checkbox" />
-          <span>Guardião silencia distrações durante esta janela</span>
+          <span>Guardião cobre as distrações durante esta janela</span>
         </label>
         <label class="kitchen-checkbox">
           <input v-model="blockForm.muteWorkNotices" type="checkbox" />
-          <span>App não envia avisos de trabalho durante esta janela</span>
+          <span>Avisos do app esperam esta janela acabar</span>
         </label>
         <label class="kitchen-checkbox">
           <input v-model="blockForm.needsReservation" type="checkbox" />
           <span>Lembrar de fazer reserva antes</span>
+        </label>
+        <label v-if="blockForm.needsReservation">
+          <span>Lembrar quantos dias antes</span>
+          <input
+            v-model.number="blockForm.reservationLeadDays"
+            type="number"
+            min="0"
+            max="60"
+            class="kitchen-input"
+            data-input="reservation-lead"
+          />
         </label>
 
         <button
@@ -146,11 +157,15 @@
                 · toda(o) {{ WEEKDAY_LABELS[b.recurrenceWeeklyDay] }}
               </template>
               <template v-if="b.routineCommitmentId"> · 📅 "Reservado" na agenda</template>
-              <template v-if="b.silenceGuardian"> · 🛡️ Guardião silencioso</template>
-              <template v-if="b.muteWorkNotices"> · 🔕 Sem avisos de trabalho</template>
+              <template v-if="b.silenceGuardian"> · 🛡️ Guardião cobrindo distrações</template>
+              <template v-if="b.muteWorkNotices"> · 🔕 Avisos esperam</template>
             </p>
             <p v-if="b.needsReservation" class="slot-routine-hint">
-              {{ b.reservationDone ? '✅ Reserva confirmada' : '📌 Reserva pendente' }}
+              {{
+                b.reservationDone
+                  ? '✅ Reserva confirmada'
+                  : `📌 Reserva pendente (lembro ${b.reservationLeadDays ?? 2} dias antes)`
+              }}
             </p>
           </div>
           <div class="slot-quick-actions">
@@ -189,13 +204,16 @@
 
 <script setup lang="ts">
 import { reactive, watch } from 'vue';
+import { todayKey } from '~/composables/utils/dayKeys';
 import { formatShortDate } from '~/features/home/kitchen.types';
 import {
   formatMinuteOfDay,
+  parseTimeToMinute,
   type DateIdeaView,
   type NextWeekSpaceWarning,
   type ProtectedBlockView,
 } from '../dates-time.types';
+import { useAfterSave } from '../composables/useAfterSave';
 
 const props = defineProps<{
   personId: string;
@@ -228,9 +246,10 @@ function weekdayOfIso(isoDate: string): number {
   return new Date(y, m - 1, d).getDay();
 }
 
+const afterSave = useAfterSave();
 const blockForm = reactive({
   title: '',
-  date: new Date().toISOString().slice(0, 10),
+  date: todayKey(),
   startTime: '19:30',
   durationMinutes: 120,
   travelMinutes: 0,
@@ -240,6 +259,7 @@ const blockForm = reactive({
   silenceGuardian: true,
   muteWorkNotices: true,
   needsReservation: false,
+  reservationLeadDays: 2,
   dateIdeaId: null as string | null,
 });
 
@@ -258,15 +278,10 @@ watch(
     blockForm.durationMinutes = idea.durationMinutes;
     blockForm.travelMinutes = idea.travelMinutes;
     blockForm.needsReservation = idea.needsReservation;
+    blockForm.reservationLeadDays = idea.reservationLeadDays ?? 2;
     blockForm.dateIdeaId = idea.id;
   },
 );
-
-function parseTimeToMinute(time: string): number {
-  const [h, m] = time.split(':').map(Number);
-  if (h === undefined || m === undefined || !Number.isFinite(h) || !Number.isFinite(m)) return 1170;
-  return Math.max(0, Math.min(1439, h * 60 + m));
-}
 
 function applySuggestedSlot(date: string, startMinute: number) {
   blockForm.date = date;
@@ -285,17 +300,22 @@ function submitBlock() {
     travelMinutes: blockForm.travelMinutes,
     isRitual: blockForm.isRitual,
     recurrenceWeeklyDay: blockForm.isRitual ? blockForm.recurrenceWeeklyDay : null,
-    repeatWeeks: blockForm.isRitual ? Math.max(1, Math.min(8, blockForm.repeatWeeks || 1)) : 1,
+    repeatWeeks: blockForm.isRitual ? Math.max(1, Math.min(26, blockForm.repeatWeeks || 1)) : 1,
     silenceGuardian: blockForm.silenceGuardian,
     muteWorkNotices: blockForm.muteWorkNotices,
     needsReservation: blockForm.needsReservation,
+    ...(blockForm.needsReservation
+      ? { reservationLeadDays: Math.max(0, Math.min(60, blockForm.reservationLeadDays || 0)) }
+      : {}),
     dateIdeaId: blockForm.dateIdeaId,
   });
-  blockForm.title = '';
-  blockForm.travelMinutes = 0;
-  blockForm.isRitual = false;
-  blockForm.needsReservation = false;
-  blockForm.dateIdeaId = null;
-  emit('clear-prefill');
+  afterSave(() => {
+    blockForm.title = '';
+    blockForm.travelMinutes = 0;
+    blockForm.isRitual = false;
+    blockForm.needsReservation = false;
+    blockForm.dateIdeaId = null;
+    emit('clear-prefill');
+  });
 }
 </script>

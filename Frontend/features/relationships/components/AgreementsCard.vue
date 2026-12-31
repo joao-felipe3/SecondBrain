@@ -51,6 +51,15 @@
           <p v-if="a.dueForReview" class="slot-routine-hint">
             🔄 Chegou a data de rever este combinado: ainda funciona para os dois?
           </p>
+          <label v-if="a.dueForReview" class="kitchen-muted">
+            <span>Rever de novo em (opcional): </span>
+            <input
+              v-model="nextReview[a.id]"
+              type="date"
+              class="kitchen-input"
+              :data-next-review="a.id"
+            />
+          </label>
         </div>
         <div class="slot-quick-actions">
           <button
@@ -58,7 +67,7 @@
             class="kitchen-btn is-secondary is-xs"
             :disabled="busy"
             :data-review-works="a.id"
-            @click="emit('review-agreement', a.id, { outcome: 'works' })"
+            @click="review(a.id, 'works')"
           >
             Funciona
           </button>
@@ -67,7 +76,7 @@
             class="kitchen-btn is-secondary is-xs"
             :disabled="busy"
             :data-review-change="a.id"
-            @click="emit('review-agreement', a.id, { outcome: 'needs_change' })"
+            @click="review(a.id, 'needs_change')"
           >
             Precisa mudar
           </button>
@@ -76,7 +85,7 @@
             class="kitchen-btn is-ghost is-xs"
             :disabled="busy"
             :data-review-retire="a.id"
-            @click="emit('review-agreement', a.id, { outcome: 'retired' })"
+            @click="review(a.id, 'retired')"
           >
             Não faz mais sentido
           </button>
@@ -102,6 +111,7 @@ import {
   type AgreementReviewOutcome,
   type AgreementView,
 } from '../journal.types';
+import { useAfterSave } from '../composables/useAfterSave';
 
 const props = defineProps<{
   personId: string;
@@ -111,11 +121,24 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'create-agreement': [payload: Record<string, unknown>];
-  'review-agreement': [id: string, payload: { outcome: AgreementReviewOutcome }];
+  'review-agreement': [
+    id: string,
+    payload: { outcome: AgreementReviewOutcome; nextReviewDate?: string },
+  ];
   'delete-agreement': [id: string];
 }>();
 
+const afterSave = useAfterSave();
 const form = reactive({ title: '', details: '', reviewDate: '' });
+const nextReview = reactive<Record<string, string>>({});
+
+function review(id: string, outcome: AgreementReviewOutcome) {
+  const next = outcome === 'retired' ? '' : nextReview[id];
+  emit('review-agreement', id, { outcome, ...(next ? { nextReviewDate: next } : {}) });
+  afterSave(() => {
+    nextReview[id] = '';
+  });
+}
 
 function submitAgreement() {
   if (!form.title.trim()) return;
@@ -125,8 +148,10 @@ function submitAgreement() {
     details: form.details.trim(),
     reviewDate: form.reviewDate || null,
   });
-  form.title = '';
-  form.details = '';
-  form.reviewDate = '';
+  afterSave(() => {
+    form.title = '';
+    form.details = '';
+    form.reviewDate = '';
+  });
 }
 </script>

@@ -15,7 +15,7 @@ describe('downloadExport no app Android', () => {
     vi.stubGlobal('Capacitor', { Plugins: { Files: { save } } });
     http.apiRequest.mockResolvedValue(new TextEncoder().encode('{"ação":1}').buffer);
     const name = await downloadExport();
-    expect(save).toHaveBeenCalledWith({ name, text: '{"ação":1}' });
+    expect(save).toHaveBeenCalledWith({ name, text: '{"ação":1}', type: 'application/json' });
   });
 
   it('quem cancela fica sabendo que não salvou', async () => {

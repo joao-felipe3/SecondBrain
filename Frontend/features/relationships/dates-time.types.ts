@@ -61,6 +61,7 @@ export interface ProtectedBlockView {
   dateIdeaId: string | null;
   needsReservation: boolean;
   reservationDone: boolean;
+  reservationLeadDays: number;
   notes: string;
   createdAt: string;
 }
@@ -98,4 +99,11 @@ export function formatMinuteOfDay(minute: number): string {
   const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
   const mm = String(clamped % 60).padStart(2, '0');
   return `${hh}:${mm}`;
+}
+
+/** "19:30" em minutos do dia; sem horário válido, 19:30. */
+export function parseTimeToMinute(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  if (h === undefined || m === undefined || !Number.isFinite(h) || !Number.isFinite(m)) return 1170;
+  return Math.max(0, Math.min(1439, h * 60 + m));
 }

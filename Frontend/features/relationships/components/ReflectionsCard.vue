@@ -195,8 +195,8 @@
           <div>
             <strong>{{ REFLECTION_KIND_LABELS[r.kind] }}</strong>
             <span class="kitchen-muted"> · {{ formatShortDate(r.date) }}</span>
-            <p class="kitchen-muted">
-              {{ r.whatWasGood || r.whatIFeel || r.neutralObserverView || r.facts }}
+            <p v-for="[label, text] in answersOf(r)" :key="label" class="kitchen-muted">
+              <strong>{{ label }}:</strong> {{ text }}
             </p>
           </div>
           <button
@@ -218,6 +218,7 @@ import { computed, reactive, ref } from 'vue';
 import { formatShortDate } from '~/features/home/kitchen.types';
 import type { CareItemView } from '../care-gifts.types';
 import { REFLECTION_KIND_LABELS, type ReflectionKind, type ReflectionView } from '../journal.types';
+import { useAfterSave } from '../composables/useAfterSave';
 
 const props = defineProps<{
   personId: string;
@@ -232,6 +233,7 @@ const emit = defineEmits<{
   'toggle-gratitude-thanked': [careId: string, thanked: boolean];
 }>();
 
+const afterSave = useAfterSave();
 const mode = ref<ReflectionKind>('weekly');
 const weekly = reactive({ whatWasGood: '', whatSheMentioned: '', whatToSayToHer: '' });
 const mySide = reactive({ whatIFeel: '', whatINeed: '', whatIWantToTalk: '' });
@@ -243,7 +245,38 @@ const afterFight = reactive({
   whatToAskHer: '',
 });
 
-const gratitudeItems = computed(() => props.careItems.filter((c) => c.kind === 'gratitude'));
+/** As gratidões dos últimos sete dias. */
+const gratitudeItems = computed(() => {
+  const weekAgo = Date.now() - 7 * 86_400_000;
+  return props.careItems.filter(
+    (c) => c.kind === 'gratitude' && new Date(c.createdAt).getTime() >= weekAgo,
+  );
+});
+
+const QUESTIONS: Record<ReflectionKind, Array<[string, keyof ReflectionView]>> = {
+  weekly: [
+    ['O que foi bom', 'whatWasGood'],
+    ['O que ela comentou', 'whatSheMentioned'],
+    ['O que quero dizer', 'whatToSayToHer'],
+  ],
+  my_side: [
+    ['O que sinto', 'whatIFeel'],
+    ['Do que preciso', 'whatINeed'],
+    ['O que quero conversar', 'whatIWantToTalk'],
+  ],
+  after_fight: [
+    ['Os fatos', 'facts'],
+    ['Visão de fora', 'neutralObserverView'],
+    ['O que pode atrapalhar', 'obstaclesNextTime'],
+    ['O que quero perguntar', 'whatToAskHer'],
+  ],
+};
+
+/** Tudo o que foi respondido, e não só o primeiro campo. */
+const answersOf = (r: ReflectionView): Array<[string, string]> =>
+  QUESTIONS[r.kind]
+    .map(([label, field]): [string, string] => [label, String(r[field] ?? '')])
+    .filter(([, text]) => text.trim() !== '');
 
 function submitWeekly() {
   emit('create-reflection', {
@@ -252,25 +285,31 @@ function submitWeekly() {
     ...weekly,
     reviewedGratitudeIds: gratitudeItems.value.map((g) => g.id),
   });
-  weekly.whatWasGood = '';
-  weekly.whatSheMentioned = '';
-  weekly.whatToSayToHer = '';
+  afterSave(() => {
+    weekly.whatWasGood = '';
+    weekly.whatSheMentioned = '';
+    weekly.whatToSayToHer = '';
+  });
 }
 
 function submitMySide() {
   emit('create-reflection', { personId: props.personId, kind: 'my_side', ...mySide });
-  mySide.whatIFeel = '';
-  mySide.whatINeed = '';
-  mySide.whatIWantToTalk = '';
+  afterSave(() => {
+    mySide.whatIFeel = '';
+    mySide.whatINeed = '';
+    mySide.whatIWantToTalk = '';
+  });
 }
 
 function submitAfterFight() {
   if (!afterFight.cooledDown) return;
   emit('create-reflection', { personId: props.personId, kind: 'after_fight', ...afterFight });
-  afterFight.cooledDown = false;
-  afterFight.facts = '';
-  afterFight.neutralObserverView = '';
-  afterFight.obstaclesNextTime = '';
-  afterFight.whatToAskHer = '';
+  afterSave(() => {
+    afterFight.cooledDown = false;
+    afterFight.facts = '';
+    afterFight.neutralObserverView = '';
+    afterFight.obstaclesNextTime = '';
+    afterFight.whatToAskHer = '';
+  });
 }
 </script>
