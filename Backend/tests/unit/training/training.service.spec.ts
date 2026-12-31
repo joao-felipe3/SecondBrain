@@ -57,6 +57,7 @@ describe('TrainingService (Fase 19 — Fatia 3)', () => {
       macroModel as never,
       microModel as never,
       routineMock,
+      { getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }) } as never,
       commitmentsMock,
     );
   });
