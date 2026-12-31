@@ -98,6 +98,10 @@ export class UpdateVaultSettingsDto {
   discreteNotifications?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  offDateTreatsEnabled?: boolean;
+
+  @IsOptional()
   @IsString()
   @MinLength(4)
   @MaxLength(128)

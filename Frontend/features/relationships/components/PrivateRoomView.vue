@@ -147,6 +147,26 @@
             type="button"
             role="tab"
             class="kitchen-tab"
+            :class="{ 'is-active': activeTab === 'care' }"
+            :aria-selected="activeTab === 'care'"
+            @click="activeTab = 'care'"
+          >
+            🤲 Cuidado ({{ careItems.length }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="kitchen-tab"
+            :class="{ 'is-active': activeTab === 'gifts' }"
+            :aria-selected="activeTab === 'gifts'"
+            @click="activeTab = 'gifts'"
+          >
+            🎁 Datas &amp; Presentes ({{ giftIdeas.length }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="kitchen-tab"
             :class="{ 'is-active': activeTab === 'privacy' }"
             :aria-selected="activeTab === 'privacy'"
             @click="activeTab = 'privacy'"
@@ -182,6 +202,34 @@
           @remove-goal="removeGoal"
         />
 
+        <DailyCareTab
+          v-else-if="activeTab === 'care'"
+          :person-id="activePerson.id"
+          :items="careItems"
+          :past-helpful-ideas="pastHelpfulIdeas"
+          :busy="busy"
+          @create-care="createCareItem"
+          @update-care="updateCareItem"
+          @delete-care="deleteCareItem"
+        />
+
+        <DatesAndGiftsTab
+          v-else-if="activeTab === 'gifts'"
+          :person-id="activePerson.id"
+          :dates="importantDates"
+          :ideas="giftIdeas"
+          :history="giftHistory"
+          :off-date-treat="offDateTreat"
+          :notes="notes"
+          :busy="busy"
+          @create-date="createImportantDate"
+          @delete-date="deleteImportantDate"
+          @create-gift="(payload) => createGift(payload, activePerson!.id)"
+          @update-gift="(id, payload) => updateGift(id, payload, activePerson!.id)"
+          @delete-gift="(id) => deleteGift(id, activePerson!.id)"
+          @preview-treat="previewOffDateTreat(activePerson!.id)"
+        />
+
         <VaultPrivacyTab
           v-else
           :status="vaultStatus"
@@ -203,13 +251,15 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import '~/features/home/components/HeroHouse.css';
 import { useRelationshipsVault } from '../composables/useRelationshipsVault';
+import DailyCareTab from './DailyCareTab.vue';
+import DatesAndGiftsTab from './DatesAndGiftsTab.vue';
 import PartnerMapTab from './PartnerMapTab.vue';
 import QuickCaptureAndThreadsTab from './QuickCaptureAndThreadsTab.vue';
 import VaultLockGate from './VaultLockGate.vue';
 import VaultPrivacyTab from './VaultPrivacyTab.vue';
 import './PrivateRoom.css';
 
-const activeTab = ref<'capture' | 'map' | 'privacy'>('capture');
+const activeTab = ref<'capture' | 'map' | 'care' | 'gifts' | 'privacy'>('capture');
 const partnerDraft = reactive({ displayName: '', nickname: '', supportStyle: '' });
 
 const {
@@ -219,6 +269,12 @@ const {
   activePerson,
   notes,
   threads,
+  careItems,
+  pastHelpfulIdeas,
+  importantDates,
+  giftIdeas,
+  giftHistory,
+  offDateTreat,
   safetyNotice,
   loading,
   busy,
@@ -244,6 +300,15 @@ const {
   createThread,
   updateThread,
   deleteThread,
+  createCareItem,
+  updateCareItem,
+  deleteCareItem,
+  createImportantDate,
+  deleteImportantDate,
+  createGift,
+  updateGift,
+  deleteGift,
+  previewOffDateTreat,
   exportPerson,
   deletePerson,
 } = useRelationshipsVault();

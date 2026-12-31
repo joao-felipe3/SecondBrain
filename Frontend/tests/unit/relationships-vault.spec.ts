@@ -32,6 +32,7 @@ function makeStatus(overrides: Partial<VaultStatus> = {}): VaultStatus {
     paused: false,
     autoLockMinutes: 10,
     discreteNotifications: true,
+    offDateTreatsEnabled: true,
     biometricEnabled: false,
     biometricCredentialId: null,
     biometricLabel: null,
@@ -414,7 +415,7 @@ describe('Fase 20 — Fatia 1: cobertura completa de Mapa, Círculo, Objetivos, 
     await flushPromises();
 
     // Aba Privacidade & Cofre
-    await tabs[2]?.trigger('click');
+    await tabs.find((t) => t.text().includes('Privacidade'))?.trigger('click');
     await flushPromises();
     await wrapper.find('[data-toggle="discrete-notices"]').setValue(false);
     await wrapper.find('form').trigger('submit');

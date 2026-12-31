@@ -38,6 +38,7 @@ function makeStatus(overrides: Partial<VaultStatus> = {}): VaultStatus {
     paused: false,
     autoLockMinutes: 10,
     discreteNotifications: true,
+    offDateTreatsEnabled: true,
     biometricEnabled: false,
     biometricCredentialId: null,
     biometricLabel: null,
@@ -301,7 +302,7 @@ describe('PrivateRoomView — biometria, voz, remoções, pausa e bloqueio ao sa
     }
 
     // Aba Privacidade: ativar e desativar biometria + pausar
-    await tabs[2]?.trigger('click');
+    await tabs.find((t) => t.text().includes('Privacidade'))?.trigger('click');
     await flushPromises();
     await wrapper.find('[data-action="enable-biometric"]').trigger('click');
     await flushPromises();
@@ -368,7 +369,7 @@ describe('PrivateRoomView — biometria, voz, remoções, pausa e bloqueio ao sa
     );
 
     const tabs = wrapper.findAll('[role="tab"]');
-    await tabs[2]?.trigger('click');
+    await tabs.find((t) => t.text().includes('Privacidade'))?.trigger('click');
     await flushPromises();
     await wrapper.find('[data-action="pause-vault"]').trigger('click');
     await flushPromises();

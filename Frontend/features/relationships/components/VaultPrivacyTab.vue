@@ -40,6 +40,14 @@
           </span>
         </label>
 
+        <label class="kitchen-checkbox">
+          <input v-model="offDateTreatsEnabled" type="checkbox" data-toggle="off-date-treats" />
+          <span>
+            <strong>Mimo fora de data (Item 21):</strong> sugestão ocasional tirada das notas, sem
+            frequência fixa nem contador de dias
+          </span>
+        </label>
+
         <div class="editor-footer">
           <button type="submit" class="kitchen-btn is-primary is-sm" :disabled="busy">
             Salvar ajustes do cofre
@@ -140,7 +148,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update-settings': [
-    payload: { autoLockMinutes?: number; discreteNotifications?: boolean; newPassphrase?: string },
+    payload: {
+      autoLockMinutes?: number;
+      discreteNotifications?: boolean;
+      offDateTreatsEnabled?: boolean;
+      newPassphrase?: string;
+    },
   ];
   'pause-vault': [];
   'enable-biometric': [];
@@ -151,6 +164,7 @@ const emit = defineEmits<{
 
 const autoLockMinutes = ref(10);
 const discreteNotifications = ref(true);
+const offDateTreatsEnabled = ref(true);
 const newPassphrase = ref('');
 const confirmDelete = ref(false);
 
@@ -160,6 +174,7 @@ watch(
     if (!s) return;
     autoLockMinutes.value = s.autoLockMinutes;
     discreteNotifications.value = s.discreteNotifications;
+    offDateTreatsEnabled.value = s.offDateTreatsEnabled !== false;
   },
   { immediate: true },
 );
@@ -168,6 +183,7 @@ function saveSettings() {
   emit('update-settings', {
     autoLockMinutes: autoLockMinutes.value,
     discreteNotifications: discreteNotifications.value,
+    offDateTreatsEnabled: offDateTreatsEnabled.value,
     ...(newPassphrase.value.trim().length >= 4 ? { newPassphrase: newPassphrase.value.trim() } : {}),
   });
   newPassphrase.value = '';

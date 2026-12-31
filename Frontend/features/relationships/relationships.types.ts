@@ -20,6 +20,7 @@ export interface VaultStatus {
   paused: boolean;
   autoLockMinutes: number;
   discreteNotifications: boolean;
+  offDateTreatsEnabled?: boolean;
   biometricEnabled: boolean;
   biometricCredentialId: string | null;
   biometricLabel: string | null;

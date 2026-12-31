@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -17,6 +18,8 @@ import type {
   UpdateVaultSettingsDto,
 } from './relationships.dto';
 import type { WrappedDekEnvelope } from './relationships.types';
+import { RelationshipDate } from './schemas/relationship-date.schema';
+import { RelationshipGift } from './schemas/relationship-gift.schema';
 import { RelationshipThread } from './schemas/relationship-thread.schema';
 import { RelationshipVault } from './schemas/relationship-vault.schema';
 import {
@@ -42,6 +45,7 @@ export interface VaultStatusView {
   paused: boolean;
   autoLockMinutes: number;
   discreteNotifications: boolean;
+  offDateTreatsEnabled: boolean;
   biometricEnabled: boolean;
   biometricCredentialId: string | null;
   biometricLabel: string | null;
@@ -84,6 +88,12 @@ export class RelationshipVaultService {
     private readonly vaultModel: Model<RelationshipVault>,
     @InjectModel(RelationshipThread.name)
     private readonly threadModel: Model<RelationshipThread>,
+    @Optional()
+    @InjectModel(RelationshipDate.name)
+    private readonly dateModel?: Model<RelationshipDate>,
+    @Optional()
+    @InjectModel(RelationshipGift.name)
+    private readonly giftModel?: Model<RelationshipGift>,
   ) {}
 
   private pruneExpired(): void {
@@ -149,6 +159,7 @@ export class RelationshipVaultService {
         paused: false,
         autoLockMinutes: 10,
         discreteNotifications: true,
+        offDateTreatsEnabled: true,
         biometricEnabled: false,
         biometricCredentialId: null,
         biometricLabel: null,
@@ -161,13 +172,34 @@ export class RelationshipVaultService {
     const unlocked = Boolean(this.lookupSession(uid, rawToken));
     let dueCount = 0;
     if (!paused) {
-      dueCount = await this.threadModel
-        .countDocuments({
-          userId: { $eq: uid },
-          status: { $eq: 'open' },
-          remindAt: { $ne: null, $lte: todayIso() },
-        })
-        .exec();
+      const today = todayIso();
+      const [dueThreads, dueDates, dueGifts] = await Promise.all([
+        this.threadModel
+          .countDocuments({
+            userId: { $eq: uid },
+            status: { $eq: 'open' },
+            remindAt: { $ne: null, $lte: today },
+          })
+          .exec(),
+        this.dateModel
+          ? this.dateModel
+              .countDocuments({
+                userId: { $eq: uid },
+                nextRemindAt: { $ne: null, $lte: today },
+              })
+              .exec()
+          : Promise.resolve(0),
+        this.giftModel
+          ? this.giftModel
+              .countDocuments({
+                userId: { $eq: uid },
+                status: { $in: ['idea', 'planned'] },
+                orderDeadlineAt: { $ne: null, $lte: today },
+              })
+              .exec()
+          : Promise.resolve(0),
+      ]);
+      dueCount = dueThreads + dueDates + dueGifts;
     }
 
     return {
@@ -176,6 +208,7 @@ export class RelationshipVaultService {
       paused,
       autoLockMinutes: doc.autoLockMinutes ?? 10,
       discreteNotifications: doc.discreteNotifications !== false,
+      offDateTreatsEnabled: doc.offDateTreatsEnabled !== false,
       biometricEnabled: Boolean(doc.biometricCredentialId),
       biometricCredentialId: doc.biometricCredentialId ?? null,
       biometricLabel: doc.biometricLabel ?? null,
@@ -298,6 +331,7 @@ export class RelationshipVaultService {
       dto.paused === false &&
       dto.autoLockMinutes === undefined &&
       dto.discreteNotifications === undefined &&
+      dto.offDateTreatsEnabled === undefined &&
       dto.newPassphrase === undefined;
 
     if (!onlyUnpausing) {
@@ -321,6 +355,9 @@ export class RelationshipVaultService {
     }
     if (typeof dto.discreteNotifications === 'boolean') {
       doc.discreteNotifications = dto.discreteNotifications;
+    }
+    if (typeof dto.offDateTreatsEnabled === 'boolean') {
+      doc.offDateTreatsEnabled = dto.offDateTreatsEnabled;
     }
 
     await doc.save();
