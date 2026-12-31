@@ -112,11 +112,28 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
           });
         }
         if (url.startsWith('/relationships/care/') && method === 'PATCH') {
-          const updated = { ...careItems[0], helped: 'yes', thanked: true } as CareItemView;
-          careItems[0] = updated;
+          const id = url.split('/').pop();
+          const target = careItems.find((c) => c.id === id) ?? careItems[0];
+          const updated = {
+            ...target,
+            ...(opts?.body?.helped ? { helped: opts.body.helped } : {}),
+            ...(typeof opts?.body?.thanked === 'boolean' ? { thanked: opts.body.thanked } : {}),
+          } as CareItemView;
+          const idx = careItems.findIndex((c) => c.id === updated.id);
+          if (idx >= 0) careItems[idx] = updated;
           return Promise.resolve(updated);
         }
+        if (url.startsWith('/relationships/care/') && method === 'DELETE') {
+          const id = url.split('/').pop();
+          const idx = careItems.findIndex((c) => c.id === id);
+          if (idx >= 0) careItems.splice(idx, 1);
+          return Promise.resolve({ deleted: true });
+        }
         if (url.startsWith('/relationships/dates') && method === 'GET') return Promise.resolve(dates);
+        if (url.startsWith('/relationships/dates/') && method === 'DELETE') {
+          dates.splice(0, dates.length);
+          return Promise.resolve({ deleted: true });
+        }
         if (url === '/relationships/dates' && method === 'POST') {
           const created: ImportantDateView = {
             id: 'date-1',
@@ -147,7 +164,7 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
         }
         if (url === '/relationships/gifts' && method === 'POST') {
           const created: GiftView = {
-            id: 'gift-1',
+            id: `gift-${ideas.length + history.length + 1}`,
             personId: 'person-1',
             kind: (opts?.body?.kind as GiftView['kind']) ?? 'experience',
             origin: (opts?.body?.origin as GiftView['origin']) ?? 'she_asked',
@@ -182,10 +199,24 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
           return Promise.resolve(created);
         }
         if (url.startsWith('/relationships/gifts/') && method === 'PATCH') {
-          const moved = { ...ideas[0], status: 'given', givenAt: '2026-05-11' } as GiftView;
-          ideas.splice(0, 1);
-          history.push(moved);
-          return Promise.resolve(moved);
+          const id = url.split('/').pop();
+          const idx = ideas.findIndex((g) => g.id === id);
+          const target = idx >= 0 ? ideas[idx] : ideas[0];
+          if (opts?.body?.status === 'given') {
+            const moved = { ...target, status: 'given', givenAt: '2026-05-11' } as GiftView;
+            if (idx >= 0) ideas.splice(idx, 1);
+            history.push(moved);
+            return Promise.resolve(moved);
+          }
+          const updated = { ...target, status: String(opts?.body?.status ?? 'bought') } as GiftView;
+          if (idx >= 0) ideas[idx] = updated;
+          return Promise.resolve(updated);
+        }
+        if (url.startsWith('/relationships/gifts/') && method === 'DELETE') {
+          const id = url.split('/').pop();
+          const idx = ideas.findIndex((g) => g.id === id);
+          if (idx >= 0) ideas.splice(idx, 1);
+          return Promise.resolve({ deleted: true });
         }
         if (url.startsWith('/relationships/off-date-treat')) {
           return Promise.resolve({
@@ -209,22 +240,33 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
     await wrapper.find('[data-action="unlock-vault"]').trigger('submit');
     await flushPromises();
 
-    // Aba Cuidado (index 2)
+    // Aba Cuidado (index 2): testa ideia anterior + ajuda discreta + avaliação + gratidão + remoção
     const tabs = wrapper.findAll('[role="tab"]');
     expect(tabs).toHaveLength(5);
     await tabs[2]?.trigger('click');
     await flushPromises();
 
+    const pastIdeaBtn = wrapper.findAll('button').find((b) => b.text().includes('Deixar jantar'));
+    await pastIdeaBtn?.trigger('click');
     await wrapper.find('[data-input="help-title"]').setValue('Fazer mercado da semana');
     await wrapper.find('[data-toggle="help-reserve"]').setValue(true);
     await wrapper.find('[data-action="add-help"]').trigger('submit');
     await flushPromises();
     expect(wrapper.text()).toContain('Bloco "Reservado" na agenda');
 
+    await wrapper.find('[data-help-yes="care-1"]').trigger('click');
+    await flushPromises();
+
     await wrapper.find('[data-input="gratitude-text"]').setValue('Passou café cedo antes da reunião');
     await wrapper.find('[data-action="add-gratitude"]').trigger('submit');
     await flushPromises();
     expect(wrapper.text()).toContain('Passou café cedo antes da reunião');
+
+    await wrapper.find('[data-toggle-thanked="care-2"]').trigger('click');
+    await flushPromises();
+    const removeCareBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Remover');
+    await removeCareBtn?.trigger('click');
+    await flushPromises();
 
     // Aba Datas & Presentes (index 3)
     await tabs[3]?.trigger('click');
@@ -240,6 +282,10 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('3 semanas antes');
 
+    const removeDateBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Remover');
+    await removeDateBtn?.trigger('click');
+    await flushPromises();
+
     await wrapper.find('[data-select="gift-origin"]').setValue('she_asked');
     await wrapper.find('[data-select="gift-kind"]').setValue('experience');
     await wrapper.find('[data-input="gift-title"]').setValue('Oficina de cerâmica');
@@ -247,8 +293,24 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
     await flushPromises();
     expect(wrapper.find('[data-gift-ideas="true"]').text()).toContain('⭐ Ela pediu');
 
+    const boughtBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Comprei');
+    await boughtBtn?.trigger('click');
+    await flushPromises();
+
     await wrapper.find('[data-mark-given="gift-1"]').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-gift-history="true"]').text()).toContain('Oficina de cerâmica');
+
+    // Segundo presente para exercitar remoção
+    await wrapper.find('[data-input="gift-title"]').setValue('Caneca artesanal');
+    await wrapper.find('[data-action="add-gift"]').trigger('submit');
+    await flushPromises();
+    const removeGiftBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Remover');
+    await removeGiftBtn?.trigger('click');
+    await flushPromises();
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/relationships/gifts/gift-2',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
   });
 });
