@@ -33,12 +33,30 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: var(--camera-origin);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: visible;
 }
 
 .safe-zone.is-camera-zooming {
   will-change: transform;
+}
+
+/* PASSO ATRÁS (chão → cidade): a pintura é ampliada 1,7×, então afastar mostra mais arte, sem borda vazia.
+   O ponto é o mesmo em que o `.master-bg` é ampliado. */
+.safe-zone {
+  --camera-origin: 59.5% 66%;
+  --step-back: 0.9;
+}
+
+@media (min-aspect-ratio: 2.4/1) {
+  .safe-zone {
+    --camera-origin: 50% 50%;
+  }
+}
+
+.safe-zone.is-stepping-back {
+  transform: scale(var(--step-back));
 }
 
 .safe-zone.is-camera-zooming .master-bg {
@@ -73,6 +91,11 @@
 .safe-zone.is-camera-zooming {
   transform: scale(2.15) translate3d(0, 0, 0);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* indo para a cidade a câmera continua se afastando, em vez de entrar por uma porta */
+.safe-zone.is-stepping-back.is-camera-zooming {
+  transform: scale(0.78);
 }
 
 /* CAMADA 3: HUD ANCORADO NA TELA FÍSICA (SCREEN SPACE) */
