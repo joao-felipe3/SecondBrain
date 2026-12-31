@@ -111,6 +111,16 @@ function escapeRegExp(raw: string): string {
   return raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const EDGE_PUNCTUATION = new Set([',', ';', '.', '-', ' ', '\t', '\r', '\n']);
+
+function trimEdgePunctuation(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && EDGE_PUNCTUATION.has(text[start])) start += 1;
+  while (end > start && EDGE_PUNCTUATION.has(text[end - 1])) end -= 1;
+  return text.slice(start, end);
+}
+
 /**
  * Sanitiza um texto de critério removendo nomes/apelidos da pessoa, contatos e termos sensíveis (Item 37).
  */
@@ -138,10 +148,8 @@ export function sanitizeResearchCriteriaText(
     }
   }
 
-  const cleaned = out
-    .replace(/\s{2,}/g, ' ')
-    .replace(/^[,;.\-\s]+|[,;.\-\s]+$/g, '')
-    .slice(0, 320);
+  const normalized = out.split(/\s+/).filter(Boolean).join(' ');
+  const cleaned = trimEdgePunctuation(normalized).slice(0, 320);
   return { cleaned, removedItems: [...removed] };
 }
 
