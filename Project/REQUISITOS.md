@@ -33,7 +33,7 @@
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
 | Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA     |
-| Fase 20 - Relacionamentos                         | 46    | 19/46       | 19/46      | 19/46    | 0/46       | 🟡 Em andamento |
+| Fase 20 - Relacionamentos                         | 46    | 28/46       | 28/46      | 28/46    | 0/46       | 🟡 Em andamento |
 
 ---
 
@@ -1871,20 +1871,20 @@
 
 | #   | Requisito                                                                                                                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 13  | **Ajuda discreta**: antes de um período pesado dela, perguntar "o que você pode tirar do caminho dela?", com ideias já usadas. A escolhida vira bloco na agenda e, no fim, a pessoa marca se ajudou. Não decide por ela nem esconde algo importante | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | **Gratidão específica**: anotar o que ela fez. A reflexão da semana mostra as notas e pergunta se já houve agradecimento, sem sugerir frase pronta                                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | **Ajuda discreta**: antes de um período pesado dela, perguntar "o que você pode tirar do caminho dela?", com ideias já usadas. A escolhida vira bloco na agenda e, no fim, a pessoa marca se ajudou. Não decide por ela nem esconde algo importante | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 14  | **Gratidão específica**: anotar o que ela fez. A reflexão da semana mostra as notas e pergunta se já houve agradecimento, sem sugerir frase pronta                                                                                                  | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Datas e presentes
 
 | #   | Requisito                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 15  | Datas importantes com avisos escalonados (padrão: 3 semanas, 1 semana e véspera), configuráveis                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Banco de ideias de presente ligado à nota de origem, com preço, link, prazo de entrega e orçamento                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | **"Ela pediu"**: pedido claro dela aparece no topo, à frente das ideias da pessoa e da IA                                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | **Presente-experiência** como tipo próprio, com data combinada, reserva e validade                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | Planejar o presente: quando comprar, embrulhar e entregar, com aviso antes de o prazo de entrega estourar                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Histórico do que já foi dado e como ela reagiu, para não repetir                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | **Mimo fora de data**: sugestão ocasional tirada das notas. Pode ser desligada, não tem frequência fixa e não mostra há quanto tempo foi o último | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | Datas importantes com avisos escalonados (padrão: 3 semanas, 1 semana e véspera), configuráveis                                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 16  | Banco de ideias de presente ligado à nota de origem, com preço, link, prazo de entrega e orçamento                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 17  | **"Ela pediu"**: pedido claro dela aparece no topo, à frente das ideias da pessoa e da IA                                                         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 18  | **Presente-experiência** como tipo próprio, com data combinada, reserva e validade                                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 19  | Planejar o presente: quando comprar, embrulhar e entregar, com aviso antes de o prazo de entrega estourar                                         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 20  | Histórico do que já foi dado e como ela reagiu, para não repetir                                                                                  | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 21  | **Mimo fora de data**: sugestão ocasional tirada das notas. Pode ser desligada, não tem frequência fixa e não mostra há quanto tempo foi o último | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Encontros, rituais e tempo
 

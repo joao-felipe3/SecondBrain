@@ -132,4 +132,10 @@ export const NOT_EXPORTED: Record<string, string> = {
     'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
   relationship_threads:
     'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
+  relationship_care_items:
+    'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
+  relationship_dates:
+    'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
+  relationship_gifts:
+    'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
 };

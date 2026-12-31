@@ -11,6 +11,7 @@ import type {
   ThreadKind,
   ThreadStatus,
 } from '../relationships.types';
+import { useCareAndGifts } from './useCareAndGifts';
 import { useVaultSession } from './useVaultSession';
 
 export function useRelationshipsVault() {
@@ -31,10 +32,19 @@ export function useRelationshipsVault() {
       notes.value = [];
       threads.value = [];
       safetyNotice.value = null;
+      careGifts.clearCareAndGifts();
     },
   );
 
   const { apiRequest, vaultToken, vaultHeaders, run, notice } = session;
+
+  const careGifts = useCareAndGifts({
+    apiRequest,
+    vaultHeaders,
+    run,
+    notice,
+    safetyNotice,
+  });
 
   async function loadUnlockedData(personId?: string) {
     if (!vaultToken.value) return;
@@ -48,6 +58,7 @@ export function useRelationshipsVault() {
     if (!targetId) {
       notes.value = [];
       threads.value = [];
+      careGifts.clearCareAndGifts();
       return;
     }
     const [personNotes, personThreads] = await Promise.all([
@@ -59,6 +70,7 @@ export function useRelationshipsVault() {
         `/relationships/threads?personId=${encodeURIComponent(targetId)}`,
         { method: 'GET', headers: vaultHeaders() },
       ),
+      careGifts.loadCareAndGifts(targetId).catch(() => undefined),
     ]);
     notes.value = personNotes;
     threads.value = personThreads;
@@ -306,6 +318,7 @@ export function useRelationshipsVault() {
 
   return {
     ...session,
+    ...careGifts,
     people,
     activePerson,
     activePersonId,

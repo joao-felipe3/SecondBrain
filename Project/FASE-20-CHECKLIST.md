@@ -19,10 +19,10 @@
 
 ## Fatia 2 — Cuidado no Dia a Dia, Datas Importantes e Presentes (Itens 13–21)
 
-- [ ] **Ajuda discreta** (Item 13): antes de período pesado dela, lista de ideias já usadas, vira bloco `"Reservado"` na agenda (Item 46) e pede confirmação no fim ("ajudou?")
-- [ ] **Gratidão específica** (Item 14 — captura): anotar o que ela fez (revisado na reflexão da Fatia 4)
-- [ ] **Datas importantes** (Item 15): avisos escalonados configuráveis (padrão 3 semanas, 1 semana e véspera) com notificação discreta
-- [ ] **Banco de presentes** (Itens 16–21): ligado à nota de origem (preço, link, prazo, orçamento), **"Ela pediu"** sempre no topo, **Presente-experiência** (data, reserva, validade), planejamento comprar/embrulhar/entregar com alerta antes do prazo, histórico com reação e **Mimo fora de data** desligável sem frequência fixa nem contador
+- [x] **Ajuda discreta** (Item 13): antes de período pesado dela, lista de ideias já usadas, vira bloco `"Reservado"` na agenda (Item 46) e pede confirmação no fim ("ajudou?")
+- [x] **Gratidão específica** (Item 14 — captura): anotar o que ela fez (revisado na reflexão da Fatia 4)
+- [x] **Datas importantes** (Item 15): avisos escalonados configuráveis (padrão 3 semanas, 1 semana e véspera) com notificação discreta
+- [x] **Banco de presentes** (Itens 16–21): ligado à nota de origem (preço, link, prazo, orçamento), **"Ela pediu"** sempre no topo, **Presente-experiência** (data, reserva, validade), planejamento comprar/embrulhar/entregar com alerta antes do prazo, histórico com reação e **Mimo fora de data** desligável sem frequência fixa nem contador
 
 ## Fatia 3 — Encontros, Tempo Protegido e Silêncio do Guardião (Itens 22–27)
 

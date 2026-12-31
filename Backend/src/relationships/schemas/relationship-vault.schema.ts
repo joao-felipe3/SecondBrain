@@ -29,6 +29,10 @@ export class RelationshipVault extends Document {
   @Prop({ default: true })
   discreteNotifications: boolean;
 
+  /** Mimo fora de data (Item 21): desligável, sem frequência fixa nem contador. */
+  @Prop({ default: true })
+  offDateTreatsEnabled: boolean;
+
   /** Biometria opcional via WebAuthn (Item 40). */
   @Prop({ type: String, default: null })
   biometricCredentialId: string | null;
