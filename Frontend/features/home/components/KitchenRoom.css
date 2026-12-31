@@ -1,5 +1,6 @@
 /*
- * A Cozinha pintada (computador). Sem `.is-room` o palco e o quadro não existem para o layout, e a tela é a de sempre.
+ * A Cozinha pintada (computador). O Mercado usa o mesmo palco e o mesmo quadro (MarketRoom.css).
+ * Sem `.is-room` o palco e o quadro não existem para o layout, e a tela é a de sempre.
  * As posições são frações de `Cozinha-expandido.webp` (3840×2161); refaça-as se a imagem for trocada.
  */
 .kitchen-stage,

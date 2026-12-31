@@ -1,0 +1,159 @@
+/*
+ * O Mercado pintado (computador). O palco, o quadro, as páginas e a tinta sobre pergaminho são os da Cozinha
+ * (features/home/components/KitchenRoom.css); aqui fica o que é desta sala.
+ * As posições são frações de `Mercado-expandido.webp` (16:9); refaça-as se o desenho for trocado.
+ */
+.hero-house-page.market-page.is-room {
+  --stage-w: max(100vw, calc(100dvh * 16 / 9));
+  --stage-h: calc(var(--stage-w) * 9 / 16);
+}
+
+.market-page.is-room .kitchen-board {
+  left: 31.2%;
+  top: 30.4%;
+  width: 37.3%;
+  height: 43.8%;
+  clip-path: none;
+}
+
+.market-page.is-room [data-tab='shopping'] {
+  left: 6.7%;
+  top: 69.5%;
+  width: 20.8%;
+  height: 17%;
+}
+
+.market-page.is-room [data-tab='pantry'] {
+  left: 17.4%;
+  top: 35%;
+  width: 9%;
+  height: 22%;
+}
+
+.market-page.is-room [data-tab='prep'] {
+  left: 74.5%;
+  top: 70%;
+  width: 19%;
+  height: 16%;
+}
+
+/* a placa com a casinha leva de volta à Cozinha */
+.market-page.is-room .wing-pill.is-home-sign {
+  position: absolute;
+  left: 85.4%;
+  top: 31%;
+  width: 9.4%;
+  height: 17%;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.market-page.is-room .wing-pill.is-home-sign:hover .kitchen-tag,
+.market-page.is-room .wing-pill.is-home-sign:focus-visible .kitchen-tag {
+  transform: translateY(-4px);
+}
+
+/* blocos em vez de flex: as colunas do quadro precisam poder quebrar entre uma linha e outra */
+.market-page.is-room
+  .kitchen-board
+  :is(.market-item-list, .prep-steps-list, .template-list, .expiring-recipes-box, .aisle-card) {
+  display: block;
+}
+
+.market-page.is-room .kitchen-board :is(.market-item-row, .prep-step-row) {
+  margin-bottom: 0.45rem;
+}
+
+.market-page.is-room .kitchen-board :is(.market-item-row, .prep-step-row, .aisle-card header) {
+  break-inside: avoid;
+}
+
+.market-page.is-room .kitchen-board .aisle-card header {
+  break-after: avoid;
+  margin-bottom: 0.45rem;
+}
+
+.market-page.is-room .kitchen-board .aisle-grid {
+  grid-template-columns: 1fr 1fr;
+  row-gap: 0.4rem;
+}
+
+.market-page.is-room .kitchen-board .market-quick-form {
+  grid-template-columns: 2fr 70px 70px 1.2fr auto;
+  padding: 0;
+}
+
+.market-page.is-room
+  .kitchen-board
+  :is(.market-quick-form, .aisle-card, .market-item-row, .prep-step-row, .expiring-recipes-box) {
+  background: transparent;
+  border-color: rgba(122, 82, 42, 0.28);
+}
+
+.market-page.is-room .kitchen-board .market-quick-form {
+  border: 0;
+}
+
+.market-page.is-room .kitchen-board :is(.expiring-recipes-box h3, .prep-head-row h3, .market-deducted) {
+  color: #3d2616;
+}
+
+.market-page.is-room .kitchen-board .slot-badge.is-danger {
+  color: #8a241b;
+}
+
+/* o topo compacto: semana e ações numa linha, o item avulso logo abaixo, sem caixas em volta */
+.market-page.is-room .kitchen-board .kitchen-toolbar {
+  padding: 0;
+  border: 0;
+  gap: 0.5rem;
+}
+
+.market-page.is-room .kitchen-board :is(.week-nav, .kitchen-actions) {
+  gap: 0.45rem;
+}
+
+.market-page.is-room .kitchen-board :is(.kitchen-toolbar, .week-nav, .kitchen-actions) .kitchen-btn {
+  padding: 0.3rem 0.6rem;
+}
+
+.market-page.is-room
+  .kitchen-board
+  .market-quick-form
+  :is(.kitchen-input, .kitchen-select, .kitchen-btn) {
+  padding: 0.35rem 0.55rem;
+}
+
+.market-page.is-room .kitchen-board .aisle-card {
+  padding: 0;
+  border: 0;
+}
+
+.market-page.is-room .kitchen-board .market-item-row {
+  padding: 0.35rem 0.5rem;
+}
+
+/* a despensa e os itens em duas colunas: metade das páginas */
+.market-page.is-room .kitchen-board .recipes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.market-page.is-room .kitchen-board .recipe-card {
+  padding: 0.55rem 0.65rem;
+  gap: 0.35rem;
+}
+
+/* a folga depois do último item abria uma página em branco */
+.market-page.is-room
+  .kitchen-board
+  :is(.market-item-list > :last-child, .prep-steps-list > :last-child, .kitchen-panel > :last-child) {
+  margin-bottom: 0;
+}
