@@ -215,4 +215,12 @@ public class GuardianRulesTest {
         visits.observe(400_000, "social", INSTAGRAM, false, 0);
         assertNull(visits.observe(401_000, null, "com.whatsapp", false, 0));
     }
+
+    @Test
+    public void tempoProtegidoSilenciaDistacoesAteFimDaJanela() throws Exception {
+        JSONObject s = sync(FOCUS);
+        s.put("protectedWindow", new JSONObject("{'active':true,'untilMs':" + (NOW + 10_000) + ",'silenceDistractions':true}"));
+        assertNull(cover(s, INSTAGRAM, NOW));
+        assertEquals("social", cover(s, INSTAGRAM, NOW + 10_000).category);
+    }
 }

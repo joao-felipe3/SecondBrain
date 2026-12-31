@@ -7,6 +7,7 @@
     :busy="vault.busy.value"
     @quick-capture="vault.createNote"
     @organize-note="vault.updateNote"
+    @delete-note="vault.deleteNote"
     @add-thread="vault.createThread"
     @update-thread="vault.updateThread"
     @delete-thread="vault.deleteThread"
@@ -47,6 +48,7 @@
     :notes="vault.notes.value"
     :busy="vault.busy.value"
     @create-date="vault.createImportantDate"
+    @update-date="vault.updateImportantDate"
     @delete-date="vault.deleteImportantDate"
     @create-gift="(payload) => vault.createGift(payload, activePerson.id)"
     @update-gift="(id, payload) => vault.updateGift(id, payload, activePerson.id)"
@@ -99,6 +101,7 @@
     @select-person="(id) => emit('select-person', id)"
     @touch-person="vault.recordContactTouch"
     @create-person="(payload) => vault.savePerson(payload)"
+    @update-person="(id, payload) => vault.savePerson(payload, id)"
   />
 
   <ResearchAssistantTab
@@ -107,6 +110,7 @@
     :notes="vault.notes.value"
     :preview="vault.researchPreview.value"
     :result="vault.researchResult.value"
+    :research-ai-enabled="vault.vaultStatus.value?.researchAiEnabled !== false"
     :busy="vault.busy.value"
     @preview-research="vault.previewResearch"
     @execute-research="vault.executeResearch"

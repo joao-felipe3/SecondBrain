@@ -19,8 +19,10 @@ import type {
   UpdateVaultSettingsDto,
 } from './relationships.dto';
 import type { WrappedDekEnvelope } from './relationships.types';
+import { computeProtectedWindowBounds } from './relationship-dates-time.rules';
 import { RelationshipDate } from './schemas/relationship-date.schema';
 import { RelationshipGift } from './schemas/relationship-gift.schema';
+import { RelationshipProtectedBlock } from './schemas/relationship-protected-block.schema';
 import { RelationshipThread } from './schemas/relationship-thread.schema';
 import { RelationshipVault } from './schemas/relationship-vault.schema';
 import {
@@ -32,6 +34,7 @@ import {
   unwrapDek,
   wrapDek,
 } from './vault-crypto.util';
+import { validateSpkiPublicKey, verifyWebAuthnAssertion } from './webauthn-verify.util';
 
 interface ActiveVaultSession {
   userId: string;
@@ -47,6 +50,7 @@ export interface VaultStatusView {
   autoLockMinutes: number;
   discreteNotifications: boolean;
   offDateTreatsEnabled: boolean;
+  researchAiEnabled: boolean;
   biometricEnabled: boolean;
   biometricCredentialId: string | null;
   biometricLabel: string | null;
@@ -97,6 +101,9 @@ export class RelationshipVaultService {
     private readonly giftModel?: Model<RelationshipGift>,
     @Optional()
     private readonly protectedWindows?: ProtectedWindowService,
+    @Optional()
+    @InjectModel(RelationshipProtectedBlock.name)
+    private readonly blockModel?: Model<RelationshipProtectedBlock>,
   ) {}
 
   private pruneExpired(): void {
@@ -163,6 +170,7 @@ export class RelationshipVaultService {
         autoLockMinutes: 10,
         discreteNotifications: true,
         offDateTreatsEnabled: true,
+        researchAiEnabled: true,
         biometricEnabled: false,
         biometricCredentialId: null,
         biometricLabel: null,
@@ -212,6 +220,7 @@ export class RelationshipVaultService {
       autoLockMinutes: doc.autoLockMinutes ?? 10,
       discreteNotifications: doc.discreteNotifications !== false,
       offDateTreatsEnabled: doc.offDateTreatsEnabled !== false,
+      researchAiEnabled: doc.researchAiEnabled !== false,
       biometricEnabled: Boolean(doc.biometricCredentialId),
       biometricCredentialId: doc.biometricCredentialId ?? null,
       biometricLabel: doc.biometricLabel ?? null,
@@ -250,6 +259,8 @@ export class RelationshipVaultService {
       autoLockMinutes,
       paused: false,
       discreteNotifications: true,
+      offDateTreatsEnabled: true,
+      researchAiEnabled: true,
       biometricCredentialId: null,
       biometricLabel: null,
     });
@@ -335,6 +346,7 @@ export class RelationshipVaultService {
       dto.autoLockMinutes === undefined &&
       dto.discreteNotifications === undefined &&
       dto.offDateTreatsEnabled === undefined &&
+      dto.researchAiEnabled === undefined &&
       dto.newPassphrase === undefined;
 
     if (!onlyUnpausing) {
@@ -357,6 +369,8 @@ export class RelationshipVaultService {
       if (dto.paused) {
         this.lockVault(uid);
         await this.protectedWindows?.removeAllForUser(uid).catch(() => undefined);
+      } else {
+        await this.restoreFutureProtectedWindows(uid);
       }
     }
     if (typeof dto.discreteNotifications === 'boolean') {
@@ -365,9 +379,40 @@ export class RelationshipVaultService {
     if (typeof dto.offDateTreatsEnabled === 'boolean') {
       doc.offDateTreatsEnabled = dto.offDateTreatsEnabled;
     }
+    if (typeof dto.researchAiEnabled === 'boolean') {
+      doc.researchAiEnabled = dto.researchAiEnabled;
+    }
 
     await doc.save();
     return this.getStatus(uid, rawToken);
+  }
+
+  private async restoreFutureProtectedWindows(uid: string): Promise<void> {
+    if (!this.protectedWindows || !this.blockModel) return;
+    const now = new Date();
+    const today = todayIso();
+    const blocks = await this.blockModel
+      .find({ userId: { $eq: uid }, status: 'scheduled', date: { $gte: today } })
+      .lean()
+      .exec();
+    for (const b of blocks) {
+      const bounds = computeProtectedWindowBounds(
+        b.date,
+        b.startMinute,
+        b.durationMinutes,
+        b.tzOffsetMinutes ?? 0,
+      );
+      if (bounds.endAt <= now) continue;
+      await this.protectedWindows
+        .upsertWindow(uid, {
+          sourceRefId: String(b._id),
+          startAt: bounds.startAt,
+          endAt: bounds.endAt,
+          silenceGuardian: b.silenceGuardian !== false,
+          muteWorkNotices: b.muteWorkNotices !== false,
+        })
+        .catch(() => undefined);
+    }
   }
 
   private biometricWrappingSecret(uid: string, credentialId: string): string {
@@ -386,7 +431,7 @@ export class RelationshipVaultService {
     return { challenge };
   }
 
-  /** Ativa biometria opcional (WebAuthn): cifra a DEK sem armazenar segredo no cliente. */
+  /** Ativa biometria opcional (WebAuthn FIDO2): valida chave pública SPKI e cifra DEK no servidor. */
   async registerBiometric(
     userId: string | undefined,
     rawToken: string | undefined,
@@ -395,6 +440,10 @@ export class RelationshipVaultService {
     const uid = userIdOr(userId);
     const dek = this.requireDek(uid, rawToken);
     const credentialId = dto.credentialId.trim();
+    const publicKeySpki = dto.publicKeySpki.trim();
+    if (!validateSpkiPublicKey(publicKeySpki)) {
+      throw new BadRequestException('Chave pública WebAuthn inválida ou algoritmo não suportado.');
+    }
     const biometricEnvelope = await wrapDek(dek, this.biometricWrappingSecret(uid, credentialId));
 
     await this.vaultModel
@@ -404,6 +453,8 @@ export class RelationshipVaultService {
           $set: {
             biometricCredentialId: credentialId,
             biometricLabel: (dto.label ?? 'Biometria deste aparelho').trim(),
+            biometricPublicKeySpki: publicKeySpki,
+            biometricSignCount: 0,
             biometricEnvelope,
           },
         },
@@ -429,17 +480,40 @@ export class RelationshipVaultService {
       .findOne({ userId: { $eq: uid } })
       .lean()
       .exec()) as BiometricVaultDoc | null;
-    if (!doc?.biometricCredentialId || !doc.biometricEnvelope) {
+    if (!doc?.biometricCredentialId || !doc.biometricEnvelope || !doc.biometricPublicKeySpki) {
       throw new NotFoundException('Biometria não está ativa neste Diário.');
     }
     const credentialId = dto.credentialId.trim();
     if (doc.biometricCredentialId !== credentialId) {
       throw new UnauthorizedException('Credencial biométrica não reconhecida.');
     }
+
+    const verification = verifyWebAuthnAssertion({
+      publicKeySpkiBase64Url: doc.biometricPublicKeySpki,
+      expectedChallenge: pending.challenge,
+      clientDataJsonBase64Url: dto.clientDataJSON,
+      authenticatorDataBase64Url: dto.authenticatorData,
+      signatureBase64Url: dto.signature,
+      previousSignCount: doc.biometricSignCount ?? 0,
+    });
+    if (!verification.valid) {
+      throw new UnauthorizedException(verification.reason);
+    }
+
     const dek = await unwrapDek(doc.biometricEnvelope, this.biometricWrappingSecret(uid, credentialId));
     if (!dek) {
       throw new UnauthorizedException('Não foi possível destrancar com biometria. Use sua senha.');
     }
+    if (verification.signCount > (doc.biometricSignCount ?? 0)) {
+      await this.vaultModel
+        .updateOne(
+          { userId: { $eq: uid } },
+          { $set: { biometricSignCount: verification.signCount } },
+          { strict: false },
+        )
+        .exec();
+    }
+
     const { token, expiresAt } = this.openSession(uid, dek, doc.autoLockMinutes ?? 10);
     dek.fill(0);
     return {
@@ -458,7 +532,15 @@ export class RelationshipVaultService {
     await this.vaultModel
       .updateOne(
         { userId: { $eq: uid } },
-        { $set: { biometricCredentialId: null, biometricLabel: null, biometricEnvelope: null } },
+        {
+          $set: {
+            biometricCredentialId: null,
+            biometricLabel: null,
+            biometricPublicKeySpki: null,
+            biometricSignCount: 0,
+            biometricEnvelope: null,
+          },
+        },
         { strict: false },
       )
       .exec();

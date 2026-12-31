@@ -64,6 +64,11 @@ export class RegisterBiometricDto {
   @MaxLength(256)
   credentialId: string;
 
+  @IsString()
+  @MinLength(32)
+  @MaxLength(2048)
+  publicKeySpki: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(80)
@@ -80,6 +85,21 @@ export class UnlockBiometricDto {
   @MinLength(16)
   @MaxLength(256)
   challenge: string;
+
+  @IsString()
+  @MinLength(16)
+  @MaxLength(4096)
+  authenticatorData: string;
+
+  @IsString()
+  @MinLength(16)
+  @MaxLength(4096)
+  clientDataJSON: string;
+
+  @IsString()
+  @MinLength(16)
+  @MaxLength(4096)
+  signature: string;
 }
 
 export class UpdateVaultSettingsDto {
@@ -100,6 +120,10 @@ export class UpdateVaultSettingsDto {
   @IsOptional()
   @IsBoolean()
   offDateTreatsEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  researchAiEnabled?: boolean;
 
   @IsOptional()
   @IsString()

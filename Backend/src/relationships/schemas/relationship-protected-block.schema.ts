@@ -44,6 +44,9 @@ export class RelationshipProtectedBlock {
   @Prop({ type: String, default: null })
   routineCommitmentId!: string | null;
 
+  @Prop({ type: Number, default: 0 })
+  tzOffsetMinutes!: number;
+
   @Prop({ type: Object, required: true })
   encryptedPayload!: EncryptedEnvelope;
 }

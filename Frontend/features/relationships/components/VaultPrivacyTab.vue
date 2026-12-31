@@ -48,6 +48,14 @@
           </span>
         </label>
 
+        <label class="kitchen-checkbox">
+          <input v-model="researchAiEnabled" type="checkbox" data-toggle="research-ai-enabled" />
+          <span>
+            <strong>Pesquisa web com IA sob pedido (Itens 36–38):</strong> desligada, a aba Pesquisa usa
+            apenas suas notas locais (nada sai do cofre)
+          </span>
+        </label>
+
         <div class="editor-footer">
           <button type="submit" class="kitchen-btn is-primary is-sm" :disabled="busy">
             Salvar ajustes do cofre
@@ -152,6 +160,7 @@ const emit = defineEmits<{
       autoLockMinutes?: number;
       discreteNotifications?: boolean;
       offDateTreatsEnabled?: boolean;
+      researchAiEnabled?: boolean;
       newPassphrase?: string;
     },
   ];
@@ -165,6 +174,7 @@ const emit = defineEmits<{
 const autoLockMinutes = ref(10);
 const discreteNotifications = ref(true);
 const offDateTreatsEnabled = ref(true);
+const researchAiEnabled = ref(true);
 const newPassphrase = ref('');
 const confirmDelete = ref(false);
 
@@ -175,6 +185,7 @@ watch(
     autoLockMinutes.value = s.autoLockMinutes;
     discreteNotifications.value = s.discreteNotifications;
     offDateTreatsEnabled.value = s.offDateTreatsEnabled !== false;
+    researchAiEnabled.value = s.researchAiEnabled !== false;
   },
   { immediate: true },
 );
@@ -184,6 +195,7 @@ function saveSettings() {
     autoLockMinutes: autoLockMinutes.value,
     discreteNotifications: discreteNotifications.value,
     offDateTreatsEnabled: offDateTreatsEnabled.value,
+    researchAiEnabled: researchAiEnabled.value,
     ...(newPassphrase.value.trim().length >= 4 ? { newPassphrase: newPassphrase.value.trim() } : {}),
   });
   newPassphrase.value = '';

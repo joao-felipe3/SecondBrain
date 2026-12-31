@@ -26,75 +26,14 @@
       </p>
     </article>
 
-    <!-- Datas importantes (Item 15) -->
-    <article class="profile-card">
-      <h3>📅 Datas importantes com avisos escalonados (Item 15)</h3>
-      <form class="review-form" @submit.prevent="submitDate">
-        <div class="editor-grid">
-          <label>
-            <span>Ocasião *</span>
-            <input
-              v-model="dateForm.title"
-              type="text"
-              class="kitchen-input"
-              required
-              data-input="date-title"
-              placeholder="Ex.: Aniversário dela / Aniversário de namoro"
-            />
-          </label>
-          <label>
-            <span>Data *</span>
-            <input
-              v-model="dateForm.exactDate"
-              type="date"
-              class="kitchen-input"
-              data-input="date-value"
-              required
-            />
-          </label>
-          <label>
-            <span>Avisos (dias antes, separados por vírgula)</span>
-            <input
-              v-model="dateForm.leadDaysText"
-              type="text"
-              class="kitchen-input"
-              placeholder="21, 7, 1"
-            />
-          </label>
-        </div>
-        <button
-          type="submit"
-          class="kitchen-btn is-secondary is-sm"
-          :disabled="busy"
-          data-action="add-date"
-        >
-          + Salvar data
-        </button>
-      </form>
-
-      <ul v-if="dates.length > 0" class="peri-workout-list">
-        <li v-for="d in dates" :key="d.id" class="peri-workout-item">
-          <div>
-            <strong>{{ d.title }}</strong> · {{ formatShortDate(d.schedule.nextOccurrence) }}
-            <span class="kitchen-muted"> (em {{ d.schedule.daysUntil }} dias)</span>
-            <p class="kitchen-muted">
-              Avisos discretos:
-              {{
-                d.schedule.alertDates.map((a) => `${a.label} (${formatShortDate(a.date)})`).join(' · ')
-              }}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="kitchen-btn is-ghost is-xs"
-            :disabled="busy"
-            @click="emit('delete-date', d.id)"
-          >
-            Remover
-          </button>
-        </li>
-      </ul>
-    </article>
+    <ImportantDatesCard
+      :person-id="personId"
+      :dates="dates"
+      :busy="busy"
+      @create-date="(p) => emit('create-date', p)"
+      @update-date="(id, p) => emit('update-date', id, p)"
+      @delete-date="(id) => emit('delete-date', id)"
+    />
 
     <!-- Banco de presentes (Itens 16–20) -->
     <article class="profile-card">
@@ -137,6 +76,27 @@
             />
           </label>
           <label>
+            <span>Orçamento máximo (R$, opcional)</span>
+            <input
+              v-model.number="giftForm.budgetBrl"
+              type="number"
+              min="0"
+              step="1"
+              class="kitchen-input"
+              data-input="gift-budget"
+            />
+          </label>
+          <label>
+            <span>Link (opcional)</span>
+            <input
+              v-model="giftForm.url"
+              type="url"
+              class="kitchen-input"
+              data-input="gift-url"
+              placeholder="https://..."
+            />
+          </label>
+          <label>
             <span>Data-alvo (opcional)</span>
             <input v-model="giftForm.targetDate" type="date" class="kitchen-input" />
           </label>
@@ -150,15 +110,35 @@
               class="kitchen-input"
             />
           </label>
-          <label v-else>
-            <span>Reserva / validade da experiência</span>
-            <input
-              v-model="giftForm.reservationInfo"
-              type="text"
-              class="kitchen-input"
-              placeholder="Ex.: Voucher válido até dez/2026"
-            />
-          </label>
+          <template v-else>
+            <label>
+              <span>Data da experiência (opcional)</span>
+              <input
+                v-model="giftForm.experienceDate"
+                type="date"
+                class="kitchen-input"
+                data-input="gift-experience-date"
+              />
+            </label>
+            <label>
+              <span>Validade do voucher (opcional)</span>
+              <input
+                v-model="giftForm.validUntil"
+                type="date"
+                class="kitchen-input"
+                data-input="gift-valid-until"
+              />
+            </label>
+            <label>
+              <span>Reserva / detalhes da experiência</span>
+              <input
+                v-model="giftForm.reservationInfo"
+                type="text"
+                class="kitchen-input"
+                placeholder="Ex.: Mesa para 2 às 20h"
+              />
+            </label>
+          </template>
           <label v-if="notes.length > 0">
             <span>Ligar à nota de origem (opcional)</span>
             <select v-model="giftForm.linkedNoteId" class="kitchen-select">
@@ -186,20 +166,62 @@
             <span class="kitchen-muted">
               · {{ GIFT_KIND_LABELS[g.kind] }} · {{ GIFT_STATUS_LABELS[g.status] }}
               <template v-if="g.priceBrl !== null"> · R$ {{ g.priceBrl }}</template>
+              <template v-if="g.budgetBrl !== null"> · teto R$ {{ g.budgetBrl }}</template>
+              <template v-if="safeHref(g.url)">
+                ·
+                <a :href="safeHref(g.url)!" target="_blank" rel="noopener noreferrer">Abrir link</a>
+              </template>
             </span>
             <p v-if="g.linkedNotePreview" class="kitchen-muted">Nota: "{{ g.linkedNotePreview }}"</p>
-            <p v-if="g.kind === 'experience' && g.reservationInfo" class="kitchen-muted">
-              Experiência: {{ g.reservationInfo }}
+            <p
+              v-if="g.kind === 'experience' && (g.reservationInfo || g.experienceDate || g.validUntil)"
+              class="kitchen-muted"
+            >
+              Experiência:
+              <template v-if="g.experienceDate"> {{ formatShortDate(g.experienceDate) }}</template>
+              <template v-if="g.validUntil"> · válido até {{ formatShortDate(g.validUntil) }}</template>
+              <template v-if="g.reservationInfo"> · {{ g.reservationInfo }}</template>
             </p>
             <p v-if="g.timeline.buyByDate" class="kitchen-muted">
               Plano: comprar até {{ formatShortDate(g.timeline.buyByDate) }}
               <template v-if="g.timeline.wrapByDate">
                 · embrulhar {{ formatShortDate(g.timeline.wrapByDate) }}
               </template>
+              <template v-if="g.timeline.deliverByDate">
+                · entregar {{ formatShortDate(g.timeline.deliverByDate) }}
+              </template>
             </p>
             <p v-if="g.timeline.deliveryRiskWarning" class="slot-routine-hint">
               ⏰ {{ g.timeline.deliveryRiskWarning }}
             </p>
+            <form
+              v-if="givingGiftId === g.id"
+              class="review-form"
+              style="margin-top: 0.45rem"
+              @submit.prevent="confirmGiven(g.id)"
+            >
+              <input
+                v-model="reactionDraft"
+                type="text"
+                class="kitchen-input"
+                maxlength="400"
+                :data-reaction-input="g.id"
+                placeholder="Como foi a reação? (opcional — fica no histórico)"
+              />
+              <div class="slot-quick-actions">
+                <button
+                  type="submit"
+                  class="kitchen-btn is-primary is-xs"
+                  :disabled="busy"
+                  :data-confirm-given="g.id"
+                >
+                  Confirmar entrega
+                </button>
+                <button type="button" class="kitchen-btn is-ghost is-xs" @click="givingGiftId = null">
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
           <div class="slot-quick-actions">
             <button
@@ -212,11 +234,22 @@
               Comprei
             </button>
             <button
+              v-if="g.status === 'bought'"
+              type="button"
+              class="kitchen-btn is-secondary is-xs"
+              :disabled="busy"
+              :data-mark-wrapped="g.id"
+              @click="emit('update-gift', g.id, { status: 'wrapped' })"
+            >
+              Embrulhei
+            </button>
+            <button
+              v-if="givingGiftId !== g.id"
               type="button"
               class="kitchen-btn is-secondary is-xs"
               :disabled="busy"
               :data-mark-given="g.id"
-              @click="markGiven(g.id)"
+              @click="openGivenPrompt(g.id)"
             >
               Entreguei
             </button>
@@ -249,7 +282,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { formatShortDate } from '~/features/home/kitchen.types';
 import {
   GIFT_KIND_LABELS,
@@ -262,6 +295,7 @@ import {
   type OffDateTreatSuggestion,
 } from '../care-gifts.types';
 import type { RelationshipNoteItem } from '../relationships.types';
+import ImportantDatesCard from './ImportantDatesCard.vue';
 
 const props = defineProps<{
   personId: string;
@@ -275,6 +309,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'create-date': [payload: Record<string, unknown>];
+  'update-date': [id: string, payload: Record<string, unknown>];
   'delete-date': [id: string];
   'create-gift': [payload: Record<string, unknown>];
   'update-gift': [id: string, payload: Record<string, unknown>];
@@ -282,33 +317,32 @@ const emit = defineEmits<{
   'preview-treat': [];
 }>();
 
-const dateForm = reactive({ title: '', exactDate: '', leadDaysText: '21, 7, 1' });
+const givingGiftId = ref<string | null>(null);
+const reactionDraft = ref('');
+
 const giftForm = reactive({
   title: '',
   origin: 'she_asked' as GiftOrigin,
   kind: 'item' as GiftKind,
   priceBrl: null as number | null,
+  budgetBrl: null as number | null,
+  url: '',
   targetDate: '',
   deliveryLeadDays: 7,
+  experienceDate: '',
+  validUntil: '',
   reservationInfo: '',
   linkedNoteId: '',
 });
 
-function submitDate() {
-  if (!dateForm.title.trim() || !dateForm.exactDate) return;
-  const leadDays = dateForm.leadDaysText
-    .split(',')
-    .map((s) => Number(s.trim()))
-    .filter((n) => Number.isFinite(n) && n >= 0);
-  emit('create-date', {
-    personId: props.personId,
-    title: dateForm.title.trim(),
-    exactDate: dateForm.exactDate,
-    recurringYearly: true,
-    leadDays: leadDays.length ? leadDays : [21, 7, 1],
-  });
-  dateForm.title = '';
-  dateForm.exactDate = '';
+function safeHref(raw?: string | null): string | null {
+  if (!raw?.trim()) return null;
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 function submitGift() {
@@ -323,20 +357,41 @@ function submitGift() {
       typeof giftForm.priceBrl === 'number' && Number.isFinite(giftForm.priceBrl)
         ? giftForm.priceBrl
         : null,
+    budgetBrl:
+      typeof giftForm.budgetBrl === 'number' && Number.isFinite(giftForm.budgetBrl)
+        ? giftForm.budgetBrl
+        : null,
+    url: giftForm.url.trim(),
     targetDate: giftForm.targetDate || null,
     deliveryLeadDays: giftForm.kind === 'experience' ? 0 : giftForm.deliveryLeadDays,
+    experienceDate: giftForm.kind === 'experience' ? giftForm.experienceDate || null : null,
+    validUntil: giftForm.kind === 'experience' ? giftForm.validUntil || null : null,
     reservationInfo: giftForm.reservationInfo.trim(),
     linkedNoteId: linked?.id ?? null,
     linkedNotePreview: linked?.text.slice(0, 120) ?? '',
   });
   giftForm.title = '';
   giftForm.priceBrl = null;
+  giftForm.budgetBrl = null;
+  giftForm.url = '';
   giftForm.targetDate = '';
+  giftForm.experienceDate = '';
+  giftForm.validUntil = '';
   giftForm.reservationInfo = '';
   giftForm.linkedNoteId = '';
 }
 
-function markGiven(id: string) {
-  emit('update-gift', id, { status: 'given' });
+function openGivenPrompt(id: string) {
+  givingGiftId.value = id;
+  reactionDraft.value = '';
+}
+
+function confirmGiven(id: string) {
+  emit('update-gift', id, {
+    status: 'given',
+    ...(reactionDraft.value.trim() ? { reactionNote: reactionDraft.value.trim() } : {}),
+  });
+  givingGiftId.value = null;
+  reactionDraft.value = '';
 }
 </script>

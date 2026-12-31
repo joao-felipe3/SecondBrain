@@ -452,6 +452,7 @@
             <GuardianDevices :active="dialog && section === 'vigilia'" />
             <OutsideKeys :active="dialog && section === 'vigilia'" />
             <MemorySettings :active="dialog && section === 'vigilia'" />
+            <PrivateRoomPauseSetting :active="dialog && section === 'vigilia'" />
             <BackupSettings :active="dialog && section === 'vigilia'" />
             <TourSettings @started="dialog = false" />
             <ExportSettings />
@@ -523,6 +524,7 @@ import TourSettings from '~/features/tour/components/TourSettings.vue';
 import LifeAreasSettings from '~/features/areas/components/LifeAreasSettings.vue';
 import AbsenceSettings from '~/features/absence/components/AbsenceSettings.vue';
 import MemorySettings from '~/features/settings/components/MemorySettings.vue';
+import PrivateRoomPauseSetting from '~/features/settings/components/PrivateRoomPauseSetting.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
 import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException, Optional } from '@n
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { randomUUID } from 'node:crypto';
+import { CommitmentsService } from '../routine/commitments/commitments.service';
 import { isDayKey } from '../routine/routine.util';
 import { userIdOr } from '../shared/user/default-user';
 import { RelationshipVaultService } from './relationship-vault.service';
@@ -185,6 +186,8 @@ export class RelationshipsService {
     private readonly agreementModel?: Model<RelationshipAgreement>,
     @Optional()
     private readonly protectedWindows?: ProtectedWindowService,
+    @Optional()
+    private readonly commitments?: CommitmentsService,
   ) {}
 
   private decryptPersonDoc(dek: Buffer, doc: RelationshipPerson): PersonView {
@@ -991,13 +994,22 @@ export class RelationshipsService {
     this.vault.requireDek(uid, vaultToken);
     assertObjectId(personId, 'ID da pessoa');
 
-    const existingBlocks = this.protectedBlockModel
-      ? await this.protectedBlockModel
-          .find({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
-          .select('_id')
-          .lean()
-          .exec()
-      : [];
+    const [existingBlocks, existingCare] = await Promise.all([
+      this.protectedBlockModel
+        ? this.protectedBlockModel
+            .find({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+            .select('_id routineCommitmentId')
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.careModel
+        ? this.careModel
+            .find({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+            .select('routineCommitmentId')
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
 
     const [personRes, notesRes, threadsRes, optionalCounts] = await Promise.all([
       this.personModel.deleteOne({ _id: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
@@ -1007,8 +1019,18 @@ export class RelationshipsService {
     ]);
     if (!personRes.deletedCount) throw new NotFoundException('Pessoa não encontrada no Diário.');
 
+    const commitmentIds = new Set<string>();
     for (const blk of existingBlocks) {
       await this.protectedWindows?.removeBySource(uid, asId(blk._id)).catch(() => undefined);
+      if (blk.routineCommitmentId) commitmentIds.add(blk.routineCommitmentId);
+    }
+    for (const care of existingCare) {
+      if (care.routineCommitmentId) commitmentIds.add(care.routineCommitmentId);
+    }
+    if (this.commitments) {
+      for (const commitmentId of commitmentIds) {
+        await this.commitments.remove(uid, commitmentId).catch(() => undefined);
+      }
     }
 
     return {

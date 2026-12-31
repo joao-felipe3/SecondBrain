@@ -134,6 +134,7 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
     paused?: boolean;
     discreteNotifications?: boolean;
     offDateTreatsEnabled?: boolean;
+    researchAiEnabled?: boolean;
     newPassphrase?: string;
   }) {
     notice.value = null;
@@ -160,11 +161,11 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
   async function enableBiometric() {
     notice.value = null;
     return run('Não foi possível ativar a biometria neste aparelho.', async () => {
-      const credentialId = await createPlatformBiometricCredential();
+      const { credentialId, publicKeySpki } = await createPlatformBiometricCredential();
       const res = await apiRequest<{ status: VaultStatus }>('/relationships/vault/biometric/register', {
         method: 'POST',
         headers: vaultHeaders(),
-        body: { credentialId, label: 'Biometria deste aparelho' },
+        body: { credentialId, publicKeySpki, label: 'Biometria deste aparelho' },
       });
       writeLocalBiometricId(credentialId);
       vaultStatus.value = res.status;
@@ -185,10 +186,10 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
         '/relationships/vault/biometric/challenge',
         { method: 'POST' },
       );
-      await verifyPlatformBiometric(credentialId, challenge);
+      const assertion = await verifyPlatformBiometric(credentialId, challenge);
       const res = await apiRequest<VaultUnlockResponse>('/relationships/vault/unlock/biometric', {
         method: 'POST',
-        body: { credentialId, challenge },
+        body: { credentialId, challenge, ...assertion },
       });
       vaultToken.value = res.vaultToken;
       vaultStatus.value = res.status;

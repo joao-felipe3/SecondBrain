@@ -364,7 +364,9 @@ impl Guardian {
         let seen = front.and_then(|f| {
             let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref(), ..Default::default() };
             fixed = is_fixed(&state.sync, &front);
-            locked = hold(&state.sync, &front, now);
+            if !state.sync.is_protected_silenced(now) {
+                locked = hold(&state.sync, &front, now);
+            }
             classify(&state.sync, &front).map(|found| Seen { category: found.category, app: found.place })
         });
         let current = seen.clone();
@@ -1151,6 +1153,9 @@ fn next_prompt(
     tz: i32,
     today: &str,
 ) -> Option<Ask> {
+    if state.sync.is_protected_silenced(now) {
+        return None;
+    }
     let active_focus_task = state
         .sync
         .focus

@@ -99,7 +99,9 @@ final class GuardianRules {
     }
 
     static Cover cover(JSONObject sync, String packageName, long now, int tz, GuardianMemory memory) {
-        if (sync == null || packageName == null || !sync.optBoolean("active")) return null;
+        if (sync == null || packageName == null || !sync.optBoolean("active") || isProtectedSilenced(sync, now)) {
+            return null;
+        }
         String category = categoryOf(sync, packageName);
         boolean fixed = listed(sync.optJSONArray("fixedAllowlist"), packageName);
 
@@ -346,8 +348,19 @@ final class GuardianRules {
         return value.isEmpty() ? otherwise : value;
     }
 
+    /** Janela opaca de Tempo Protegido (Fase 20, Item 26): silencia distrações sem expor motivo. */
+    private static boolean isProtectedSilenced(JSONObject sync, long now) {
+        JSONObject pw = sync.optJSONObject("protectedWindow");
+        if (pw == null || !pw.optBoolean("active") || !pw.optBoolean("silenceDistractions")) return false;
+        if (!pw.isNull("untilMs")) {
+            return now < pw.optLong("untilMs");
+        }
+        return true;
+    }
+
     /** Fora do trabalho e da rotina, nada aparece. `activeWindows` nulo: a qualquer hora. */
     private static boolean mayIntervene(JSONObject sync, long now) {
+        if (isProtectedSilenced(sync, now)) return false;
         JSONArray windows = sync.optJSONArray("activeWindows");
         return windows == null || windowAt(windows, now) != null;
     }

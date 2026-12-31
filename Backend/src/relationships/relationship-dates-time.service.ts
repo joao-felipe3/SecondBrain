@@ -358,43 +358,33 @@ export class RelationshipDatesTimeService {
     return docs.map((d) => this.decryptBlock(dek, d as unknown as Record<string, unknown>));
   }
 
-  async createProtectedBlock(
-    userId: string | undefined,
-    vaultToken: string | undefined,
+  private async createSingleProtectedBlock(
+    uid: string,
+    dek: Buffer,
     dto: CreateProtectedBlockDto,
-  ): Promise<{ block: ProtectedBlockView; safetyNotice: SafetySupportNotice }> {
-    const uid = userIdOr(userId);
-    const dek = this.vault.requireDek(uid, vaultToken);
-    await this.ensurePersonOwned(uid, dto.personId);
-
+    date: string,
+    payload: ProtectedBlockPayload,
+  ): Promise<ProtectedBlockView> {
     // Item 25 + 46: na Rotina Invisível aparece SOMENTE "Reservado", nunca o nome nem motivo.
     let routineCommitmentId: string | null = null;
     if (this.commitments) {
       const createdCommitment = await this.commitments.create(uid, {
         name: 'Reservado',
-        date: dto.date,
+        date,
         startMinute: dto.startMinute,
         durationMinutes: dto.durationMinutes,
       });
       routineCommitmentId = createdCommitment.id;
     }
 
-    const payload: ProtectedBlockPayload = {
-      title: dto.title.trim(),
-      dateIdeaId: dto.dateIdeaId ?? null,
-      travelMinutes: dto.travelMinutes ?? 0,
-      needsReservation: dto.needsReservation === true,
-      reservationDone: false,
-      notes: dto.notes?.trim() ?? '',
-    };
-
     const silenceGuardian = dto.silenceGuardian !== false;
     const muteWorkNotices = dto.muteWorkNotices !== false;
+    const tzOffsetMinutes = dto.tzOffsetMinutes ?? 0;
 
     const created = await this.blockModel.create({
       userId: uid,
       personId: String(dto.personId),
-      date: dto.date,
+      date,
       startMinute: dto.startMinute,
       durationMinutes: dto.durationMinutes,
       isRitual: dto.isRitual === true,
@@ -403,16 +393,17 @@ export class RelationshipDatesTimeService {
       muteWorkNotices,
       status: 'scheduled',
       routineCommitmentId,
+      tzOffsetMinutes,
       encryptedPayload: encryptPayload(dek, payload),
     });
 
     // Item 26: registra janela opaca para o Guardião e avisos de trabalho sem expor motivo.
     if (this.protectedWindows) {
       const bounds = computeProtectedWindowBounds(
-        dto.date,
+        date,
         dto.startMinute,
         dto.durationMinutes,
-        dto.tzOffsetMinutes ?? 0,
+        tzOffsetMinutes,
       );
       await this.protectedWindows.upsertWindow(uid, {
         sourceRefId: asId(created._id),
@@ -423,8 +414,40 @@ export class RelationshipDatesTimeService {
       });
     }
 
+    return this.decryptBlock(dek, created.toObject() as unknown as Record<string, unknown>);
+  }
+
+  async createProtectedBlock(
+    userId: string | undefined,
+    vaultToken: string | undefined,
+    dto: CreateProtectedBlockDto,
+  ): Promise<{ block: ProtectedBlockView; createdCount: number; safetyNotice: SafetySupportNotice }> {
+    const uid = userIdOr(userId);
+    const dek = this.vault.requireDek(uid, vaultToken);
+    await this.ensurePersonOwned(uid, dto.personId);
+
+    const payload: ProtectedBlockPayload = {
+      title: dto.title.trim(),
+      dateIdeaId: dto.dateIdeaId ?? null,
+      travelMinutes: dto.travelMinutes ?? 0,
+      needsReservation: dto.needsReservation === true,
+      reservationDone: false,
+      notes: dto.notes?.trim() ?? '',
+    };
+
+    const weeks =
+      dto.isRitual === true && typeof dto.repeatWeeks === 'number'
+        ? Math.max(1, Math.min(8, Math.trunc(dto.repeatWeeks)))
+        : 1;
+
+    const first = await this.createSingleProtectedBlock(uid, dek, dto, dto.date, payload);
+    for (let week = 1; week < weeks; week += 1) {
+      await this.createSingleProtectedBlock(uid, dek, dto, addDays(dto.date, week * 7), payload);
+    }
+
     return {
-      block: this.decryptBlock(dek, created.toObject() as unknown as Record<string, unknown>),
+      block: first,
+      createdCount: weeks,
       safetyNotice: detectSafetyConcern(`${payload.title} ${payload.notes}`),
     };
   }

@@ -130,22 +130,37 @@ export function useDatesAndTime(deps: DatesTimeDeps) {
     deps.notice.value = null;
     const tzOffsetMinutes = typeof Date !== 'undefined' ? new Date().getTimezoneOffset() : 0;
     const res = await deps.run('Não foi possível agendar o tempo protegido.', () =>
-      deps.apiRequest<{ block: ProtectedBlockView; safetyNotice: SafetySupportNotice }>(
-        '/relationships/protected-blocks',
-        {
-          method: 'POST',
-          headers: deps.vaultHeaders(),
-          body: { ...payload, tzOffsetMinutes },
-        },
-      ),
+      deps.apiRequest<{
+        block: ProtectedBlockView;
+        createdCount?: number;
+        safetyNotice: SafetySupportNotice;
+      }>('/relationships/protected-blocks', {
+        method: 'POST',
+        headers: deps.vaultHeaders(),
+        body: { ...payload, tzOffsetMinutes },
+      }),
     );
     if (res) {
-      protectedBlocks.value = [...protectedBlocks.value, res.block].sort(
-        (a, b) => a.date.localeCompare(b.date) || a.startMinute - b.startMinute,
-      );
+      if (res.createdCount && res.createdCount > 1) {
+        const refreshed = await deps
+          .apiRequest<ProtectedBlockView[]>(
+            `/relationships/protected-blocks?personId=${encodeURIComponent(personId)}`,
+            { method: 'GET', headers: deps.vaultHeaders() },
+          )
+          .catch(() => null);
+        if (Array.isArray(refreshed)) {
+          protectedBlocks.value = refreshed;
+        }
+      } else {
+        protectedBlocks.value = [...protectedBlocks.value, res.block].sort(
+          (a, b) => a.date.localeCompare(b.date) || a.startMinute - b.startMinute,
+        );
+      }
       if (res.safetyNotice.triggered) deps.safetyNotice.value = res.safetyNotice;
       deps.notice.value =
-        'Tempo protegido reservado na rotina como "Reservado" (Guardião e avisos de trabalho silenciados na janela).';
+        res.createdCount && res.createdCount > 1
+          ? `${res.createdCount} ocorrências semanais do ritual reservadas como "Reservado" na rotina.`
+          : 'Tempo protegido reservado na rotina como "Reservado" (Guardião e avisos de trabalho silenciados na janela).';
       void refreshWeekWarning(personId);
     }
     return res;

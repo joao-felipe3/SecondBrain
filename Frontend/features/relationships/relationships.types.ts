@@ -21,6 +21,7 @@ export interface VaultStatus {
   autoLockMinutes: number;
   discreteNotifications: boolean;
   offDateTreatsEnabled?: boolean;
+  researchAiEnabled?: boolean;
   biometricEnabled: boolean;
   biometricCredentialId: string | null;
   biometricLabel: string | null;

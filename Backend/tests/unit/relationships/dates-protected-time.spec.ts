@@ -192,6 +192,34 @@ describe('Fase 20 — Fatia 3: serviço de Tempo Protegido, Rotina "Reservado" e
     await service.deleteProtectedBlock('default-user', 'tok', block.id);
     expect(protectedWindows.removeBySource).toHaveBeenCalledWith('default-user', blockId.toHexString());
     expect(commitments.remove).toHaveBeenCalledWith('default-user', 'comm-reserved-1');
+
+    // Item 25: ritual recorrente semanal cria N ocorrências "Reservado" + ProtectedWindow com tzOffset
+    commitments.create.mockClear();
+    protectedWindows.upsertWindow.mockClear();
+    const ritualRes = await service.createProtectedBlock('default-user', 'tok', {
+      personId,
+      title: 'Jantar de sexta',
+      date: '2026-05-15',
+      startMinute: 1170,
+      durationMinutes: 120,
+      isRitual: true,
+      recurrenceWeeklyDay: 5,
+      repeatWeeks: 3,
+      tzOffsetMinutes: 180,
+    });
+    expect(ritualRes.createdCount).toBe(3);
+    expect(commitments.create).toHaveBeenCalledTimes(3);
+    expect(commitments.create).toHaveBeenNthCalledWith(
+      2,
+      'default-user',
+      expect.objectContaining({ name: 'Reservado', date: '2026-05-22' }),
+    );
+    expect(commitments.create).toHaveBeenNthCalledWith(
+      3,
+      'default-user',
+      expect.objectContaining({ name: 'Reservado', date: '2026-05-29' }),
+    );
+    expect(protectedWindows.upsertWindow).toHaveBeenCalledTimes(3);
   });
 
   it('PushService segura avisos de trabalho durante uma janela protegida (Item 26)', async () => {

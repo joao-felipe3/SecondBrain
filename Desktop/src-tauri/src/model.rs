@@ -142,6 +142,15 @@ pub struct Pass {
 /// A `phase` de uma fonte coberta por um contrato, e não pelo cronômetro.
 pub const CONTRACT: &str = "contract";
 
+/// Janela opaca de Tempo Protegido (Fase 20, Item 26): silencia distrações sem expor motivo.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProtectedWindowSync {
+    pub active: bool,
+    pub until_ms: Option<u64>,
+    pub silence_distractions: bool,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SoftBlock {
     pub focus: bool,
@@ -166,6 +175,9 @@ pub struct SyncData {
     /// A trava das fontes e os passes, ou `None` sem trava nestes dias.
     #[serde(default)]
     pub lock: Option<SourceLock>,
+    /// Janela opaca de tempo protegido: silencia distrações sem nome nem motivo.
+    #[serde(default)]
+    pub protected_window: Option<ProtectedWindowSync>,
     /// O que um contrato nunca cobre.
     #[serde(default)]
     pub fixed_allowlist: Vec<Pattern>,
@@ -192,19 +204,35 @@ pub struct SyncData {
 }
 
 impl SyncData {
+    /// Tempo Protegido ativo (Fase 20, Item 26): silencia distrações sem expor o motivo.
+    pub fn is_protected_silenced(&self, now_ms: u64) -> bool {
+        self.protected_window.as_ref().is_some_and(|pw| {
+            pw.active && pw.silence_distractions && pw.until_ms.is_none_or(|until| now_ms < until)
+        })
+    }
+
     /// A sessão em que o bloqueio suave vale agora. Ela foi pedida pela pessoa, então não depende do horário.
     pub fn soft_phase(&self, now_ms: u64) -> Option<&FocusPhase> {
+        if self.is_protected_silenced(now_ms) {
+            return None;
+        }
         let phase = self.focus.as_ref().filter(|phase| now_ms < phase.ends_at)?;
         let on = if phase.is_break() { self.soft_block.breaks } else { self.soft_block.focus };
         on.then_some(phase)
     }
 
     pub fn contract_at(&self, now_ms: u64) -> Option<&Contract> {
+        if self.is_protected_silenced(now_ms) {
+            return None;
+        }
         self.contract.as_ref().filter(|contract| contract.holds(now_ms))
     }
 
     /// O que cobre uma fonte desta categoria agora: o contrato e, fora dele, a sessão do cronômetro.
     pub fn cover_phase(&self, now_ms: u64, category: Option<&str>, is_fixed: bool) -> Option<FocusPhase> {
+        if self.is_protected_silenced(now_ms) {
+            return None;
+        }
         let session = self.soft_phase(now_ms);
         let held =
             |contract: &&Contract| category.is_some_and(|c| contract.categories.iter().any(|x| x == c));
@@ -220,6 +248,9 @@ impl SyncData {
 
     /// Fora do trabalho e da rotina, o tempo conta, mas nada aparece.
     pub fn may_intervene(&self, now_ms: u64) -> bool {
+        if self.is_protected_silenced(now_ms) {
+            return false;
+        }
         let Some(windows) = &self.active_windows else { return true };
         windows.iter().any(|w| (w.starts_at..w.ends_at).contains(&now_ms))
     }

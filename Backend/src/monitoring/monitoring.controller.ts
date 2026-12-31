@@ -202,6 +202,7 @@ export class MonitoringController {
       protectedWindow: {
         active: protectedWindow.active,
         until: protectedWindow.until,
+        untilMs: protectedWindow.until ? Date.parse(protectedWindow.until) : null,
         silenceDistractions: protectedWindow.silenceGuardian,
       },
       fixedAllowlist: fixedAllowlistItems(),

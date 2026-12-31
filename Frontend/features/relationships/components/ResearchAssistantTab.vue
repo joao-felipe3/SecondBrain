@@ -9,6 +9,11 @@
         também com a IA desligada.
       </p>
 
+      <p v-if="researchAiEnabled === false" class="slot-routine-hint" data-ai-off-banner="true">
+        🔒 Pesquisa web com IA está desligada (ajuste em Privacidade) — a busca usará apenas suas notas e
+        ideias locais.
+      </p>
+
       <form class="review-form" @submit.prevent="submitPreview">
         <div class="editor-grid">
           <label>
@@ -172,6 +177,7 @@ const props = defineProps<{
   notes: RelationshipNoteItem[];
   preview: ResearchPreviewResult | null;
   result: ResearchExecutionResult | null;
+  researchAiEnabled?: boolean;
   busy: boolean;
 }>();
 

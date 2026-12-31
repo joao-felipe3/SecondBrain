@@ -43,12 +43,22 @@
           </p>
         </div>
         <div class="trend-chip-card">
-          <strong>🤝 Como gosta de ser apoiada</strong>
+          <strong>{{
+            isPartner ? '🤝 Como gosta de ser apoiada' : '🤝 Preferências de contato / apoio'
+          }}</strong>
           <p class="kitchen-muted">
             {{ person.essentials.supportStyle || 'Ainda não preenchido' }}
           </p>
         </div>
       </div>
+
+      <p v-if="!isPartner && (person.checkInIntervalDays || person.lastTopic)" class="kitchen-muted">
+        <template v-if="person.checkInIntervalDays">
+          💭 Lembrar de mandar um oi a cada {{ person.checkInIntervalDays }} dias
+        </template>
+        <template v-if="person.checkInIntervalDays && person.lastTopic"> · </template>
+        <template v-if="person.lastTopic">Último assunto: {{ person.lastTopic }}</template>
+      </p>
 
       <form v-if="editingProfile" class="review-form" @submit.prevent="saveEssentials">
         <div class="editor-grid">
@@ -88,12 +98,34 @@
             />
           </label>
           <label>
-            <span>Como gosta de ser apoiada</span>
+            <span>{{
+              isPartner ? 'Como gosta de ser apoiada' : 'Preferências de contato / como apoiar'
+            }}</span>
             <input
               v-model="editForm.supportStyle"
               type="text"
               class="kitchen-input"
               placeholder="Ex.: ouvir sem tentar consertar primeiro"
+            />
+          </label>
+          <label v-if="!isPartner">
+            <span>Intervalo "Pensei em você" (dias)</span>
+            <input
+              v-model.number="editForm.checkInIntervalDays"
+              type="number"
+              min="3"
+              max="365"
+              class="kitchen-input"
+              data-input="edit-checkin-days"
+            />
+          </label>
+          <label v-if="!isPartner">
+            <span>Último assunto</span>
+            <input
+              v-model="editForm.lastTopic"
+              type="text"
+              class="kitchen-input"
+              data-input="edit-last-topic"
             />
           </label>
         </div>
@@ -105,82 +137,15 @@
       </form>
     </article>
 
-    <!-- Busca e Notas com Origem e Revisão (Itens 1–4) -->
-    <article class="profile-card">
-      <h3>📝 Notas do Mapa ({{ filteredNotes.length }})</h3>
-      <div class="editor-grid">
-        <label>
-          <span>Buscar nas notas</span>
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="kitchen-input"
-            data-input="notes-search"
-            placeholder="Filtrar por texto..."
-          />
-        </label>
-        <label>
-          <span>Categoria</span>
-          <select v-model="categoryFilter" class="kitchen-select" data-select="notes-category">
-            <option value="all">Todas</option>
-            <option v-for="(label, key) in NOTE_CATEGORY_LABELS" :key="key" :value="key">
-              {{ label }}
-            </option>
-          </select>
-        </label>
-      </div>
-
-      <ul v-if="filteredNotes.length > 0" class="peri-workout-list">
-        <li v-for="n in filteredNotes" :key="n.id" class="peri-workout-item">
-          <div>
-            <p class="slot-active-meal">{{ n.text }}</p>
-            <p class="kitchen-muted">
-              {{ NOTE_CATEGORY_LABELS[n.category] }} · {{ NOTE_ORIGIN_LABELS[n.origin] }}
-              <template v-if="n.origin === 'guess' && !n.confirmed"> (palpite por confirmar)</template>
-              · {{ formatShortDate(n.observedDate) }}
-              <template v-if="n.previousVersions.length > 0">
-                · {{ n.previousVersions.length }} versão(ões) no histórico
-              </template>
-            </p>
-            <p v-if="n.needsReview" class="slot-routine-hint">
-              🔄 Nota antiga de gosto/tamanho — vale confirmar se ainda é atual (histórico preservado).
-            </p>
-          </div>
-          <div class="slot-quick-actions">
-            <button
-              v-if="n.origin === 'guess' && !n.confirmed"
-              type="button"
-              class="kitchen-btn is-secondary is-xs"
-              :disabled="busy"
-              :data-confirm-guess="n.id"
-              @click="emit('update-note', n.id, { confirmed: true })"
-            >
-              Confirmar palpite
-            </button>
-            <button
-              v-if="n.needsReview"
-              type="button"
-              class="kitchen-btn is-ghost is-xs"
-              :disabled="busy"
-              @click="emit('update-note', n.id, { markReviewed: true })"
-            >
-              Continua atual
-            </button>
-            <button
-              type="button"
-              class="kitchen-btn is-ghost is-xs"
-              :disabled="busy"
-              @click="emit('delete-note', n.id)"
-            >
-              Remover
-            </button>
-          </div>
-        </li>
-      </ul>
-      <p v-else class="kitchen-muted">Nenhuma nota encontrada neste filtro.</p>
-    </article>
+    <PartnerNotesCard
+      :notes="notes"
+      :busy="busy"
+      @update-note="(id, payload) => emit('update-note', id, payload)"
+      @delete-note="(id) => emit('delete-note', id)"
+    />
 
     <PartnerCircleAndGoalsCard
+      v-if="isPartner"
       :person="person"
       :busy="busy"
       @add-circle="(pid, payload) => emit('add-circle', pid, payload)"
@@ -193,16 +158,13 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { formatShortDate } from '~/features/home/kitchen.types';
-import {
-  NOTE_CATEGORY_LABELS,
-  NOTE_ORIGIN_LABELS,
-  type NoteCategory,
-  type PartnerEssentials,
-  type RelationshipNoteItem,
-  type RelationshipPersonItem,
+import type {
+  PartnerEssentials,
+  RelationshipNoteItem,
+  RelationshipPersonItem,
 } from '../relationships.types';
 import PartnerCircleAndGoalsCard from './PartnerCircleAndGoalsCard.vue';
+import PartnerNotesCard from './PartnerNotesCard.vue';
 
 const props = defineProps<{
   person: RelationshipPersonItem;
@@ -212,7 +174,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'save-person': [
-    payload: { displayName: string; nickname?: string; essentials?: Partial<PartnerEssentials> },
+    payload: {
+      displayName: string;
+      nickname?: string;
+      essentials?: Partial<PartnerEssentials>;
+      checkInIntervalDays?: number | null;
+      lastTopic?: string;
+    },
     personId: string,
   ];
   'update-note': [noteId: string, payload: Record<string, unknown>];
@@ -233,8 +201,7 @@ const emit = defineEmits<{
 }>();
 
 const editingProfile = ref(false);
-const searchQuery = ref('');
-const categoryFilter = ref<'all' | NoteCategory>('all');
+const isPartner = computed(() => props.person.role === 'partner');
 
 const editForm = reactive({
   displayName: '',
@@ -243,6 +210,8 @@ const editForm = reactive({
   allergiesText: '',
   favoritesText: '',
   supportStyle: '',
+  checkInIntervalDays: null as number | null,
+  lastTopic: '',
 });
 
 watch(
@@ -254,18 +223,11 @@ watch(
     editForm.allergiesText = p.essentials.allergies.join(', ');
     editForm.favoritesText = p.essentials.favorites.join(', ');
     editForm.supportStyle = p.essentials.supportStyle;
+    editForm.checkInIntervalDays = p.checkInIntervalDays ?? null;
+    editForm.lastTopic = p.lastTopic ?? '';
   },
   { immediate: true },
 );
-
-const filteredNotes = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  return props.notes.filter((n) => {
-    if (categoryFilter.value !== 'all' && n.category !== categoryFilter.value) return false;
-    if (q && !n.text.toLowerCase().includes(q)) return false;
-    return true;
-  });
-});
 
 function splitCsv(raw: string): string[] {
   return raw
@@ -286,6 +248,17 @@ function saveEssentials() {
         favorites: splitCsv(editForm.favoritesText),
         supportStyle: editForm.supportStyle.trim(),
       },
+      ...(!isPartner.value
+        ? {
+            checkInIntervalDays:
+              typeof editForm.checkInIntervalDays === 'number' &&
+              Number.isFinite(editForm.checkInIntervalDays) &&
+              editForm.checkInIntervalDays >= 3
+                ? editForm.checkInIntervalDays
+                : null,
+            lastTopic: editForm.lastTopic.trim(),
+          }
+        : {}),
     },
     props.person.id,
   );

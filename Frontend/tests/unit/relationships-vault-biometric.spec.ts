@@ -112,23 +112,36 @@ describe('vault-biometric.util (WebAuthn sem segredo no cliente)', () => {
     await expect(verifyPlatformBiometric('YWJjZA', 'chal-1')).rejects.toThrow(/indisponível/);
 
     const rawId = new Uint8Array([1, 2, 3, 4, 5, 6]).buffer;
-    const createMock = vi.fn().mockResolvedValue({ rawId });
-    const getMock = vi.fn().mockResolvedValue({ id: 'ok' });
+    const spkiBuf = new Uint8Array(64).fill(7).buffer;
+    const authBuf = new Uint8Array(37).fill(5).buffer;
+    const clientBuf = new TextEncoder().encode('{"type":"webauthn.get"}').buffer;
+    const sigBuf = new Uint8Array(32).fill(9).buffer;
+    const createMock = vi.fn().mockResolvedValue({
+      rawId,
+      response: { getPublicKey: () => spkiBuf },
+    });
+    const getMock = vi.fn().mockResolvedValue({
+      id: 'ok',
+      response: { authenticatorData: authBuf, clientDataJSON: clientBuf, signature: sigBuf },
+    });
     Object.defineProperty(window, 'PublicKeyCredential', { value: function () {}, configurable: true });
     Object.defineProperty(navigator, 'credentials', {
       value: { create: createMock, get: getMock },
       configurable: true,
     });
 
-    const credId = await createPlatformBiometricCredential();
-    expect(credId).toBeTruthy();
-    await verifyPlatformBiometric(credId, 'server-challenge-abc');
+    const reg = await createPlatformBiometricCredential();
+    expect(reg.credentialId).toBeTruthy();
+    expect(reg.publicKeySpki).toBeTruthy();
+    const assertion = await verifyPlatformBiometric(reg.credentialId, 'server-challenge-abc');
+    expect(assertion.authenticatorData).toBeTruthy();
+    expect(assertion.signature).toBeTruthy();
     expect(getMock).toHaveBeenCalledTimes(1);
 
     createMock.mockResolvedValueOnce(null);
     await expect(createPlatformBiometricCredential()).rejects.toThrow(/cancelado/);
     getMock.mockResolvedValueOnce(null);
-    await expect(verifyPlatformBiometric(credId, 'chal-2')).rejects.toThrow(/cancelada/);
+    await expect(verifyPlatformBiometric(reg.credentialId, 'chal-2')).rejects.toThrow(/cancelada/);
   });
 });
 
@@ -188,11 +201,18 @@ describe('PrivateRoomView — biometria, voz, remoções, pausa e bloqueio ao sa
     };
 
     const rawId = new Uint8Array([9, 8, 7, 6, 5, 4]).buffer;
+    const spkiBuf = new Uint8Array(64).fill(7).buffer;
+    const authBuf = new Uint8Array(37).fill(5).buffer;
+    const clientBuf = new TextEncoder().encode('{"type":"webauthn.get"}').buffer;
+    const sigBuf = new Uint8Array(32).fill(9).buffer;
     Object.defineProperty(window, 'PublicKeyCredential', { value: function () {}, configurable: true });
     Object.defineProperty(navigator, 'credentials', {
       value: {
-        create: vi.fn().mockResolvedValue({ rawId }),
-        get: vi.fn().mockResolvedValue({ id: 'assert' }),
+        create: vi.fn().mockResolvedValue({ rawId, response: { getPublicKey: () => spkiBuf } }),
+        get: vi.fn().mockResolvedValue({
+          id: 'assert',
+          response: { authenticatorData: authBuf, clientDataJSON: clientBuf, signature: sigBuf },
+        }),
       },
       configurable: true,
     });
@@ -323,7 +343,16 @@ describe('PrivateRoomView — biometria, voz, remoções, pausa e bloqueio ao sa
   it('destranca com biometria usando desafio único do servidor e pausa o cofre', async () => {
     writeLocalBiometricId('YWJjZGVm');
     Object.defineProperty(navigator, 'credentials', {
-      value: { get: vi.fn().mockResolvedValue({ id: 'ok' }) },
+      value: {
+        get: vi.fn().mockResolvedValue({
+          id: 'ok',
+          response: {
+            authenticatorData: new Uint8Array(37).fill(5).buffer,
+            clientDataJSON: new TextEncoder().encode('{"type":"webauthn.get"}').buffer,
+            signature: new Uint8Array(32).fill(9).buffer,
+          },
+        }),
+      },
       configurable: true,
     });
     mockFetch.mockImplementation((url: string, opts?: { method?: string }) => {

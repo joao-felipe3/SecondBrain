@@ -116,6 +116,17 @@ describe('Fase 20 — Fatias 5 e 6: Família & Amigos ("Pensei em você") e Pesq
           people.push(added);
           return Promise.resolve(added);
         }
+        if (url === '/relationships/people/person-2' && method === 'PATCH') {
+          const current = people[1];
+          if (!current) return Promise.resolve({});
+          const updated: RelationshipPersonItem = {
+            ...current,
+            checkInIntervalDays: Number(opts?.body?.checkInIntervalDays ?? 14),
+            lastTopic: String(opts?.body?.lastTopic ?? current.lastTopic ?? ''),
+          };
+          people[1] = updated;
+          return Promise.resolve(updated);
+        }
         if (url === '/relationships/people/person-2/touch' && method === 'POST') {
           thoughtList = [];
           return Promise.resolve({ ...people[1], lastContactAt: '2026-05-11' });
@@ -255,11 +266,23 @@ describe('Fase 20 — Fatias 5 e 6: Família & Amigos ("Pensei em você") e Pesq
     await wrapper.find('[data-action="add-family-friend"]').trigger('submit');
     await flushPromises();
 
-    // Ao selecionar amigo (role !== 'partner'), entra na versão leve (5 abas, sem Cuidado/Encontros/Diário/IA)
+    // Edita intervalo e último assunto do amigo inline (Item 34)
+    await wrapper.find('[data-edit-person="person-2"]').trigger('click');
+    await wrapper.find('[data-edit-person-interval="person-2"]').setValue('14');
+    await wrapper.find('[data-edit-person-topic="person-2"]').setValue('Fotos da Patagônia');
+    await wrapper.find('[data-save-person-edit="person-2"]').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Fotos da Patagônia');
+
+    // Ao selecionar amigo (role !== 'partner'), entra na versão leve (5 abas e sem card de parceira no Mapa)
     await wrapper.find('[data-select-person="person-2"]').trigger('click');
     await flushPromises();
     const lightTabs = wrapper.findAll('[role="tab"]');
     expect(lightTabs).toHaveLength(5);
     expect(lightTabs.some((t) => t.text().includes('Encontros'))).toBe(false);
+    await lightTabs[1]?.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('Objetivos dela');
+    expect(wrapper.text()).toContain('Preferências de contato / apoio');
   });
 });

@@ -5,6 +5,7 @@ import { MonitoringModule } from '../monitoring/monitoring.module';
 import { NotificationsPushModule } from '../notifications-push/notifications-push.module';
 import { NutritionModule } from '../nutrition/nutrition.module';
 import { RecoveryModule } from '../recovery/recovery.module';
+import { RelationshipsModule } from '../relationships/relationships.module';
 import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TasksModule } from '../tasks/tasks.module';
@@ -13,6 +14,7 @@ import { KitchenNoticesService } from './kitchen-notices.service';
 import { NoticeActionsController } from './notice-actions.controller';
 import { NoticeActionsService } from './notice-actions.service';
 import { NoticeKey, NoticeKeySchema } from './notice-key.schema';
+import { RelationshipNoticesService } from './relationship-notices.service';
 import { RunningSession, RunningSessionSchema } from './running-session.schema';
 import { RunningSessionsController } from './running-sessions.controller';
 import { RunningSessionsService } from './running-sessions.service';
@@ -26,6 +28,7 @@ import { VigilNoticesService } from './vigil-notices.service';
     NotificationsPushModule,
     NutritionModule,
     RecoveryModule,
+    RelationshipsModule,
     RoutineModule,
     SettingsModule,
     TasksModule,
@@ -39,6 +42,7 @@ import { VigilNoticesService } from './vigil-notices.service';
     AnchorNoticesService,
     KitchenNoticesService,
     NoticeActionsService,
+    RelationshipNoticesService,
     RunningSessionsService,
     VigilNoticesService,
   ],
