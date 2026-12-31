@@ -85,6 +85,18 @@ describe('Guardião e vitais juntos (Fases 13 e 14)', () => {
     (await conn.collection('character_state').findOne({ userId: USER }))?.extra ?? {};
   const sanity = async () => ((await extra()).sanity as number | undefined) ?? 100;
   const combat = async () => (await http.get(`/combat/state/${USER}`).expect(200)).body;
+  /**
+   * A sessão salva avisa o combate sem esperar a resposta. O ouvinte dá o golpe crítico e só então
+   * encerra o combate, então `IDLE` diz que ele terminou, por mais lenta que esteja a máquina.
+   */
+  const combatClosed = async () => {
+    const deadline = Date.now() + 30 * SEC;
+    const sessions = conn.collection('combat_sessions');
+    while ((await sessions.findOne({ userId: USER }))?.state !== 'IDLE') {
+      if (Date.now() > deadline) throw new Error('o combate não encerrou depois da sessão');
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  };
   const unlock = (...skills: string[]) =>
     conn
       .collection('character_state')
@@ -214,7 +226,7 @@ describe('Guardião e vitais juntos (Fases 13 e 14)', () => {
           interruptions: [],
         })
         .expect(201);
-      await settle();
+      await combatClosed();
       return conn.collection('critical_strike_logs').countDocuments({ taskId, source: 'maker-clean' });
     };
     expect(await maker(true)).toBe(0);
