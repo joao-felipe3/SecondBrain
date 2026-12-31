@@ -149,6 +149,7 @@ describe('TrainingWorkoutService (Fase 19 — Fatia 4)', () => {
       exerciseModel as never,
       macroModel as never,
       microModel as never,
+      { getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }) } as never,
     );
 
     return { service, workoutModel, painModel, microDoc };

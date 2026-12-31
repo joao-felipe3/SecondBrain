@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { GamificationModule } from '../gamification/gamification.module';
 import { RoutineModule } from '../routine/routine.module';
 import { TrainingExercise, TrainingExerciseSchema } from './schemas/training-exercise.schema';
 import { TrainingMacrocycle, TrainingMacrocycleSchema } from './schemas/training-macrocycle.schema';
@@ -20,7 +21,7 @@ const trainingFeature = MongooseModule.forFeature([
 ]);
 
 @Module({
-  imports: [trainingFeature, RoutineModule],
+  imports: [trainingFeature, RoutineModule, GamificationModule],
   controllers: [TrainingController, TrainingWorkoutController],
   providers: [TrainingService, TrainingWorkoutService],
   exports: [TrainingService, TrainingWorkoutService, trainingFeature],
