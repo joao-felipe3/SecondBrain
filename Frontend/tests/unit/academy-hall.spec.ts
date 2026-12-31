@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudyTrack } from '~/features/academy/academy.types';
 import AcademyHall from '~/features/academy/components/AcademyHall.vue';
@@ -93,6 +93,14 @@ function makeTrack(overrides: Partial<StudyTrack> = {}): StudyTrack {
   };
 }
 
+async function openButton(hall: VueWrapper, label: string) {
+  await hall
+    .findAll('button')
+    .find((button) => button.text() === label)!
+    .trigger('click');
+  await flushPromises();
+}
+
 const defaultDeepStatus = {
   available: true,
   estimatedUsd: 0.25,
@@ -133,7 +141,7 @@ describe('Academia dos Sábios (/academy)', () => {
       expect(hall.get('h1').text()).toBe('Academia dos Sábios');
       expect(hall.text()).toContain('Escolha um tema para dominar');
 
-      await hall.get('.academy-header .academy-btn.primary').trigger('click');
+      await hall.get('[aria-label="Nova trilha"]').trigger('click');
       const dialog = hall.get('[role="dialog"]');
       const inputs = dialog.findAll('input[type="text"]');
       await inputs[0]!.setValue('Filosofia Grega');
@@ -164,8 +172,9 @@ describe('Academia dos Sábios (/academy)', () => {
       expect(apiMock.post).toHaveBeenCalledWith('/academy/tracks/track-1/plan', {
         preserveCompleted: false,
       });
-      expect(hall.text()).toContain('Contexto histórico da Jônia');
-      expect(hall.text()).toContain('Tales, Anaximandro e o Ápeiron');
+      expect(hall.text()).toContain('Tales, Anaximandro e o Ápeiron'); // no velino
+      await openButton(hall, 'Ver os 2 módulos');
+      expect(hall.get('[role="dialog"]').text()).toContain('Contexto histórico da Jônia');
     } finally {
       hall.unmount();
     }
@@ -195,6 +204,7 @@ describe('Academia dos Sábios (/academy)', () => {
     const hall = mount(AcademyHall, { global: { stubs } });
     try {
       await flushPromises();
+      await openButton(hall, 'Ver os 2 módulos');
 
       const knownBtn = hall
         .findAll('.academy-prereq-controls button')
@@ -211,7 +221,7 @@ describe('Academia dos Sábios (/academy)', () => {
       expect(apiMock.patch).toHaveBeenCalledWith('/academy/tracks/track-1/modules/mod-1', {
         status: 'completed',
       });
-      expect(hall.text()).toContain('1/2');
+      expect(hall.text()).toContain('1 de 2 módulos');
     } finally {
       hall.unmount();
     }
@@ -346,8 +356,9 @@ describe('Academia dos Sábios (/academy)', () => {
 
       // 1. Aba Curadoria e Pesquisa
       const tabs = hall.findAll('[role="tab"]');
-      await tabs.find((t) => t.text().includes('Curadoria'))!.trigger('click');
+      await tabs.find((t) => t.text().includes('Pesquisa'))!.trigger('click');
       await flushPromises();
+      await openButton(hall, 'Abrir pesquisa');
 
       expect(hall.text()).toContain('US$ 0,25');
       expect(hall.text()).toContain('US$ 1,50');
@@ -367,8 +378,10 @@ describe('Academia dos Sábios (/academy)', () => {
       expect(hall.text()).toContain('Pesquisa Profunda em andamento');
 
       // 2. Aba Resumos e Analogias
+      await hall.get('[aria-label="Fechar a folha"]').trigger('click');
       await tabs.find((t) => t.text().includes('Resumos'))!.trigger('click');
       await flushPromises();
+      await openButton(hall, 'Ler completo');
 
       const eli10Btn = hall
         .findAll('.academy-depth-bar button')
@@ -387,8 +400,10 @@ describe('Academia dos Sábios (/academy)', () => {
       expect(hall.text()).toContain('Por que Mileto favoreceu');
 
       // 3. Aba Chat com o Tutor
-      await tabs.find((t) => t.text().includes('Chat'))!.trigger('click');
+      await hall.get('[aria-label="Fechar a folha"]').trigger('click');
+      await tabs.find((t) => t.text().includes('Tutor'))!.trigger('click');
       await flushPromises();
+      await openButton(hall, 'Abrir conversa');
 
       expect(apiMock.get).toHaveBeenCalledWith('/academy/tracks/track-1/chat');
       const textarea = hall.get('.academy-chat-composer textarea');
