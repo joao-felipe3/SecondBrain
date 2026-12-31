@@ -13,6 +13,7 @@ import {
   DEFAULT_TUTOR_CONFIG,
   clampMinutes,
   cleanObjectives,
+  hasStudyWork,
   makeAcademyId,
   materializeStudyPlan,
   reindexModules,
@@ -29,6 +30,9 @@ import {
   type StudyResourceData,
   type StudySummaryData,
 } from './academy-study.rules';
+import { StudyFlashcard, type StudyFlashcardDocument } from './study-flashcard.schema';
+import { StudyQuiz, type StudyQuizDocument } from './study-quiz.schema';
+import { StudySession, type StudySessionDocument } from './study-session.schema';
 import { StudyTrack, type StudyTrackDocument } from './study-track.schema';
 
 export interface StudyTrackResponse {
@@ -54,7 +58,27 @@ export interface StudyTrackResponse {
 
 @Injectable()
 export class AcademyService {
-  constructor(@InjectModel(StudyTrack.name) private readonly tracks: Model<StudyTrackDocument>) {}
+  constructor(
+    @InjectModel(StudyTrack.name) private readonly tracks: Model<StudyTrackDocument>,
+    @InjectModel(StudyFlashcard.name) private readonly cards: Model<StudyFlashcardDocument>,
+    @InjectModel(StudyQuiz.name) private readonly quizzes: Model<StudyQuizDocument>,
+    @InjectModel(StudySession.name) private readonly sessions: Model<StudySessionDocument>,
+  ) {}
+
+  /** Módulos que têm cartão, quiz ou sessão, guardados fora da trilha. */
+  private async linkedModuleIds(userId: string, trackId: string): Promise<Set<string>> {
+    const scope = { userId: { $eq: userId }, trackId: { $eq: trackId } };
+    const found = await Promise.all([
+      this.cards.distinct('moduleId', scope),
+      this.quizzes.distinct('moduleId', scope),
+      this.sessions.distinct('moduleId', scope),
+    ]);
+    return new Set(found.flat().map(String));
+  }
+
+  private plainModules(doc: StudyTrackDocument): StudyModuleData[] {
+    return doc.toObject<StudyTrack>().modules ?? [];
+  }
 
   private assertObjectId(id: string): void {
     if (!Types.ObjectId.isValid(id)) {
@@ -288,6 +312,17 @@ export class AcademyService {
 
     target.status = dto.status;
 
+    // quem marca "já domino" ou "pular" dispensa o aquecimento, se ainda não mexeu nele
+    if (dto.status !== 'needs-warmup' && target.warmupModuleId) {
+      const linked = await this.linkedModuleIds(userId, trackId);
+      const modules = this.plainModules(doc);
+      const warmup = modules.find((mod) => mod.id === target.warmupModuleId);
+      if (!warmup || !hasStudyWork(warmup, linked)) {
+        doc.modules = this.toModuleSubdocs(modules.filter((mod) => mod !== warmup));
+        target.warmupModuleId = null;
+      }
+    }
+
     if (dto.status === 'needs-warmup' && !target.warmupModuleId) {
       const modId = makeAcademyId('mod');
       target.warmupModuleId = modId;
@@ -320,8 +355,13 @@ export class AcademyService {
     preserveCompleted = true,
   ): Promise<StudyTrackResponse> {
     const doc = await this.findOwned(userId, trackId);
-    const completed = preserveCompleted ? doc.modules.filter((mod) => mod.status === 'completed') : [];
-    const { prerequisites, modules } = materializeStudyPlan(draft, completed);
+    // replanejar não joga fora o que a pessoa já fez ou guardou
+    let kept: StudyModuleData[] = [];
+    if (preserveCompleted) {
+      const linked = await this.linkedModuleIds(userId, trackId);
+      kept = this.plainModules(doc).filter((mod) => hasStudyWork(mod, linked));
+    }
+    const { prerequisites, modules } = materializeStudyPlan(draft, kept);
 
     doc.prerequisites = prerequisites;
     doc.modules = modules.map((mod) => ({

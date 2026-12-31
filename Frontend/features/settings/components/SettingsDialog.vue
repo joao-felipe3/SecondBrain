@@ -606,6 +606,7 @@ const localSettings = reactive({
   notifyShutdown: true,
   notifySessionEnd: true,
   notifyAnchors: 'with-tasks',
+  notifyKitchen: true,
   notifyVigil: true,
   deadlineReminderLeadDays: 0,
   idleMinutes: 30,

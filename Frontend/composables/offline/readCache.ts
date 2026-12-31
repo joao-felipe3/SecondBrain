@@ -11,6 +11,8 @@ const KEPT = [
   /^\/cognitive\/[^/]+\/brain-dump$/,
   /^\/routine\/[^/]+\/budget$/,
   /^\/anchors\/[^/]+\/day$/,
+  // o Campo de Treino é para usar na academia (Fase 19, item 24)
+  /^\/training\/(exercises|macrocycles|microcycles\/week|day-impact|workouts|analytics|pain-logs)$/,
 ];
 
 const storage = () => (typeof caches === 'undefined' ? null : caches);

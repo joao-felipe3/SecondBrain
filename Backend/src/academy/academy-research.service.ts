@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { sanitizeAiText } from '../ai/guardrails/sanitize-output';
 import { buildPrompt } from '../ai/registry/prompt-registry';
 import {
@@ -109,10 +115,18 @@ export class AcademyResearchService {
       complexity: track.tutor.complexity,
     });
 
-    const found = await this.executor.searchGrounded(prompt, {
-      promptId: 'academy.curate',
-      maxOutputTokens: 2048,
-    });
+    let found: Awaited<ReturnType<GeminiExecutorService['searchGrounded']>>;
+    try {
+      found = await this.executor.searchGrounded(prompt, {
+        promptId: 'academy.curate',
+        maxOutputTokens: 2048,
+      });
+    } catch (error) {
+      this.logger.warn(`[academy] Busca da curadoria falhou na trilha ${trackId}: ${String(error)}`);
+      throw new ServiceUnavailableException(
+        'A busca não respondeu agora. Tente de novo em instantes ou adicione o link à mão.',
+      );
+    }
     const guideNote = sanitizeAiText(found.text).trim();
 
     const incoming: Omit<StudyResourceData, 'id' | 'addedAt'>[] = [];

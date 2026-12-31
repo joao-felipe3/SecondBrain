@@ -56,6 +56,8 @@ export interface ComputeTrainingDayImpactInput {
   plannedSessions: readonly MicrocycleSessionData[];
   loggedWorkouts: readonly LoggedWorkoutImpactInput[];
   isDeloadWeek: boolean;
+  /** O `getTimezoneOffset` do aparelho (180 em Brasília). */
+  tzOffsetMinutes?: number;
 }
 
 const TRANSITION_BUFFER_MINUTES = 30;
@@ -96,8 +98,13 @@ export function estimateWorkoutEnergyCost(
   return Math.min(25, Math.max(0, base + durationBonus));
 }
 
-function isoMinuteOfDay(iso: string | null): number {
+/** O minuto local de um instante. Com fuso no texto (`Z` ou `+hh:mm`), converte pelo do aparelho. */
+function isoMinuteOfDay(iso: string | null, tzOffsetMinutes: number): number {
   if (!iso) return 18 * 60;
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(iso)) {
+    const at = new Date(Date.parse(iso) - tzOffsetMinutes * 60_000);
+    if (!Number.isNaN(at.getTime())) return at.getUTCHours() * 60 + at.getUTCMinutes();
+  }
   const match = iso.match(/T(\d{2}):(\d{2})/);
   if (!match) return 18 * 60;
   const h = Number(match[1]);
@@ -220,7 +227,7 @@ export function computeTrainingDayImpact(input: ComputeTrainingDayImpactInput): 
 
   for (const w of standaloneLogged) {
     const effectiveIntensity = classifyWorkoutIntensity(w.kind, w.durationMinutes, w.sessionRpe);
-    const endMinute = isoMinuteOfDay(w.finishedAt);
+    const endMinute = isoMinuteOfDay(w.finishedAt, input.tzOffsetMinutes ?? 0);
     const startMinute = Math.max(0, endMinute - w.durationMinutes);
     addSessionImpact(
       acc,

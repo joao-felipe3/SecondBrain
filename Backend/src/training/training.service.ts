@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { CommitmentsService } from '../routine/commitments/commitments.service';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
+import { normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { localToday } from '../gamification/services/local-today';
 import { RoutineService } from '../routine/routine.service';
 import { addDays, isDayKey } from '../routine/routine.util';
@@ -834,6 +835,7 @@ export class TrainingService {
       plannedSessions,
       loggedWorkouts,
       isDeloadWeek: micro.isDeload,
+      tzOffsetMinutes: normalizeTzOffset((await this.ledger?.getState(uid))?.tzOffsetMinutes),
     });
   }
 

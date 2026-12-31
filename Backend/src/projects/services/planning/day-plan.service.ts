@@ -15,6 +15,11 @@ import { GameLedgerService } from '../../../gamification/services/game-ledger.se
 import { DayEnergyService } from '../../../gamification/services/day-energy.service';
 import { TrainingService } from '../../../training/training.service';
 import type { TrainingDayImpact } from '../../../training/training-integration.rules';
+
+/** O que o treino do dia muda no plano (Fase 19, item 29): a tela mostra o motivo. */
+export type TrainingDayNote = Pick<TrainingDayImpact, 'avoidDeepFocusWindow'> & {
+  capacityFactor: number;
+};
 import { EffortService, type LightDay } from '../../../gamification/services/effort.service';
 import { effortFacts } from '../../../gamification/rules/effort.util';
 import type { GameSettings } from '../../../gamification/game-settings.types';
@@ -113,9 +118,9 @@ export class DayPlanService {
     @Optional() private readonly training?: TrainingService,
   ) {}
 
-  async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
-    const { tasks, context, capacitySource } = await this.load(query);
-    return { ...buildDayPlan(tasks, context), capacitySource };
+  async getPlan(query: DayPlanQueryDto): Promise<DayPlan & { trainingDay: TrainingDayNote | null }> {
+    const { tasks, context, capacitySource, trainingDay } = await this.load(query);
+    return { ...buildDayPlan(tasks, context), capacitySource, trainingDay };
   }
 
   /**
@@ -252,9 +257,12 @@ export class DayPlanService {
    * As tarefas abertas e tudo o que o plano sabe delas; o ajuste da semana usa a mesma leitura. O que não depende das
    * tarefas é lido junto com elas, e as configurações são lidas uma vez só.
    */
-  async load(
-    query: DayPlanQueryDto,
-  ): Promise<{ tasks: PlanTask[]; context: PlanContext; capacitySource: CapacitySource }> {
+  async load(query: DayPlanQueryDto): Promise<{
+    tasks: PlanTask[];
+    context: PlanContext;
+    capacitySource: CapacitySource;
+    trainingDay: TrainingDayNote | null;
+  }> {
     const userId = userIdOr(query.userId);
     const reading = this.settingsOf(userId);
     const schedulePromise = this.cyclePlans?.scheduleOf(userId) ?? Promise.resolve(null);
@@ -304,7 +312,13 @@ export class DayPlanService {
       away,
       ...fromTasks,
     };
-    return { tasks, context, capacitySource: capacity.source };
+    const trainingDay = trainingImpact?.hasTraining
+      ? {
+          capacityFactor: trainingImpact.workCapacityFactor,
+          avoidDeepFocusWindow: trainingImpact.avoidDeepFocusWindow,
+        }
+      : null;
+    return { tasks, context, capacitySource: capacity.source, trainingDay };
   }
 
   /** As tarefas abertas e o que só se sabe a partir delas. */

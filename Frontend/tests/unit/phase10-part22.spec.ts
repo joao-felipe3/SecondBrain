@@ -58,6 +58,7 @@ describe('Regressão Fase 10 Parte 2.2 Frontend', () => {
           pushNotificationsEnabled: true,
           notifySessionEnd: true,
           notifyAnchors: 'all',
+          notifyKitchen: true,
           notifyVigil: true,
           monitoringEnabled: true,
           quietHoursUseRoutineSleep: false,

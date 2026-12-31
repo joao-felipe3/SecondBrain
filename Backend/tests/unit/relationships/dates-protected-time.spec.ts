@@ -1,4 +1,6 @@
+import { NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { RelationshipDatesTimeController } from '../../../src/relationships/relationship-dates-time.controller';
 import {
   computeProtectedWindowBounds,
   evaluateNextWeekSpace,
@@ -9,6 +11,7 @@ import {
 import { RelationshipDatesTimeService } from '../../../src/relationships/relationship-dates-time.service';
 import { generateDek } from '../../../src/relationships/vault-crypto.util';
 import { PushService } from '../../../src/notifications-push/push.service';
+import { ProtectedWindowService } from '../../../src/shared/protected-window/protected-window.service';
 
 function makeIdea(overrides: Partial<DateIdeaView> = {}): DateIdeaView {
   return {
@@ -226,5 +229,283 @@ describe('Fase 20 — Fatia 3: serviço de Tempo Protegido, Rotina "Reservado" e
     );
 
     expect(res).toEqual({ sent: 0, deferred: true, reason: 'protected-window' });
+  });
+
+  it('cobre ProtectedWindowService, regras auxiliares e todos os métodos de serviço/controller da Fatia 3', async () => {
+    // 1. Regras auxiliares: faixas de custo sem valor explícito, lista vazia, wantToRepeat e leadDays = 0
+    expect(evaluateNextWeekSpace([], 0).shouldWarn).toBe(false);
+    const repeatRes = suggestDateIdeas(
+      [
+        makeIdea({
+          id: 'free-repeat',
+          costLevel: 'free',
+          estimatedCostBrl: null,
+          tried: true,
+          wantToRepeat: true,
+          needsReservation: true,
+          reservationLeadDays: 0,
+          reservationInfo: '',
+          travelMinutes: 0,
+          weather: 'any',
+          energyRequired: 'low',
+        }),
+        makeIdea({ id: 'low-cost', costLevel: 'low', estimatedCostBrl: null, tried: false }),
+        makeIdea({ id: 'med-cost', costLevel: 'medium', estimatedCostBrl: null, tried: false }),
+        makeIdea({ id: 'high-cost', costLevel: 'high', estimatedCostBrl: null, tried: false }),
+      ],
+      {
+        date: '2026-05-15',
+        energyScore: 80,
+        energyLevel: 'high',
+        availableMinutes: null,
+        maxBudgetBrl: 200,
+        weather: 'outdoor',
+        onlyNewTogether: false,
+      },
+    );
+    expect(repeatRes.some((r) => r.idea.id === 'free-repeat')).toBe(true);
+    expect(repeatRes.some((r) => r.idea.id === 'high-cost')).toBe(false);
+
+    // 2. ProtectedWindowService (ativo, inativo, upsert, removeBySource, removeAllForUser)
+    const now = new Date('2026-05-15T20:00:00.000Z');
+    const pwModel = {
+      find: jest
+        .fn()
+        .mockReturnValueOnce({
+          sort: () => ({ lean: () => ({ exec: jest.fn().mockResolvedValue([]) }) }),
+        })
+        .mockReturnValueOnce({
+          sort: () => ({
+            lean: () => ({
+              exec: jest.fn().mockResolvedValue([
+                {
+                  endAt: new Date('2026-05-15T22:00:00.000Z'),
+                  silenceGuardian: true,
+                  muteWorkNotices: false,
+                },
+              ]),
+            }),
+          }),
+        }),
+      updateOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
+      deleteOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
+      deleteMany: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
+    };
+    const pwService = new ProtectedWindowService(pwModel as never);
+    expect((await pwService.isActiveAt('u1', now)).active).toBe(false);
+    const activePw = await pwService.isActiveAt('u1', now);
+    expect(activePw.active).toBe(true);
+    expect(activePw.silenceGuardian).toBe(true);
+    expect(activePw.muteWorkNotices).toBe(false);
+    await pwService.upsertWindow('u1', {
+      sourceRefId: 'ref-1',
+      startAt: now,
+      endAt: new Date('2026-05-15T22:00:00.000Z'),
+      silenceGuardian: false,
+      muteWorkNotices: false,
+    });
+    await pwService.removeBySource('u1', 'ref-1');
+    await pwService.removeAllForUser('u1');
+
+    // 3. Service + Controller CRUD completo (date ideas, suggestions, protected blocks, week warning)
+    const dek = generateDek();
+    const personId = new Types.ObjectId().toHexString();
+    const ideaId = new Types.ObjectId();
+    const blockId = new Types.ObjectId();
+    const missingId = new Types.ObjectId().toHexString();
+    const ideasStore: Array<Record<string, unknown>> = [];
+    const blocksStore: Array<Record<string, unknown>> = [];
+
+    const personModel = {
+      exists: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: personId }) }),
+    };
+    const ideaModel = {
+      create: jest.fn().mockImplementation(async (doc: Record<string, unknown>) => {
+        const saved = { _id: ideaId, ...doc, createdAt: new Date() };
+        ideasStore.push(saved);
+        return { toObject: () => saved };
+      }),
+      find: jest.fn().mockReturnValue({
+        sort: () => ({ lean: () => ({ exec: jest.fn().mockImplementation(async () => ideasStore) }) }),
+      }),
+      findOne: jest.fn().mockImplementation(({ _id }: { _id: { $eq: string } }) => ({
+        exec: jest.fn().mockImplementation(async () => {
+          const doc = ideasStore.find((d) => String(d._id) === _id.$eq);
+          if (!doc) return null;
+          return {
+            ...doc,
+            save: jest.fn().mockResolvedValue(undefined),
+            toObject() {
+              return this;
+            },
+          };
+        }),
+      })),
+      deleteOne: jest
+        .fn()
+        .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue({ deletedCount: 1 }) })
+        .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue({ deletedCount: 0 }) }),
+    };
+    const blockModel = {
+      create: jest.fn().mockImplementation(async (doc: Record<string, unknown>) => {
+        const saved = { _id: blockId, ...doc, createdAt: new Date() };
+        blocksStore.push(saved);
+        return { _id: blockId, toObject: () => saved };
+      }),
+      find: jest.fn().mockReturnValue({
+        sort: () => ({ lean: () => ({ exec: jest.fn().mockImplementation(async () => blocksStore) }) }),
+      }),
+      findOne: jest.fn().mockImplementation(({ _id }: { _id: { $eq: string } }) => ({
+        exec: jest.fn().mockImplementation(async () => {
+          const doc = blocksStore.find((d) => String(d._id) === _id.$eq);
+          if (!doc) return null;
+          return {
+            ...doc,
+            save: jest.fn().mockResolvedValue(undefined),
+            toObject() {
+              return this;
+            },
+          };
+        }),
+      })),
+      findOneAndDelete: jest.fn().mockReturnValue({
+        lean: () => ({ exec: jest.fn().mockResolvedValue(null) }),
+      }),
+      countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+    };
+    const vault = { requireDek: jest.fn().mockReturnValue(dek) };
+    const commitments = {
+      create: jest.fn().mockResolvedValue({ id: 'comm-2', name: 'Reservado' }),
+      remove: jest.fn().mockResolvedValue({ deleted: true }),
+    };
+    const routine = {
+      budget: jest.fn().mockResolvedValue({
+        freeMinutes: 90,
+        windows: [{ start: 1140, end: 1230 }],
+      }),
+    };
+    const energyReader = { read: jest.fn().mockResolvedValue({ level: 65 }) };
+    const protectedWindows = {
+      upsertWindow: jest.fn().mockResolvedValue(undefined),
+      removeBySource: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const service = new RelationshipDatesTimeService(
+      personModel as never,
+      ideaModel as never,
+      blockModel as never,
+      vault as never,
+      commitments as never,
+      routine as never,
+      energyReader as never,
+      protectedWindows as never,
+    );
+    const controller = new RelationshipDatesTimeController(service);
+
+    const createdIdea = await controller.createDateIdea('default-user', 'tok', {
+      personId,
+      title: 'Café da tarde',
+      durationMinutes: 60,
+      travelMinutes: 10,
+      energyRequired: 'low',
+    });
+    expect(createdIdea.idea.title).toBe('Café da tarde');
+    expect(await controller.listDateIdeas('default-user', 'tok', personId, 'true')).toHaveLength(1);
+
+    const updatedIdea = await controller.updateDateIdea('default-user', 'tok', createdIdea.idea.id, {
+      title: 'Café da tarde especial',
+      estimatedCostBrl: 90,
+      travelMinutes: 15,
+      needsReservation: true,
+      reservationLeadDays: 1,
+      reservationInfo: 'Mesa perto da janela',
+      tried: true,
+      wantToRepeat: true,
+      costLevel: 'low',
+      weather: 'indoor',
+      energyRequired: 'low',
+      durationMinutes: 75,
+      notes: 'Muito bom',
+    });
+    expect(updatedIdea.tried).toBe(true);
+    await expect(
+      controller.updateDateIdea('default-user', 'tok', missingId, { tried: true }),
+    ).rejects.toThrow(NotFoundException);
+
+    const suggestions = await controller.suggestDates(
+      'default-user',
+      'tok',
+      personId,
+      '2026-05-15',
+      '150',
+      'indoor',
+      'false',
+    );
+    expect(suggestions.context.energyScore).toBe(65);
+    expect(suggestions.suggestions).toHaveLength(1);
+
+    const fallbackService = new RelationshipDatesTimeService(
+      personModel as never,
+      ideaModel as never,
+      blockModel as never,
+      vault as never,
+    );
+    const fallbackSuggestions = await fallbackService.suggestDates('default-user', 'tok', {
+      personId,
+      availableMinutesOverride: 300,
+    });
+    expect(fallbackSuggestions.context.energyScore).toBe(60);
+    const fallbackWarning = await fallbackService.getNextWeekSpaceWarning(
+      'default-user',
+      'tok',
+      personId,
+    );
+    expect(fallbackWarning.shouldWarn).toBe(false);
+
+    const createdBlock = await controller.createProtectedBlock('default-user', 'tok', {
+      personId,
+      title: 'Passeio de domingo',
+      date: '2026-05-17',
+      startMinute: 960,
+      durationMinutes: 90,
+    });
+    expect(await controller.listProtectedBlocks('default-user', 'tok', personId)).toHaveLength(1);
+
+    const cancelled = await controller.updateProtectedBlock(
+      'default-user',
+      'tok',
+      createdBlock.block.id,
+      {
+        status: 'cancelled',
+        reservationDone: true,
+        silenceGuardian: false,
+        muteWorkNotices: false,
+        notes: 'Remarcado',
+      },
+    );
+    expect(cancelled.status).toBe('cancelled');
+    expect(commitments.remove).toHaveBeenCalledWith('default-user', 'comm-2');
+    await expect(
+      controller.updateProtectedBlock('default-user', 'tok', missingId, { status: 'completed' }),
+    ).rejects.toThrow(NotFoundException);
+    await expect(controller.deleteProtectedBlock('default-user', 'tok', missingId)).rejects.toThrow(
+      NotFoundException,
+    );
+
+    const warning = await controller.getNextWeekSpaceWarning(
+      'default-user',
+      'tok',
+      personId,
+      '2026-05-15',
+    );
+    expect(warning.shouldWarn).toBe(true);
+
+    expect(await controller.deleteDateIdea('default-user', 'tok', createdIdea.idea.id)).toEqual({
+      deleted: true,
+      id: createdIdea.idea.id,
+    });
+    await expect(controller.deleteDateIdea('default-user', 'tok', missingId)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });
