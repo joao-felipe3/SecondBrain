@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -13,6 +13,8 @@ import {
 } from '../../../ai/services/tasks/day-plan-explain-ai.service';
 import { GameLedgerService } from '../../../gamification/services/game-ledger.service';
 import { DayEnergyService } from '../../../gamification/services/day-energy.service';
+import { TrainingService } from '../../../training/training.service';
+import type { TrainingDayImpact } from '../../../training/training-integration.rules';
 import { EffortService, type LightDay } from '../../../gamification/services/effort.service';
 import { effortFacts } from '../../../gamification/rules/effort.util';
 import type { GameSettings } from '../../../gamification/game-settings.types';
@@ -108,6 +110,7 @@ export class DayPlanService {
     private readonly lightWeeks?: LightWeekService,
     private readonly cyclePlans?: CyclePlanService,
     private readonly flowLeveling?: FlowLevelingService,
+    @Optional() private readonly training?: TrainingService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
@@ -194,18 +197,24 @@ export class DayPlanService {
     date: string,
     reading: Promise<Settings | null>,
     schedulePromise?: Promise<CyclePeriodSchedule | null>,
+    trainingImpactPromise?: Promise<TrainingDayImpact | null>,
   ): Promise<{ factor: number; week: LightWeekPeriod | null; schedule: CyclePeriodSchedule | null }> {
-    const [mode, accepted, schedule] = await Promise.all([
+    const [mode, accepted, schedule, trainingImpact] = await Promise.all([
       reading.then((settings) =>
         this.dayEnergy ? this.dayEnergy.factorFor(userId, date, gameSettingsOf(settings)) : 1,
       ),
       this.lightWeeks?.accepted(userId),
       schedulePromise ?? this.cyclePlans?.scheduleOf(userId) ?? Promise.resolve(null),
+      trainingImpactPromise ??
+        (this.training
+          ? this.training.getDayImpact(userId, date).catch(() => null)
+          : Promise.resolve(null)),
     ]);
     const week = accepted ?? null;
     const lightFactor = week && inLightWeek(week, date) ? week.factor : 1;
     const cycleFactor = cycleDayOn(schedule, date)?.capacityFactor ?? 1;
-    const reduction = Math.min(lightFactor, cycleFactor);
+    const trainingFactor = trainingImpact?.workCapacityFactor ?? 1;
+    const reduction = Math.min(lightFactor, cycleFactor, trainingFactor);
     return { factor: combineCapacityFactor(mode, reduction), week, schedule };
   }
 
@@ -249,10 +258,14 @@ export class DayPlanService {
     const userId = userIdOr(query.userId);
     const reading = this.settingsOf(userId);
     const schedulePromise = this.cyclePlans?.scheduleOf(userId) ?? Promise.resolve(null);
+    const trainingImpactPromise = this.training
+      ? this.training.getDayImpact(userId, query.date).catch(() => null)
+      : Promise.resolve(null);
     const [
       away,
       capacity,
       { factor, week, schedule },
+      trainingImpact,
       cycleFocus,
       flowTarget,
       threatRadar,
@@ -260,17 +273,22 @@ export class DayPlanService {
     ] = await Promise.all([
       this.absences.away(userId),
       this.capacityOf(query),
-      this.dayFactor(userId, query.date, reading, schedulePromise),
+      this.dayFactor(userId, query.date, reading, schedulePromise, trainingImpactPromise),
+      trainingImpactPromise,
       this.cycleFocus(query, reading),
       this.flowTarget(userId, reading),
       this.hasThreatRadar(userId),
       this.loadTasks(query, reading, schedulePromise),
     ]);
+    const availableAfterTraining = Math.max(
+      0,
+      capacity.minutes - (trainingImpact?.unreservedMinutes ?? 0),
+    );
     const context: PlanContext = {
       today: query.date,
       tzOffsetMinutes: query.tzOffsetMinutes ?? 0,
       capacityMinutes: capacity.minutes,
-      todayCapacityMinutes: Math.round(capacity.minutes * factor),
+      todayCapacityMinutes: Math.round(availableAfterTraining * factor),
       lightWeek: week,
       cycleSchedule: schedule,
       cycleFocus,

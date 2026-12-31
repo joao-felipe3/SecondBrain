@@ -3,6 +3,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { RoutineService } from '../routine/routine.service';
 import { addDays } from '../routine/routine.util';
+import {
+  DomainEventBus,
+  DomainEvents,
+  HealthMealCompletedEvent,
+  HealthPlanActionEvent,
+} from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
 import type {
   CreateRecipeDto,
@@ -33,10 +39,12 @@ import type {
   SlotCompatibilityWarning,
 } from './nutrition.types';
 import { BatchPrepPlan } from './schemas/batch-prep-plan.schema';
+import { BodyMeasurement } from './schemas/body-measurement.schema';
 import { HealthProfile } from './schemas/health-profile.schema';
 import { NutritionFood } from './schemas/nutrition-food.schema';
 import { NutritionMealLog } from './schemas/nutrition-meal-log.schema';
 import { NutritionRecipe } from './schemas/nutrition-recipe.schema';
+import { NutritionWeeklyReview } from './schemas/nutrition-weekly-review.schema';
 import { PantryItem } from './schemas/pantry-item.schema';
 import { ShoppingList } from './schemas/shopping-list.schema';
 import { WeeklyMealPlan } from './schemas/weekly-meal-plan.schema';
@@ -53,6 +61,7 @@ export interface HealthProfileView {
   defaultMealSlots: DefaultMealSlot[];
   privacy: HealthPrivacySettings;
   numberlessMode: boolean;
+  measurementRemindersEnabled: boolean;
   nutritionTargets: NutritionTargetSettings | null;
 }
 
@@ -136,6 +145,7 @@ function toProfileView(doc: Record<string, unknown> | null): HealthProfileView {
       defaultMealSlots: defaultMealSlotsTemplate(),
       privacy: { allowHealthAi: false },
       numberlessMode: false,
+      measurementRemindersEnabled: false,
       nutritionTargets: null,
     };
   }
@@ -153,6 +163,7 @@ function toProfileView(doc: Record<string, unknown> | null): HealthProfileView {
     defaultMealSlots: slots.length > 0 ? slots : defaultMealSlotsTemplate(),
     privacy: { allowHealthAi: privacy.allowHealthAi === true },
     numberlessMode: doc.numberlessMode === true,
+    measurementRemindersEnabled: doc.measurementRemindersEnabled === true,
     nutritionTargets: (doc.nutritionTargets as NutritionTargetSettings | null) ?? null,
   };
 }
@@ -271,6 +282,13 @@ export class NutritionService {
     @Optional()
     @InjectModel(NutritionMealLog.name)
     private readonly mealLogModel?: Model<NutritionMealLog>,
+    @Optional() private readonly events?: DomainEventBus,
+    @Optional()
+    @InjectModel(NutritionWeeklyReview.name)
+    private readonly reviewModel?: Model<NutritionWeeklyReview>,
+    @Optional()
+    @InjectModel(BodyMeasurement.name)
+    private readonly measurementModel?: Model<BodyMeasurement>,
   ) {}
 
   // ----------------------------------------------------------------------------------------------- perfil
@@ -311,6 +329,8 @@ export class NutritionService {
         allowHealthAi: dto.privacy?.allowHealthAi ?? current.privacy.allowHealthAi,
       },
       numberlessMode: dto.numberlessMode ?? current.numberlessMode,
+      measurementRemindersEnabled:
+        dto.measurementRemindersEnabled ?? current.measurementRemindersEnabled,
       nutritionTargets:
         dto.nutritionTargets !== undefined ? dto.nutritionTargets : current.nutritionTargets,
     };
@@ -587,6 +607,8 @@ export class NutritionService {
     const idx = plan.slots.findIndex((s) => s.id === slotId);
     if (idx < 0) throw new NotFoundException('Horário de refeição não encontrado nesta semana.');
 
+    const prevStatus = plan.slots[idx]?.status;
+    const targetSlot = plan.slots[idx];
     const [mealTitle, planBTitle] = await Promise.all([
       this.resolveRecipeTitle(uid, dto.recipeId, dto.mealTitle),
       this.resolveRecipeTitle(uid, dto.planBRecipeId, dto.planBTitle),
@@ -597,6 +619,32 @@ export class NutritionService {
     );
     plan.slots = nextSlots;
     await plan.save();
+
+    const updatedSlot = nextSlots[idx];
+    if (prevStatus !== 'done' && updatedSlot?.status === 'done') {
+      this.events?.publish(
+        DomainEvents.HealthMealCompleted,
+        new HealthMealCompletedEvent(uid, {
+          date: updatedSlot.date,
+          slotId: updatedSlot.id,
+          fromPlannedSlot: true,
+        }),
+      );
+    }
+
+    const hadMeal = Boolean(targetSlot?.mealTitle?.trim() || targetSlot?.recipeId);
+    const hasMealNow = Boolean(updatedSlot?.mealTitle?.trim() || updatedSlot?.recipeId);
+    if (!hadMeal && hasMealNow) {
+      this.events?.publish(
+        DomainEvents.HealthPlanAction,
+        new HealthPlanActionEvent(uid, {
+          action: 'meal_plan',
+          refId: `week:${weekStart}`,
+          date: updatedSlot.date,
+          label: `Cardápio planejado para a semana ${weekStart}`,
+        }),
+      );
+    }
 
     return this.hydratePlanView(uid, profile, {
       id: String(plan._id),
@@ -794,47 +842,71 @@ export class NutritionService {
 
   async exportAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [profile, recipes, mealPlans, pantryItems, shoppingLists, prepPlans, foods, mealLogs] =
-      await Promise.all([
-        this.getProfile(uid),
-        this.listRecipes(uid, { includeArchived: true }),
-        this.planModel
-          .find({ userId: { $eq: uid } })
-          .sort({ weekStart: -1 })
-          .lean()
-          .exec(),
-        this.pantryModel
-          ? this.pantryModel
-              .find({ userId: { $eq: uid } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.shoppingModel
-          ? this.shoppingModel
-              .find({ userId: { $eq: uid } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.prepModel
-          ? this.prepModel
-              .find({ userId: { $eq: uid } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.foodModel
-          ? this.foodModel
-              .find({ userId: { $eq: uid } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.mealLogModel
-          ? this.mealLogModel
-              .find({ userId: { $eq: uid } })
-              .sort({ date: -1 })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-      ]);
+    const [
+      profile,
+      recipes,
+      mealPlans,
+      pantryItems,
+      shoppingLists,
+      prepPlans,
+      foods,
+      mealLogs,
+      weeklyReviews,
+      bodyMeasurements,
+    ] = await Promise.all([
+      this.getProfile(uid),
+      this.listRecipes(uid, { includeArchived: true }),
+      this.planModel
+        .find({ userId: { $eq: uid } })
+        .sort({ weekStart: -1 })
+        .lean()
+        .exec(),
+      this.pantryModel
+        ? this.pantryModel
+            .find({ userId: { $eq: uid } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.shoppingModel
+        ? this.shoppingModel
+            .find({ userId: { $eq: uid } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.prepModel
+        ? this.prepModel
+            .find({ userId: { $eq: uid } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.foodModel
+        ? this.foodModel
+            .find({ userId: { $eq: uid } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.mealLogModel
+        ? this.mealLogModel
+            .find({ userId: { $eq: uid } })
+            .sort({ date: -1 })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.reviewModel
+        ? this.reviewModel
+            .find({ userId: { $eq: uid } })
+            .sort({ weekStart: -1 })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.measurementModel
+        ? this.measurementModel
+            .find({ userId: { $eq: uid } })
+            .sort({ date: -1 })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
     return {
       exportedAt: new Date().toISOString(),
       domain: 'nutrition',
@@ -856,12 +928,25 @@ export class NutritionService {
       prepPlans,
       foods,
       mealLogs,
+      weeklyReviews,
+      bodyMeasurements,
     };
   }
 
   async deleteAllData(userId: string | undefined) {
     const uid = userIdOr(userId);
-    const [profiles, recipes, mealPlans, pantry, shopping, prep, foods, mealLogs] = await Promise.all([
+    const [
+      profiles,
+      recipes,
+      mealPlans,
+      pantry,
+      shopping,
+      prep,
+      foods,
+      mealLogs,
+      weeklyReviews,
+      bodyMeasurements,
+    ] = await Promise.all([
       this.profileModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.recipeModel.deleteMany({ userId: { $eq: uid } }).exec(),
       this.planModel.deleteMany({ userId: { $eq: uid } }).exec(),
@@ -880,6 +965,12 @@ export class NutritionService {
       this.mealLogModel
         ? this.mealLogModel.deleteMany({ userId: { $eq: uid } }).exec()
         : Promise.resolve(null),
+      this.reviewModel
+        ? this.reviewModel.deleteMany({ userId: { $eq: uid } }).exec()
+        : Promise.resolve(null),
+      this.measurementModel
+        ? this.measurementModel.deleteMany({ userId: { $eq: uid } }).exec()
+        : Promise.resolve(null),
     ]);
     return {
       deleted: true,
@@ -892,6 +983,8 @@ export class NutritionService {
         ...(prep ? { prepPlans: prep.deletedCount ?? 0 } : {}),
         ...(foods ? { foods: foods.deletedCount ?? 0 } : {}),
         ...(mealLogs ? { mealLogs: mealLogs.deletedCount ?? 0 } : {}),
+        ...(weeklyReviews ? { weeklyReviews: weeklyReviews.deletedCount ?? 0 } : {}),
+        ...(bodyMeasurements ? { bodyMeasurements: bodyMeasurements.deletedCount ?? 0 } : {}),
       },
     };
   }

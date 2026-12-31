@@ -118,6 +118,7 @@ import { WeeklyReviewController } from './controllers/weekly-review.controller';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { RoutineModule } from '../routine/routine.module';
 import { CyclePlanModule } from '../mirror/cycle-plan.module';
+import { TrainingModule } from '../training/training.module';
 import { FlowLevelingModule } from '../mirror/flow-leveling.module';
 import { LightWeekModule } from '../mirror/light-week.module';
 import { DayPlanController } from './controllers/day-plan.controller';
@@ -166,6 +167,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     CyclePlanModule,
     // nivelamento de Flow: empurrão leve e desligável para o nível de desafio ideal (Fase 16, itens 18 e 21)
     FlowLevelingModule,
+    // impacto do treino na capacidade e Energia do dia (Fase 19, item 29)
+    TrainingModule,
     projectMongooseFeature,
   ],
   controllers: [

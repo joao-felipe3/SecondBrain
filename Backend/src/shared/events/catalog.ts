@@ -38,6 +38,7 @@ import type { BrainDumpChangedEvent } from './brain-dump.events';
 import type { NoteChangedEvent } from './note.events';
 import type { InterventionOpenedEvent } from './intervention.events';
 import type { StudyRewardedEvent, StudySessionLoggedEvent } from './study.events';
+import type { HealthMealCompletedEvent, HealthPlanActionEvent } from './health.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -77,6 +78,8 @@ export const DomainEvents = {
   InterventionOpened: 'intervention.opened',
   StudySessionLogged: 'study.session_logged',
   StudyRewarded: 'study.rewarded',
+  HealthMealCompleted: 'health.meal_completed',
+  HealthPlanAction: 'health.plan_action',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -116,6 +119,8 @@ export interface DomainEventMap {
   'intervention.opened': InterventionOpenedEvent;
   'study.session_logged': StudySessionLoggedEvent;
   'study.rewarded': StudyRewardedEvent;
+  'health.meal_completed': HealthMealCompletedEvent;
+  'health.plan_action': HealthPlanActionEvent;
 }
 
 /**

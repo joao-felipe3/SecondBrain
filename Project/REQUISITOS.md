@@ -7,33 +7,33 @@
 
 ## 📊 Resumo do Progresso
 
-| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso       |
-| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | --------------- |
-| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%         |
-| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%         |
-| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%         |
-| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%         |
-| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%         |
-| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%         |
-| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%         |
-| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%         |
-| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%         |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%         |
-| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%         |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA     |
-| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%         |
-| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%         |
-| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%         |
-| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
-| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%          |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA     |
-| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%         |
-| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
-| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
-| Fase 19 - Treino e Alimentação                    | 36    | 28/36       | 28/36      | 28/36    | 0/36       | 🟡 Em andamento |
-| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%           |
+| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso   |
+| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | ----------- |
+| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%     |
+| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%     |
+| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%     |
+| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%     |
+| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%     |
+| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%     |
+| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%     |
+| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%     |
+| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%     |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%     |
+| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%     |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA |
+| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%     |
+| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%     |
+| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%     |
+| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
+| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
+| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%     |
+| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
+| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA |
+| Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA |
+| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%       |
 
 ---
 
@@ -1817,14 +1817,14 @@
 
 | #   | Requisito                                                                                                                                                  | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 29  | Treino ocupa capacidade e Energia do dia (Fase 14); treino pesado reduz o trabalho sugerido e evita foco profundo logo depois                              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 30  | O cardápio acompanha o ciclo: mais preparo antes de semanas pesadas e refeição prevista perto do treino                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 31  | Refeição planejada e feita alimenta o pilar Alimentação da Durabilidade pela **regularidade**, nunca por quantidade de calorias                            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 32  | **XP só por planejar, preparar e treinar conforme o plano**, com descanso valendo como parte dele. Nada de XP por comer menos, treinar além ou perder peso | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 33  | Sem perda de HP, sequência quebrada ou mensagem de culpa por sair do cardápio ou faltar ao treino                                                          | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 34  | Revisão da semana em 5 minutos: o que atrapalhou (planejar, comprar, cozinhar ou manter fora de casa) e 1 ajuste para a próxima                            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 35  | Medidas corporais opcionais, mostradas como tendência, com lembrete desligado por padrão                                                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 36  | Dados de saúde fora da IA por padrão, com exportação e exclusão completas                                                                                  | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 29  | Treino ocupa capacidade e Energia do dia (Fase 14); treino pesado reduz o trabalho sugerido e evita foco profundo logo depois                              | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 30  | O cardápio acompanha o ciclo: mais preparo antes de semanas pesadas e refeição prevista perto do treino                                                    | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 31  | Refeição planejada e feita alimenta o pilar Alimentação da Durabilidade pela **regularidade**, nunca por quantidade de calorias                            | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 32  | **XP só por planejar, preparar e treinar conforme o plano**, com descanso valendo como parte dele. Nada de XP por comer menos, treinar além ou perder peso | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 33  | Sem perda de HP, sequência quebrada ou mensagem de culpa por sair do cardápio ou faltar ao treino                                                          | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 34  | Revisão da semana em 5 minutos: o que atrapalhou (planejar, comprar, cozinhar ou manter fora de casa) e 1 ajuste para a próxima                            | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 35  | Medidas corporais opcionais, mostradas como tendência, com lembrete desligado por padrão                                                                   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 36  | Dados de saúde fora da IA por padrão, com exportação e exclusão completas                                                                                  | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 > **Partes sugeridas:** 1) logística (itens 1 e 5 a 12); 2) sessão e ciclos de treino (20 a 28); 3) registro e nutrição (2 a
 > 4 e 13 a 19); 4) integração e revisão (29 a 36). Os cuidados dos itens 32, 33 e 36 valem desde a primeira parte.

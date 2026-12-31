@@ -79,20 +79,22 @@
       Preparando a arena do Campo de Treino...
     </div>
 
-    <MicrocycleWeekPanel
-      v-else-if="activeTab === 'micro' && microcycle"
-      :micro="microcycle"
-      :exercises="exercises"
-      :recovery-alert="lastRecoveryAlert"
-      :busy="busy"
-      @step-week="stepWeek"
-      @add-session="addSession"
-      @update-session="updateSession"
-      @reschedule-session="rescheduleSession"
-      @reserve-session="reserveSessionInRoutine"
-      @delete-session="deleteSession"
-      @start-session="handleStartPlanned"
-    />
+    <template v-else-if="activeTab === 'micro' && microcycle">
+      <TrainingDayImpactBanner :impact="dayImpact" :busy="busy" @confirm-rest-day="markRestDayDone" />
+      <MicrocycleWeekPanel
+        :micro="microcycle"
+        :exercises="exercises"
+        :recovery-alert="lastRecoveryAlert"
+        :busy="busy"
+        @step-week="stepWeek"
+        @add-session="addSession"
+        @update-session="updateSession"
+        @reschedule-session="rescheduleSession"
+        @reserve-session="reserveSessionInRoutine"
+        @delete-session="deleteSession"
+        @start-session="handleStartPlanned"
+      />
+    </template>
 
     <ActiveWorkoutPanel
       v-else-if="activeTab === 'session'"
@@ -168,6 +170,7 @@ import ActiveWorkoutPanel from './ActiveWorkoutPanel.vue';
 import ExerciseCatalogPanel from './ExerciseCatalogPanel.vue';
 import MacrocyclePanel from './MacrocyclePanel.vue';
 import MicrocycleWeekPanel from './MicrocycleWeekPanel.vue';
+import TrainingDayImpactBanner from './TrainingDayImpactBanner.vue';
 import TrainingProgressPanel from './TrainingProgressPanel.vue';
 import './TrainingGround.css';
 
@@ -178,6 +181,7 @@ const {
   exercises,
   macrocycles,
   microcycle,
+  dayImpact,
   lastRecoveryAlert,
   loading,
   busy,
@@ -199,6 +203,7 @@ const {
   rescheduleSession,
   reserveSessionInRoutine,
   deleteSession,
+  markRestDayDone,
 } = useTraining();
 
 const {
