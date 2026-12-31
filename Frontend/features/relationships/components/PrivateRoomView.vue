@@ -167,6 +167,16 @@
             type="button"
             role="tab"
             class="kitchen-tab"
+            :class="{ 'is-active': activeTab === 'dates' }"
+            :aria-selected="activeTab === 'dates'"
+            @click="activeTab = 'dates'"
+          >
+            🌙 Encontros &amp; Tempo ({{ protectedBlocks.length }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="kitchen-tab"
             :class="{ 'is-active': activeTab === 'privacy' }"
             :aria-selected="activeTab === 'privacy'"
             @click="activeTab = 'privacy'"
@@ -230,6 +240,23 @@
           @preview-treat="previewOffDateTreat(activePerson!.id)"
         />
 
+        <DateIdeasAndTimeTab
+          v-else-if="activeTab === 'dates'"
+          :person-id="activePerson.id"
+          :ideas="dateIdeas"
+          :suggestions="dateSuggestions"
+          :blocks="protectedBlocks"
+          :week-warning="weekSpaceWarning"
+          :busy="busy"
+          @create-idea="createDateIdea"
+          @update-idea="updateDateIdea"
+          @delete-idea="deleteDateIdea"
+          @fetch-suggestions="fetchDateSuggestions"
+          @create-block="(payload) => createProtectedBlock(payload, activePerson!.id)"
+          @update-block="(id, payload) => updateProtectedBlock(id, payload, activePerson!.id)"
+          @delete-block="(id) => deleteProtectedBlock(id, activePerson!.id)"
+        />
+
         <VaultPrivacyTab
           v-else
           :status="vaultStatus"
@@ -252,6 +279,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import '~/features/home/components/HeroHouse.css';
 import { useRelationshipsVault } from '../composables/useRelationshipsVault';
 import DailyCareTab from './DailyCareTab.vue';
+import DateIdeasAndTimeTab from './DateIdeasAndTimeTab.vue';
 import DatesAndGiftsTab from './DatesAndGiftsTab.vue';
 import PartnerMapTab from './PartnerMapTab.vue';
 import QuickCaptureAndThreadsTab from './QuickCaptureAndThreadsTab.vue';
@@ -259,7 +287,7 @@ import VaultLockGate from './VaultLockGate.vue';
 import VaultPrivacyTab from './VaultPrivacyTab.vue';
 import './PrivateRoom.css';
 
-const activeTab = ref<'capture' | 'map' | 'care' | 'gifts' | 'privacy'>('capture');
+const activeTab = ref<'capture' | 'map' | 'care' | 'gifts' | 'dates' | 'privacy'>('capture');
 const partnerDraft = reactive({ displayName: '', nickname: '', supportStyle: '' });
 
 const {
@@ -275,6 +303,10 @@ const {
   giftIdeas,
   giftHistory,
   offDateTreat,
+  dateIdeas,
+  dateSuggestions,
+  protectedBlocks,
+  weekSpaceWarning,
   safetyNotice,
   loading,
   busy,
@@ -309,6 +341,13 @@ const {
   updateGift,
   deleteGift,
   previewOffDateTreat,
+  createDateIdea,
+  updateDateIdea,
+  deleteDateIdea,
+  fetchDateSuggestions,
+  createProtectedBlock,
+  updateProtectedBlock,
+  deleteProtectedBlock,
   exportPerson,
   deletePerson,
 } = useRelationshipsVault();

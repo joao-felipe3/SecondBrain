@@ -1,0 +1,250 @@
+<template>
+  <div class="profile-form">
+    <!-- Aviso antes de faltar tempo (Item 27 — fala apenas da agenda, nunca da relação) -->
+    <article
+      v-if="weekWarning?.shouldWarn"
+      class="profile-card ethics-note-box"
+      data-week-space-warning="true"
+    >
+      <h3>🗓️ Aviso antecipado de agenda (Item 27)</h3>
+      <p>{{ weekWarning.message }}</p>
+      <div v-if="weekWarning.suggestedSlots.length > 0" class="training-days-pills">
+        <button
+          v-for="slot in weekWarning.suggestedSlots"
+          :key="`${slot.date}-${slot.startMinute}`"
+          type="button"
+          class="filter-pill"
+          :disabled="busy"
+          data-action="pick-suggested-slot"
+          @click="applySuggestedSlot(slot.date, slot.startMinute)"
+        >
+          Reservar {{ formatShortDate(slot.date) }} às {{ formatMinuteOfDay(slot.startMinute) }} ({{
+            slot.freeMinutes
+          }}
+          min livres)
+        </button>
+      </div>
+    </article>
+
+    <!-- Tempo Protegido (Itens 25–26 e 46) -->
+    <article class="profile-card">
+      <h3>🛡️ Tempo protegido (Itens 25–26)</h3>
+      <p class="kitchen-muted">
+        Encontros e rituais viram um bloco <strong>"Reservado"</strong> na Rotina Invisível (sem nome nem
+        motivo). Durante a janela, o <strong>Guardião silencia distrações</strong> e o app segura avisos
+        de trabalho.
+      </p>
+
+      <form class="review-form" @submit.prevent="submitBlock">
+        <div class="editor-grid">
+          <label>
+            <span>Encontro ou ritual *</span>
+            <input
+              v-model="blockForm.title"
+              type="text"
+              class="kitchen-input"
+              required
+              data-input="protected-title"
+              placeholder="Ex.: Jantar sem celular / Passeio de domingo"
+            />
+          </label>
+          <label>
+            <span>Data *</span>
+            <input
+              v-model="blockForm.date"
+              type="date"
+              class="kitchen-input"
+              required
+              data-input="protected-date"
+            />
+          </label>
+          <label>
+            <span>Horário de início</span>
+            <input v-model="blockForm.startTime" type="time" class="kitchen-input" required />
+          </label>
+          <label>
+            <span>Duração (min)</span>
+            <input
+              v-model.number="blockForm.durationMinutes"
+              type="number"
+              min="15"
+              max="720"
+              class="kitchen-input"
+            />
+          </label>
+          <label>
+            <span>Deslocamento só ida (min)</span>
+            <input
+              v-model.number="blockForm.travelMinutes"
+              type="number"
+              min="0"
+              max="240"
+              class="kitchen-input"
+            />
+          </label>
+        </div>
+
+        <label class="kitchen-checkbox">
+          <input v-model="blockForm.isRitual" type="checkbox" data-toggle="protected-ritual" />
+          <span>Ritual recorrente (ex.: jantar sem celular, passeio de domingo)</span>
+        </label>
+        <label class="kitchen-checkbox">
+          <input v-model="blockForm.silenceGuardian" type="checkbox" />
+          <span>Guardião silencia distrações durante esta janela</span>
+        </label>
+        <label class="kitchen-checkbox">
+          <input v-model="blockForm.muteWorkNotices" type="checkbox" />
+          <span>App não envia avisos de trabalho durante esta janela</span>
+        </label>
+        <label class="kitchen-checkbox">
+          <input v-model="blockForm.needsReservation" type="checkbox" />
+          <span>Lembrar de fazer reserva antes</span>
+        </label>
+
+        <button
+          type="submit"
+          class="kitchen-btn is-primary is-sm"
+          :disabled="busy || !blockForm.title.trim() || !blockForm.date"
+          data-action="add-protected-block"
+        >
+          + Proteger horário como "Reservado"
+        </button>
+      </form>
+
+      <ul v-if="blocks.length > 0" class="peri-workout-list" data-protected-blocks="true">
+        <li v-for="b in blocks" :key="b.id" class="peri-workout-item">
+          <div>
+            <strong>{{ b.isRitual ? '🕯️ Ritual · ' : '🌙 ' }}{{ b.title }}</strong>
+            <p class="kitchen-muted">
+              {{ formatShortDate(b.date) }} às {{ formatMinuteOfDay(b.startMinute) }} ({{
+                b.durationMinutes
+              }}
+              min)
+              <template v-if="b.travelMinutes > 0"> · +{{ b.travelMinutes * 2 }} min trajeto</template>
+              <template v-if="b.routineCommitmentId"> · 📅 "Reservado" na agenda</template>
+              <template v-if="b.silenceGuardian"> · 🛡️ Guardião silencioso</template>
+              <template v-if="b.muteWorkNotices"> · 🔕 Sem avisos de trabalho</template>
+            </p>
+            <p v-if="b.needsReservation" class="slot-routine-hint">
+              {{ b.reservationDone ? '✅ Reserva confirmada' : '📌 Reserva pendente' }}
+            </p>
+          </div>
+          <div class="slot-quick-actions">
+            <button
+              v-if="b.needsReservation && !b.reservationDone"
+              type="button"
+              class="kitchen-btn is-secondary is-xs"
+              :disabled="busy"
+              @click="emit('update-block', b.id, { reservationDone: true })"
+            >
+              Reserva feita
+            </button>
+            <button
+              v-if="b.status === 'scheduled'"
+              type="button"
+              class="kitchen-btn is-secondary is-xs"
+              :disabled="busy"
+              @click="emit('update-block', b.id, { status: 'completed' })"
+            >
+              Concluído
+            </button>
+            <button
+              type="button"
+              class="kitchen-btn is-ghost is-xs"
+              :disabled="busy"
+              @click="emit('delete-block', b.id)"
+            >
+              Remover
+            </button>
+          </div>
+        </li>
+      </ul>
+    </article>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { reactive, watch } from 'vue';
+import { formatShortDate } from '~/features/home/kitchen.types';
+import {
+  formatMinuteOfDay,
+  type DateIdeaView,
+  type NextWeekSpaceWarning,
+  type ProtectedBlockView,
+} from '../dates-time.types';
+
+const props = defineProps<{
+  personId: string;
+  blocks: ProtectedBlockView[];
+  weekWarning: NextWeekSpaceWarning | null;
+  prefillIdea: DateIdeaView | null;
+  busy: boolean;
+}>();
+
+const emit = defineEmits<{
+  'create-block': [payload: Record<string, unknown>];
+  'update-block': [id: string, payload: Record<string, unknown>];
+  'delete-block': [id: string];
+  'clear-prefill': [];
+}>();
+
+const blockForm = reactive({
+  title: '',
+  date: new Date().toISOString().slice(0, 10),
+  startTime: '19:30',
+  durationMinutes: 120,
+  travelMinutes: 0,
+  isRitual: false,
+  silenceGuardian: true,
+  muteWorkNotices: true,
+  needsReservation: false,
+  dateIdeaId: null as string | null,
+});
+
+watch(
+  () => props.prefillIdea,
+  (idea) => {
+    if (!idea) return;
+    blockForm.title = idea.title;
+    blockForm.durationMinutes = idea.durationMinutes;
+    blockForm.travelMinutes = idea.travelMinutes;
+    blockForm.needsReservation = idea.needsReservation;
+    blockForm.dateIdeaId = idea.id;
+  },
+);
+
+function parseTimeToMinute(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  if (h === undefined || m === undefined || !Number.isFinite(h) || !Number.isFinite(m)) return 1170;
+  return Math.max(0, Math.min(1439, h * 60 + m));
+}
+
+function applySuggestedSlot(date: string, startMinute: number) {
+  blockForm.date = date;
+  blockForm.startTime = formatMinuteOfDay(startMinute);
+  if (!blockForm.title.trim()) blockForm.title = 'Tempo reservado juntos';
+}
+
+function submitBlock() {
+  if (!blockForm.title.trim() || !blockForm.date) return;
+  emit('create-block', {
+    personId: props.personId,
+    title: blockForm.title.trim(),
+    date: blockForm.date,
+    startMinute: parseTimeToMinute(blockForm.startTime),
+    durationMinutes: blockForm.durationMinutes,
+    travelMinutes: blockForm.travelMinutes,
+    isRitual: blockForm.isRitual,
+    silenceGuardian: blockForm.silenceGuardian,
+    muteWorkNotices: blockForm.muteWorkNotices,
+    needsReservation: blockForm.needsReservation,
+    dateIdeaId: blockForm.dateIdeaId,
+  });
+  blockForm.title = '';
+  blockForm.travelMinutes = 0;
+  blockForm.isRitual = false;
+  blockForm.needsReservation = false;
+  blockForm.dateIdeaId = null;
+  emit('clear-prefill');
+}
+</script>

@@ -33,7 +33,7 @@
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
 | Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA     |
-| Fase 20 - Relacionamentos                         | 46    | 28/46       | 28/46      | 28/46    | 0/46       | 🟡 Em andamento |
+| Fase 20 - Relacionamentos                         | 46    | 34/46       | 34/46      | 34/46    | 0/46       | 🟡 Em andamento |
 
 ---
 
@@ -1890,12 +1890,12 @@
 
 | #   | Requisito                                                                                                                                            | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 22  | Banco de encontros com custo, duração, clima, energia necessária e "já fizemos / quero repetir"                                                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Filtro **"algo novo juntos"**, para atividades que os dois nunca fizeram                                                                             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 24  | Sugerir encontros que cabem no dia, no orçamento e na Energia, com reserva e deslocamento lembrados                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 25  | **Tempo protegido**: encontros e rituais (jantar sem celular, passeio de domingo) viram blocos da rotina que o planejamento não ocupa                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 26  | Durante o tempo protegido, o Guardião silencia distrações, e o app não manda aviso de trabalho                                                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 27  | **Aviso antes de faltar tempo**: se a semana que vem está lotada e sem nada reservado, sugerir reservar um horário. Fala da agenda, nunca da relação | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 22  | Banco de encontros com custo, duração, clima, energia necessária e "já fizemos / quero repetir"                                                      | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 23  | Filtro **"algo novo juntos"**, para atividades que os dois nunca fizeram                                                                             | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 24  | Sugerir encontros que cabem no dia, no orçamento e na Energia, com reserva e deslocamento lembrados                                                  | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 25  | **Tempo protegido**: encontros e rituais (jantar sem celular, passeio de domingo) viram blocos da rotina que o planejamento não ocupa                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 26  | Durante o tempo protegido, o Guardião silencia distrações, e o app não manda aviso de trabalho                                                       | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 27  | **Aviso antes de faltar tempo**: se a semana que vem está lotada e sem nada reservado, sugerir reservar um horário. Fala da agenda, nunca da relação | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Diário e reflexão
 

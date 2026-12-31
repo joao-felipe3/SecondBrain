@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { ProtectedWindowService } from '../shared/protected-window/protected-window.service';
 import { userIdOr } from '../shared/user/default-user';
 import type {
   RegisterBiometricDto,
@@ -94,6 +95,8 @@ export class RelationshipVaultService {
     @Optional()
     @InjectModel(RelationshipGift.name)
     private readonly giftModel?: Model<RelationshipGift>,
+    @Optional()
+    private readonly protectedWindows?: ProtectedWindowService,
   ) {}
 
   private pruneExpired(): void {
@@ -351,7 +354,10 @@ export class RelationshipVaultService {
     }
     if (typeof dto.paused === 'boolean') {
       doc.paused = dto.paused;
-      if (dto.paused) this.lockVault(uid);
+      if (dto.paused) {
+        this.lockVault(uid);
+        await this.protectedWindows?.removeAllForUser(uid).catch(() => undefined);
+      }
     }
     if (typeof dto.discreteNotifications === 'boolean') {
       doc.discreteNotifications = dto.discreteNotifications;

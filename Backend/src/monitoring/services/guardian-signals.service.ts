@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CombatService } from '../../combat/services/combat.service';
@@ -7,6 +7,7 @@ import { GameLedgerService } from '../../gamification/services/game-ledger.servi
 import { PomodoroService } from '../../pomodoro/pomodoro.service';
 import { isMuted } from '../../settings/muted-suggestions';
 import { SettingsService } from '../../settings/settings.service';
+import { ProtectedWindowService } from '../../shared/protected-window/protected-window.service';
 import type { RecordSignalDto } from '../dto/monitoring.dto';
 import { DOPAMINE_CATEGORY_LABELS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
 import { isActiveAt } from '../rules/guardian-schedule.util';
@@ -44,6 +45,7 @@ export class GuardianSignalsService {
     private readonly interventions: InterventionEngineService,
     private readonly pomodoro: PomodoroService,
     private readonly combat: CombatService,
+    @Optional() private readonly protectedWindows?: ProtectedWindowService,
   ) {}
 
   async record(
@@ -128,7 +130,7 @@ export class GuardianSignalsService {
         await this.combat.breakByDistraction(userId, occurredAt, now);
       }
       const windows = await this.config.windowsFor(userId, config.schedule, tz, now);
-      if (isFresh && isActiveAt(windows, now)) {
+      if (await this.canNotifyNow(userId, windows, isFresh, now)) {
         if (isNewVisit) await this.rules.evaluateTrigger(userId, 'dopamine-source', { category });
         if (configured.dailyQuotaMinutes) {
           const used = await this.usedSeconds(userId, dayKey, category);
@@ -215,6 +217,18 @@ export class GuardianSignalsService {
       at: visit.occurredAt,
       note: DOPAMINE_CATEGORY_LABELS[visit.category],
     });
+  }
+
+  private async canNotifyNow(
+    userId: string,
+    windows: Parameters<typeof isActiveAt>[0],
+    isFresh: boolean,
+    now: Date,
+  ): Promise<boolean> {
+    if (!isFresh || !isActiveAt(windows, now)) return false;
+    if (!this.protectedWindows) return true;
+    const status = await this.protectedWindows.isActiveAt(userId, now).catch(() => null);
+    return !(status?.active && status.silenceGuardian);
   }
 
   private startOf(dto: RecordSignalDto, durationSeconds: number, now: Date): Date {

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Optional, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   CreateIfThenRuleDto,
@@ -38,6 +38,7 @@ import { GuardianSignalsService } from './services/guardian-signals.service';
 import { hideGuardianTexts } from './rules/private-mode.util';
 import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
 import { GuardianDevice } from '../shared/auth/guardian-device.decorator';
+import { ProtectedWindowService } from '../shared/protected-window/protected-window.service';
 import { GuardianProgressService } from '../progress/services/guardian-progress.service';
 import { SettingsService } from '../settings/settings.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
@@ -67,6 +68,7 @@ export class MonitoringController {
     private readonly settings: SettingsService,
     private readonly work: GuardianProgressService,
     private readonly unlock: SourceUnlockService,
+    @Optional() private readonly protectedWindows?: ProtectedWindowService,
   ) {}
 
   @Get(':userId/status')
@@ -163,6 +165,7 @@ export class MonitoringController {
       workLinks,
       documents,
       lock,
+      protectedWindow,
     ] = await Promise.all([
       this.signals.getStatus(userId),
       this.guardian.get(userId),
@@ -185,6 +188,8 @@ export class MonitoringController {
               paused: query.paused === 'on',
             },
       ),
+      this.protectedWindows?.isActiveAt(userId) ??
+        Promise.resolve({ active: false, until: null, silenceGuardian: false, muteWorkNotices: false }),
     ]);
     const sync = {
       active: status.monitoringEnabled && !status.monitoringPaused,
@@ -194,6 +199,11 @@ export class MonitoringController {
       focus,
       contract,
       lock,
+      protectedWindow: {
+        active: protectedWindow.active,
+        until: protectedWindow.until,
+        silenceDistractions: protectedWindow.silenceGuardian,
+      },
       fixedAllowlist: fixedAllowlistItems(),
       usage,
       breakDomains: settings.breakBlockedDomains ?? [],
