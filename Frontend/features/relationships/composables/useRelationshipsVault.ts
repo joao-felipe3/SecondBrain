@@ -12,6 +12,7 @@ import type {
   ThreadStatus,
 } from '../relationships.types';
 import { useCareAndGifts } from './useCareAndGifts';
+import { useDatesAndTime } from './useDatesAndTime';
 import { useVaultSession } from './useVaultSession';
 
 export function useRelationshipsVault() {
@@ -33,12 +34,21 @@ export function useRelationshipsVault() {
       threads.value = [];
       safetyNotice.value = null;
       careGifts.clearCareAndGifts();
+      datesTime.clearDatesAndTime();
     },
   );
 
   const { apiRequest, vaultToken, vaultHeaders, run, notice } = session;
 
   const careGifts = useCareAndGifts({
+    apiRequest,
+    vaultHeaders,
+    run,
+    notice,
+    safetyNotice,
+  });
+
+  const datesTime = useDatesAndTime({
     apiRequest,
     vaultHeaders,
     run,
@@ -59,6 +69,7 @@ export function useRelationshipsVault() {
       notes.value = [];
       threads.value = [];
       careGifts.clearCareAndGifts();
+      datesTime.clearDatesAndTime();
       return;
     }
     const [personNotes, personThreads] = await Promise.all([
@@ -71,6 +82,7 @@ export function useRelationshipsVault() {
         { method: 'GET', headers: vaultHeaders() },
       ),
       careGifts.loadCareAndGifts(targetId).catch(() => undefined),
+      datesTime.loadDatesAndTime(targetId).catch(() => undefined),
     ]);
     notes.value = personNotes;
     threads.value = personThreads;
@@ -319,6 +331,7 @@ export function useRelationshipsVault() {
   return {
     ...session,
     ...careGifts,
+    ...datesTime,
     people,
     activePerson,
     activePersonId,

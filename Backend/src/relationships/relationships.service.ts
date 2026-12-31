@@ -36,11 +36,14 @@ import type {
   ThreadStatus,
 } from './relationships.types';
 import { RelationshipCareItem } from './schemas/relationship-care-item.schema';
+import { RelationshipDateIdea } from './schemas/relationship-date-idea.schema';
 import { RelationshipDate } from './schemas/relationship-date.schema';
 import { RelationshipGift } from './schemas/relationship-gift.schema';
 import { RelationshipNote } from './schemas/relationship-note.schema';
 import { RelationshipPerson } from './schemas/relationship-person.schema';
+import { RelationshipProtectedBlock } from './schemas/relationship-protected-block.schema';
 import { RelationshipThread } from './schemas/relationship-thread.schema';
+import { ProtectedWindowService } from '../shared/protected-window/protected-window.service';
 import { decryptPayload, encryptPayload } from './vault-crypto.util';
 
 export interface PersonView extends PersonDecryptedPayload {
@@ -160,6 +163,14 @@ export class RelationshipsService {
     @Optional()
     @InjectModel(RelationshipGift.name)
     private readonly giftModel?: Model<RelationshipGift>,
+    @Optional()
+    @InjectModel(RelationshipDateIdea.name)
+    private readonly dateIdeaModel?: Model<RelationshipDateIdea>,
+    @Optional()
+    @InjectModel(RelationshipProtectedBlock.name)
+    private readonly protectedBlockModel?: Model<RelationshipProtectedBlock>,
+    @Optional()
+    private readonly protectedWindows?: ProtectedWindowService,
   ) {}
 
   private decryptPersonDoc(dek: Buffer, doc: RelationshipPerson): PersonView {
@@ -733,28 +744,41 @@ export class RelationshipsService {
       .exec();
     if (!personDoc) throw new NotFoundException('Pessoa não encontrada no Diário.');
 
-    const [notes, threads, careDocs, dateDocs, giftDocs] = await Promise.all([
-      this.listNotes(uid, vaultToken, personId),
-      this.listThreads(uid, vaultToken, personId),
-      this.careModel
-        ? this.careModel
-            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-            .lean()
-            .exec()
-        : Promise.resolve([]),
-      this.dateModel
-        ? this.dateModel
-            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-            .lean()
-            .exec()
-        : Promise.resolve([]),
-      this.giftModel
-        ? this.giftModel
-            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-            .lean()
-            .exec()
-        : Promise.resolve([]),
-    ]);
+    const [notes, threads, careDocs, dateDocs, giftDocs, dateIdeaDocs, protectedBlockDocs] =
+      await Promise.all([
+        this.listNotes(uid, vaultToken, personId),
+        this.listThreads(uid, vaultToken, personId),
+        this.careModel
+          ? this.careModel
+              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.dateModel
+          ? this.dateModel
+              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.giftModel
+          ? this.giftModel
+              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.dateIdeaModel
+          ? this.dateIdeaModel
+              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+        this.protectedBlockModel
+          ? this.protectedBlockModel
+              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+              .lean()
+              .exec()
+          : Promise.resolve([]),
+      ]);
 
     return {
       exportedAt: new Date().toISOString(),
@@ -779,6 +803,20 @@ export class RelationshipsService {
         status: d.status,
         ...decryptPayload<Record<string, unknown>>(dek, d.encryptedPayload),
       })),
+      dateIdeas: dateIdeaDocs.map((d) => ({
+        id: asId(d._id),
+        tried: d.tried,
+        wantToRepeat: d.wantToRepeat,
+        ...decryptPayload<Record<string, unknown>>(dek, d.encryptedPayload),
+      })),
+      protectedBlocks: protectedBlockDocs.map((d) => ({
+        id: asId(d._id),
+        date: d.date,
+        startMinute: d.startMinute,
+        durationMinutes: d.durationMinutes,
+        status: d.status,
+        ...decryptPayload<Record<string, unknown>>(dek, d.encryptedPayload),
+      })),
     };
   }
 
@@ -791,21 +829,52 @@ export class RelationshipsService {
     this.vault.requireDek(uid, vaultToken);
     assertObjectId(personId, 'ID da pessoa');
 
-    const [personRes, notesRes, threadsRes, careRes, datesRes, giftsRes] = await Promise.all([
-      this.personModel.deleteOne({ _id: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
-      this.noteModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
-      this.threadModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
-      this.careModel
-        ? this.careModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec()
-        : Promise.resolve(null),
-      this.dateModel
-        ? this.dateModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec()
-        : Promise.resolve(null),
-      this.giftModel
-        ? this.giftModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec()
-        : Promise.resolve(null),
-    ]);
+    const existingBlocks = this.protectedBlockModel
+      ? await this.protectedBlockModel
+          .find({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+          .select('_id')
+          .lean()
+          .exec()
+      : [];
+
+    const [personRes, notesRes, threadsRes, careRes, datesRes, giftsRes, ideasRes, blocksRes] =
+      await Promise.all([
+        this.personModel.deleteOne({ _id: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
+        this.noteModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
+        this.threadModel
+          .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+          .exec(),
+        this.careModel
+          ? this.careModel
+              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+              .exec()
+          : Promise.resolve(null),
+        this.dateModel
+          ? this.dateModel
+              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+              .exec()
+          : Promise.resolve(null),
+        this.giftModel
+          ? this.giftModel
+              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+              .exec()
+          : Promise.resolve(null),
+        this.dateIdeaModel
+          ? this.dateIdeaModel
+              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+              .exec()
+          : Promise.resolve(null),
+        this.protectedBlockModel
+          ? this.protectedBlockModel
+              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+              .exec()
+          : Promise.resolve(null),
+      ]);
     if (!personRes.deletedCount) throw new NotFoundException('Pessoa não encontrada no Diário.');
+
+    for (const blk of existingBlocks) {
+      await this.protectedWindows?.removeBySource(uid, asId(blk._id)).catch(() => undefined);
+    }
 
     return {
       deleted: true,
@@ -816,6 +885,8 @@ export class RelationshipsService {
         ...(careRes ? { careItems: careRes.deletedCount ?? 0 } : {}),
         ...(datesRes ? { dates: datesRes.deletedCount ?? 0 } : {}),
         ...(giftsRes ? { gifts: giftsRes.deletedCount ?? 0 } : {}),
+        ...(ideasRes ? { dateIdeas: ideasRes.deletedCount ?? 0 } : {}),
+        ...(blocksRes ? { protectedBlocks: blocksRes.deletedCount ?? 0 } : {}),
       },
     };
   }

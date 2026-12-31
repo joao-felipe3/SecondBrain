@@ -242,8 +242,8 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
 
     // Aba Cuidado (index 2): testa ideia anterior + ajuda discreta + avaliação + gratidão + remoção
     const tabs = wrapper.findAll('[role="tab"]');
-    expect(tabs).toHaveLength(5);
-    await tabs[2]?.trigger('click');
+    expect(tabs.length).toBeGreaterThanOrEqual(5);
+    await tabs.find((t) => t.text().includes('Cuidado'))?.trigger('click');
     await flushPromises();
 
     const pastIdeaBtn = wrapper.findAll('button').find((b) => b.text().includes('Deixar jantar'));

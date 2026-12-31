@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import type * as WebPushType from 'web-push';
@@ -8,6 +8,7 @@ import { GameLedgerService } from '../gamification/services/game-ledger.service'
 import { RoutineService } from '../routine/routine.service';
 import { SettingsService } from '../settings/settings.service';
 import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
+import { ProtectedWindowService } from '../shared/protected-window/protected-window.service';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { AppPush, isAppEndpoint, readServiceAccount } from './app-push';
 import { isInQuietHours, type QuietHoursSettingsInput } from './rules/quiet-hours.util';
@@ -36,7 +37,7 @@ export type PushFailure =
 export interface PushTestResult {
   sent: boolean;
   reason?: PushFailure | 'vapid-not-configured' | 'fcm-not-configured' | 'no-subscriptions';
-  held?: 'silenced' | 'away' | 'quiet-hours';
+  held?: 'silenced' | 'away' | 'quiet-hours' | 'protected-window';
 }
 
 /** O service worker (`Frontend/public/sw.js`) reconhece o teste por esta `tag`. */
@@ -67,6 +68,7 @@ export interface SendPushResult {
     | 'silenced'
     | 'away'
     | 'quiet-hours'
+    | 'protected-window'
     | 'vapid-not-configured'
     | 'no-subscriptions'
     | PushFailure;
@@ -91,7 +93,8 @@ export class PushService {
     private readonly settingsService: SettingsService,
     private readonly routineService: RoutineService,
     private readonly absences: AbsenceCalendar,
-    private readonly ledger?: GameLedgerService,
+    @Optional() private readonly ledger?: GameLedgerService,
+    @Optional() private readonly protectedWindows?: ProtectedWindowService,
   ) {
     this.publicKey = envString('VAPID_PUBLIC_KEY') ?? null;
     this.privateKey = envString('VAPID_PRIVATE_KEY') ?? null;
@@ -164,6 +167,9 @@ export class PushService {
     }
     if (!chosenTime && (await this.isQuietNow(userId, settings, now))) {
       return { sent: 0, deferred: true, reason: 'quiet-hours' };
+    }
+    if (!chosenTime && (await this.isProtectedNow(userId, now))) {
+      return { sent: 0, deferred: true, reason: 'protected-window' };
     }
 
     if (!this.vapidConfigured && !this.appPush) {
@@ -241,7 +247,16 @@ export class PushService {
     if (settings && (await this.isQuietNow(userId, settings, now))) {
       return { sent: true, held: 'quiet-hours' };
     }
+    if (await this.isProtectedNow(userId, now)) {
+      return { sent: true, held: 'protected-window' };
+    }
     return { sent: true };
+  }
+
+  private async isProtectedNow(userId: string, now: Date): Promise<boolean> {
+    if (!this.protectedWindows) return false;
+    const status = await this.protectedWindows.isActiveAt(userId, now).catch(() => null);
+    return Boolean(status?.active && status.muteWorkNotices);
   }
 
   private async isAwayNow(userId: string, now: Date): Promise<boolean> {

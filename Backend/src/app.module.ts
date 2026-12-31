@@ -53,6 +53,7 @@ import { AuthModule } from './shared/auth/auth.module';
 import { CacheModule } from './shared/cache/cache.module';
 import { JobsModule } from './shared/jobs/jobs.module';
 import { AbsenceCalendarModule } from './shared/absence/absence-calendar.module';
+import { ProtectedWindowModule } from './shared/protected-window/protected-window.module';
 import { AppChangesModule } from './shared/app-changes/app-changes.module';
 import { LiveUpdatesModule } from './shared/live/live-updates.module';
 
@@ -113,6 +114,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     JobsModule,
     AppChangesModule,
     AbsenceCalendarModule,
+    ProtectedWindowModule,
     // cache das leituras e avisos ao vivo (Fase 7, Onda C)
     CacheModule,
     LiveUpdatesModule,

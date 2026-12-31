@@ -111,6 +111,9 @@ export const RESET_GROUPS = {
     'relationship_care_items',
     'relationship_dates',
     'relationship_gifts',
+    'relationship_date_ideas',
+    'relationship_protected_blocks',
+    'relationship_protected_windows',
   ],
   rotina: ['routine_blocks', 'commitments', 'absences', 'due_items', 'life_areas', 'if_then_rules'],
 } as const;

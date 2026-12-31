@@ -26,8 +26,8 @@
 
 ## Fatia 3 — Encontros, Tempo Protegido e Silêncio do Guardião (Itens 22–27)
 
-- [ ] **Banco de encontros** (Itens 22–24): custo, duração, clima, energia necessária, "já fizemos / quero repetir", filtro **"Algo novo juntos"** e sugestão compatível com o dia, orçamento e Energia (Fase 14), lembrando reserva e deslocamento
-- [ ] **Tempo protegido** (Itens 25–27): encontros e rituais viram bloco `"Reservado"` na Rotina Invisível; Guardião silencia distrações e app contém avisos de trabalho na janela (sem expor motivo); aviso antecipado quando a próxima semana está lotada sem tempo reservado (falando da agenda, nunca da relação)
+- [x] **Banco de encontros** (Itens 22–24): custo, duração, clima, energia necessária, "já fizemos / quero repetir", filtro **"Algo novo juntos"** e sugestão compatível com o dia, orçamento e Energia (Fase 14), lembrando reserva e deslocamento
+- [x] **Tempo protegido** (Itens 25–27): encontros e rituais viram bloco `"Reservado"` na Rotina Invisível; Guardião silencia distrações e app contém avisos de trabalho na janela (sem expor motivo); aviso antecipado quando a próxima semana está lotada sem tempo reservado (falando da agenda, nunca da relação)
 
 ## Fatia 4 — Diário de Momentos, Reflexões, Visão de Fora e Combinados (Itens 28–33 + 14)
 
