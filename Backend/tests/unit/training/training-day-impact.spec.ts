@@ -72,6 +72,27 @@ describe('training-integration.rules (Fase 19 — Item 29)', () => {
     expect(impact.avoidDeepFocusWindow).toBeNull();
   });
 
+  it('lê a hora do treino registrado no fuso do aparelho, não em UTC', () => {
+    const impact = computeTrainingDayImpact({
+      date: '2026-12-30',
+      plannedSessions: [],
+      loggedWorkouts: [
+        {
+          id: 'w1',
+          title: 'Pernas',
+          kind: 'strength',
+          durationMinutes: 60,
+          sessionRpe: 9,
+          finishedAt: '2026-12-30T22:00:00.000Z',
+          microcycleSessionId: null,
+        },
+      ],
+      isDeloadWeek: false,
+      tzOffsetMinutes: 180,
+    });
+    expect(impact.avoidDeepFocusWindow?.startMinute).toBe(19 * 60);
+  });
+
   it('trata dia de recuperação/descanso sem reduzir capacidade nem gastar Energia', () => {
     const impact = computeTrainingDayImpact({
       date: '2026-05-12',

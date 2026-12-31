@@ -36,6 +36,7 @@
 
     <section class="focus-clock-panel" :aria-label="`${kindLabel}: ${display}`">
       <p class="focus-kind">{{ kindLabel }}</p>
+      <TrainingFocusLine v-if="!isBreak" class="focus-desc" />
       <div class="focus-ring">
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle class="ring-track" cx="100" cy="100" r="92" />
@@ -359,6 +360,7 @@ import { regionOf } from '~/features/adventure/composables/regions';
 import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
 import { useAdventure, type QuestKind } from '~/features/adventure/composables/useAdventure';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
+import TrainingFocusLine from '~/features/training/components/TrainingFocusLine.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import MakerInterruptButton from '~/features/pomodoro/components/MakerInterruptButton.vue';
