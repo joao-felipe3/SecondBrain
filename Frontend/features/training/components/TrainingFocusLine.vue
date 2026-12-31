@@ -19,6 +19,10 @@ onScopeDispose(() => clearInterval(timer));
 
 onMounted(async () => {
   // sem resposta, o foco segue sem a linha: é só um aviso
-  impact.value = await get<TrainingDayView>(`/training/day-impact?date=${todayKey()}`).catch(() => null);
+  try {
+    impact.value = await get<TrainingDayView>(`/training/day-impact?date=${todayKey()}`);
+  } catch {
+    impact.value = null;
+  }
 });
 </script>
