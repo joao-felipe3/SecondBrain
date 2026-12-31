@@ -1,0 +1,47 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document } from 'mongoose';
+import type { WrappedDekEnvelope } from '../relationships.types';
+
+/**
+ * Cofre do Diário Trancado (Fase 20, itens 40, 41 e 45).
+ * Guarda apenas os envelopes cifrados da DEK (nunca a senha nem o código de recuperação em texto plano).
+ */
+@Schema({ collection: 'relationship_vaults', timestamps: true })
+export class RelationshipVault extends Document {
+  @Prop({ required: true, unique: true, index: true })
+  userId: string;
+
+  @Prop({ type: Object, required: true })
+  passphraseEnvelope: WrappedDekEnvelope;
+
+  @Prop({ type: Object, required: true })
+  recoveryEnvelope: WrappedDekEnvelope;
+
+  /** Bloqueio automático por inatividade (padrão 10 minutos). */
+  @Prop({ type: Number, min: 1, max: 120, default: 10 })
+  autoLockMinutes: number;
+
+  /** Modo Pausar: esconde a área na Casa do Herói e silencia avisos sem apagar nada (Item 45). */
+  @Prop({ default: false })
+  paused: boolean;
+
+  /** Notificação discreta por padrão ("você tem um lembrete"), também no relógio (Item 41). */
+  @Prop({ default: true })
+  discreteNotifications: boolean;
+
+  /** Mimo fora de data (Item 21): desligável, sem frequência fixa nem contador. */
+  @Prop({ default: true })
+  offDateTreatsEnabled: boolean;
+
+  /** Biometria opcional via WebAuthn (Item 40). */
+  @Prop({ type: String, default: null })
+  biometricCredentialId: string | null;
+
+  @Prop({ type: String, default: null })
+  biometricLabel: string | null;
+
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export const RelationshipVaultSchema = SchemaFactory.createForClass(RelationshipVault);

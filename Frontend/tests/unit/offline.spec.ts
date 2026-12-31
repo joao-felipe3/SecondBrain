@@ -142,6 +142,9 @@ describe('leituras guardadas', () => {
       '/tasks',
       '/character/u?tzOffsetMinutes=180',
       '/cognitive/u/brain-dump?status=inbox',
+      '/training/exercises',
+      '/training/microcycles/week?weekStart=2026-12-28',
+      '/training/workouts?limit=30',
     ])
       expect(isKeptRead(path)).toBe(true);
     for (const path of ['/auth/me', '/tasks/1', '/journal/days', '/character/u/ledger'])

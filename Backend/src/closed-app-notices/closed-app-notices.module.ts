@@ -3,11 +3,13 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { GamificationModule } from '../gamification/gamification.module';
 import { MonitoringModule } from '../monitoring/monitoring.module';
 import { NotificationsPushModule } from '../notifications-push/notifications-push.module';
+import { NutritionModule } from '../nutrition/nutrition.module';
 import { RecoveryModule } from '../recovery/recovery.module';
 import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { AnchorNoticesService } from './anchor-notices.service';
+import { KitchenNoticesService } from './kitchen-notices.service';
 import { NoticeActionsController } from './notice-actions.controller';
 import { NoticeActionsService } from './notice-actions.service';
 import { NoticeKey, NoticeKeySchema } from './notice-key.schema';
@@ -22,6 +24,7 @@ import { VigilNoticesService } from './vigil-notices.service';
     GamificationModule,
     MonitoringModule,
     NotificationsPushModule,
+    NutritionModule,
     RecoveryModule,
     RoutineModule,
     SettingsModule,
@@ -32,6 +35,12 @@ import { VigilNoticesService } from './vigil-notices.service';
     ]),
   ],
   controllers: [RunningSessionsController, NoticeActionsController],
-  providers: [AnchorNoticesService, NoticeActionsService, RunningSessionsService, VigilNoticesService],
+  providers: [
+    AnchorNoticesService,
+    KitchenNoticesService,
+    NoticeActionsService,
+    RunningSessionsService,
+    VigilNoticesService,
+  ],
 })
 export class ClosedAppNoticesModule {}

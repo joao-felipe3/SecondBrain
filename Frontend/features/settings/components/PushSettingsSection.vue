@@ -41,6 +41,14 @@
         </select>
       </label>
       <v-checkbox
+        v-model="settings.notifyKitchen"
+        label="Lembretes da Cozinha"
+        hint="Na véspera: descongelar, separar a marmita e comprar o que falta."
+        persistent-hint
+        :color="accent"
+        :disabled="settings.silenceNotifications"
+      />
+      <v-checkbox
         v-model="settings.notifyVigil"
         label="Vigília e Guardião"
         :hint="
@@ -100,6 +108,7 @@ const settings = defineModel<
     | 'pushNotificationsEnabled'
     | 'notifySessionEnd'
     | 'notifyAnchors'
+    | 'notifyKitchen'
     | 'notifyVigil'
     | 'monitoringEnabled'
     | 'quietHoursUseRoutineSleep'

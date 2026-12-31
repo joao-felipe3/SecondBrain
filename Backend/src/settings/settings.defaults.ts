@@ -81,6 +81,7 @@ export const NOTICE_BOOLEAN_KEYS = [
   'notifyShutdown',
   'notifySessionEnd',
   'notifyVigil',
+  'notifyKitchen',
 ] as const;
 
 /** Quais âncoras avisam no celular quando começam. */
@@ -191,6 +192,8 @@ export const SETTINGS_DEFAULTS = {
   notifyAnchors: 'with-tasks' as AnchorNotices,
   /** Os avisos da Vigília e do Guardião no celular. Sem efeito com a Vigília desligada ou em pausa. */
   notifyVigil: true,
+  /** Fase 19 (item 11): os lembretes da véspera da Cozinha no celular. */
+  notifyKitchen: true,
   lastWeeklyReviewAt: null as Date | null,
   savedViews: [] as SavedView[],
   // Fase 6: gamificação ligada por padrão (opt-out e pausa a qualquer hora, item 1).

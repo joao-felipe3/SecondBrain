@@ -103,6 +103,15 @@ export const RESET_GROUPS = {
     'training_workout_logs',
     'training_pain_logs',
   ],
+  relacionamentos: [
+    'relationship_vaults',
+    'relationship_people',
+    'relationship_notes',
+    'relationship_threads',
+    'relationship_care_items',
+    'relationship_dates',
+    'relationship_gifts',
+  ],
   rotina: ['routine_blocks', 'commitments', 'absences', 'due_items', 'life_areas', 'if_then_rules'],
 } as const;
 

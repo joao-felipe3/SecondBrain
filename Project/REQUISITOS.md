@@ -7,33 +7,33 @@
 
 ## 📊 Resumo do Progresso
 
-| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso   |
-| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | ----------- |
-| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%     |
-| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%     |
-| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%     |
-| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%     |
-| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%     |
-| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%     |
-| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%     |
-| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%     |
-| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%     |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%     |
-| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%     |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA |
-| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%     |
-| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%     |
-| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%     |
-| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
-| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
-| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%     |
-| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
-| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA |
-| Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA |
-| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%       |
+| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso       |
+| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | --------------- |
+| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%         |
+| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%         |
+| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%         |
+| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%         |
+| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%         |
+| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%         |
+| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%         |
+| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%         |
+| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%         |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%         |
+| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%         |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA     |
+| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%         |
+| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%         |
+| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%         |
+| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
+| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%          |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA     |
+| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%         |
+| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
+| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
+| Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA     |
+| Fase 20 - Relacionamentos                         | 46    | 28/46       | 28/46      | 28/46    | 0/46       | 🟡 Em andamento |
 
 ---
 
@@ -1849,42 +1849,42 @@
 
 | #   | Requisito                                                                                                                                                                              | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 1   | Página do par com gostos, desgostos, tamanhos, alergias, lugares, sonhos, preocupações e como gosta de ser apoiada                                                                     | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Cada nota guarda data e origem: **ela contou**, **eu percebi** ou **é palpite**. Palpite fica marcado até ser confirmado                                                               | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Nota antiga de gosto ou tamanho pede revisão de vez em quando, sem apagar o histórico                                                                                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Busca por texto e categoria, com o essencial (tamanhos, alergias, preferidos) visível de imediato                                                                                      | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | **Quem é quem**: família e amigos dela, com nome, parentesco e último assunto, para consultar antes de um encontro                                                                     | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | **Objetivos dela**: o que ela quer, por que importa, próximo marco e como ela quer ser apoiada. O marco vira fio aberto. Sem barra de progresso nem cobrança, porque o objetivo é dela | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Página do par com gostos, desgostos, tamanhos, alergias, lugares, sonhos, preocupações e como gosta de ser apoiada                                                                     | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 2   | Cada nota guarda data e origem: **ela contou**, **eu percebi** ou **é palpite**. Palpite fica marcado até ser confirmado                                                               | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 3   | Nota antiga de gosto ou tamanho pede revisão de vez em quando, sem apagar o histórico                                                                                                  | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 4   | Busca por texto e categoria, com o essencial (tamanhos, alergias, preferidos) visível de imediato                                                                                      | Usabilidade |    ✅     |    ✅    |   ✅    | ⬜  |
+| 5   | **Quem é quem**: família e amigos dela, com nome, parentesco e último assunto, para consultar antes de um encontro                                                                     | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 6   | **Objetivos dela**: o que ela quer, por que importa, próximo marco e como ela quer ser apoiada. O marco vira fio aberto. Sem barra de progresso nem cobrança, porque o objetivo é dela | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Captura rápida e fios abertos
 
 | #   | Requisito                                                                                                                                                                   | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 7   | **Captura em até 5 segundos**, por texto ou voz, pelo celular e pela captura que já existe. A categoria pode ficar para depois                                              | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Caixa de notas a organizar, com sugestão de categoria por regras locais                                                                                                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | **Fios abertos**: algo que ela vai viver (prova, consulta, viagem) com data, lembrando a pessoa de perguntar como foi                                                       | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | **Boas notícias** são um tipo de fio aberto: dias depois da conversa, lembrar de perguntar como seguiu ou de comemorar. Ficam guardadas para um dia em que ela duvide de si | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | "Para a próxima conversa": lista curta de perguntas e assuntos, consultada antes de se verem                                                                                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | O app nunca escreve nem envia mensagem para ela: só lembra                                                                                                                  | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | **Captura em até 5 segundos**, por texto ou voz, pelo celular e pela captura que já existe. A categoria pode ficar para depois                                              | Usabilidade   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 8   | Caixa de notas a organizar, com sugestão de categoria por regras locais                                                                                                     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | **Fios abertos**: algo que ela vai viver (prova, consulta, viagem) com data, lembrando a pessoa de perguntar como foi                                                       | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 10  | **Boas notícias** são um tipo de fio aberto: dias depois da conversa, lembrar de perguntar como seguiu ou de comemorar. Ficam guardadas para um dia em que ela duvide de si | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 11  | "Para a próxima conversa": lista curta de perguntas e assuntos, consultada antes de se verem                                                                                | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 12  | O app nunca escreve nem envia mensagem para ela: só lembra                                                                                                                  | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Cuidado no dia a dia
 
 | #   | Requisito                                                                                                                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 13  | **Ajuda discreta**: antes de um período pesado dela, perguntar "o que você pode tirar do caminho dela?", com ideias já usadas. A escolhida vira bloco na agenda e, no fim, a pessoa marca se ajudou. Não decide por ela nem esconde algo importante | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | **Gratidão específica**: anotar o que ela fez. A reflexão da semana mostra as notas e pergunta se já houve agradecimento, sem sugerir frase pronta                                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | **Ajuda discreta**: antes de um período pesado dela, perguntar "o que você pode tirar do caminho dela?", com ideias já usadas. A escolhida vira bloco na agenda e, no fim, a pessoa marca se ajudou. Não decide por ela nem esconde algo importante | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 14  | **Gratidão específica**: anotar o que ela fez. A reflexão da semana mostra as notas e pergunta se já houve agradecimento, sem sugerir frase pronta                                                                                                  | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Datas e presentes
 
 | #   | Requisito                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 15  | Datas importantes com avisos escalonados (padrão: 3 semanas, 1 semana e véspera), configuráveis                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Banco de ideias de presente ligado à nota de origem, com preço, link, prazo de entrega e orçamento                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | **"Ela pediu"**: pedido claro dela aparece no topo, à frente das ideias da pessoa e da IA                                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | **Presente-experiência** como tipo próprio, com data combinada, reserva e validade                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | Planejar o presente: quando comprar, embrulhar e entregar, com aviso antes de o prazo de entrega estourar                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Histórico do que já foi dado e como ela reagiu, para não repetir                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | **Mimo fora de data**: sugestão ocasional tirada das notas. Pode ser desligada, não tem frequência fixa e não mostra há quanto tempo foi o último | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | Datas importantes com avisos escalonados (padrão: 3 semanas, 1 semana e véspera), configuráveis                                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 16  | Banco de ideias de presente ligado à nota de origem, com preço, link, prazo de entrega e orçamento                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 17  | **"Ela pediu"**: pedido claro dela aparece no topo, à frente das ideias da pessoa e da IA                                                         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 18  | **Presente-experiência** como tipo próprio, com data combinada, reserva e validade                                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 19  | Planejar o presente: quando comprar, embrulhar e entregar, com aviso antes de o prazo de entrega estourar                                         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 20  | Histórico do que já foi dado e como ela reagiu, para não repetir                                                                                  | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 21  | **Mimo fora de data**: sugestão ocasional tirada das notas. Pode ser desligada, não tem frequência fixa e não mostra há quanto tempo foi o último | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Encontros, rituais e tempo
 
@@ -1932,13 +1932,13 @@
 
 | #   | Requisito                                                                                                                                                                          | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 40  | **Diário trancado**: senha ou biometria para abrir, bloqueio automático e conteúdo cifrado no banco                                                                                | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 41  | Notificação discreta por padrão ("você tem um lembrete"), sem nome nem conteúdo, também no relógio                                                                                 | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 42  | **Fora da IA por padrão**: nada desta área vai para outros prompts, chat do projeto, busca geral, embeddings da Fase 16 ou logs. A única saída é a pesquisa sob pedido, com prévia | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 43  | Sem rastreio: nada de localização, ciclo menstrual, monitoramento de humor ou redes sociais, nem importação de conversas                                                           | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 44  | **Fora do jogo**: sem XP, moedas, sequência, nota, meta de carinho ou contagem de dias desde o último presente                                                                     | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 45  | Exportar e apagar tudo de uma pessoa de uma vez, inclusive fotos e lembretes. "Pausar" esconde a área e silencia avisos sem apagar                                                 | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 46  | O resto do app só recebe o horário ocupado ("reservado"), sem o motivo                                                                                                             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 40  | **Diário trancado**: senha ou biometria para abrir, bloqueio automático e conteúdo cifrado no banco                                                                                | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 41  | Notificação discreta por padrão ("você tem um lembrete"), sem nome nem conteúdo, também no relógio                                                                                 | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 42  | **Fora da IA por padrão**: nada desta área vai para outros prompts, chat do projeto, busca geral, embeddings da Fase 16 ou logs. A única saída é a pesquisa sob pedido, com prévia | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 43  | Sem rastreio: nada de localização, ciclo menstrual, monitoramento de humor ou redes sociais, nem importação de conversas                                                           | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 44  | **Fora do jogo**: sem XP, moedas, sequência, nota, meta de carinho ou contagem de dias desde o último presente                                                                     | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 45  | Exportar e apagar tudo de uma pessoa de uma vez, inclusive fotos e lembretes. "Pausar" esconde a área e silencia avisos sem apagar                                                 | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 46  | O resto do app só recebe o horário ocupado ("reservado"), sem o motivo                                                                                                             | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 > **Partes sugeridas:**
 >

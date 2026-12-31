@@ -15,7 +15,16 @@
           🛒 Mercado &amp; Dia de Cozinhar →
         </NuxtLink>
         <span class="wing-pill is-open">🍳 Cozinha · Aberta</span>
-        <span class="wing-pill is-soon">🔐 Quarto &amp; Diário · Em breve</span>
+        <NuxtLink
+          v-if="!roomPaused"
+          to="/home/room"
+          class="wing-pill is-open"
+          style="text-decoration: none"
+          data-room-wing="true"
+        >
+          🔐 Quarto &amp; Diário →
+          <template v-if="hasRoomReminder"> · 🔔</template>
+        </NuxtLink>
       </div>
     </header>
 
@@ -158,6 +167,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useApiFetch } from '~/composables/useApiFetch';
 import '~/features/training/components/TrainingGround.css';
 import { useHealthReview } from '../composables/useHealthReview';
 import { useKitchen } from '../composables/useKitchen';
@@ -171,6 +181,9 @@ import WeeklyMealPlanPanel from './WeeklyMealPlanPanel.vue';
 import './HeroHouse.css';
 
 const activeTab = ref<'plan' | 'recipes' | 'profile' | 'intake' | 'review'>('plan');
+const { get: apiGet } = useApiFetch();
+const roomPaused = ref(false);
+const hasRoomReminder = ref(false);
 
 const {
   profile,
@@ -258,5 +271,12 @@ function openReviewTab() {
 
 onMounted(() => {
   void loadAll();
+  void apiGet<{ paused?: boolean; dueDiscreteReminderCount?: number }>('/relationships/vault/status')
+    .then((s) => {
+      if (!s) return;
+      roomPaused.value = s.paused === true;
+      hasRoomReminder.value = !s.paused && (s.dueDiscreteReminderCount ?? 0) > 0;
+    })
+    .catch(() => undefined);
 });
 </script>

@@ -52,6 +52,12 @@ export interface FlowHintView {
   dailyGoalFactor: number;
 }
 
+/** O que o treino do dia muda (Fase 19, item 29). */
+export interface TrainingDayView {
+  capacityFactor: number;
+  avoidDeepFocusWindow: { startMinute: number; endMinute: number; label: string } | null;
+}
+
 export interface DayPlanView {
   date: string;
   capacityMinutes: number;
@@ -67,6 +73,8 @@ export interface DayPlanView {
   lightDay: LightDayView | null;
   /** O ritmo do plano de ciclo neste dia (semana pesada/média/leve, recuperação e sugestão de Bloco Maker). */
   cycleDay?: CycleDayView | null;
+  /** Treino planejado ou feito no dia; vem só do servidor. */
+  trainingDay?: TrainingDayView | null;
   /** Auditoria do nivelamento de Flow, quando ligado e fora da zona neutra (Fase 16, itens 18 e 21). */
   flowHint?: FlowHintView | null;
   /** A ausência que cobre o dia: o plano fica vazio. */
@@ -125,6 +133,7 @@ function fromServer(data: ServerPlan): DayPlanView {
     },
     lightDay: data.lightDay ?? null,
     cycleDay: data.cycleDay ?? null,
+    trainingDay: data.trainingDay ?? null,
     flowHint: data.flowHint ?? null,
     away: data.away ?? null,
     source: 'server',
@@ -140,10 +149,14 @@ export function useDayPlan(date: Ref<string>) {
   const dayFactor = computed(() => {
     const mode = capacityFactorFor(currentCharacter.value, date.value);
     const withLight = withLightWeek(mode, date.value);
-    const cycleFactor =
-      server.value?.date === date.value ? (server.value.cycleDay?.capacityFactor ?? 1) : 1;
-    if (cycleFactor >= 1) return withLight;
-    const base = mode > 1 ? mode * cycleFactor : Math.min(mode, cycleFactor);
+    const sameDay = server.value?.date === date.value ? server.value : null;
+    // como no servidor: o ciclo e o treino não se somam, vale o que mais reduz
+    const reduction = Math.min(
+      sameDay?.cycleDay?.capacityFactor ?? 1,
+      sameDay?.trainingDay?.capacityFactor ?? 1,
+    );
+    if (reduction >= 1) return withLight;
+    const base = mode > 1 ? mode * reduction : Math.min(mode, reduction);
     return Math.min(withLight, base);
   });
   const lightDay = computed(() => lightDayFor(currentCharacter.value, date.value));

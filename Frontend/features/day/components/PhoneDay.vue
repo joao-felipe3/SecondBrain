@@ -103,6 +103,7 @@
         :cycle-day="day.plan.value.cycleDay"
         :light="day.plan.value.lightDay"
       />
+      <TrainingDayLine class="ph-paper plan-line" :training="day.plan.value.trainingDay" />
 
       <section
         class="tray"
@@ -233,6 +234,7 @@ import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue'
 import PhoneDayWindow from '~/features/day/components/PhoneDayWindow.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import RecoveryDayLine from '~/features/mirror/components/RecoveryDayLine.vue';
+import TrainingDayLine from '~/features/training/components/TrainingDayLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';

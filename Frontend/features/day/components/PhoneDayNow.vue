@@ -64,6 +64,7 @@
       :cycle-day="day.plan.value.cycleDay"
       :light="day.plan.value.lightDay"
     />
+    <TrainingDayLine class="ph-paper plan-line" :training="day.plan.value.trainingDay" />
 
     <section v-if="after.length" aria-label="Depois">
       <h2 class="after-title">Depois</h2>
@@ -105,6 +106,7 @@ import HeldHeavyLine from '~/features/durability/components/HeldHeavyLine.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import RecoveryDayLine from '~/features/mirror/components/RecoveryDayLine.vue';
+import TrainingDayLine from '~/features/training/components/TrainingDayLine.vue';
 import WeekFitLine from '~/features/mirror/components/WeekFitLine.vue';
 import WeekPriorities from '~/features/planning/components/WeekPriorities.vue';
 import { minutesText } from '~/features/tasks/composables/taskRow';
