@@ -24,12 +24,15 @@ import { RecoveryModule } from './recovery/recovery.module';
 import { BackupModule } from './backup/backup.module';
 import { HeartbeatModule } from './heartbeat/heartbeat.module';
 import { DataExportModule } from './data-export/data-export.module';
+import { DataResetModule } from './data-reset/data-reset.module';
 import { AbsenceModule } from './absence/absence.module';
 import { DueItemsModule } from './due-items/due-items.module';
 import { LifeAreasModule } from './life-areas/life-areas.module';
 import { NotesModule } from './notes/notes.module';
 import { OutsideModule } from './outside/outside.module';
 import { AcademyModule } from './academy/academy.module';
+import { NutritionModule } from './nutrition/nutrition.module';
+import { TrainingModule } from './training/training.module';
 import { WeekPrioritiesModule } from './week-priorities/week-priorities.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { WellbeingModule } from './wellbeing/wellbeing.module';
@@ -140,6 +143,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     BackupModule,
     HeartbeatModule,
     DataExportModule,
+    DataResetModule,
     RemindersModule,
     ClosedAppNoticesModule,
     AbsenceModule,
@@ -149,6 +153,8 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     NotesModule,
     OutsideModule,
     AcademyModule,
+    NutritionModule,
+    TrainingModule,
   ],
   controllers: [HealthController],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)

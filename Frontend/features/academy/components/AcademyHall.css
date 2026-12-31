@@ -707,7 +707,7 @@
 
 @media (max-width: 860px) {
   .academy-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1180,6 +1180,17 @@
 }
 
 .academy-deck-toolbar,
+/* o nome longo de um módulo não alarga a página no celular */
+.academy-quiz-controls select {
+  width: 100%;
+  min-width: 0;
+}
+
+.academy-section,
+.academy-section > * {
+  min-width: 0;
+}
+
 .academy-quiz-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1366,47 +1377,6 @@
   color: #ffeab8;
 }
 
-.academy-study-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  gap: 0.9rem;
-  padding: 1.1rem clamp(0.85rem, 2.5vw, 2rem) 1.6rem;
-  background: radial-gradient(circle at top, #28190f 0%, #150d08 70%);
-  color: #f4e6ca;
-  overflow-y: auto;
-}
-
-.academy-study-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgb(227 179 103 / 28%);
-}
-
-.academy-study-title h2 {
-  margin: 0.15rem 0 0;
-  color: #ffe8b8;
-  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
-}
-
-.academy-study-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.academy-study-side {
-  display: grid;
-  gap: 0.95rem;
-}
-
 .academy-focus-card {
   display: grid;
   gap: 0.75rem;
@@ -1432,30 +1402,6 @@
 .academy-reading-block {
   display: grid;
   gap: 0.6rem;
-}
-
-.academy-pomodoro-card {
-  text-align: center;
-}
-
-.academy-pomodoro-presets,
-.academy-pomodoro-controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.45rem;
-}
-
-.academy-pomodoro-clock {
-  font:
-    700 clamp(2.4rem, 5vw, 3.2rem) / 1 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Consolas,
-    monospace;
-  color: #ffe7b2;
-  letter-spacing: 0.04em;
-  padding: 0.35rem 0;
 }
 
 .academy-session-form {
@@ -1581,8 +1527,8 @@
 }
 
 @media (max-width: 900px) {
-  .academy-study-grid {
-    grid-template-columns: 1fr;
+  .academy-focus-card {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .academy-coping-grid {

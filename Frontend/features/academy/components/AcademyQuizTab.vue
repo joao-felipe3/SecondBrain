@@ -58,6 +58,9 @@
         <header class="academy-summary-head">
           <strong>{{ currentQuiz.moduleTitle }}</strong>
           <span class="academy-badge">{{ currentQuiz.source === 'ai' ? 'IA' : 'Local' }}</span>
+          <button type="button" class="academy-chip" @click="practicing = true">
+            ✦ Praticar na sala
+          </button>
           <span v-if="currentQuiz.status === 'graded'" class="academy-score-pill">
             {{
               currentQuiz.scorePercent !== null ? `Nota: ${currentQuiz.scorePercent}%` : 'Autoavaliação'
@@ -68,78 +71,14 @@
         <form @submit.prevent="onSubmit">
           <ol class="academy-question-list">
             <li v-for="(q, idx) in currentQuiz.questions" :key="q.id" class="academy-question-card">
-              <div class="academy-badges">
-                <span class="academy-kind-tag">{{ QUIZ_KIND_LABELS[q.kind] }}</span>
-                <span
-                  v-if="resultFor(q.id)"
-                  class="academy-badge"
-                  :class="`is-verdict-${resultFor(q.id)!.verdict}`"
-                >
-                  {{ QUIZ_VERDICT_LABELS[resultFor(q.id)!.verdict] }}
-                  <template v-if="resultFor(q.id)!.scorePercent !== null">
-                    · {{ resultFor(q.id)!.scorePercent }}%
-                  </template>
-                </span>
-              </div>
-
-              <p class="academy-question-prompt">
-                <strong>{{ idx + 1 }}.</strong> {{ q.prompt }}
-              </p>
-
-              <fieldset
-                v-if="q.kind === 'multiple-choice'"
-                class="academy-mc-options"
-                :disabled="isGraded"
-              >
-                <label v-for="(opt, optIdx) in q.options" :key="optIdx" class="academy-mc-option">
-                  <input
-                    v-model="draftAnswers[q.id]!.choiceIndex"
-                    type="radio"
-                    :name="`quiz-${currentQuiz.id}-${q.id}`"
-                    :value="optIdx"
-                  />
-                  <span>{{ opt }}</span>
-                </label>
-              </fieldset>
-
-              <div v-else-if="q.kind === 'code'" class="academy-code-wrap">
-                <span class="academy-code-lang">{{ q.codeLanguage || 'code' }}</span>
-                <textarea
-                  v-model="draftAnswers[q.id]!.text"
-                  class="academy-code-input"
-                  rows="5"
-                  maxlength="4000"
-                  :disabled="isGraded"
-                  placeholder="Escreva ou corrija o trecho aqui…"
-                />
-              </div>
-
-              <textarea
-                v-else
-                v-model="draftAnswers[q.id]!.text"
-                class="academy-short-input"
-                rows="3"
-                maxlength="4000"
-                :disabled="isGraded"
-                placeholder="Digite sua resposta…"
+              <AcademyQuizQuestion
+                v-model:answer="draftAnswers[q.id]!"
+                :question="q"
+                :number="idx + 1"
+                :name="`quiz-${currentQuiz.id}-${q.id}`"
+                :graded="isGraded"
+                :result="resultFor(q.id)"
               />
-
-              <div v-if="isGraded" class="academy-quiz-feedback">
-                <p v-if="resultFor(q.id)?.comment">
-                  <strong>Retorno:</strong> {{ resultFor(q.id)!.comment }}
-                </p>
-                <p
-                  v-if="
-                    q.kind === 'multiple-choice' &&
-                    q.correctIndex !== null &&
-                    q.correctIndex !== undefined
-                  "
-                >
-                  <strong>Correta:</strong> {{ q.options[q.correctIndex] }}
-                </p>
-                <p v-if="q.modelAnswer"><strong>Resposta-modelo:</strong> {{ q.modelAnswer }}</p>
-                <p v-if="q.explanation" class="academy-module-summary">{{ q.explanation }}</p>
-              </div>
             </li>
           </ol>
 
@@ -149,6 +88,20 @@
         </form>
       </article>
     </section>
+
+    <!-- no corpo da página: dentro da aba a sala ficaria presa ao cartão no celular -->
+    <Teleport to="body">
+      <AcademyPracticeMode
+        v-if="practicing && currentQuiz"
+        :quiz="currentQuiz"
+        :drafts="draftAnswers"
+        :module="track.modules.find((mod) => mod.id === currentQuiz!.moduleId)"
+        :submitting="submittingQuiz"
+        :error="error"
+        @submit="onSubmit"
+        @close="practicing = false"
+      />
+    </Teleport>
 
     <section v-if="quizzes.length" class="academy-section" aria-labelledby="quiz-history-heading">
       <h4 id="quiz-history-heading">Tentativas recentes</h4>
@@ -189,13 +142,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { StudyTrack } from '../academy.types';
-import {
-  QUIZ_KIND_LABELS,
-  QUIZ_VERDICT_LABELS,
-  type QuizResult,
-  type StudyQuiz,
-} from '../academy-practice.types';
+import type { QuizDraft, QuizResult, StudyQuiz } from '../academy-practice.types';
 import { useAcademyPractice } from '../composables/useAcademyPractice';
+import AcademyPracticeMode from './AcademyPracticeMode.vue';
+import AcademyQuizQuestion from './AcademyQuizQuestion.vue';
 
 const props = defineProps<{
   track: StudyTrack;
@@ -222,7 +172,8 @@ const {
 const selectedModuleId = ref(props.track.modules[0]?.id ?? '');
 const questionCount = ref(5);
 const includeCode = ref(false);
-const draftAnswers = reactive<Record<string, { choiceIndex: number | null; text: string }>>({});
+const draftAnswers = reactive<Record<string, QuizDraft>>({});
+const practicing = ref(false);
 
 const isGraded = computed(() => currentQuiz.value?.status === 'graded');
 
@@ -244,6 +195,7 @@ watch(
   () => {
     selectedModuleId.value = props.track.modules[0]?.id ?? '';
     currentQuiz.value = null;
+    practicing.value = false;
     void loadQuizzes(props.track.id);
   },
 );

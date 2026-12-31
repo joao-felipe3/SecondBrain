@@ -1,7 +1,7 @@
 <template>
   <!-- Modo foco: tela só com o relógio e a missão, num salão à luz de vela -->
   <div
-    v-if="isFocusMode"
+    v-if="isFocusMode && !hasOwnScreen"
     class="focus-screen"
     :class="{ 'is-break': isBreak, 'has-camp': isBreak && hasCamp }"
     :style="isBreak ? campBackdrop : undefined"
@@ -90,7 +90,9 @@
     <!-- todos os passos marcados: oferece concluir a missão e encerrar o foco com o tempo real -->
     <div v-if="allStepsDone" class="focus-finish" role="status">
       <p>Todos os passos feitos.</p>
-      <button type="button" class="pw-btn pw-btn--main" @click="onFinishTask">Concluir missão</button>
+      <button type="button" class="pw-btn pw-btn--main" data-tour="concluir" @click="onFinishTask">
+        Concluir missão
+      </button>
     </div>
 
     <div class="focus-actions">
@@ -416,7 +418,7 @@ const {
   clearSessionIntrusions,
 } = usePomodoro();
 const { capture: captureThought } = useBrainDump();
-const { isFocusMode, enter, exit } = useFocusMode();
+const { isFocusMode, hasOwnScreen, enter, exit } = useFocusMode();
 const executionOverlayOpen = ref(false);
 const executionOverlayPhase = ref<'setup' | 'debrief'>('setup');
 const guidedSessionActive = ref(false);

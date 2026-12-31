@@ -37,7 +37,7 @@ import type { GithubActivityEvent } from './github.events';
 import type { BrainDumpChangedEvent } from './brain-dump.events';
 import type { NoteChangedEvent } from './note.events';
 import type { InterventionOpenedEvent } from './intervention.events';
-import type { StudySessionLoggedEvent } from './study.events';
+import type { StudyRewardedEvent, StudySessionLoggedEvent } from './study.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -76,6 +76,7 @@ export const DomainEvents = {
   NoteChanged: 'note.changed',
   InterventionOpened: 'intervention.opened',
   StudySessionLogged: 'study.session_logged',
+  StudyRewarded: 'study.rewarded',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -114,6 +115,7 @@ export interface DomainEventMap {
   'note.changed': NoteChangedEvent;
   'intervention.opened': InterventionOpenedEvent;
   'study.session_logged': StudySessionLoggedEvent;
+  'study.rewarded': StudyRewardedEvent;
 }
 
 /**

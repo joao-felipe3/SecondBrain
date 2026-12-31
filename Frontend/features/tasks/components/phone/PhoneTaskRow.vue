@@ -73,6 +73,7 @@
           v-if="habit && canSwipe"
           type="button"
           class="row-play is-habit-play"
+          data-tour="focar"
           :aria-label="`Começar foco em ${task.name}`"
           title="Começar foco"
           @click.stop="playTask(task)"
@@ -83,6 +84,7 @@
         <PhoneFocusBanner
           v-if="featured && !habit && canSwipe"
           class="row-play row-banner"
+          data-tour="focar"
           :aria-label="`Começar foco em ${task.name}`"
           @click.stop="playTask(task)"
         >
@@ -93,6 +95,7 @@
           v-if="!habit && canSwipe"
           type="button"
           class="row-more-btn"
+          data-tour="mover"
           aria-label="Mover contrato de coluna"
           :aria-expanded="menuOpen"
           @click.stop="menuOpen = !menuOpen"

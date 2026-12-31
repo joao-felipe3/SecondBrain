@@ -65,6 +65,12 @@ export interface QuizQuestion {
   explanation?: string;
 }
 
+/** O que está marcado na tela e ainda não foi enviado. */
+export interface QuizDraft {
+  choiceIndex: number | null;
+  text: string;
+}
+
 export interface QuizAnswer {
   questionId: string;
   choiceIndex: number | null;

@@ -1,0 +1,126 @@
+.market-quick-form {
+  display: grid;
+  grid-template-columns: 2fr 80px 80px 1.2fr auto;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: rgba(36, 26, 20, 0.9);
+  border: 1px solid rgba(226, 181, 108, 0.18);
+}
+
+.aisle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0.85rem;
+}
+
+.aisle-card {
+  border-radius: 16px;
+  background: rgba(34, 24, 18, 0.92);
+  border: 1px solid rgba(226, 181, 108, 0.2);
+  padding: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.market-item-list,
+.prep-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.market-item-row,
+.prep-step-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 248, 232, 0.045);
+  border: 1px solid rgba(244, 234, 214, 0.1);
+}
+
+.market-item-row.is-checked,
+.prep-step-row.is-done,
+.template-item.is-checked {
+  opacity: 0.62;
+}
+
+.market-item-row.is-checked strong,
+.prep-step-row.is-done strong {
+  text-decoration: line-through;
+}
+
+.market-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+  flex: 1;
+}
+
+.market-item-main > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.market-deducted {
+  font-size: 0.78rem;
+  color: #bceaa8;
+}
+
+.expiring-recipes-box {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  background: rgba(235, 169, 64, 0.12);
+  border: 1px solid rgba(242, 187, 89, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.expiring-recipes-box h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #ffe3a8;
+}
+
+.recipe-card.is-expiring {
+  border-color: rgba(242, 187, 89, 0.52);
+}
+
+.slot-badge.is-danger {
+  font-size: 0.74rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(196, 74, 65, 0.28);
+  color: #ffd5d2;
+  font-weight: 700;
+}
+
+.prep-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.prep-head-row h3 {
+  margin: 0;
+  color: #fdf4e3;
+}
+
+@media (max-width: 640px) {
+  .market-quick-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}

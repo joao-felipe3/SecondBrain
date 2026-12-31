@@ -1,0 +1,94 @@
+/* Sala de Prática: a moldura é a do Modo de Estudo, com outra sala e a pergunta em um cartão */
+.academy-study-overlay.practice .study-stage {
+  background-image: url('/sprites/study/sala-pratica.webp');
+}
+
+.academy-study-overlay.practice .study-hero {
+  top: 40%;
+  left: 34.5%;
+  background-image: url('/sprites/study/heroi-pratica.webp');
+}
+
+.practice-progress {
+  margin: 0;
+  color: #d2bc97;
+  font-size: 0.85rem;
+}
+
+.practice-card {
+  position: absolute;
+  top: 1.4rem;
+  right: 1rem;
+  display: grid;
+  gap: 0.7rem;
+  width: min(27rem, 31vw);
+  max-height: calc(100% - 8rem);
+  box-sizing: border-box;
+  padding: 0.9rem 1rem;
+  overflow-y: auto;
+  border: 1px solid #6d5030;
+  border-radius: 0.7rem;
+  background: #1b110a;
+  scrollbar-width: none;
+}
+
+.practice-card .academy-quiz-question {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.practice-card .academy-question-prompt {
+  margin: 0;
+}
+
+/* sempre à vista, mesmo quando a pergunta ou o retorno passam do cartão */
+.practice-nav {
+  position: sticky;
+  bottom: -0.9rem;
+  margin: 0 -1rem -0.9rem;
+  padding: 0.5rem 1rem 0.9rem;
+  background: #1b110a;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.practice-nav .primary {
+  margin-left: auto;
+}
+
+@media (max-width: 959px), (orientation: portrait) {
+  .academy-study-overlay.practice .study-stage {
+    /* sobe a sala para o herói ficar entre o título e a pergunta */
+    bottom: 44dvh;
+  }
+
+  .practice-card {
+    top: auto;
+    right: 0.5rem;
+    bottom: 4.6rem;
+    left: 0.5rem;
+    width: auto;
+    max-height: 42dvh;
+    padding: 0.7rem;
+  }
+
+  .practice-nav {
+    bottom: -0.7rem;
+    margin: 0 -0.7rem -0.7rem;
+    padding: 0.5rem 0.7rem 0.7rem;
+  }
+
+  .practice-card .academy-short-input {
+    height: 4.2rem;
+  }
+
+  .practice .study-bar {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .practice .study-bar .study-exit {
+    grid-column: auto;
+  }
+}

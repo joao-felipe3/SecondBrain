@@ -65,7 +65,7 @@
       </div>
 
       <div class="action-row">
-        <SvgEffortButton v-if="canPlay" class="play-btn" @click="handleEffort" />
+        <SvgEffortButton v-if="canPlay" data-tour="focar" class="play-btn" @click="handleEffort" />
         <div class="stars-row">
           <template v-for="i in maxStars" :key="i">
             <v-img

@@ -43,6 +43,7 @@ import { buildExtractRulePrompt } from '../prompts/monitoring/extract-rule.promp
 import { buildWoopPrompt } from '../prompts/cognitive/woop.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
+import { buildNutritionParseMealPrompt } from '../prompts/nutrition/parse-meal.prompts';
 import { buildRpgEntityPrompt } from '../prompts/rpg/rpg-entity.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
@@ -1201,6 +1202,31 @@ export const PROMPT_CATALOG = {
       nextStep: aiRequiredText(260),
     }),
     budget: { maxPromptTokens: 2400 },
+  }),
+
+  // Cozinha (Fase 19, Fatia 5, item 16): interpretar texto livre de refeição (sempre confirmado pela pessoa)
+  'nutrition.parse-meal': definePrompt({
+    id: 'nutrition.parse-meal',
+    version: 1,
+    description: 'Interpreta texto livre de refeição em itens estruturados para confirmação da pessoa',
+    model: 'default',
+    format: 'array',
+    build: buildNutritionParseMealPrompt,
+    output: z
+      .array(
+        aiLooseObject({
+          name: aiRequiredText(140),
+          grams: aiNumber.default(100),
+          unitLabel: aiText(60).default('100 g'),
+          kcal: aiNumber.default(0),
+          proteinG: aiNumber.default(0),
+          carbsG: aiNumber.default(0),
+          fatG: aiNumber.default(0),
+          fiberG: aiNumber.default(0),
+        }),
+      )
+      .max(12),
+    budget: { maxPromptTokens: 1200 },
   }),
 } as const;
 

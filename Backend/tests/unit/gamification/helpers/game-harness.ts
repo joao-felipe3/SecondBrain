@@ -268,6 +268,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.durability,
     harness.pressure,
     harness.effort,
+    bus,
   );
   harness.backfill = new GameBackfillService(taskRepository, harness.listener, harness.character);
 

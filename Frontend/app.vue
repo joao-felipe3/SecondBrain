@@ -14,6 +14,7 @@
       <TestEnvironmentTab />
       <ConfirmHost />
       <SearchPalette />
+      <TourGuide />
       <PomodoroWidget />
       <OtherTimerLine v-if="!isFocusMode" />
       <WellbeingLogDialog />
@@ -53,6 +54,7 @@ import ConnectionPill from '~/components/shared/ConnectionPill.vue';
 import TestEnvironmentTab from '~/components/shared/TestEnvironmentTab.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';
+import TourGuide from '~/features/tour/components/TourGuide.vue';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
 import OtherTimerLine from '~/features/pomodoro/components/OtherTimerLine.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';

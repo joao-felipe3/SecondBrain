@@ -1,39 +1,39 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
 > **Última atualização:** 29/12/2026
-> **Status do Projeto:** Fases 0 a 13 completas, com QA concluído (a Fase 13 fechou em 28/12/2026); extensões da Fase 6 (26/26) e da Aventura (47/47), Fases 14 (26/26) e 16 (27/27) fechadas no código e Fase 15 (29/30) quase completa, faltando QA; Fase 17 (92%, no ar em casa desde 26/12/2026), Fase 17A (14/15 no código) e Fase 17B (21/24 no código) em andamento; Fases 18 a 20 planejadas
+> **Status do Projeto:** Fases 0 a 13 completas, com QA concluído (a Fase 13 fechou em 28/12/2026); extensões da Fase 6 (26/26) e da Aventura (47/47), Fases 14 (26/26) e 16 (27/27) fechadas no código e Fase 15 (29/30) quase completa, faltando QA; Fase 17 concluída com QA em 30/12/2026 (38/38, no ar em casa desde 26/12/2026); Fase 17A (14/15 no código) e Fase 17B (21/24 no código) em andamento; Fases 18 a 20 planejadas
 
 ---
 
 ## 📊 Resumo do Progresso
 
-| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso   |
-| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | ----------- |
-| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%     |
-| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%     |
-| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%     |
-| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%     |
-| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%     |
-| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%     |
-| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%     |
-| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%     |
-| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%     |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%     |
-| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%     |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA |
-| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%     |
-| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%     |
-| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%     |
-| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
-| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
-| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 37/38      | 🟡100%      |
-| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
-| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA |
-| Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36     | 0/36       | ⬜ 0%       |
-| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%       |
+| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso       |
+| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | --------------- |
+| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%         |
+| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%         |
+| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%         |
+| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%         |
+| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%         |
+| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%         |
+| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%         |
+| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%         |
+| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%         |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%         |
+| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%         |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA     |
+| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%         |
+| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%         |
+| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%         |
+| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
+| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%          |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA     |
+| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%         |
+| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
+| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
+| Fase 19 - Treino e Alimentação                    | 36    | 28/36       | 28/36      | 28/36    | 0/36       | 🟡 Em andamento |
+| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46     | 0/46       | ⬜ 0%           |
 
 ---
 
@@ -1478,14 +1478,13 @@
 
 > **Objetivo:** Fechar o produto: acabamento, segurança e **funcionamento completo no celular**, no navegador móvel e em app nativo, incluindo o Guardião do OS da Fase 13 e a biometria que alimenta os vitais da Fase 14.
 >
-> **Situação (30/12/2026):** o app está no ar em casa, no notebook sem uso, com login e HTTPS, e as telas principais do celular passaram por redesign visual (Saguão, Mural, Agenda, Novo Contrato, Projetos, Crônicas, Evolução e Taverna). Dos 38 itens ativos (o iPhone saiu do escopo em 28/12/2026; a distribuição por lojas e o app no relógio foram e quatro itens que dependem de HRV ou estresse foram adiados em 29/12/2026), todos os 38 estão no código, e 37 já têm o QA feito.
+> **Situação (30/12/2026):** o app está no ar em casa, no notebook sem uso, com login e HTTPS, e as telas principais do celular passaram por redesign visual (Saguão, Mural, Agenda, Novo Contrato, Projetos, Crônicas, Evolução e Taverna). Dos 38 itens ativos (o iPhone saiu do escopo em 28/12/2026; a distribuição por lojas e o app no relógio foram e quatro itens que dependem de HRV ou estresse foram adiados em 29/12/2026), todos os 38 estão no código, com o QA feito.
 >
 > - **No 31:** a Fit3 não mostra os botões (visto em 27/12/2026), então as ações ficam na notificação do celular e no widget; a nota de esforço aparece depois do "Concluir", de 1 a 5 no widget e como Leve, Médio e Pesado na notificação, que só leva três botões.
 > - **QA feito:** pela pessoa, no app do celular, em 30/12/2026, pelo [roteiro](FASE-17-ROTEIRO-QA-CELULAR.md): 3, 4, 9 a 13,
 >   15 a 18, 22, 24, 26, 29 a 32, 42 a 44, 46 e 47. Antes: o 14 (29/12/2026), o 34 e o 45; e, por teste automático ou no
 >   app de casa, os itens 5 a 8, 35, 37, 38 e 40. Do 6, falta guardar uma cópia fora do notebook.
-> - **QA que falta:** só o 41. Numa queda de internet em 30/12/2026 nenhum aviso saiu: a conta que recebe o sinal de vida
->   (passo 9 do [DEPLOY.md](DEPLOY.md)) ainda não foi criada. O 36 e o 39 foram aprovados pela pessoa em 30/12/2026.
+> - **QA concluído:** o 36, o 39 e o 41 foram aprovados pela pessoa em 30/12/2026.
 
 ### Usabilidade
 
@@ -1571,7 +1570,7 @@
 | 38  | **Migração dos dados reais** do computador para a nuvem, ensaiada numa cópia, com conferência e caminho de volta. Não foi preciso mover: o banco já estava no Atlas                                                               | Não Funcional |     —     |    —     |   ✅    | ✅  |
 | 39  | Ambiente de teste separado do de uso, deploy pelo CI só com os testes verdes e volta à versão anterior em um passo                                                                                                                | Não Funcional |     —     |    ✅    |   ✅    | ✅  |
 | 40  | Segredos fora do repositório, limite de requisições e **teto de gasto com IA** por dia                                                                                                                                            | Não Funcional |     —     |    —     |   ✅    | ✅  |
-| 41  | Aviso quando o app cair ou começar a dar erro, e log sem texto pessoal                                                                                                                                                            | Não Funcional |     —     |    —     |   ✅    | ⬜  |
+| 41  | Aviso quando o app cair ou começar a dar erro, e log sem texto pessoal                                                                                                                                                            | Não Funcional |     —     |    —     |   ✅    | ✅  |
 
 ### Correções antes da nuvem
 
@@ -1766,10 +1765,10 @@
 
 | #   | Requisito                                                                                                                                          | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 1   | Perfil: objetivo, alergias, restrições, alimentos que não gosta, equipamento disponível e dias possíveis de treino                                 | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Metas de calorias e macros digitadas pela pessoa ou pelo nutricionista, em **faixas** e com data de início. O app não cria nem reduz metas sozinho | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Metas diferentes para dia de treino e de descanso, opcionais                                                                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Modo sem números: usar cardápio, compras e treino sem ver calorias nem peso                                                                        | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Perfil: objetivo, alergias, restrições, alimentos que não gosta, equipamento disponível e dias possíveis de treino                                 | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 2   | Metas de calorias e macros digitadas pela pessoa ou pelo nutricionista, em **faixas** e com data de início. O app não cria nem reduz metas sozinho | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 3   | Metas diferentes para dia de treino e de descanso, opcionais                                                                                       | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 4   | Modo sem números: usar cardápio, compras e treino sem ver calorias nem peso                                                                        | Usabilidade |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Logística das refeições (Cozinha e Mercado)
 
@@ -1777,26 +1776,26 @@
 
 | #   | Requisito                                                                                                                                   | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 5   | **Cardápio da semana** montado sobre a Rotina Invisível: em cada refeição, onde a pessoa vai estar, quanto tempo tem e se há como esquentar | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | **Plano B por refeição**: opção rápida, pronta ou de rua para quando o dia mudar, trocada com 1 toque                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Receitas com ingredientes, porções, tempo, custo aproximado, validade e se podem ser congeladas ou levadas                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | **Lista de compras** gerada do cardápio, somada por ingrediente, separada por setor e já sem o que há na despensa                           | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Despensa simples: o que tem, o que está acabando e o que vence logo, com receitas que usam esses itens                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | **Dia de cozinhar**: sequência de preparo do lote, porções para geladeira e congelador, e bloco reservado na rotina                         | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Lembretes de logística na véspera: descongelar, separar a marmita, comprar o que falta                                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Repetir a semana anterior ou um cardápio salvo, mudando só o necessário                                                                     | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | **Cardápio da semana** montado sobre a Rotina Invisível: em cada refeição, onde a pessoa vai estar, quanto tempo tem e se há como esquentar | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 6   | **Plano B por refeição**: opção rápida, pronta ou de rua para quando o dia mudar, trocada com 1 toque                                       | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 7   | Receitas com ingredientes, porções, tempo, custo aproximado, validade e se podem ser congeladas ou levadas                                  | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 8   | **Lista de compras** gerada do cardápio, somada por ingrediente, separada por setor e já sem o que há na despensa                           | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | Despensa simples: o que tem, o que está acabando e o que vence logo, com receitas que usam esses itens                                      | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 10  | **Dia de cozinhar**: sequência de preparo do lote, porções para geladeira e congelador, e bloco reservado na rotina                         | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 11  | Lembretes de logística na véspera: descongelar, separar a marmita, comprar o que falta                                                      | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 12  | Repetir a semana anterior ou um cardápio salvo, mudando só o necessário                                                                     | Usabilidade |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Registro e nutrição
 
 | #   | Requisito                                                                                                             | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 13  | **Registro em 1 toque** quando a pessoa come o planejado; ajuste rápido de porção e de troca                          | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | Base de alimentos brasileira (avaliar TACO e TBCA), com medidas caseiras. Conferir a licença de uso antes de importar | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Código de barras (avaliar Open Food Facts), com correção manual e indicação da origem do dado                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Registro por texto livre ("2 ovos e pão"), interpretado pela IA e **sempre confirmado** antes de salvar. Opcional     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Calorias, proteínas, carboidratos, gorduras e fibras do dia contra a faixa, separando planejado e comido              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | Micronutrientes pela **média da semana**, com aviso de quanto do registro tem dado confiável. Não apontar deficiência | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | Dia sem registro aparece como "sem dado", nunca como zero nem como falha                                              | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | **Registro em 1 toque** quando a pessoa come o planejado; ajuste rápido de porção e de troca                          | Usabilidade   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 14  | Base de alimentos brasileira (avaliar TACO e TBCA), com medidas caseiras. Conferir a licença de uso antes de importar | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 15  | Código de barras (avaliar Open Food Facts), com correção manual e indicação da origem do dado                         | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 16  | Registro por texto livre ("2 ovos e pão"), interpretado pela IA e **sempre confirmado** antes de salvar. Opcional     | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 17  | Calorias, proteínas, carboidratos, gorduras e fibras do dia contra a faixa, separando planejado e comido              | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 18  | Micronutrientes pela **média da semana**, com aviso de quanto do registro tem dado confiável. Não apontar deficiência | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 19  | Dia sem registro aparece como "sem dado", nunca como zero nem como falha                                              | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Treino em ciclos (Campo de Treino)
 
@@ -1804,15 +1803,15 @@
 
 | #   | Requisito                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 20  | **Macrociclo**: objetivo e data-alvo, dividido em mesociclos com foco próprio (ex.: força, hipertrofia, base aeróbica)                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | **Mesociclo**: semanas com volume e intensidade planejados, incluindo semana leve                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | **Microciclo**: a semana real, com sessões encaixadas na rotina e remarcação que respeita a recuperação                                             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Catálogo de exercícios com grupo muscular, equipamento, observações e substitutos                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 24  | **Tela da sessão** para usar na academia: séries, repetições, carga, RPE ou repetições em reserva, descanso e a última marca. Funciona sem internet | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 25  | Sugestão de progressão com regra visível (ex.: subir a carga ao bater todas as repetições), que a pessoa aceita ou não                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 26  | Volume semanal por grupo muscular, recordes e evolução por exercício                                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 27  | Cardio com duração, distância e zona, usando os dados da Fit3 quando houver (Fase 17)                                                               | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 28  | Registro de dor ou desconforto: sugere trocar ou parar o exercício e procurar um profissional se persistir. Não diagnostica                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 20  | **Macrociclo**: objetivo e data-alvo, dividido em mesociclos com foco próprio (ex.: força, hipertrofia, base aeróbica)                              | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 21  | **Mesociclo**: semanas com volume e intensidade planejados, incluindo semana leve                                                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 22  | **Microciclo**: a semana real, com sessões encaixadas na rotina e remarcação que respeita a recuperação                                             | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 23  | Catálogo de exercícios com grupo muscular, equipamento, observações e substitutos                                                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 24  | **Tela da sessão** para usar na academia: séries, repetições, carga, RPE ou repetições em reserva, descanso e a última marca. Funciona sem internet | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 25  | Sugestão de progressão com regra visível (ex.: subir a carga ao bater todas as repetições), que a pessoa aceita ou não                              | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 26  | Volume semanal por grupo muscular, recordes e evolução por exercício                                                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 27  | Cardio com duração, distância e zona, usando os dados da Fit3 quando houver (Fase 17)                                                               | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 28  | Registro de dor ou desconforto: sugere trocar ou parar o exercício e procurar um profissional se persistir. Não diagnostica                         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Integração e cuidado
 

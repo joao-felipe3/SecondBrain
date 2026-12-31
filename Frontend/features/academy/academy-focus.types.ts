@@ -64,6 +64,8 @@ export interface LogStudySessionPayload {
   copingUsed?: CopingUsed;
   startedAt?: string;
   endedAt?: string;
+  /** Quanto o cronômetro rodou: só isso vale XP. */
+  timedSeconds?: number;
 }
 
 export interface LogStudySessionResponse {

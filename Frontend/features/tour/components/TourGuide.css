@@ -1,0 +1,99 @@
+.tour-ring {
+  position: fixed;
+  z-index: 5000;
+  border: 3px solid #ffb02e;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgba(60, 25, 5, 0.55);
+  pointer-events: none;
+  animation: tour-pulse 1.2s ease-in-out infinite;
+}
+.tour-card {
+  position: fixed;
+  z-index: 5001;
+  left: 16px;
+  bottom: 24px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  width: min(430px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.tour-card.is-top {
+  top: 16px;
+  bottom: auto;
+  align-items: flex-start;
+}
+:global(html.is-phone .tour-card) {
+  left: 8px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  width: calc(100vw - 16px);
+}
+:global(html.is-phone .tour-card.is-top) {
+  top: calc(8px + env(safe-area-inset-top));
+  bottom: auto;
+}
+.tour-mascot {
+  flex: none;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+  animation-name: tour-frames;
+  animation-iteration-count: infinite;
+}
+.tour-balloon {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #fff6e2;
+  border: 2px solid #6a4520;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(20, 8, 0, 0.45);
+  color: #35190a;
+  pointer-events: auto;
+}
+.tour-count {
+  margin: 0 0 2px;
+  color: #8a5a24;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.tour-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 8px;
+}
+.tour-actions button {
+  min-height: 32px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tour-main {
+  padding: 4px 16px;
+  background: #a8431a;
+  border: 1.5px solid #6a2a0c;
+  color: #fff6e2;
+}
+.tour-quiet {
+  padding: 4px 2px;
+  background: none;
+  border: 0;
+  color: #6a4520;
+  text-decoration: underline;
+}
+@keyframes tour-frames {
+  to {
+    background-position-x: var(--tour-end);
+  }
+}
+@keyframes tour-pulse {
+  50% {
+    transform: scale(1.07);
+  }
+}

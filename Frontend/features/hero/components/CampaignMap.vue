@@ -2,7 +2,13 @@
   <!-- Mapa da campanha (só no /hero-lab, Project/adr/020-phase-10-pixel-art-direction.md): a trilha andada, o herói e a névoa do que
        ainda não abriu. A arte sai de `scripts/action-sprites/campaign_map.py`. -->
   <div ref="frameEl" class="campaign-frame">
-    <div class="campaign-map" role="img" :aria-label="summary" :style="{ '--z': `${zoom}px` }">
+    <div
+      class="campaign-map"
+      :class="{ 'is-smooth': !Number.isInteger(zoom) }"
+      role="img"
+      :aria-label="summary"
+      :style="{ '--z': `${zoom}px` }"
+    >
       <svg class="campaign-trail" :viewBox="`0 0 ${MAP.width} ${MAP.height}`" aria-hidden="true">
         <template v-for="dot in walkedDots" :key="dot.step">
           <rect :x="dot.x - 2" :y="dot.y - 2" width="5" height="5" fill="#5c301e" />
@@ -23,6 +29,9 @@
         :class="{ 'is-open': isOpen(place) }"
         :style="{ '--x': place.mark[0], '--y': place.mark[1], '--column': i }"
       />
+      <span v-if="tag" class="campaign-tag" :style="{ '--x': here.x, '--y': here.y }">
+        {{ tag }}
+      </span>
       <span
         class="campaign-hero"
         :style="{
@@ -44,11 +53,10 @@ const MAP = { width: 480, height: 272 };
 const STEP_MS = 33;
 
 /** `region` é a última região aberta, onde o herói está; `hero` é a pasta dele, para o rosto do medalhão */
-const props = withDefaults(defineProps<{ region?: number; hero?: string; maxZoom?: number }>(), {
-  region: 0,
-  hero: 'aprendiz-pl',
-  maxZoom: 3,
-});
+const props = withDefaults(
+  defineProps<{ region?: number; hero?: string; maxZoom?: number; fill?: boolean; tag?: string }>(),
+  { region: 0, hero: 'aprendiz-pl', maxZoom: 3, fill: false, tag: '' },
+);
 
 const current = computed(() => REGIONS[props.region] ?? REGIONS[0]!);
 const isOpen = (region: CampaignRegion) => REGIONS.indexOf(region) <= REGIONS.indexOf(current.value);
@@ -80,9 +88,13 @@ watch(current, (region) => {
 const frameEl = ref<HTMLElement | null>(null);
 const frameWidth = ref(0);
 // só ampliação inteira: com 1,5× os pixels saem de tamanhos diferentes
-const zoom = computed(() =>
-  Math.min(props.maxZoom, Math.max(1, Math.floor(frameWidth.value / MAP.width))),
-);
+// com `fill`, o mapa ocupa a largura da moldura, mesmo que a ampliação não seja inteira
+const zoom = computed(() => {
+  if (props.fill && frameWidth.value > 0) {
+    return Math.min(props.maxZoom, frameWidth.value / MAP.width);
+  }
+  return Math.min(props.maxZoom, Math.max(1, Math.floor(frameWidth.value / MAP.width)));
+});
 let resize: ResizeObserver | null = null;
 function fit() {
   frameWidth.value = frameEl.value?.clientWidth ?? 0;
@@ -110,6 +122,11 @@ onBeforeUnmount(() => {
   height: calc(var(--z) * 272);
   background: url('/sprites/map/campanha.webp') 0 0 / 100% 100%;
   image-rendering: pixelated;
+}
+/* fora da ampliação inteira, o vizinho mais próximo serrilha os traços */
+.campaign-map.is-smooth,
+.campaign-map.is-smooth * {
+  image-rendering: auto;
 }
 .campaign-trail,
 .campaign-fog {
@@ -142,6 +159,21 @@ onBeforeUnmount(() => {
 }
 .campaign-mark.is-open {
   background-position-y: 0;
+}
+.campaign-tag {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--z) * var(--x));
+  top: calc(var(--z) * (var(--y) - 62));
+  padding: 2px 9px;
+  border: 1.5px solid #ffd27a;
+  border-radius: 6px;
+  background: #7a2418;
+  color: #fff2d3;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 .campaign-hero {
   position: absolute;

@@ -1,0 +1,214 @@
+<template>
+  <main class="hero-house-page">
+    <header class="hero-house-header">
+      <div class="hero-house-title-wrap">
+        <NuxtLink to="/city" class="kitchen-back-link">← Athenodora</NuxtLink>
+        <h1>🏠 Casa do Herói · Cozinha</h1>
+        <p class="hero-house-subtitle">
+          Planeje a semana sobre a sua Rotina Invisível, registre o que comeu em 1 toque e acompanhe suas
+          faixas sem pressão nem culpa.
+        </p>
+      </div>
+
+      <div class="hero-house-wings" aria-label="Alas da Casa do Herói">
+        <NuxtLink to="/market" class="wing-pill is-open" style="text-decoration: none">
+          🛒 Mercado &amp; Dia de Cozinhar →
+        </NuxtLink>
+        <span class="wing-pill is-open">🍳 Cozinha · Aberta</span>
+        <span class="wing-pill is-soon">🔐 Quarto &amp; Diário · Em breve</span>
+      </div>
+    </header>
+
+    <div v-if="activeNotice" class="kitchen-banner is-notice" role="status">{{ activeNotice }}</div>
+    <div v-if="activeError" class="kitchen-banner is-error" role="alert">{{ activeError }}</div>
+
+    <nav class="kitchen-tabs" role="tablist" aria-label="Seções da Cozinha">
+      <button
+        type="button"
+        role="tab"
+        class="kitchen-tab"
+        :class="{ 'is-active': activeTab === 'plan' }"
+        :aria-selected="activeTab === 'plan'"
+        @click="activeTab = 'plan'"
+      >
+        📅 Cardápio da Semana
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="kitchen-tab"
+        :class="{ 'is-active': activeTab === 'recipes' }"
+        :aria-selected="activeTab === 'recipes'"
+        @click="activeTab = 'recipes'"
+      >
+        📖 Receitas ({{ recipes.length }})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="kitchen-tab"
+        :class="{ 'is-active': activeTab === 'profile' }"
+        :aria-selected="activeTab === 'profile'"
+        @click="activeTab = 'profile'"
+      >
+        ⚙️ Perfil &amp; Privacidade
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="kitchen-tab"
+        :class="{ 'is-active': activeTab === 'intake' }"
+        :aria-selected="activeTab === 'intake'"
+        @click="openIntakeTab"
+      >
+        🍽️ Registro &amp; Nutrição
+      </button>
+    </nav>
+
+    <div v-if="loading && !weekPlan" class="kitchen-loading">Preparando a bancada da Cozinha...</div>
+
+    <WeeklyMealPlanPanel
+      v-else-if="activeTab === 'plan' && weekPlan"
+      :plan="weekPlan"
+      :recipes="recipes"
+      :templates="templates"
+      :busy="busy || intakeBusy"
+      @step-week="stepWeek"
+      @sync-routine="syncWithRoutine"
+      @repeat-prev="repeatPreviousWeek"
+      @apply-template="applyTemplate"
+      @save-template="saveCurrentAsTemplate"
+      @delete-template="deleteTemplate"
+      @update-slot="updateSlot"
+      @toggle-plan-b="togglePlanB"
+      @log-slot="(slotId) => logFromPlannedSlot(slotId, weekPlan!.weekStart, 1)"
+    />
+
+    <KitchenRecipesPanel
+      v-else-if="activeTab === 'recipes'"
+      :recipes="recipes"
+      :numberless-mode="profile?.numberlessMode === true"
+      :busy="busy"
+      @create-recipe="createRecipe"
+      @update-recipe="updateRecipe"
+      @delete-recipe="deleteRecipe"
+    />
+
+    <HealthProfilePanel
+      v-else-if="activeTab === 'profile' && profile"
+      :profile="profile"
+      :busy="busy"
+      @save-profile="saveProfile"
+      @export-data="exportHealthData"
+      @delete-all-data="deleteAllHealthData"
+    />
+
+    <NutritionIntakePanel
+      v-else-if="activeTab === 'intake'"
+      :selected-date="selectedDate"
+      :week-start="weekPlan?.weekStart ?? ''"
+      :today-slots="slotsForSelectedDate"
+      :day-logs="dayLogs"
+      :summary="dailySummary"
+      :weekly-micros="weeklyMicros"
+      :foods="foodResults"
+      :food-attribution="foodAttribution"
+      :barcode-result="barcodeResult"
+      :parsed-draft="parsedDraft"
+      :numberless-mode="profile?.numberlessMode === true"
+      :busy="intakeBusy"
+      @step-date="stepDate"
+      @log-slot="logFromPlannedSlot"
+      @adjust-portion="adjustLogPortion"
+      @delete-log="deleteMealLog"
+      @search-foods="searchFoods"
+      @lookup-barcode="lookupBarcode"
+      @save-custom-food="saveCustomFood"
+      @parse-text="parseFreeText"
+      @confirm-meal="confirmMealLog"
+      @clear-draft="clearParsedDraft"
+    />
+  </main>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import '~/features/training/components/TrainingGround.css';
+import { useKitchen } from '../composables/useKitchen';
+import { useNutritionIntake } from '../composables/useNutritionIntake';
+import HealthProfilePanel from './HealthProfilePanel.vue';
+import KitchenRecipesPanel from './KitchenRecipesPanel.vue';
+import NutritionIntakePanel from './NutritionIntakePanel.vue';
+import WeeklyMealPlanPanel from './WeeklyMealPlanPanel.vue';
+import './HeroHouse.css';
+
+const activeTab = ref<'plan' | 'recipes' | 'profile' | 'intake'>('plan');
+
+const {
+  profile,
+  recipes,
+  weekPlan,
+  templates,
+  loading,
+  busy,
+  notice,
+  error,
+  loadAll,
+  stepWeek,
+  syncWithRoutine,
+  updateSlot,
+  togglePlanB,
+  repeatPreviousWeek,
+  applyTemplate,
+  saveCurrentAsTemplate,
+  deleteTemplate,
+  saveProfile,
+  createRecipe,
+  updateRecipe,
+  deleteRecipe,
+  exportHealthData,
+  deleteAllHealthData,
+} = useKitchen();
+
+const {
+  selectedDate,
+  dayLogs,
+  dailySummary,
+  weeklyMicros,
+  foodResults,
+  foodAttribution,
+  barcodeResult,
+  parsedDraft,
+  busy: intakeBusy,
+  notice: intakeNotice,
+  error: intakeError,
+  loadDayData,
+  stepDate,
+  searchFoods,
+  lookupBarcode,
+  saveCustomFood,
+  parseFreeText,
+  confirmMealLog,
+  logFromPlannedSlot,
+  adjustLogPortion,
+  deleteMealLog,
+  clearParsedDraft,
+} = useNutritionIntake(() => loadAll());
+
+const activeNotice = computed(() => intakeNotice.value ?? notice.value);
+const activeError = computed(() => intakeError.value ?? error.value);
+
+const slotsForSelectedDate = computed(
+  () => weekPlan.value?.slots.filter((s) => s.date === selectedDate.value) ?? [],
+);
+
+function openIntakeTab() {
+  activeTab.value = 'intake';
+  void loadDayData(selectedDate.value);
+  if (foodResults.value.length === 0) void searchFoods('');
+}
+
+onMounted(() => {
+  void loadAll();
+});
+</script>

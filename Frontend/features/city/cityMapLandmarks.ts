@@ -74,9 +74,10 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 22,
     badgeTop: 76,
     shortLabel: 'Campo de Treino',
-    hint: 'Arena para ciclos, sessões físicas e acompanhamento da evolução do treino.',
-    cta: 'Em construção',
+    hint: 'Macro, meso e microciclos de treino encaixados na rotina e catálogo de exercícios.',
+    cta: 'Entrar no Campo',
     cardSide: 'left',
+    featured: true,
   },
   {
     id: 'market',
@@ -86,9 +87,10 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 18,
     badgeTop: 58,
     shortLabel: 'Mercado',
-    hint: 'Barracas de compras, planejamento de ingredientes e controle de despensa.',
-    cta: 'Em construção',
+    hint: 'Lista de compras automática por setor, despensa simples, Dia de Cozinhar e lembretes na véspera.',
+    cta: 'Ir ao Mercado',
     cardSide: 'top',
+    featured: true,
   },
   {
     id: 'home',
@@ -98,9 +100,10 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 17,
     badgeTop: 56,
     shortLabel: 'Casa do Herói',
-    hint: 'Cozinha, preparo da semana e quarto privado com diário trancado.',
-    cta: 'Em construção',
+    hint: 'Cozinha com cardápio semanal na rotina, receitas e Plano B (quarto privado em breve).',
+    cta: 'Entrar em casa',
     cardSide: 'top',
+    featured: true,
   },
 ];
 
