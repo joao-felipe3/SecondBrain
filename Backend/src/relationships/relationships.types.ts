@@ -73,6 +73,21 @@ export interface PersonDecryptedPayload {
   circle: PersonCircleMember[];
   goals: PersonGoalItem[];
   notesSummary: string;
+  /** Intervalo escolhido por pessoa para a sugestão calma "Pensei em você" (Item 35). */
+  checkInIntervalDays?: number | null;
+  /** Último contato registrado — uso interno apenas; nunca expor contador de atraso à vista. */
+  lastContactAt?: string | null;
+  /** Último assunto conversado com esta pessoa (Item 35). */
+  lastTopic?: string;
+}
+
+/** Sugestão calma "Pensei em você" (Item 35): sem contador de dias em atraso à vista. */
+export interface ThoughtOfYouSuggestion {
+  personId: string;
+  displayName: string;
+  role: PersonRole;
+  lastTopic: string;
+  prompt: string;
 }
 
 export interface NoteVersionEntry {

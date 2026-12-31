@@ -39,11 +39,11 @@
 
 ## Fatia 5 — Família e Amigos (Itens 34–35)
 
-- [ ] **Versão leve para outras pessoas** (Item 34): notas, datas, presentes, fios abertos, exportação e exclusão individual
-- [ ] **"Pensei em você"** (Item 35): sugestão calma de mandar um oi no intervalo escolhido por pessoa + último assunto, sem contador de atraso à vista
+- [x] **Versão leve para outras pessoas** (Item 34): notas, datas, presentes, fios abertos, exportação e exclusão individual
+- [x] **"Pensei em você"** (Item 35): sugestão calma de mandar um oi no intervalo escolhido por pessoa + último assunto, sem contador de atraso à vista
 
 ## Fatia 6 — Pesquisa com IA Sob Pedido, Limites e Fechamento (Itens 36–39)
 
-- [ ] **Pesquisa sob pedido** (Itens 36–38): prompt registrado `relationships.research-suggestions`, prévia mínima editável obrigatória antes de enviar (sem nome, contato, saúde, brigas ou "Meu lado"), poucas opções reais com link/data/vínculo à nota, marcadas como sugestão e funcionando 100% com IA desligada
-- [ ] **Recusa determinística sem IA** (Item 39): pedidos de julgar brigas, avaliar relação ou redigir mensagens/cartas/desculpas nunca vão à IA e devolvem perguntas prontas para pensar
+- [x] **Pesquisa sob pedido** (Itens 36–38): prompt registrado `relationships.research-suggestions`, prévia mínima editável obrigatória antes de enviar (sem nome, contato, saúde, brigas ou "Meu lado"), poucas opções reais com link/data/vínculo à nota, marcadas como sugestão e funcionando 100% com IA desligada
+- [x] **Recusa determinística sem IA** (Item 39): pedidos de julgar brigas, avaliar relação ou redigir mensagens/cartas/desculpas nunca vão à IA e devolvem perguntas prontas para pensar
 - [ ] QA manual completo desktop + mobile (`360px`) no Quarto & Diário (bloqueio/desbloqueio, biometria, recuperação, notificações discretas, modo Pausar e fluxos principais)

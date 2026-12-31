@@ -7,33 +7,33 @@
 
 ## 📊 Resumo do Progresso
 
-| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso       |
-| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | --------------- |
-| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%         |
-| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%         |
-| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%         |
-| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%         |
-| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%         |
-| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%         |
-| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%         |
-| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%         |
-| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%         |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%         |
-| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%         |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA     |
-| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%         |
-| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%         |
-| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%         |
-| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA     |
-| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%          |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA     |
-| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%         |
-| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%          |
-| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
-| Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA     |
-| Fase 20 - Relacionamentos                         | 46    | 40/46       | 40/46      | 40/46    | 0/46       | 🟡 Em andamento |
+| Fase                                              | Total | Prototipado | Frontend   | Backend  | QA         | Progresso   |
+| ------------------------------------------------- | ----- | ----------- | ---------- | -------- | ---------- | ----------- |
+| Fase 0 - MVP                                      | 15    | 15/15 ✅    | 15/15 ✅   | 15/15 ✅ | 15/15 ✅   | 🟢 100%     |
+| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅ | 29/29 ✅   | 🟢 100%     |
+| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅ | 22/22 ✅   | 🟢 100%     |
+| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅ | 38/38 ✅   | 🟢 100%     |
+| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 88/88 ✅ | 114/114 ✅ | 🟢 100%     |
+| Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/10 ✅ | 19/19 ✅   | 🟢 100%     |
+| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅ | 24/24 ✅   | 🟢 100%     |
+| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅ | 14/14 ✅   | 🟢 100%     |
+| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅   | 8/8 ✅     | 🟢 100%     |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅ | 31/31 ✅   | 🟢 100%     |
+| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54 ✅    | 54/54 ✅   | 42/42 ✅ | 54/54 ✅   | 🟢 100%     |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 47/47      | 47/47    | —          | 🟡 Falta QA |
+| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10 ✅    | 10/10 ✅   | 10/10 ✅ | 10/10 ✅   | 🟢 100%     |
+| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅ | 28/28 ✅   | 🟢 100%     |
+| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 21/21 ✅    | 21/21 ✅   | 20/20 ✅ | 21/21 ✅   | 🟢 100%     |
+| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26    | 0/26       | 🟡 Falta QA |
+| Fase 15 - Progresso Automático e Espelho          | 30    | 29/30       | 29/30      | 29/30    | 0/30       | 🟡 97%      |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
+| Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%     |
+| Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
+| Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%      |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA |
+| Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA |
+| Fase 20 - Relacionamentos                         | 46    | 46/46       | 46/46      | 46/46    | 0/46       | 🟡 Falta QA |
 
 ---
 
@@ -1912,8 +1912,8 @@
 
 | #   | Requisito                                                                                                                                            | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 34  | Versão leve para outras pessoas: notas, datas, presentes e fios abertos                                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 35  | **"Pensei em você"**: sugestão de mandar um oi, no intervalo escolhido por pessoa e, se houver, com o último assunto. Sem contador de atraso à vista | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 34  | Versão leve para outras pessoas: notas, datas, presentes e fios abertos                                                                              | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 35  | **"Pensei em você"**: sugestão de mandar um oi, no intervalo escolhido por pessoa e, se houver, com o último assunto. Sem contador de atraso à vista | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### IA para pesquisar e sugerir
 
@@ -1921,10 +1921,10 @@
 
 | #   | Requisito                                                                                                                                                                                                      | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 36  | **Pesquisa sob pedido**: encontros, roteiros, presentes, preços e reservas. Traz poucas opções reais, com link, data da consulta e o motivo ligado a uma nota                                                  | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 37  | **Só o mínimo, com prévia**: antes de enviar, mostrar o texto exato (ex.: "gosta de peônias, até R$ 150, sábado à tarde"). Sem nome, contato, saúde, brigas ou "Meu lado"                                      | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 38  | Tudo funciona com a IA desligada, e as opções dela ficam marcadas como sugestão, nunca como gosto confirmado                                                                                                   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 39  | **A IA não julga nem escreve**: não diz quem tem razão, não analisa brigas, não avalia a relação e não redige mensagens, cartas ou desculpas. Pedido desse tipo recebe perguntas para pensar, prontas e sem IA | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 36  | **Pesquisa sob pedido**: encontros, roteiros, presentes, preços e reservas. Traz poucas opções reais, com link, data da consulta e o motivo ligado a uma nota                                                  | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 37  | **Só o mínimo, com prévia**: antes de enviar, mostrar o texto exato (ex.: "gosta de peônias, até R$ 150, sábado à tarde"). Sem nome, contato, saúde, brigas ou "Meu lado"                                      | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 38  | Tudo funciona com a IA desligada, e as opções dela ficam marcadas como sugestão, nunca como gosto confirmado                                                                                                   | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 39  | **A IA não julga nem escreve**: não diz quem tem razão, não analisa brigas, não avalia a relação e não redige mensagens, cartas ou desculpas. Pedido desse tipo recebe perguntas para pensar, prontas e sem IA | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Privacidade e limites
 

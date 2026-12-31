@@ -161,6 +161,24 @@ export class UpsertPersonDto {
   @IsString()
   @MaxLength(600)
   notesSummary?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(3)
+  @Max(365)
+  checkInIntervalDays?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  lastTopic?: string;
+}
+
+export class TouchPersonContactDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  lastTopic?: string;
 }
 
 export class UpsertCircleMemberDto {
