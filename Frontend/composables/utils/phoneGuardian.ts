@@ -11,6 +11,8 @@ export interface PhoneGuardianStatus {
   deviceId?: string | null;
   /** Há um contrato de foco valendo. */
   contract?: boolean;
+  /** O herói flutuante durante o foco. Ausente num APK antigo. */
+  hero?: boolean;
 }
 
 export interface PhoneGuardian {
@@ -18,6 +20,7 @@ export interface PhoneGuardian {
   ask(options: { permission: 'usage' | 'overlay' | 'sites' }): Promise<void>;
   start(options: { userId: string; token?: string; deviceId?: string }): Promise<void>;
   stop(): Promise<void>;
+  hero(options: { on: boolean }): Promise<void>;
 }
 
 /** `undefined` fora do app Android. */

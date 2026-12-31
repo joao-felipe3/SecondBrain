@@ -47,6 +47,8 @@ public class GuardianActivity extends Activity {
         }
         String phase = cover.optString("phase");
         boolean hard = cover.optBoolean("hard");
+        String hero = getIntent().getStringExtra("hero");
+        if (hero != null) page.addView(new HeroFace(this, HeroClip.valueOf(hero)), heroLayout());
         page.addView(text(heading(phase), 16, "#BBA98A"));
         page.addView(text(cover.optString("message"), 26, "#F5E6C4"));
         page.addView(button("Voltar para a tarefa", "back", null, true));
@@ -63,6 +65,12 @@ public class GuardianActivity extends Activity {
         scroll.addView(page);
         setContentView(scroll);
         handler.postDelayed(() -> answer("dismiss", null), TIMEOUT_MS);
+    }
+
+    private LinearLayout.LayoutParams heroLayout() {
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, -2);
+        layout.bottomMargin = dp(16);
+        return layout;
     }
 
     private static String heading(String phase) {

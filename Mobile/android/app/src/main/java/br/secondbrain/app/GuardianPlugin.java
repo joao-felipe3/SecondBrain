@@ -54,7 +54,15 @@ public class GuardianPlugin extends Plugin {
         result.put("needsLogin", GuardianService.prefs(getContext()).getBoolean("needsLogin", false));
         result.put("deviceId", GuardianService.prefs(getContext()).getString("deviceId", null));
         result.put("contract", contractHolds(getContext()));
+        result.put("hero", GuardianService.prefs(getContext()).getBoolean("hero", false));
         call.resolve(result);
+    }
+
+    /** O herói flutuante durante o foco. O serviço lê isto a cada segundo. */
+    @PluginMethod
+    public void hero(PluginCall call) {
+        GuardianService.prefs(getContext()).edit().putBoolean("hero", call.getBoolean("on", false)).apply();
+        call.resolve();
     }
 
     /** Abre a tela do Android onde a permissão é dada: `usage`, `overlay` ou `sites`. */
