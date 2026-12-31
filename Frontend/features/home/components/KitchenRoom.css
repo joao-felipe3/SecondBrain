@@ -4,7 +4,7 @@
  */
 .kitchen-stage,
 .kitchen-board,
-.kitchen-board-scroll {
+.kitchen-board-sheet {
   display: contents;
 }
 
@@ -177,18 +177,189 @@
   top: 28.8%;
   width: 32.2%;
   height: 29%;
+  overflow: hidden;
   clip-path: polygon(0 0, 100% 0, 100% 83%, 91.5% 83%, 91.5% 100%, 0 100%);
 }
 
-.is-room .kitchen-board-scroll {
+/* sem rolagem: o que não cabe passa para a página seguinte, em colunas da altura do quadro */
+.is-room .kitchen-board-sheet {
   display: block;
-  height: 100%;
-  overflow-y: auto;
-  padding: 0.4rem 0.6rem 1.5rem;
-  box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: #a9804f transparent;
-  zoom: 0.85;
+  position: absolute;
+  inset: 0.5rem 0.9rem 2.1rem;
+  columns: 1;
+  column-gap: 3rem;
+  column-fill: auto;
+  translate: calc(var(--page) * (-100% - 3rem));
+  transition: translate 0.3s ease;
+  zoom: 0.66;
+}
+
+/* o quadro cresce com a tela: o texto acompanha */
+@media (min-width: 1400px) {
+  .is-room .kitchen-board-sheet {
+    zoom: 0.74;
+  }
+}
+
+@media (min-width: 1700px) {
+  .is-room .kitchen-board-sheet {
+    zoom: 0.88;
+  }
+}
+
+@media (min-width: 2300px) {
+  .is-room .kitchen-board-sheet {
+    zoom: 1.1;
+  }
+}
+
+.is-room
+  .kitchen-board
+  :is(
+    .kitchen-panel,
+    .profile-card,
+    .profile-form,
+    .recipe-form,
+    .review-form,
+    .cycle-sync-block,
+    .composer-block,
+    .template-drawer,
+    .meal-days-grid,
+    .meal-slot-list,
+    .recipes-grid
+  ) {
+  display: block;
+}
+
+.is-room
+  .kitchen-board
+  :is(
+    .kitchen-panel,
+    .profile-card,
+    .profile-form,
+    .recipe-form,
+    .review-form,
+    .cycle-sync-block,
+    .composer-block
+  )
+  > * {
+  margin-bottom: 0.6rem;
+}
+
+.is-room
+  .kitchen-board
+  :is(
+    label,
+    li,
+    .kitchen-toolbar,
+    .day-switcher-row,
+    .meal-tabs,
+    .meal-slot-card,
+    .recipe-card,
+    .trend-chip-card,
+    .macro-compare-row,
+    .cycle-impact-box,
+    .cycle-prep-callout,
+    .ethics-note-box,
+    .taco-food-row,
+    .training-days-block,
+    .danger-zone
+  ) {
+  break-inside: avoid;
+}
+
+/* a lista de alimentos em duas colunas: metade das páginas */
+.is-room .kitchen-board .taco-results-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.is-room .kitchen-board .macro-compare-head {
+  break-after: avoid;
+}
+
+/* editando uma refeição, o formulário fica com o quadro inteiro e pode seguir para a outra página */
+.is-room
+  .week-panel.is-compact:has(.slot-editor)
+  > :is(.kitchen-toolbar, .day-switcher-row, .meal-tabs) {
+  display: none;
+}
+
+.is-room .kitchen-board .meal-slot-card:has(.slot-editor) {
+  break-inside: auto;
+}
+
+.is-room .kitchen-pager {
+  position: absolute;
+  bottom: 0.3rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+}
+
+.is-room .kitchen-pager button {
+  padding: 0.1rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid rgba(122, 82, 42, 0.45);
+  background: rgba(122, 82, 42, 0.12);
+  color: #4a2a12;
+  cursor: pointer;
+}
+
+.is-room .kitchen-pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* o topo do cardápio numa linha: semana, e os dias logo abaixo */
+.is-room .week-panel.is-compact .kitchen-toolbar {
+  padding: 0;
+  border: 0;
+}
+
+.is-room .week-panel.is-compact .week-nav {
+  width: 100%;
+}
+
+.is-room .week-panel.is-compact .week-nav-label span,
+.is-room .week-panel.is-compact .meal-day-head,
+.is-room .week-panel.is-compact:not(.has-tools) .kitchen-actions,
+.is-room .week-panel.is-compact:not(.has-tools) .day-switcher-row > .kitchen-btn {
+  display: none;
+}
+
+.is-room .week-panel.is-compact .week-more {
+  margin-left: auto;
+}
+
+.is-room .week-panel.is-compact .day-pill {
+  flex-direction: row;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+}
+
+.is-room .week-panel.is-compact .day-pill small {
+  display: none;
+}
+
+.is-room .week-panel.is-compact .meal-day-card {
+  padding: 0;
+  border: 0;
+}
+
+.is-room .week-panel.is-compact .meal-slot-card {
+  padding: 0.6rem;
+  gap: 0.35rem;
+}
+
+.is-room .week-panel .meal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 /* tinta sobre pergaminho: os painéis são os mesmos, sem os fundos escuros */

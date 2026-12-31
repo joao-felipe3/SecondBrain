@@ -1,14 +1,19 @@
 <template>
-  <section class="kitchen-panel" aria-label="Cardápio da semana">
+  <section
+    class="kitchen-panel week-panel"
+    :class="{ 'is-compact': compact, 'has-tools': showTools }"
+    aria-label="Cardápio da semana"
+  >
     <div class="kitchen-toolbar">
       <div class="week-nav">
         <button
           type="button"
           class="kitchen-btn is-ghost"
           :disabled="busy"
+          aria-label="Semana anterior"
           @click="emit('step-week', -1)"
         >
-          ← Anterior
+          {{ compact ? '←' : '← Anterior' }}
         </button>
         <div class="week-nav-label">
           <strong>
@@ -22,9 +27,19 @@
           type="button"
           class="kitchen-btn is-ghost"
           :disabled="busy"
+          aria-label="Próxima semana"
           @click="emit('step-week', 1)"
         >
-          Próxima →
+          {{ compact ? '→' : 'Próxima →' }}
+        </button>
+        <button
+          v-if="compact"
+          type="button"
+          class="kitchen-btn is-ghost week-more"
+          :aria-expanded="showTools"
+          @click="showTools = !showTools"
+        >
+          {{ showTools ? 'Fechar opções' : 'Opções' }}
         </button>
       </div>
 
@@ -131,6 +146,21 @@
       </button>
     </div>
 
+    <div v-if="mealTabs.length > 0" class="meal-tabs" role="tablist" aria-label="Refeições do dia">
+      <button
+        v-for="item in mealTabs"
+        :key="item.id"
+        type="button"
+        role="tab"
+        class="filter-pill"
+        :class="{ 'is-active': item.id === activeMealId }"
+        :aria-selected="item.id === activeMealId"
+        @click="chosenKey = item.slotKey"
+      >
+        {{ item.label }}{{ item.mealTitle || item.recipeId ? ' ✓' : '' }}
+      </button>
+    </div>
+
     <div class="meal-days-grid" :class="{ 'is-single-day': viewMode === 'day' }">
       <article v-for="day in visibleDays" :key="day.date" class="meal-day-card" :data-day="day.date">
         <header class="meal-day-head">
@@ -144,7 +174,7 @@
 
         <div class="meal-slot-list">
           <MealSlotCard
-            v-for="item in day.slots"
+            v-for="item in shownSlots(day.slots)"
             :key="item.id"
             :meal-slot="item"
             :recipes="recipes"
@@ -178,6 +208,8 @@ const props = defineProps<{
   recipes: NutritionRecipe[];
   templates: MealPlanTemplateSummary[];
   busy: boolean;
+  /** no quadro da Cozinha pintada: topo numa linha e uma refeição por vez */
+  compact?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -196,6 +228,9 @@ const viewMode = ref<'day' | 'week'>('day');
 const showTemplateBox = ref(false);
 const newTemplateName = ref('');
 const activeDate = ref<string>('');
+const showTools = ref(false);
+/** a refeição escolhida vale para os outros dias também */
+const chosenKey = ref('');
 
 const days = computed(() => {
   const map = new Map<string, { date: string; dayOfWeek: number; slots: MealPlanSlot[] }>();
@@ -235,6 +270,27 @@ const planBReadyCount = computed(
 const planBRecipes = computed(() =>
   [...props.recipes].sort((a, b) => Number(b.isPlanB) - Number(a.isPlanB)),
 );
+
+const mealTabs = computed(() =>
+  props.compact && viewMode.value === 'day' ? (visibleDays.value[0]?.slots ?? []) : [],
+);
+
+/** Sem escolha: hoje abre na refeição da hora (ou na próxima); outro dia, na primeira. */
+const activeMealId = computed(() => {
+  const slots = mealTabs.value;
+  const chosen = slots.find((s) => s.slotKey === chosenKey.value);
+  if (chosen) return chosen.id;
+  const now = new Date();
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const next =
+    activeDate.value === todayDateKeyLocal()
+      ? slots.find((s) => s.plannedMinute + 60 >= minute)
+      : undefined;
+  return (next ?? slots[0])?.id;
+});
+
+const shownSlots = (slots: MealPlanSlot[]) =>
+  mealTabs.value.length > 0 ? slots.filter((s) => s.id === activeMealId.value) : slots;
 
 function selectDay(date: string) {
   activeDate.value = date;

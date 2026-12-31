@@ -89,8 +89,14 @@
         </button>
       </nav>
 
-      <div class="kitchen-board">
-        <div class="kitchen-board-scroll">
+      <div
+        ref="board"
+        class="kitchen-board"
+        :style="{ '--page': page }"
+        @focusin="follow"
+        @wheel="isRoom && roll($event)"
+      >
+        <div class="kitchen-board-sheet">
           <div v-if="activeNotice" class="kitchen-banner is-notice" role="status">
             {{ activeNotice }}
           </div>
@@ -106,6 +112,7 @@
             :recipes="recipes"
             :templates="templates"
             :busy="busy || intakeBusy"
+            :compact="isRoom"
             @step-week="stepWeek"
             @sync-routine="syncWithRoutine"
             @repeat-prev="repeatPreviousWeek"
@@ -177,13 +184,33 @@
             @confirm-rest-day="markRestDayDone"
           />
         </div>
+        <div
+          v-if="isRoom && count > 1"
+          class="kitchen-pager"
+          role="group"
+          aria-label="Páginas do quadro"
+        >
+          <button type="button" aria-label="Página anterior" :disabled="!page" @click="turn(-1)">
+            ←
+          </button>
+          <span role="status">Página {{ page + 1 }} de {{ count }}</span>
+          <button
+            type="button"
+            aria-label="Próxima página"
+            :disabled="page === count - 1"
+            @click="turn(1)"
+          >
+            →
+          </button>
+        </div>
       </div>
     </div>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useColumnPages } from '~/composables/ui/useColumnPages';
 import { useApiFetch } from '~/composables/useApiFetch';
 import '~/features/training/components/TrainingGround.css';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
@@ -202,6 +229,8 @@ import './KitchenRoom.css';
 const ROOM_URL = '/imagens/Cozinha-expandido.webp';
 const { isPhone } = usePhoneLayout();
 const isRoom = computed(() => isPhone.value === false);
+const board = ref<HTMLElement | null>(null);
+const { page, count, turn, follow, roll } = useColumnPages(board);
 
 const activeTab = ref<'plan' | 'recipes' | 'profile' | 'intake' | 'review'>('plan');
 const { get: apiGet } = useApiFetch();
@@ -280,6 +309,9 @@ const activeError = computed(() => reviewError.value ?? intakeError.value ?? err
 const slotsForSelectedDate = computed(
   () => weekPlan.value?.slots.filter((s) => s.date === selectedDate.value) ?? [],
 );
+
+// outra aba começa na primeira página
+watch(activeTab, () => turn(-page.value));
 
 function openIntakeTab() {
   activeTab.value = 'intake';
