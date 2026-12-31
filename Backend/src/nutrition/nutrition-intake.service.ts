@@ -4,6 +4,7 @@ import { isValidObjectId, Model } from 'mongoose';
 import { generateValidated } from '../ai/guardrails/validated-generation';
 import { buildPrompt } from '../ai/registry/prompt-registry';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { isDayKey } from '../routine/routine.util';
 import { userIdOr } from '../shared/user/default-user';
 import type {
@@ -28,6 +29,7 @@ import {
   sumMicros,
 } from './nutrition-intake.rules';
 import { mondayOfWeek } from './nutrition.rules';
+import { localToday, weekStartFor } from './nutrition-today';
 import { NutritionService } from './nutrition.service';
 import type {
   DailyNutritionSummary,
@@ -96,10 +98,6 @@ function asId(val: unknown): string {
     return s === '[object Object]' ? '' : s;
   }
   return '';
-}
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function normalizeMicros(dto?: MicronutrientTotalsDto | null): MicronutrientTotals {
@@ -239,6 +237,7 @@ export class NutritionIntakeService {
     @InjectModel(NutritionRecipe.name) private readonly recipeModel: Model<NutritionRecipe>,
     @InjectModel(WeeklyMealPlan.name) private readonly planModel: Model<WeeklyMealPlan>,
     private readonly nutrition: NutritionService,
+    private readonly ledger: GameLedgerService,
     @Optional() private readonly gemini?: GeminiExecutorService,
   ) {}
 
@@ -466,7 +465,7 @@ export class NutritionIntakeService {
 
   async listLogsForDate(userId: string | undefined, dateRaw?: string): Promise<MealLogView[]> {
     const uid = userIdOr(userId);
-    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : todayKey();
+    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : await localToday(this.ledger, uid);
     const docs = await this.logModel
       .find({ userId: { $eq: uid }, date: { $eq: date } })
       .sort({ createdAt: 1 })
@@ -477,7 +476,7 @@ export class NutritionIntakeService {
 
   async createMealLog(userId: string | undefined, dto: CreateMealLogDto): Promise<MealLogView> {
     const uid = userIdOr(userId);
-    const date = dto.date && isDayKey(dto.date) ? dto.date : todayKey();
+    const date = dto.date && isDayKey(dto.date) ? dto.date : await localToday(this.ledger, uid);
     const weekStart = mondayOfWeek(date);
     const items = normalizeLoggedItems(dto.items);
 
@@ -502,7 +501,7 @@ export class NutritionIntakeService {
   async logFromPlannedSlot(userId: string | undefined, dto: LogFromSlotDto): Promise<MealLogView> {
     const uid = userIdOr(userId);
     const date = dto.slotId.slice(0, 10);
-    const weekStart = mondayOfWeek(dto.weekStart ?? (isDayKey(date) ? date : todayKey()));
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart ?? date);
     const plan = await this.nutrition.getWeekPlan(uid, weekStart);
     const slot = plan.slots.find((s) => s.id === dto.slotId);
     if (!slot) throw new NotFoundException('Horário de refeição não encontrado nesta semana.');
@@ -540,7 +539,7 @@ export class NutritionIntakeService {
       if (mult !== 1 && items.length > 0) items = scaleLoggedItems(items, mult);
     }
 
-    const logDate = isDayKey(slot.date) ? slot.date : todayKey();
+    const logDate = isDayKey(slot.date) ? slot.date : await localToday(this.ledger, uid);
     const created = await this.logModel.create({
       userId: uid,
       date: logDate,
@@ -596,7 +595,7 @@ export class NutritionIntakeService {
 
   async getDailySummary(userId: string | undefined, dateRaw?: string): Promise<DailyNutritionSummary> {
     const uid = userIdOr(userId);
-    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : todayKey();
+    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : await localToday(this.ledger, uid);
     const weekStart = mondayOfWeek(date);
 
     const [profile, plan, logs, recipesRaw, catalog] = await Promise.all([
@@ -650,7 +649,7 @@ export class NutritionIntakeService {
     weekStartRaw?: string,
   ): Promise<WeeklyMicronutrientsSummary> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const logs = await this.logModel
       .find({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .lean()
