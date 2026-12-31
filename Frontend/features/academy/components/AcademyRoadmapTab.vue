@@ -1,5 +1,5 @@
 <template>
-  <div class="academy-tab-stack">
+  <div class="academy-tab-stack academy-road">
     <p v-if="planNotice" class="academy-notice" role="status">
       {{ planNotice }}
     </p>
@@ -120,22 +120,36 @@
           :class="[`is-${mod.status}`, `kind-${mod.kind}`]"
         >
           <div class="academy-module-top">
-            <div class="academy-module-heading">
+            <button
+              type="button"
+              class="academy-module-heading"
+              :aria-expanded="openId === mod.id"
+              @click="openId = openId === mod.id ? '' : mod.id"
+            >
               <span class="academy-step-num">{{ idx + 1 }}</span>
               <span class="academy-kind-tag" :class="`kind-${mod.kind}`">
                 {{ MODULE_KIND_LABELS[mod.kind] }}
               </span>
               <strong>{{ mod.title }}</strong>
-            </div>
+              <span class="academy-duration">{{ formatStudyDuration(mod.estimatedMinutes) }}</span>
+              <span class="academy-caret" aria-hidden="true">{{ openId === mod.id ? '▴' : '▾' }}</span>
+            </button>
+          </div>
+
+          <div v-show="openId === mod.id" class="academy-module-open">
+            <p v-if="mod.summary" class="academy-module-summary">{{ mod.summary }}</p>
+
+            <ul v-if="mod.objectives.length" class="academy-objectives">
+              <li v-for="obj in mod.objectives" :key="obj">{{ obj }}</li>
+            </ul>
 
             <div class="academy-module-meta">
-              <span class="academy-duration">{{ formatStudyDuration(mod.estimatedMinutes) }}</span>
               <button
                 type="button"
                 class="academy-chip is-focus-entry"
                 @click="$emit('focus-module', mod.id)"
               >
-                🧘 Modo Estudo
+                Modo Estudo
               </button>
               <button type="button" class="academy-chip" @click="$emit('study-module', mod.id)">
                 Estudar →
@@ -189,12 +203,6 @@
               </button>
             </div>
           </div>
-
-          <p v-if="mod.summary" class="academy-module-summary">{{ mod.summary }}</p>
-
-          <ul v-if="mod.objectives.length" class="academy-objectives">
-            <li v-for="obj in mod.objectives" :key="obj">{{ obj }}</li>
-          </ul>
         </li>
       </ol>
     </section>
@@ -234,6 +242,13 @@ const emit = defineEmits<{
 }>();
 
 const showAddForm = ref(false);
+/** Um módulo aberto por vez; começa no que está em andamento. */
+const openId = ref(
+  (
+    props.track.modules.find((mod) => mod.status === 'in_progress') ??
+    props.track.modules.find((mod) => mod.status !== 'completed')
+  )?.id ?? '',
+);
 const newMod = reactive({
   title: '',
   summary: '',

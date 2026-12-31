@@ -84,9 +84,9 @@ import { useAcademyPractice } from '../composables/useAcademyPractice';
 import AcademyDeckManager from './AcademyDeckManager.vue';
 import AcademyReviewSession from './AcademyReviewSession.vue';
 
-const props = defineProps<{
-  track: StudyTrack;
-}>();
+const props = withDefaults(defineProps<{ track: StudyTrack; initialView?: 'review' | 'deck' }>(), {
+  initialView: 'review',
+});
 
 const emit = defineEmits<{
   'practice-changed': [];
@@ -111,7 +111,7 @@ const {
   reviewCard,
 } = useAcademyPractice();
 
-const subTab = ref<'review' | 'deck'>('review');
+const subTab = ref<'review' | 'deck'>(props.initialView);
 
 async function reload() {
   await Promise.all([loadCards(props.track.id), loadQueue(props.track.id)]);
