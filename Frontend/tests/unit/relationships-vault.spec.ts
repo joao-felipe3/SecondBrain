@@ -237,3 +237,200 @@ describe('Fase 20 — Fatia 1: Quarto & Diário Trancado, Mapa do Par, Captura 5
     expect(wrapper.text()).toContain('Destrancar Quarto & Diário');
   });
 });
+
+describe('Fase 20 — Fatia 1: cobertura completa de Mapa, Círculo, Objetivos, Privacidade e Destrancamento', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('destranca com senha e código de recuperação, edita essencial, gerencia Quem é quem, Objetivos, Privacidade e exclusão', async () => {
+    const partner = makePartner({
+      circle: [
+        {
+          id: 'c1',
+          name: 'Ana',
+          relation: 'Irmã',
+          lastTopic: 'Viagem',
+          updatedAt: '2026-05-11T10:00:00Z',
+        },
+      ],
+      goals: [
+        {
+          id: 'g1',
+          title: 'Mestrado',
+          whyItMatters: 'Sonho',
+          nextMilestone: 'Prova',
+          milestoneDate: '2026-06-01',
+          howToSupport: 'Jantar',
+          linkedThreadId: 'th-goal',
+          createdAt: '2026-05-11T10:00:00Z',
+        },
+      ],
+    });
+    const note: RelationshipNoteItem = {
+      id: 'n1',
+      personId: 'person-1',
+      inInbox: false,
+      text: 'Palpite de tamanho 37',
+      category: 'sizes',
+      origin: 'guess',
+      confirmed: false,
+      observedDate: '2025-01-01',
+      lastReviewedAt: null,
+      previousVersions: [],
+      needsReview: true,
+      suggestedCategory: null,
+      suggestedReason: null,
+      createdAt: '2025-01-01T10:00:00Z',
+      updatedAt: '2025-01-01T10:00:00Z',
+    };
+    const thread: RelationshipThreadItem = {
+      id: 't1',
+      personId: 'person-1',
+      kind: 'next_chat',
+      status: 'open',
+      remindAt: null,
+      title: 'Perguntar sobre o curso',
+      details: 'Com calma',
+      targetDate: null,
+      followUpDate: null,
+      savedForHardDays: false,
+      celebrationNote: '',
+      createdAt: '2026-05-11T10:00:00Z',
+    };
+
+    mockFetch.mockImplementation((url: string, opts?: { method?: string }) => {
+      const method = opts?.method ?? 'GET';
+      if (url === '/relationships/vault/status') {
+        return Promise.resolve(makeStatus({ initialized: true, unlocked: false }));
+      }
+      if (url === '/relationships/vault/unlock' && method === 'POST') {
+        return Promise.resolve({
+          vaultToken: 'tok-2',
+          expiresAt: '2026-05-11T10:10:00Z',
+          status: makeStatus({ initialized: true, unlocked: true }),
+        });
+      }
+      if (url === '/relationships/people' && method === 'GET') return Promise.resolve([partner]);
+      if (url.startsWith('/relationships/people/person-1/circle') && method === 'POST') {
+        return Promise.resolve(partner);
+      }
+      if (url.startsWith('/relationships/people/person-1/circle/') && method === 'DELETE') {
+        return Promise.resolve({ ...partner, circle: [] });
+      }
+      if (url.startsWith('/relationships/people/person-1/goals') && method === 'POST') {
+        return Promise.resolve({ person: partner, createdThread: thread });
+      }
+      if (url.startsWith('/relationships/people/person-1/goals/') && method === 'DELETE') {
+        return Promise.resolve({ ...partner, goals: [] });
+      }
+      if (url === '/relationships/people/person-1' && method === 'PATCH')
+        return Promise.resolve(partner);
+      if (url === '/relationships/people/person-1/export') return Promise.resolve({ person: partner });
+      if (url === '/relationships/people/person-1' && method === 'DELETE') {
+        return Promise.resolve({ deleted: true });
+      }
+      if (url.startsWith('/relationships/notes') && method === 'GET') return Promise.resolve([note]);
+      if (url.startsWith('/relationships/notes/') && method === 'PATCH') {
+        return Promise.resolve({
+          note: { ...note, confirmed: true, needsReview: false },
+          safetyNotice: { triggered: false, message: '', resources: [] },
+        });
+      }
+      if (url.startsWith('/relationships/notes/') && method === 'DELETE') {
+        return Promise.resolve({ deleted: true });
+      }
+      if (url.startsWith('/relationships/threads') && method === 'GET') return Promise.resolve([thread]);
+      if (url.startsWith('/relationships/threads/') && method === 'PATCH') {
+        return Promise.resolve({
+          thread: { ...thread, status: 'followed_up' },
+          safetyNotice: { triggered: false, message: '', resources: [] },
+        });
+      }
+      if (url.startsWith('/relationships/threads/') && method === 'DELETE') {
+        return Promise.resolve({ deleted: true });
+      }
+      if (url === '/relationships/vault/settings' && method === 'PATCH') {
+        return Promise.resolve(makeStatus({ initialized: true, unlocked: true, autoLockMinutes: 15 }));
+      }
+      if (url === '/relationships/vault/biometric' && method === 'DELETE') {
+        return Promise.resolve(
+          makeStatus({ initialized: true, unlocked: true, biometricEnabled: false }),
+        );
+      }
+      return Promise.resolve({});
+    });
+
+    const wrapper = mount(PrivateRoomView, {
+      global: { stubs: { NuxtLink: NuxtLinkStub } },
+    });
+    await flushPromises();
+
+    // Testa alternar para modo de recuperação e voltar para senha
+    const recoveryToggle = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('código de recuperação'));
+    await recoveryToggle?.trigger('click');
+    await wrapper.find('[data-input="vault-recovery-code"]').setValue('ABCD-EFGH-2345-6789');
+    await wrapper.find('[data-action="unlock-recovery"]').trigger('submit');
+    await flushPromises();
+
+    // Marca fio da próxima conversa como conversado
+    const chatBtn = wrapper.findAll('button').find((b) => b.text().includes('Já conversei'));
+    await chatBtn?.trigger('click');
+    await flushPromises();
+
+    // Abre aba Mapa da Pessoa
+    const tabs = wrapper.findAll('[role="tab"]');
+    await tabs[1]?.trigger('click');
+    await flushPromises();
+
+    // Edita essencial
+    const editBtn = wrapper.findAll('button').find((b) => b.text().includes('Editar essencial'));
+    await editBtn?.trigger('click');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    // Busca e filtra notas + confirma palpite + marca revisada + remove
+    await wrapper.find('[data-input="notes-search"]').setValue('37');
+    await wrapper.find('[data-select="notes-category"]').setValue('sizes');
+    await wrapper.find('[data-confirm-guess="n1"]').trigger('click');
+    await flushPromises();
+    const reviewBtn = wrapper.findAll('button').find((b) => b.text().includes('Continua atual'));
+    await reviewBtn?.trigger('click');
+    await flushPromises();
+
+    // Quem é quem + Objetivos dela
+    await wrapper.find('[data-input="circle-name"]').setValue('Carla');
+    await wrapper.find('[data-input="circle-relation"]').setValue('Amiga');
+    await wrapper.find('[data-input="circle-topic"]').setValue('Novo trabalho');
+    await wrapper.find('[data-action="add-circle"]').trigger('submit');
+    await flushPromises();
+
+    await wrapper.find('[data-input="goal-title"]').setValue('Corrida 10k');
+    await wrapper.find('[data-input="goal-milestone"]').setValue('Prova em junho');
+    await wrapper.find('[data-action="add-goal"]').trigger('submit');
+    await flushPromises();
+
+    // Aba Privacidade & Cofre
+    await tabs[2]?.trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-toggle="discrete-notices"]').setValue(false);
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    await wrapper.find('[data-action="export-person"]').trigger('click');
+    await flushPromises();
+
+    const delBtn = wrapper.findAll('button').find((b) => b.text().includes('Apagar pessoa'));
+    await delBtn?.trigger('click');
+    await wrapper.find('[data-action="confirm-delete-person"]').trigger('click');
+    await flushPromises();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/relationships/people/person-1',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+});

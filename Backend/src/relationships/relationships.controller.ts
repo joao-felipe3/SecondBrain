@@ -62,6 +62,12 @@ export class RelationshipsController {
     return this.vault.updateSettings(userId, vaultToken, dto);
   }
 
+  @Post('vault/biometric/challenge')
+  @ApiOperation({ summary: 'Emitir desafio WebAuthn de uso único para biometria' })
+  issueBiometricChallenge(@CurrentUser() userId: string) {
+    return this.vault.issueBiometricChallenge(userId);
+  }
+
   @Post('vault/biometric/register')
   @ApiOperation({ summary: 'Ativar desbloqueio opcional por biometria (WebAuthn)' })
   registerBiometric(

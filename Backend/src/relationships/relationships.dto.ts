@@ -79,7 +79,7 @@ export class UnlockBiometricDto {
   @IsString()
   @MinLength(16)
   @MaxLength(256)
-  biometricSecret: string;
+  challenge: string;
 }
 
 export class UpdateVaultSettingsDto {

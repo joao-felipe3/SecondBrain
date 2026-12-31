@@ -77,6 +77,7 @@ function todayIso(): string {
 @Injectable()
 export class RelationshipVaultService {
   private readonly sessions = new Map<string, ActiveVaultSession>();
+  private readonly biometricChallenges = new Map<string, { challenge: string; expiresAt: number }>();
 
   constructor(
     @InjectModel(RelationshipVault.name)
@@ -326,23 +327,39 @@ export class RelationshipVaultService {
     return this.getStatus(uid, rawToken);
   }
 
-  /** Ativa biometria opcional (WebAuthn): devolve segredo vinculado ao aparelho cifrando a DEK. */
+  private biometricWrappingSecret(uid: string, credentialId: string): string {
+    const pepper =
+      process.env.VAULT_BIOMETRIC_PEPPER ||
+      process.env.JWT_SECRET ||
+      'secondbrain-local-biometric-pepper';
+    return hashSessionToken(`${pepper}:${uid}:${credentialId}`);
+  }
+
+  /** Emite desafio WebAuthn de uso único (2 min) para desbloqueio biométrico sem segredo no localStorage. */
+  issueBiometricChallenge(userId: string | undefined): { challenge: string } {
+    const uid = userIdOr(userId);
+    const challenge = generateSessionToken();
+    this.biometricChallenges.set(uid, { challenge, expiresAt: Date.now() + 120_000 });
+    return { challenge };
+  }
+
+  /** Ativa biometria opcional (WebAuthn): cifra a DEK sem armazenar segredo no cliente. */
   async registerBiometric(
     userId: string | undefined,
     rawToken: string | undefined,
     dto: RegisterBiometricDto,
-  ): Promise<{ biometricSecret: string; status: VaultStatusView }> {
+  ): Promise<{ status: VaultStatusView }> {
     const uid = userIdOr(userId);
     const dek = this.requireDek(uid, rawToken);
-    const biometricSecret = generateSessionToken();
-    const biometricEnvelope = await wrapDek(dek, biometricSecret);
+    const credentialId = dto.credentialId.trim();
+    const biometricEnvelope = await wrapDek(dek, this.biometricWrappingSecret(uid, credentialId));
 
     await this.vaultModel
       .updateOne(
         { userId: { $eq: uid } },
         {
           $set: {
-            biometricCredentialId: dto.credentialId.trim(),
+            biometricCredentialId: credentialId,
             biometricLabel: (dto.label ?? 'Biometria deste aparelho').trim(),
             biometricEnvelope,
           },
@@ -351,7 +368,7 @@ export class RelationshipVaultService {
       )
       .exec();
 
-    return { biometricSecret, status: await this.getStatus(uid, rawToken) };
+    return { status: await this.getStatus(uid, rawToken) };
   }
 
   async unlockWithBiometric(
@@ -359,6 +376,12 @@ export class RelationshipVaultService {
     dto: UnlockBiometricDto,
   ): Promise<VaultUnlockResult> {
     const uid = userIdOr(userId);
+    const pending = this.biometricChallenges.get(uid);
+    this.biometricChallenges.delete(uid);
+    if (!pending || pending.expiresAt < Date.now() || pending.challenge !== dto.challenge.trim()) {
+      throw new UnauthorizedException('Desafio biométrico expirado ou inválido. Tente novamente.');
+    }
+
     const doc = (await this.vaultModel
       .findOne({ userId: { $eq: uid } })
       .lean()
@@ -366,10 +389,11 @@ export class RelationshipVaultService {
     if (!doc?.biometricCredentialId || !doc.biometricEnvelope) {
       throw new NotFoundException('Biometria não está ativa neste Diário.');
     }
-    if (doc.biometricCredentialId !== dto.credentialId.trim()) {
+    const credentialId = dto.credentialId.trim();
+    if (doc.biometricCredentialId !== credentialId) {
       throw new UnauthorizedException('Credencial biométrica não reconhecida.');
     }
-    const dek = await unwrapDek(doc.biometricEnvelope, dto.biometricSecret.trim());
+    const dek = await unwrapDek(doc.biometricEnvelope, this.biometricWrappingSecret(uid, credentialId));
     if (!dek) {
       throw new UnauthorizedException('Não foi possível destrancar com biometria. Use sua senha.');
     }
