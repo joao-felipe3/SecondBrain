@@ -72,6 +72,7 @@
           :can-reschedule="hasPlaced"
           :light="day.plan.value.lightDay"
           :cycle-day="day.plan.value.cycleDay"
+          :training="day.plan.value.trainingDay"
           @reschedule="reschedule"
           @close-day="closing.show(day.date.value)"
           @open-plan="openPlan"

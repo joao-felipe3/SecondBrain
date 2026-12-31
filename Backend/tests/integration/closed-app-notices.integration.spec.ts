@@ -10,6 +10,7 @@ import type { Connection } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
 import { AnchorNoticesService } from '@src/closed-app-notices/anchor-notices.service';
+import { KitchenNoticesService } from '@src/closed-app-notices/kitchen-notices.service';
 import { RunningSessionsService } from '@src/closed-app-notices/running-sessions.service';
 import { IfThenRulesService } from '@src/monitoring/services/if-then-rules.service';
 import { InterventionEngineService } from '@src/monitoring/services/intervention-engine.service';
@@ -267,6 +268,76 @@ describe('Avisos com o app fechado', () => {
           .expect(400);
       }
       expect(await stored()).toEqual([]);
+    });
+  });
+
+  describe('cozinha (Fase 19, itens 11 e 35)', () => {
+    const at = async (clock: string, day?: string) => {
+      clockAt(clock, day);
+      await app.get(KitchenNoticesService).sweep();
+      await deliver();
+    };
+    const reminder = (id: string, kind: string, title: string, remindMinute: number) => ({
+      ...{ id, kind, title, detail: '', remindDate: DAY, remindMinute },
+      ...{ targetDate: DAY, status: 'pending' },
+    });
+    const plan = (...reminders: object[]) =>
+      conn
+        .collection('kitchen_prep_plans')
+        .insertOne({ userId: USER, weekStart: DAY, prepDate: DAY, steps: [], reminders });
+
+    beforeEach(async () => {
+      await setting({ pushNotificationsEnabled: true });
+      await inBrasilia();
+    });
+
+    it('o lembrete da véspera sai na hora dele, uma vez, discreto no modo privado', async () => {
+      await plan(reminder('rem_thaw_x', 'thaw', 'Descongelar marmita', 20 * 60));
+      await at('19:55');
+      expect(send).not.toHaveBeenCalled();
+      await at('20:01');
+      await at('20:06');
+      expect(titles()).toEqual(['Descongelar marmita']);
+      expect(send.mock.calls[0]![1]).toMatchObject({
+        data: { url: '/market' },
+        discreet: { title: 'Cozinha' },
+      });
+    });
+
+    it('não avisa o que já foi feito, a compra já riscada nem com o aviso desligado', async () => {
+      await conn.collection('shopping_lists').insertOne({
+        ...{ userId: USER, weekStart: DAY },
+        items: [{ checked: true }],
+      });
+      await plan(
+        { ...reminder('rem_thaw_x', 'thaw', 'Descongelar', 600), status: 'done' },
+        reminder(`rem_buy_${DAY}`, 'buy_missing', 'Comprar o que falta', 600),
+      );
+      await at('10:05');
+      expect(send).not.toHaveBeenCalled();
+      await setting({ notifyKitchen: false });
+      await conn.collection('kitchen_prep_plans').deleteMany({});
+      await plan(reminder('rem_pack_x', 'pack_meal', 'Separar marmita', 600));
+      await at('10:10');
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('o de medidas só sai para quem ligou, sem registro recente, a cada 14 dias', async () => {
+      await at('09:05');
+      expect(send).not.toHaveBeenCalled();
+      await conn
+        .collection('health_profiles')
+        .insertOne({ userId: USER, measurementRemindersEnabled: true, numberlessMode: false });
+      await at('08:55');
+      expect(send).not.toHaveBeenCalled();
+      await at('09:05');
+      await at('09:30', '2027-01-05');
+      expect(titles()).toEqual(['Medidas, se quiser']);
+      await at('09:05', '2027-01-11');
+      expect(send).toHaveBeenCalledTimes(2);
+      await conn.collection('body_measurements').insertOne({ userId: USER, date: '2027-01-20' });
+      await at('09:05', '2027-01-25');
+      expect(send).toHaveBeenCalledTimes(2);
     });
   });
 

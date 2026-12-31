@@ -259,7 +259,14 @@ describe('o que chega com o app fechado', () => {
     await open(false);
     expect(wrapper!.findAll('label')).toHaveLength(1);
     await toggle(true);
-    expect(labels()).toEqual(['Avisar também', 'Fim do', 'Começo das', 'Vigília e', 'Silêncio durante']);
+    expect(labels()).toEqual([
+      'Avisar também',
+      'Fim do',
+      'Começo das',
+      'Lembretes da',
+      'Vigília e',
+      'Silêncio durante',
+    ]);
     await option('Fim do foco').setValue(false);
     await option('Começo das âncoras').setValue('all');
     await option('Vigília e Guardião').setValue(false);

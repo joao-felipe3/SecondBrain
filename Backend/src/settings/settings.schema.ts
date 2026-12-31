@@ -64,6 +64,9 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.shutdownHour })
   shutdownHour: number;
 
+  @Prop({ default: SETTINGS_DEFAULTS.notifyKitchen })
+  notifyKitchen: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.notifyShutdown })
   notifyShutdown: boolean;
 

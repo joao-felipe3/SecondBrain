@@ -85,6 +85,10 @@ export class UpdateSettingsDto {
   notifyVigil?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  notifyKitchen?: boolean;
+
+  @IsOptional()
   @IsInt()
   deadlineReminderLeadDays?: number;
 

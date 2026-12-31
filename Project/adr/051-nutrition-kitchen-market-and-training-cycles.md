@@ -90,6 +90,13 @@ A decisão de produto (registrada em `Project/REQUISITOS.md`) prioriza **começa
 - **Cardápio acompanhando o ciclo de treino (Item 30):** `GET /nutrition/cycle-sync` (`NutritionReviewService`, importando `TrainingModule` sem ciclos) avisa quando a próxima semana é pesada para adiantar porções no Dia de Cozinhar e verifica refeições previstas perto de cada sessão (pré e pós-treino).
 - **Revisão semanal em 5 minutos e medidas opcionais em tendência (Itens 34–36):** coleções `nutrition_weekly_reviews` (`cozinhaRevisoes`) e `body_measurements` (`saudeMedidas`) registradas em `data-export.catalog.ts`, `data-reset.catalog.ts`, `GET /nutrition/export` e `DELETE /nutrition/data`. Lembretes de medidas ficam desligados por padrão (`health_profiles.measurementRemindersEnabled: false`), tendências usam média móvel neutra e ficam ocultas no modo sem números.
 
+### 2.10 Ajustes antes do QA: avisos, treino do dia e treino sem internet
+
+- Os lembretes da véspera (item 11) saem no celular na hora de cada um (`closed-app-notices/kitchen-notices.service.ts`), com o interruptor `notifyKitchen`. Riscada a lista toda, o de compra não sai.
+- O lembrete de medidas (item 35), só para quem o liga, sai a partir das 9h quando não há registro há 14 dias, e não se repete antes de outros 14.
+- O plano do dia manda `trainingDay` (item 29): o Gabinete passa a aplicar a redução do treino, diz o motivo, e a tela do foco avisa dentro da janela após treino pesado.
+- As leituras do Campo de Treino ficam no aparelho (item 24), como as das salas da Fase 17.
+
 ## 3. Onde no código
 
 - `Backend/src/nutrition/` (`nutrition.module.ts`, `nutrition.controller.ts`, `nutrition.service.ts`, `nutrition.rules.ts`, `nutrition.dto.ts`, `schemas/`)
