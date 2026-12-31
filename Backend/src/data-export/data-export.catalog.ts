@@ -40,6 +40,8 @@ export const EXPORTED: Record<string, string> = {
   cozinhaPreparos: 'kitchen_prep_plans',
   cozinhaAlimentos: 'nutrition_foods',
   cozinhaRegistros: 'nutrition_meal_logs',
+  cozinhaRevisoes: 'nutrition_weekly_reviews',
+  saudeMedidas: 'body_measurements',
   treinoExercicios: 'training_exercises',
   treinoMacrociclos: 'training_macrocycles',
   treinoMicrociclos: 'training_microcycles',

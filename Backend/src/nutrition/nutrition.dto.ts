@@ -182,6 +182,10 @@ export class UpsertHealthProfileDto {
   numberlessMode?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  measurementRemindersEnabled?: boolean;
+
+  @IsOptional()
   @ValidateNested()
   @Type(() => NutritionTargetSettingsDto)
   nutritionTargets?: NutritionTargetSettingsDto | null;

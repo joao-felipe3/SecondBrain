@@ -77,6 +77,10 @@ export class HealthProfile extends Document {
   @Prop({ default: false })
   numberlessMode: boolean;
 
+  /** Lembrete de medidas corporais opcionais — sempre desligado por padrão (Item 35). */
+  @Prop({ default: false })
+  measurementRemindersEnabled: boolean;
+
   /** Metas em faixas (calorias e macros) com data de início e opção treino vs. descanso (Itens 2 e 3). */
   @Prop({ type: Object, default: null })
   nutritionTargets: NutritionTargetSettings | null;

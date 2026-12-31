@@ -169,6 +169,22 @@ export class TrainingController {
     return this.training.removeMicrocycleSession(userId, sessionId, weekStart);
   }
 
+  @Get('day-impact')
+  @ApiOperation({
+    summary: 'Calcular impacto do treino na capacidade e Energia do dia (Item 29)',
+  })
+  getDayImpact(@CurrentUser() userId: string, @Query('date') date?: string) {
+    return this.training.getDayImpact(userId, date);
+  }
+
+  @Post('microcycles/week/rest-day')
+  @ApiOperation({
+    summary: 'Confirmar dia de descanso planejado como parte do ciclo (Item 32)',
+  })
+  markRestDayDone(@CurrentUser() userId: string, @Body() body: { date?: string; note?: string }) {
+    return this.training.markRestDayDone(userId, body?.date, body?.note);
+  }
+
   @Get('export')
   @ApiOperation({ summary: 'Exportar todos os dados do Campo de Treino (Item 36)' })
   exportAll(@CurrentUser() userId: string) {

@@ -4,10 +4,13 @@ import { isValidObjectId, Model } from 'mongoose';
 import { CommitmentsService } from '../routine/commitments/commitments.service';
 import { RoutineService } from '../routine/routine.service';
 import { addDays, isDayKey } from '../routine/routine.util';
+import { DomainEventBus, DomainEvents, HealthPlanActionEvent } from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
 import { TrainingExercise } from './schemas/training-exercise.schema';
 import { TrainingMacrocycle } from './schemas/training-macrocycle.schema';
 import { TrainingMicrocycle } from './schemas/training-microcycle.schema';
+import { TrainingWorkoutLog } from './schemas/training-workout-log.schema';
+import { computeTrainingDayImpact, type TrainingDayImpact } from './training-integration.rules';
 import { TrainingWorkoutService } from './training-workout.service';
 import type {
   AddMesocycleDto,
@@ -182,6 +185,10 @@ export class TrainingService {
     private readonly routine: RoutineService,
     @Optional() private readonly commitments?: CommitmentsService,
     @Optional() private readonly workouts?: TrainingWorkoutService,
+    @Optional()
+    @InjectModel(TrainingWorkoutLog.name)
+    private readonly workoutModel?: Model<TrainingWorkoutLog>,
+    @Optional() private readonly events?: DomainEventBus,
   ) {}
 
   // ------------------------------------------------------------------------------- catálogo de exercícios
@@ -624,26 +631,46 @@ export class TrainingService {
       dto.muscleGroups !== undefined
         ? collectMuscles(dto.muscleGroups, nextExercises)
         : cur.muscleGroups;
+    const nextKind = dto.kind ?? cur.kind;
+    const nextStatus = dto.status ?? cur.status;
+    const nextTitle = dto.title !== undefined ? dto.title.trim() : cur.title;
 
     micro.sessions = sortSessions(
       micro.sessions.map((s, i) =>
         i === idx
           ? {
               ...s,
-              title: dto.title !== undefined ? dto.title.trim() : s.title,
-              kind: dto.kind ?? s.kind,
+              title: nextTitle,
+              kind: nextKind,
               plannedMinute: dto.plannedMinute ?? s.plannedMinute,
               durationMinutes: dto.durationMinutes ?? s.durationMinutes,
               intensity: dto.intensity ?? s.intensity,
               muscleGroups: nextMuscles,
               plannedExercises: nextExercises,
-              status: dto.status ?? s.status,
+              status: nextStatus,
               notes: dto.notes !== undefined ? dto.notes.trim() : s.notes,
             }
           : s,
       ),
     );
     await micro.save();
+
+    if (
+      cur.status !== 'done' &&
+      nextStatus === 'done' &&
+      (nextKind === 'recovery' || nextKind === 'mobility')
+    ) {
+      this.events?.publish(
+        DomainEvents.HealthPlanAction,
+        new HealthPlanActionEvent(uid, {
+          action: 'planned_rest_day',
+          refId: cur.id,
+          date: cur.date,
+          label: `Descanso/recuperação cumprido conforme o plano: ${nextTitle}`,
+        }),
+      );
+    }
+
     return this.toMicrocycleView(micro.toObject(), weekStart, ctx);
   }
 
@@ -764,6 +791,76 @@ export class TrainingService {
     micro.sessions = micro.sessions.filter((s) => s.id !== sessionId);
     await micro.save();
     return this.toMicrocycleView(micro.toObject(), weekStart, ctx);
+  }
+
+  // ------------------------------------------------------------------------------- integração com o dia (Itens 29 e 32)
+
+  /** Impacto do treino na capacidade e na Energia do dia (Fase 19, item 29). */
+  async getDayImpact(userId: string | undefined, dateRaw?: string): Promise<TrainingDayImpact> {
+    const uid = userIdOr(userId);
+    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : new Date().toISOString().slice(0, 10);
+    const weekStart = trainingMondayOf(date);
+    const [micro, workoutRows] = await Promise.all([
+      this.getMicrocycleWeek(uid, weekStart),
+      this.workoutModel
+        ? this.workoutModel
+            .find({ userId: { $eq: uid }, date: { $eq: date } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
+
+    const plannedSessions = micro.sessions.filter((s) => s.date === date);
+    const loggedWorkouts = workoutRows.map((raw) => {
+      const doc = asRec(raw);
+      return {
+        id: asId(doc._id) ?? '',
+        title: asStr(doc.title, 'Treino'),
+        kind: (doc.kind as MicrocycleSessionData['kind']) ?? 'hypertrophy',
+        durationMinutes: typeof doc.durationMinutes === 'number' ? doc.durationMinutes : 45,
+        sessionRpe: typeof doc.sessionRpe === 'number' ? doc.sessionRpe : null,
+        finishedAt: typeof doc.finishedAt === 'string' ? doc.finishedAt : null,
+        microcycleSessionId:
+          typeof doc.microcycleSessionId === 'string' ? doc.microcycleSessionId : null,
+      };
+    });
+
+    return computeTrainingDayImpact({
+      date,
+      plannedSessions,
+      loggedWorkouts,
+      isDeloadWeek: micro.isDeload,
+    });
+  }
+
+  /**
+   * Registra um dia de descanso/recuperação planejado como cumprido (Fase 19, item 32).
+   * Descanso vale como parte do plano (XP ético idempotente por data).
+   */
+  markRestDayDone(
+    userId: string | undefined,
+    dateRaw?: string,
+    note?: string,
+  ): { date: string; recorded: true; message: string } {
+    const uid = userIdOr(userId);
+    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : new Date().toISOString().slice(0, 10);
+    const label = note?.trim()
+      ? `Descanso planejado cumprido: ${note.trim().slice(0, 80)}`
+      : 'Descanso planejado cumprido como parte do ciclo';
+    this.events?.publish(
+      DomainEvents.HealthPlanAction,
+      new HealthPlanActionEvent(uid, {
+        action: 'planned_rest_day',
+        refId: `rest:${date}`,
+        date,
+        label,
+      }),
+    );
+    return {
+      date,
+      recorded: true,
+      message: 'Descanso registrado como parte do plano — recuperar também faz evoluir.',
+    };
   }
 
   // ------------------------------------------------------------------------------- exportação / exclusão

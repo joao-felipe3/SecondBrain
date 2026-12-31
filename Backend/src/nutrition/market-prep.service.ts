@@ -4,6 +4,7 @@ import { isValidObjectId, Model } from 'mongoose';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { CommitmentsService } from '../routine/commitments/commitments.service';
 import { addDays, isDayKey } from '../routine/routine.util';
+import { DomainEventBus, DomainEvents, HealthPlanActionEvent } from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
 import type {
   AddKitchenReminderDto,
@@ -160,6 +161,7 @@ export class MarketPrepService {
     private readonly nutrition: NutritionService,
     private readonly ledger: GameLedgerService,
     @Optional() private readonly commitments?: CommitmentsService,
+    @Optional() private readonly events?: DomainEventBus,
   ) {}
 
   // -------------------------------------------------------------------------------------------- despensa
@@ -541,6 +543,17 @@ export class MarketPrepService {
 
     doc.steps = doc.steps.map((s) => (s.id === stepId ? { ...s, done } : s));
     await doc.save();
+    if (done && doc.steps.length > 0 && doc.steps.every((s) => s.done)) {
+      this.events?.publish(
+        DomainEvents.HealthPlanAction,
+        new HealthPlanActionEvent(uid, {
+          action: 'batch_prep',
+          refId: `prep:${weekStart}`,
+          date: doc.prepDate,
+          label: `Dia de cozinhar concluído para a semana ${weekStart}`,
+        }),
+      );
+    }
     return toPrepView(doc.toObject(), weekStart);
   }
 

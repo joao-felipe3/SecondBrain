@@ -1,6 +1,7 @@
 import type { GameLedgerService } from '../../../src/gamification/services/game-ledger.service';
 import { MarketPrepService } from '../../../src/nutrition/market-prep.service';
 import { NutritionIntakeService } from '../../../src/nutrition/nutrition-intake.service';
+import { NutritionReviewService } from '../../../src/nutrition/nutrition-review.service';
 import { localToday, weekStartFor } from '../../../src/nutrition/nutrition-today';
 import type { NutritionService } from '../../../src/nutrition/nutrition.service';
 
@@ -85,5 +86,21 @@ describe('Cozinha — "hoje" é o dia local do cliente', () => {
 
     await service.listLogsForDate('u1');
     expect(find).toHaveBeenCalledWith({ userId: { $eq: 'u1' }, date: { $eq: day } });
+  });
+
+  it.each([
+    [LATE_NIGHT, '2026-12-30'],
+    [AFTER_MIDNIGHT, '2026-12-31'],
+  ])('em %s a medida sem data é registrada em %s', async (now, day) => {
+    jest.setSystemTime(new Date(now));
+    const create = jest.fn(async (doc: object) => ({ toObject: () => doc }));
+    const service = new NutritionReviewService(
+      {} as never,
+      { create } as never,
+      {} as never,
+      ledgerAt(BRAZIL),
+    );
+
+    await expect(service.addMeasurement('u1', { weightKg: 70 })).resolves.toMatchObject({ date: day });
   });
 });

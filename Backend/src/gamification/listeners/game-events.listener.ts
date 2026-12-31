@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { resolveCharacterClass } from '../rules/character-classes';
 import {
   DomainEventBus,
@@ -9,6 +9,9 @@ import {
   type AnchorCompletedEvent,
   type AnchorSkippedEvent,
   type AnchorUndoneEvent,
+  type HealthMealCompletedEvent,
+  type HealthPlanActionEvent,
+  type HealthPlanActionKind,
   type LoggedSession,
   type PomodoroSessionLoggedEvent,
   type PomodoroSessionTrackedEvent,
@@ -18,7 +21,7 @@ import {
   type TaskCompletedEvent,
   type TaskRecurringSkippedEvent,
 } from '../../shared/events';
-import { foodDayValue } from '../rules/durability-rules.util';
+import { DURABILITY_TUNING, foodDayValue } from '../rules/durability-rules.util';
 import { SANITY_TUNING } from '../rules/sanity-rules.util';
 import { AnchorService } from '../../routine/anchor.service';
 import { comboActive } from '../../routine/anchor.util';
@@ -27,6 +30,7 @@ import { DurabilityService } from '../services/durability.service';
 import { HpService } from '../services/hp.service';
 import { SanityPressureService } from '../services/sanity-pressure.service';
 import { EffortService } from '../services/effort.service';
+import { EnergyReaderService } from '../services/energy-reader.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { CharacterService, DEFAULT_GAME_USER_ID } from '../services/character.service';
 import { gameStatus } from '../rules/character-snapshot.util';
@@ -88,6 +92,7 @@ export class GameEventsListener {
     private readonly pressure: SanityPressureService,
     private readonly effort: EffortService,
     private readonly events: DomainEventBus,
+    @Optional() private readonly energy?: EnergyReaderService,
   ) {}
 
   /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
@@ -249,6 +254,78 @@ export class GameEventsListener {
     );
     if (granted) {
       this.events.publish(DomainEvents.StudyRewarded, new StudyRewardedEvent(userId, study.sessionId));
+    }
+  }
+
+  /**
+   * Refeição planejada e feita alimenta o pilar Alimentação da Durabilidade pela regularidade,
+   * nunca por quantidade de calorias (Fase 19, item 31). Sair do plano nunca tira HP nem quebra sequência.
+   */
+  @OnDomainEvent(DomainEvents.HealthMealCompleted, { retry: true })
+  async onHealthMealCompleted(event: HealthMealCompletedEvent): Promise<void> {
+    const meal = event?.meal;
+    if (!meal?.fromPlannedSlot || !meal.date) return;
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    await this.durability.recordSignal(
+      userId,
+      'food',
+      DURABILITY_TUNING.upkeepSignal,
+      'upkeep',
+      meal.date,
+    );
+  }
+
+  /**
+   * Gamificação ética de saúde (Fase 19, itens 29, 32 e 33):
+   * XP apenas por planejar, preparar, treinar conforme o plano ou cumprir descanso planejado.
+   * Nunca premia comer menos, treinar além ou perder peso; nunca tira HP nem quebra sequência.
+   * Treinos também descontam o custo estimado da Energia do dia.
+   */
+  @OnDomainEvent(DomainEvents.HealthPlanAction, { retry: true })
+  async onHealthPlanAction(event: HealthPlanActionEvent): Promise<void> {
+    const action = event?.planAction;
+    if (!action?.refId || !action.action) return;
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    const settings = await this.character.settingsOf(userId);
+    if (gameStatus(settings) !== 'active') return;
+
+    const xpTable: Record<HealthPlanActionKind, number> = {
+      meal_plan: 15,
+      batch_prep: 20,
+      weekly_review: 15,
+      planned_workout: 20,
+      planned_rest_day: 15,
+    };
+    const xp = xpTable[action.action] ?? 0;
+    if (!xp) return;
+
+    const occurredAt = new Date();
+    const tz = await this.character.tzOf(userId);
+    const today = localDayKey(occurredAt, tz);
+    const dayKey = /^\d{4}-\d{2}-\d{2}$/.test(action.date) ? action.date : today;
+
+    const recorded = await this.ledger.record({
+      userId,
+      kind: 'bonus',
+      deltas: { xp },
+      idempotencyKey: `${DomainEvents.HealthPlanAction}:${action.action}:${action.refId}`,
+      dayKey,
+      occurredAt,
+      source: { event: DomainEvents.HealthPlanAction, refId: action.refId },
+      explanation: [action.label || 'Ação de cuidado conforme o plano'],
+      meta: { healthAction: action.action },
+    });
+
+    if (
+      recorded &&
+      action.action === 'planned_workout' &&
+      typeof action.energyCost === 'number' &&
+      action.energyCost > 0 &&
+      dayKey === today &&
+      this.energy
+    ) {
+      const clampedCost = Math.min(25, Math.max(1, Math.round(action.energyCost)));
+      await this.energy.spend(userId, clampedCost, 'effort', occurredAt).catch(() => undefined);
     }
   }
 

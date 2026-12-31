@@ -11,8 +11,9 @@
         ref="safeZoneEl"
         :class="{
           'is-camera-zooming': isTransitioning,
+          'is-stepping-back': isCityPeek,
         }"
-        :style="{ transformOrigin: zoomTransformOrigin }"
+        :style="isTransitioning ? { transformOrigin: zoomTransformOrigin } : undefined"
       >
         <!-- IMAGEM DE FUNDO MASTER (16:9) -->
         <img
@@ -23,6 +24,14 @@
           height="3392"
           fetchpriority="high"
           decoding="sync"
+        />
+
+        <!-- O CHÃO → A CIDADE (/city). Antes do resto: quem está em cima do chão continua clicável -->
+        <GuildCityFloor
+          :is-transitioning="isTransitioning"
+          @peek="(on) => (isCityPeek = on)"
+          @update-tooltip="(msg) => (hoverTooltip = msg)"
+          @click="handleCityClick"
         />
 
         <!-- CANVAS DE PARTÍCULAS & VFX (LAREIRA E POEIRA DOURADA 60 FPS) -->
@@ -50,11 +59,6 @@
             @hover="onBackDoorHover"
             @click="handleBackDoorClick"
             @update-tooltip="(msg) => (hoverTooltip = msg)"
-          />
-          <GuildCityDoorPortal
-            :is-transitioning="isTransitioning"
-            @hover="onCityDoorHover"
-            @click="handleCityDoorClick"
           />
           <!-- PORTA DO MEZANINO E ESTANDARTE → GABINETE DO DIA (/day) -->
           <GuildDayDoorPortal
@@ -167,7 +171,7 @@ import GuildTopBanner from '~/features/hall/components/GuildTopBanner.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
 import { useGameOn } from '~/composables/useGameSwitch';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
-import GuildCityDoorPortal from '~/features/hall/components/GuildCityDoorPortal.vue';
+import GuildCityFloor from '~/features/hall/components/GuildCityFloor.vue';
 import GuildDayDoorPortal from '~/features/hall/components/GuildDayDoorPortal.vue';
 import GuildCalendarDoor from '~/features/hall/components/GuildCalendarDoor.vue';
 import GuildSpiralStairPortal from '~/features/hall/components/GuildSpiralStairPortal.vue';
@@ -212,6 +216,8 @@ const isStairDoorHovered = ref(false);
 // Escada em caracol (Sala de Evolução): idem
 const isSpiralStairLit = ref(false);
 const hoverTooltip = ref<string | null>(null);
+/** Ponteiro no chão do salão: a câmera dá um passo atrás, a caminho da cidade. */
+const isCityPeek = ref(false);
 const { isReady: bootstrapReady } = useAppBootstrap();
 const hallAssetLoading = ref(!bootstrapReady.value);
 const hallAssetLoaded = ref(0);
@@ -272,6 +278,7 @@ async function navigateThroughPortal(
       isDayDoorHovered.value = false;
       isStairDoorHovered.value = false;
       isSpiralStairLit.value = false;
+      isCityPeek.value = false;
     }
   }
 }
@@ -399,16 +406,11 @@ function onBackDoorHover() {
   if (!isNavigating.value) zoomTransformOrigin.value = '46.2% 44%';
 }
 
-function onCityDoorHover() {
-  if (!isNavigating.value) zoomTransformOrigin.value = '64% 58%';
-}
-
-async function handleCityDoorClick() {
+async function handleCityClick() {
   if (isNavigating.value) return;
-  await navigateThroughPortal('64% 58%', '/city', () => {
-    playDoorOpenSound(450);
-    playSFX('footsteps-stone');
-  });
+  isCityPeek.value = true;
+  // sem origem própria: afasta pelo mesmo ponto do passo atrás
+  await navigateThroughPortal('', '/city', () => playSFX('footsteps-stone'));
 }
 
 /** Porta do fundo do salão central → Taverna da Guilda (a loja de recompensas). */

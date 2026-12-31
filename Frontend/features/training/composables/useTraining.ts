@@ -1,6 +1,7 @@
 import { ref, type Ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
-import { shiftDateKey, todayMondayKey } from '~/features/home/kitchen.types';
+import { shiftDateKey, todayDateKeyLocal, todayMondayKey } from '~/features/home/kitchen.types';
+import type { TrainingDayImpact } from '~/features/home/health-review.types';
 import type {
   ExerciseItem,
   MacrocycleItem,
@@ -15,6 +16,7 @@ export function useTraining() {
   const exercises = ref<ExerciseItem[]>([]);
   const macrocycles = ref<MacrocycleItem[]>([]);
   const microcycle = ref<MicrocycleWeek | null>(null);
+  const dayImpact = ref<TrainingDayImpact | null>(null);
   const lastRecoveryAlert = ref<{
     sessionId: string;
     warning: string;
@@ -42,14 +44,18 @@ export function useTraining() {
   async function loadAll(targetWeek = weekStart.value) {
     weekStart.value = targetWeek;
     return run(loading, 'Não foi possível carregar o Campo de Treino.', async () => {
-      const [ex, macros, micro] = await Promise.all([
+      const [ex, macros, micro, impact] = await Promise.all([
         get<ExerciseItem[]>('/training/exercises'),
         get<MacrocycleItem[]>('/training/macrocycles'),
         get<MicrocycleWeek>(`/training/microcycles/week?weekStart=${encodeURIComponent(targetWeek)}`),
+        get<TrainingDayImpact>(
+          `/training/day-impact?date=${encodeURIComponent(todayDateKeyLocal())}`,
+        ).catch(() => null),
       ]);
       exercises.value = ex;
       macrocycles.value = macros;
       microcycle.value = micro;
+      dayImpact.value = impact;
       weekStart.value = micro.weekStart;
       return micro;
     });
@@ -266,11 +272,24 @@ export function useTraining() {
     return micro;
   }
 
+  async function markRestDayDone(date = todayDateKeyLocal(), note?: string) {
+    notice.value = null;
+    const res = await run(busy, 'Não foi possível registrar o descanso planejado.', () =>
+      post<{ date: string; recorded: true; message: string }>('/training/microcycles/week/rest-day', {
+        date,
+        note,
+      }),
+    );
+    if (res) notice.value = res.message;
+    return res;
+  }
+
   return {
     weekStart,
     exercises,
     macrocycles,
     microcycle,
+    dayImpact,
     lastRecoveryAlert,
     loading,
     busy,
@@ -292,5 +311,6 @@ export function useTraining() {
     rescheduleSession,
     reserveSessionInRoutine,
     deleteSession,
+    markRestDayDone,
   };
 }

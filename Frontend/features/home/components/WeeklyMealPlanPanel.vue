@@ -164,6 +164,7 @@
 import { computed, ref, watch } from 'vue';
 import {
   formatShortDate,
+  todayDateKeyLocal,
   WEEKDAY_NAMES,
   type MealPlanSlot,
   type MealPlanTemplateSummary,
@@ -212,7 +213,7 @@ const days = computed(() => {
 watch(
   () => props.plan.weekStart,
   () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayDateKeyLocal();
     const hasToday = days.value.some((d) => d.date === today);
     activeDate.value = hasToday ? today : (days.value[0]?.date ?? '');
   },

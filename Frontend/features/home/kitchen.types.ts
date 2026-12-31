@@ -48,6 +48,7 @@ export interface HealthProfile {
   defaultMealSlots: DefaultMealSlot[];
   privacy: { allowHealthAi: boolean };
   numberlessMode: boolean;
+  measurementRemindersEnabled?: boolean;
   nutritionTargets?: NutritionTargetSettings | null;
 }
 
