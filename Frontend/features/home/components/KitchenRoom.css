@@ -1,0 +1,287 @@
+/*
+ * A Cozinha pintada (computador). Sem `.is-room` o palco e o quadro não existem para o layout, e a tela é a de sempre.
+ * As posições são frações de `Cozinha-expandido.webp` (3840×2161); refaça-as se a imagem for trocada.
+ */
+.kitchen-stage,
+.kitchen-board,
+.kitchen-board-scroll {
+  display: contents;
+}
+
+.hero-house-page.is-room {
+  --stage-w: max(100vw, calc(100dvh * 3840 / 2161));
+  --stage-h: calc(var(--stage-w) * 2161 / 3840);
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #0d0806;
+}
+
+.is-room .kitchen-stage {
+  display: block;
+  position: absolute;
+  left: calc((100vw - var(--stage-w)) / 2);
+  top: calc((100dvh - var(--stage-h)) / 2);
+  width: var(--stage-w);
+  height: var(--stage-h);
+  container-type: size;
+}
+
+.is-room .kitchen-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* o cabeçalho vira só o caminho de volta e a porta do mercado (as cestas de verduras) */
+.is-room .hero-house-header {
+  display: contents;
+}
+
+.is-room .hero-house-header h1,
+.is-room .hero-house-subtitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.is-room .wing-pill.is-here,
+.is-room .wing-pill.is-soon {
+  display: none;
+}
+
+.is-room .hero-house-wings,
+.is-room .kitchen-tabs {
+  display: contents;
+}
+
+/* abaixo da barra das salas, que fica no alto à esquerda */
+.is-room .kitchen-back-link,
+.is-room .wing-pill.is-door {
+  position: fixed;
+  top: 4.75rem;
+  left: 1rem;
+  z-index: 3;
+  margin: 0;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  background: #3d291b;
+  border: 1px solid #8a5f34;
+  color: #f8e7c4;
+  font-size: 0.85rem;
+}
+
+.is-room .wing-pill.is-door {
+  top: 7.25rem;
+}
+
+/* cada objeto da sala é um botão, com a plaquinha de madeira ao pé dele */
+.is-room .kitchen-tab,
+.is-room .wing-pill.is-market {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.is-room [data-tab='plan'] {
+  left: 22.6%;
+  top: 37.6%;
+  width: 8.2%;
+  height: 11.4%;
+}
+
+.is-room [data-tab='recipes'] {
+  left: 26.3%;
+  top: 57.5%;
+  width: 10.3%;
+  height: 15.5%;
+}
+
+.is-room [data-tab='intake'] {
+  left: 44.3%;
+  top: 63.5%;
+  width: 11.8%;
+  height: 10.5%;
+}
+
+.is-room [data-tab='review'] {
+  left: 63.6%;
+  top: 53%;
+  width: 9.6%;
+  height: 20%;
+}
+
+.is-room [data-tab='profile'] {
+  left: 72.4%;
+  top: 36%;
+  width: 6%;
+  height: 26%;
+}
+
+.is-room .wing-pill.is-market {
+  left: 12%;
+  top: 59%;
+  width: 13%;
+  height: 16%;
+}
+
+.kitchen-tag {
+  white-space: nowrap;
+}
+
+.is-room .kitchen-tag {
+  padding: 0.3em 0.7em;
+  border-radius: 6px;
+  background: #4a2f1d;
+  border: 1px solid #8a5f34;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  color: #f8e7c4;
+  font-size: max(12px, 0.75cqw);
+  font-weight: 600;
+  transition: transform 0.15s ease;
+}
+
+.is-room .kitchen-tab:hover .kitchen-tag,
+.is-room .kitchen-tab:focus-visible .kitchen-tag,
+.is-room .wing-pill.is-market:hover .kitchen-tag {
+  transform: translateY(-4px);
+}
+
+.is-room .kitchen-tab.is-active .kitchen-tag {
+  background: linear-gradient(180deg, #d99a45, #9c661f);
+  border-color: #f2d08f;
+  color: #fffaf0;
+}
+
+/* o pergaminho do quadro; o canto de baixo à direita é da balança */
+.is-room .kitchen-board {
+  display: block;
+  position: absolute;
+  left: 34%;
+  top: 28.8%;
+  width: 32.2%;
+  height: 29%;
+  clip-path: polygon(0 0, 100% 0, 100% 83%, 91.5% 83%, 91.5% 100%, 0 100%);
+}
+
+.is-room .kitchen-board-scroll {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  padding: 0.4rem 0.6rem 1.5rem;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #a9804f transparent;
+  zoom: 0.85;
+}
+
+/* tinta sobre pergaminho: os painéis são os mesmos, sem os fundos escuros */
+.is-room .kitchen-board {
+  color: #3d2616;
+}
+
+.is-room .kitchen-board :is(h2, h3, h4, strong, label, p, span, small, li, summary, dt, dd) {
+  color: inherit;
+}
+
+.is-room .kitchen-board :is(.kitchen-muted, .week-nav-label span, .day-pill small) {
+  color: #7a5a3c;
+}
+
+.is-room
+  .kitchen-board
+  :is(
+    .kitchen-toolbar,
+    .template-drawer,
+    .recipe-form,
+    .profile-card,
+    .template-item,
+    .meal-day-card,
+    .meal-slot-card,
+    .recipe-card,
+    .day-pill,
+    .filter-pill,
+    .taco-food-row,
+    .macro-compare-row,
+    .cycle-impact-box,
+    .cycle-prep-callout,
+    .ethics-note-box,
+    .peri-workout-item,
+    .trend-chip-card,
+    .kitchen-loading,
+    .kitchen-empty,
+    .meso-card
+  ) {
+  /* sem fundo: o pergaminho é um só, e o recorte do canto da balança não aparece */
+  background: transparent;
+  border-color: rgba(122, 82, 42, 0.28);
+  box-shadow: none;
+  color: #3d2616;
+}
+
+.is-room .kitchen-board :is(.kitchen-input, .kitchen-select, textarea, input:not([type='checkbox'])) {
+  background: #fffaf0;
+  border-color: rgba(122, 82, 42, 0.45);
+  color: #3d2616;
+}
+
+.is-room
+  .kitchen-board
+  :is(.kitchen-btn.is-ghost, .kitchen-btn.is-secondary, .kitchen-btn.is-planb, .kitchen-btn.is-danger) {
+  background: rgba(122, 82, 42, 0.12);
+  border-color: rgba(122, 82, 42, 0.45);
+  color: #4a2a12;
+}
+
+.is-room .kitchen-board .kitchen-btn.is-danger {
+  border-color: #a3382e;
+  color: #8a241b;
+}
+
+.is-room .kitchen-board .kitchen-btn.is-primary {
+  color: #fffaf0;
+}
+
+.is-room .kitchen-board :is(.day-pill.is-active, .filter-pill.is-active) {
+  background: rgba(194, 135, 56, 0.35);
+  border-color: #8c5a1e;
+}
+
+.is-room
+  .kitchen-board
+  :is(.slot-time, .context-chip, .day-progress-pill, .macro-status-pill, .slot-badge, .slot-warnings) {
+  background: rgba(122, 82, 42, 0.12);
+  color: #5a3517;
+}
+
+.is-room .kitchen-board .macro-compare-head {
+  color: #7a5a3c;
+}
+
+.is-room .kitchen-board .kitchen-banner.is-notice {
+  color: #24511d;
+}
+
+.is-room .kitchen-board .kitchen-banner.is-error {
+  color: #8a241b;
+}
+
+.is-room .kitchen-board .meal-days-grid {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
