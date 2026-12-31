@@ -14,6 +14,7 @@ const WHERE = {
   focus: 'Você está em foco. Sua missão agora:',
   break: 'É hora da pausa. Que tal:',
   contract: 'Você fez um contrato de foco (bloqueio duro). O combinado:',
+  protected: 'O combinado:',
   lock: 'A fonte está trancada até você encerrar o dia, ou até usar um passe. Agora:',
   'escalation-warn': 'Escalada no dia (aviso). Sua intenção era:',
   'escalation-soft': 'Reincidência de hoje (bloqueio suave). Sua intenção era:',
@@ -96,7 +97,7 @@ window.__TAURI__.core.invoke('intention').then((prompt) => {
     document.getElementById('emergency').hidden = document.getElementById('reason').hidden = false;
     complain('Escalada do dia ativa nesta categoria. Volta ao padrão amanhã.');
   }
-  if (prompt.phase === 'escalation-soft') {
+  if (prompt.phase === 'escalation-soft' || prompt.phase === 'protected') {
     document.querySelector('[data-choice="pass"]').textContent = 'Deixar passar por 15 min';
   }
   if (prompt.offer) {

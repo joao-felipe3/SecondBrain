@@ -14,7 +14,7 @@ use crate::{
     intention::{message, rule_for, Choice, SNOOZE_MS},
     lock::{hold, Cover, Hold, Offer, LOCK},
     matcher::{classify, is_fixed, listed_domain, Front},
-    model::{FocusPhase, SyncData, CONTRACT},
+    model::{FocusPhase, SyncData, CONTRACT, PROTECTED},
 };
 
 /// Num bloqueio suave por escalada (ou contrato antigo), "deixar passar" libera a fonte só por um tempo.
@@ -27,7 +27,7 @@ pub fn is_hard_phase(phase: &str) -> bool {
 
 /// Até quando "deixar passar" libera a fonte.
 pub fn pass_until(phase: &str, ends_at: u64, now: u64) -> u64 {
-    if matches!(phase, CONTRACT | ESCALATION_WARN | ESCALATION_SOFT) {
+    if matches!(phase, CONTRACT | ESCALATION_WARN | ESCALATION_SOFT | PROTECTED) {
         ends_at.min(now + CONTRACT_PASS_MS.min(ESCALATION_PASS_MS))
     } else {
         ends_at
@@ -93,6 +93,10 @@ pub struct SiteChoice {
 
 /// A frase da tela: a da regra da pessoa, a tarefa em foco ou, na pausa, um descanso sem tela.
 pub fn reminder(sync: &SyncData, phase: &FocusPhase, category: Option<&str>) -> String {
+    // nem a regra nem a tarefa aparecem: a tela não pode sugerir o motivo da reserva
+    if phase.phase == PROTECTED {
+        return "Este horário está reservado".into();
+    }
     if phase.is_break() {
         return "Descansar a vista: levante, beba água, olhe para longe".into();
     }
@@ -143,9 +147,6 @@ pub fn site_block(
 ) -> Option<SiteBlock> {
     let host = front.host?;
     let exe = front.exe;
-    if sync.is_protected_silenced(now) {
-        return None;
-    }
     match hold(sync, front, now) {
         Hold::Free => {}
         Hold::Opened => return None,
@@ -177,6 +178,7 @@ pub fn site_block(
             escalation.level(&sync.escalation, cat, &today)
         })
         .flatten();
+    let protected = sync.protected_phase(now).filter(|_| !fixed && category.is_some());
     let chosen = match (phase, escalated) {
         // contrato é sempre bloqueio duro e vence o resto
         (Some(p), _) if p.phase == CONTRACT => Some(p),
@@ -190,6 +192,7 @@ pub fn site_block(
                 .filter(|f| now < f.ends_at && !f.is_break())
                 .and_then(|f| f.task_name.clone()),
         }),
+        _ if protected.is_some() => protected,
         (Some(p), _) => Some(p),
         (None, Some(EscalationLevel::Soft)) => Some(FocusPhase {
             phase: ESCALATION_SOFT.into(),
@@ -394,17 +397,42 @@ pub mod tests {
     }
 
     #[test]
-    fn tempo_protegido_silencia_bloqueios_ate_terminar() {
-        let mut sync = session("focus", 10_000);
+    fn tempo_protegido_cobre_as_distracoes_ate_terminar_sem_dizer_o_motivo() {
+        let mut sync = session("focus", 0);
+        sync.rules = vec![rule("r", Some("social"), "show-intention")];
         sync.protected_window = Some(crate::model::ProtectedWindowSync {
             active: true,
-            until_ms: Some(5_000),
+            until_ms: Some(5_000_000),
             silence_distractions: true,
         });
-        assert!(block(&sync, "x.com", 2_000).is_none());
-        assert!(!sync.may_intervene(2_000));
-        // Quando a janela termina (now >= until_ms), o bloqueio volta ao normal
-        assert!(block(&sync, "x.com", 5_000).is_some());
-        assert!(sync.may_intervene(5_000));
+        // vale fora do cronômetro e com os interruptores da sessão desligados
+        sync.soft_block = SoftBlock { focus: false, breaks: false };
+        let found = block(&sync, "x.com", 2_000).unwrap();
+        assert_eq!(
+            (found.phase.as_str(), found.message.as_str(), found.hard, found.ends_at),
+            (PROTECTED, "Este horário está reservado", false, 5_000_000)
+        );
+        assert_eq!(block(&sync, "estudo.com", 2_000), None);
+        assert_eq!(block(&sync, "x.com", 5_000_000), None);
+        // "deixar passar" vale 15 minutos, e não a janela toda
+        assert_eq!(pass_until(PROTECTED, 5_000_000, 0), CONTRACT_PASS_MS);
+
+        sync.protected_window.as_mut().unwrap().silence_distractions = false;
+        assert_eq!(block(&sync, "x.com", 2_000), None);
+    }
+
+    #[test]
+    fn tempo_protegido_nao_abre_o_contrato_nem_cobre_a_lista_fixa() {
+        let mut sync = session("focus", 0);
+        sync.protected_window = Some(crate::model::ProtectedWindowSync {
+            active: true,
+            until_ms: None,
+            silence_distractions: true,
+        });
+        sync.fixed_allowlist = vec![Pattern { match_type: "domain".into(), pattern: "chamada.x.com".into() }];
+        assert_eq!(block(&sync, "chamada.x.com", 100), None);
+        assert_eq!(block(&sync, "x.com", 100).unwrap().phase, PROTECTED);
+        sync.contract = Some(crate::contract::tests::contract(100, 1_000_000_000));
+        assert_eq!(block(&sync, "x.com", 100).unwrap().phase, CONTRACT);
     }
 }

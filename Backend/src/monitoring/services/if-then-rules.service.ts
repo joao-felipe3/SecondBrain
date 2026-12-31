@@ -88,7 +88,9 @@ export class IfThenRulesService {
               ? 'Escalada no dia: bloqueio suave'
               : dto.phase === 'escalation-hard'
                 ? 'Escalada no dia: bloqueio duro'
-                : 'Bloqueio suave no foco';
+                : dto.phase === 'protected'
+                  ? 'Bloqueio suave em horário reservado'
+                  : 'Bloqueio suave no foco';
       const actionType =
         dto.phase === 'escalation-hard'
           ? 'hard-block'
