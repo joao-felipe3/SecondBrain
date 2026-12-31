@@ -96,20 +96,21 @@ describe('training-integration.rules (Fase 19 — Item 29)', () => {
 });
 
 describe('TrainingService — descanso planejado (Item 32)', () => {
-  it('publica HealthPlanActionEvent planned_rest_day ao confirmar descanso do plano', () => {
+  it('publica HealthPlanActionEvent planned_rest_day ao confirmar descanso do plano', async () => {
     const publish = jest.fn();
     const svc = new TrainingService(
       {} as never,
       {} as never,
       {} as never,
       {} as never,
+      { getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }) } as never,
       undefined,
       undefined,
       undefined,
       { publish } as never,
     );
 
-    const res = svc.markRestDayDone('user-1', '2026-05-12', 'Mobilidade leve');
+    const res = await svc.markRestDayDone('user-1', '2026-05-12', 'Mobilidade leve');
     expect(res.recorded).toBe(true);
     expect(res.date).toBe('2026-05-12');
     expect(publish).toHaveBeenCalledTimes(1);

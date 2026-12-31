@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException, Optional } from '@n
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { CommitmentsService } from '../routine/commitments/commitments.service';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
+import { localToday } from '../gamification/services/local-today';
 import { RoutineService } from '../routine/routine.service';
 import { addDays, isDayKey } from '../routine/routine.util';
 import { DomainEventBus, DomainEvents, HealthPlanActionEvent } from '../shared/events';
@@ -34,6 +36,7 @@ import {
   trainingMondayOf,
   type ActiveCycleContext,
 } from './training.rules';
+import { trainingWeekFor } from './training-today';
 import {
   DEFAULT_EXERCISE_SEEDS,
   type MesocycleData,
@@ -183,6 +186,7 @@ export class TrainingService {
     @InjectModel(TrainingMacrocycle.name) private readonly macroModel: Model<TrainingMacrocycle>,
     @InjectModel(TrainingMicrocycle.name) private readonly microModel: Model<TrainingMicrocycle>,
     private readonly routine: RoutineService,
+    private readonly ledger: GameLedgerService,
     @Optional() private readonly commitments?: CommitmentsService,
     @Optional() private readonly workouts?: TrainingWorkoutService,
     @Optional()
@@ -327,7 +331,7 @@ export class TrainingService {
     const title = dto.title?.trim();
     if (!title) throw new BadRequestException('Informe o nome do macrociclo.');
     if (!isDayKey(dto.targetDate)) throw new BadRequestException('Data-alvo inválida.');
-    const startDate = trainingMondayOf(dto.startDate);
+    const startDate = await trainingWeekFor(this.ledger, uid, dto.startDate);
     const isActive = dto.active !== false;
 
     if (isActive) {
@@ -403,7 +407,7 @@ export class TrainingService {
     const defaultStart = lastMeso
       ? addDays(lastMeso.startDate, lastMeso.weeksCount * 7)
       : macro.startDate;
-    const startDate = trainingMondayOf(dto.startDate ?? defaultStart);
+    const startDate = await trainingWeekFor(this.ledger, uid, dto.startDate ?? defaultStart);
     const weeksCount = dto.weeksCount ?? 4;
     const weeks = buildMesocycleWeeks(
       startDate,
@@ -535,7 +539,7 @@ export class TrainingService {
 
   async getMicrocycleWeek(userId: string | undefined, weekStartRaw?: string): Promise<MicrocycleView> {
     const uid = userIdOr(userId);
-    const weekStart = trainingMondayOf(weekStartRaw);
+    const weekStart = await trainingWeekFor(this.ledger, uid, weekStartRaw);
     const [doc, ctx] = await Promise.all([
       this.microModel
         .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
@@ -570,7 +574,7 @@ export class TrainingService {
   ): Promise<MicrocycleView> {
     const uid = userIdOr(userId);
     if (!isDayKey(dto.date)) throw new BadRequestException('Data da sessão inválida.');
-    const weekStart = trainingMondayOf(dto.weekStart ?? dto.date);
+    const weekStart = await trainingWeekFor(this.ledger, uid, dto.weekStart ?? dto.date);
     const ctx = await this.activeMacroContext(uid, weekStart);
     const micro = await this.ensureMicrocycle(uid, weekStart, ctx);
 
@@ -612,7 +616,7 @@ export class TrainingService {
     dto: UpdateMicrocycleSessionDto,
   ): Promise<MicrocycleView> {
     const uid = userIdOr(userId);
-    const weekStart = trainingMondayOf(dto.weekStart);
+    const weekStart = await trainingWeekFor(this.ledger, uid, dto.weekStart);
     const ctx = await this.activeMacroContext(uid, weekStart);
     const micro = await this.microModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
@@ -682,7 +686,7 @@ export class TrainingService {
   ): Promise<RescheduleResult> {
     const uid = userIdOr(userId);
     if (!isDayKey(dto.targetDate)) throw new BadRequestException('Nova data inválida.');
-    const weekStart = trainingMondayOf(dto.weekStart ?? dto.targetDate);
+    const weekStart = await trainingWeekFor(this.ledger, uid, dto.weekStart ?? dto.targetDate);
     const ctx = await this.activeMacroContext(uid, weekStart);
     const micro = await this.microModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
@@ -738,7 +742,7 @@ export class TrainingService {
     weekStartRaw?: string,
   ): Promise<MicrocycleView> {
     const uid = userIdOr(userId);
-    const weekStart = trainingMondayOf(weekStartRaw);
+    const weekStart = await trainingWeekFor(this.ledger, uid, weekStartRaw);
     const ctx = await this.activeMacroContext(uid, weekStart);
     const micro = await this.microModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
@@ -781,7 +785,7 @@ export class TrainingService {
     weekStartRaw?: string,
   ): Promise<MicrocycleView> {
     const uid = userIdOr(userId);
-    const weekStart = trainingMondayOf(weekStartRaw);
+    const weekStart = await trainingWeekFor(this.ledger, uid, weekStartRaw);
     const ctx = await this.activeMacroContext(uid, weekStart);
     const micro = await this.microModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
@@ -798,7 +802,7 @@ export class TrainingService {
   /** Impacto do treino na capacidade e na Energia do dia (Fase 19, item 29). */
   async getDayImpact(userId: string | undefined, dateRaw?: string): Promise<TrainingDayImpact> {
     const uid = userIdOr(userId);
-    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : new Date().toISOString().slice(0, 10);
+    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : await localToday(this.ledger, uid);
     const weekStart = trainingMondayOf(date);
     const [micro, workoutRows] = await Promise.all([
       this.getMicrocycleWeek(uid, weekStart),
@@ -837,13 +841,13 @@ export class TrainingService {
    * Registra um dia de descanso/recuperação planejado como cumprido (Fase 19, item 32).
    * Descanso vale como parte do plano (XP ético idempotente por data).
    */
-  markRestDayDone(
+  async markRestDayDone(
     userId: string | undefined,
     dateRaw?: string,
     note?: string,
-  ): { date: string; recorded: true; message: string } {
+  ): Promise<{ date: string; recorded: true; message: string }> {
     const uid = userIdOr(userId);
-    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : new Date().toISOString().slice(0, 10);
+    const date = dateRaw && isDayKey(dateRaw) ? dateRaw : await localToday(this.ledger, uid);
     const label = note?.trim()
       ? `Descanso planejado cumprido: ${note.trim().slice(0, 80)}`
       : 'Descanso planejado cumprido como parte do ciclo';

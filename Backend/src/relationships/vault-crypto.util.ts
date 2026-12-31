@@ -1,4 +1,11 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, scrypt } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  randomInt,
+  scrypt,
+} from 'node:crypto';
 import type { EncryptedEnvelope, WrappedDekEnvelope } from './relationships.types';
 
 const DEK_BYTES = 32;
@@ -29,10 +36,9 @@ export function hashSessionToken(token: string): string {
  * exibido uma única vez na criação do Diário Trancado (Item 40).
  */
 export function generateRecoveryCode(): string {
-  const bytes = randomBytes(16);
   const chars: string[] = [];
   for (let i = 0; i < 16; i += 1) {
-    chars.push(RECOVERY_ALPHABET[bytes[i] % RECOVERY_ALPHABET.length]);
+    chars.push(RECOVERY_ALPHABET[randomInt(0, RECOVERY_ALPHABET.length)]);
   }
   return `${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}-${chars.slice(8, 12).join('')}-${chars.slice(12, 16).join('')}`;
 }

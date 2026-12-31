@@ -3,9 +3,9 @@ import { useApiFetch } from '~/composables/useApiFetch';
 import type { VaultSetupResponse, VaultStatus, VaultUnlockResponse } from '../relationships.types';
 import {
   createPlatformBiometricCredential,
-  readLocalBiometric,
+  readLocalBiometricId,
   verifyPlatformBiometric,
-  writeLocalBiometric,
+  writeLocalBiometricId,
 } from '../vault-biometric.util';
 
 /** Sessão do Diário Trancado (Item 40): token somente em memória, auto-bloqueio e biometria WebAuthn. */
@@ -61,7 +61,7 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
       });
       localBioAvailable.value = Boolean(
         vaultStatus.value?.biometricEnabled &&
-        readLocalBiometric()?.credentialId === vaultStatus.value.biometricCredentialId,
+        readLocalBiometricId() === vaultStatus.value.biometricCredentialId,
       );
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Não foi possível verificar o Diário Trancado.';
@@ -161,15 +161,12 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
     notice.value = null;
     return run('Não foi possível ativar a biometria neste aparelho.', async () => {
       const credentialId = await createPlatformBiometricCredential();
-      const res = await apiRequest<{ biometricSecret: string; status: VaultStatus }>(
-        '/relationships/vault/biometric/register',
-        {
-          method: 'POST',
-          headers: vaultHeaders(),
-          body: { credentialId, label: 'Biometria deste aparelho' },
-        },
-      );
-      writeLocalBiometric({ credentialId, biometricSecret: res.biometricSecret });
+      const res = await apiRequest<{ status: VaultStatus }>('/relationships/vault/biometric/register', {
+        method: 'POST',
+        headers: vaultHeaders(),
+        body: { credentialId, label: 'Biometria deste aparelho' },
+      });
+      writeLocalBiometricId(credentialId);
       vaultStatus.value = res.status;
       localBioAvailable.value = true;
       notice.value = 'Biometria ativada para destrancar este aparelho com rapidez.';
@@ -178,16 +175,20 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
   }
 
   async function unlockWithBiometric() {
-    const stored = readLocalBiometric();
-    if (!stored) {
+    const credentialId = readLocalBiometricId();
+    if (!credentialId) {
       error.value = 'Biometria indisponível neste aparelho. Use sua senha do Diário.';
       return null;
     }
     return run('Não foi possível destrancar com biometria.', async () => {
-      await verifyPlatformBiometric(stored.credentialId);
+      const { challenge } = await apiRequest<{ challenge: string }>(
+        '/relationships/vault/biometric/challenge',
+        { method: 'POST' },
+      );
+      await verifyPlatformBiometric(credentialId, challenge);
       const res = await apiRequest<VaultUnlockResponse>('/relationships/vault/unlock/biometric', {
         method: 'POST',
-        body: stored,
+        body: { credentialId, challenge },
       });
       vaultToken.value = res.vaultToken;
       vaultStatus.value = res.status;
@@ -204,7 +205,7 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
       }),
     );
     if (res) {
-      writeLocalBiometric(null);
+      writeLocalBiometricId(null);
       vaultStatus.value = res;
       localBioAvailable.value = false;
       notice.value = 'Biometria desativada.';

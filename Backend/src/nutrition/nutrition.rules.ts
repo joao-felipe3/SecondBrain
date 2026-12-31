@@ -1,4 +1,4 @@
-import { addDays, isDayKey, type RoutineBlockData } from '../routine/routine.util';
+import { addDays, type RoutineBlockData } from '../routine/routine.util';
 import type {
   DefaultMealSlot,
   MealLocation,
@@ -68,12 +68,10 @@ export function normalizeTrainingDays(days: readonly number[] | undefined): numb
 }
 
 /** Retorna a chave AAAA-MM-DD da segunda-feira da semana que contém `dateKey`. */
-export function mondayOfWeek(dateKey?: string): string {
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const safe = dateKey && isDayKey(dateKey) ? dateKey : todayKey;
-  const dow = new Date(`${safe}T12:00:00.000Z`).getUTCDay();
+export function mondayOfWeek(dateKey: string): string {
+  const dow = new Date(`${dateKey}T12:00:00.000Z`).getUTCDay();
   const offsetToMonday = dow === 0 ? -6 : 1 - dow;
-  return addDays(safe, offsetToMonday);
+  return addDays(dateKey, offsetToMonday);
 }
 
 export function dayOfWeekOf(dateKey: string): number {

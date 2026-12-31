@@ -163,9 +163,16 @@ describe('NutritionReviewService (Itens 34 e 35)', () => {
       }),
     };
     const publish = jest.fn();
-    const svc = new NutritionReviewService(reviewModel as never, {} as never, {} as never, undefined, {
-      publish,
-    } as never);
+    const svc = new NutritionReviewService(
+      reviewModel as never,
+      {} as never,
+      {} as never,
+      { getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }) } as never,
+      undefined,
+      {
+        publish,
+      } as never,
+    );
 
     const view = await svc.saveWeeklyReview('user-1', '2026-05-13', {
       blockers: ['outside_home', 'cooking'],
@@ -199,7 +206,12 @@ describe('NutritionReviewService (Itens 34 e 35)', () => {
         measurementRemindersEnabled: false,
       }),
     };
-    const svc = new NutritionReviewService({} as never, measurementModel as never, nutrition as never);
+    const svc = new NutritionReviewService(
+      {} as never,
+      measurementModel as never,
+      nutrition as never,
+      { getState: jest.fn().mockResolvedValue({ tzOffsetMinutes: 180 }) } as never,
+    );
 
     const overview = await svc.listMeasurements('user-1');
     expect(overview.remindersEnabled).toBe(false);

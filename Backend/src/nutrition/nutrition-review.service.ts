@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { addDays, isDayKey } from '../routine/routine.util';
 import { DomainEventBus, DomainEvents, HealthPlanActionEvent } from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
@@ -12,7 +13,7 @@ import {
   type BodyMeasurementTrend,
   type CycleMealSyncResult,
 } from './nutrition-review.rules';
-import { mondayOfWeek } from './nutrition.rules';
+import { localToday, weekStartFor } from './nutrition-today';
 import { NutritionService } from './nutrition.service';
 import { BodyMeasurement } from './schemas/body-measurement.schema';
 import {
@@ -114,6 +115,7 @@ export class NutritionReviewService {
     @InjectModel(BodyMeasurement.name)
     private readonly measurementModel: Model<BodyMeasurement>,
     private readonly nutrition: NutritionService,
+    private readonly ledger: GameLedgerService,
     @Optional() private readonly training?: TrainingService,
     @Optional() private readonly events?: DomainEventBus,
   ) {}
@@ -122,7 +124,7 @@ export class NutritionReviewService {
 
   async getCycleSync(userId: string | undefined, weekStartRaw?: string): Promise<CycleMealSyncResult> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const nextWeekStart = addDays(weekStart, 7);
 
     const [mealPlan, currentMicro, nextMicro] = await Promise.all([
@@ -163,7 +165,7 @@ export class NutritionReviewService {
     dto: UpsertWeeklyHealthReviewDto,
   ): Promise<WeeklyHealthReviewView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const oneAdjustment = dto.oneAdjustment?.trim();
     if (!oneAdjustment) {
       throw new BadRequestException('Escolha 1 ajuste concreto para a próxima semana.');
@@ -194,7 +196,7 @@ export class NutritionReviewService {
       new HealthPlanActionEvent(uid, {
         action: 'weekly_review',
         refId: `review:${weekStart}`,
-        date: now.toISOString().slice(0, 10),
+        date: await localToday(this.ledger, uid),
         label: `Revisão semanal de 5 min concluída (${weekStart})`,
       }),
     );
@@ -245,7 +247,7 @@ export class NutritionReviewService {
       throw new BadRequestException('Informe ao menos uma medida para registrar.');
     }
 
-    const date = dto.date && isDayKey(dto.date) ? dto.date : new Date().toISOString().slice(0, 10);
+    const date = dto.date && isDayKey(dto.date) ? dto.date : await localToday(this.ledger, uid);
     const created = await this.measurementModel.create({
       userId: uid,
       date,

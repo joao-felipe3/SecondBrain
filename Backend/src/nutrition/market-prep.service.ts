@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { CommitmentsService } from '../routine/commitments/commitments.service';
 import { addDays, isDayKey } from '../routine/routine.util';
 import { DomainEventBus, DomainEvents, HealthPlanActionEvent } from '../shared/events';
@@ -23,7 +24,7 @@ import {
   type ExpiringRecipeSuggestion,
   type PantryExpiryState,
 } from './market-prep.rules';
-import { mondayOfWeek } from './nutrition.rules';
+import { localToday, weekStartFor } from './nutrition-today';
 import { NutritionService } from './nutrition.service';
 import type { GroceryAisle } from './nutrition.types';
 import {
@@ -82,10 +83,6 @@ function asRec(val: unknown): Record<string, unknown> {
 
 function asStr(val: unknown, fallback = ''): string {
   return typeof val === 'string' ? val : fallback;
-}
-
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function assertObjectId(id: string, label: string): void {
@@ -162,6 +159,7 @@ export class MarketPrepService {
     @InjectModel(ShoppingList.name) private readonly shoppingModel: Model<ShoppingList>,
     @InjectModel(BatchPrepPlan.name) private readonly prepModel: Model<BatchPrepPlan>,
     private readonly nutrition: NutritionService,
+    private readonly ledger: GameLedgerService,
     @Optional() private readonly commitments?: CommitmentsService,
     @Optional() private readonly events?: DomainEventBus,
   ) {}
@@ -170,7 +168,7 @@ export class MarketPrepService {
 
   async getPantryOverview(userId: string | undefined): Promise<PantryOverview> {
     const uid = userIdOr(userId);
-    const todayKey = todayIsoDate();
+    const todayKey = await localToday(this.ledger, uid);
     const [rawItems, recipes] = await Promise.all([
       this.pantryModel
         .find({ userId: { $eq: uid } })
@@ -206,7 +204,7 @@ export class MarketPrepService {
       expiresOn,
       notes: (dto.notes ?? '').trim(),
     });
-    return toPantryView(created.toObject(), todayIsoDate());
+    return toPantryView(created.toObject(), await localToday(this.ledger, uid));
   }
 
   async updatePantryItem(
@@ -251,7 +249,7 @@ export class MarketPrepService {
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Item da despensa não encontrado.');
-    return toPantryView(updated, todayIsoDate());
+    return toPantryView(updated, await localToday(this.ledger, uid));
   }
 
   async removePantryItem(
@@ -269,7 +267,7 @@ export class MarketPrepService {
 
   async getShoppingList(userId: string | undefined, weekStartRaw?: string): Promise<ShoppingListView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const existing = await this.shoppingModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .lean()
@@ -283,7 +281,7 @@ export class MarketPrepService {
     weekStartRaw?: string,
   ): Promise<ShoppingListView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const [plan, recipes, pantryOverview, existing] = await Promise.all([
       this.nutrition.getWeekPlan(uid, weekStart),
       this.nutrition.listRecipes(uid, { includeArchived: true }),
@@ -317,7 +315,7 @@ export class MarketPrepService {
     dto: AddShoppingItemDto,
   ): Promise<ShoppingListView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(dto.weekStart);
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart);
     const name = dto.name?.trim();
     if (!name) throw new BadRequestException('Informe o nome do item.');
 
@@ -354,7 +352,7 @@ export class MarketPrepService {
     dto: UpdateShoppingItemDto,
   ): Promise<ShoppingListView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(dto.weekStart);
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart);
     const doc = await this.shoppingModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .exec();
@@ -393,7 +391,7 @@ export class MarketPrepService {
     weekStartRaw?: string,
   ): Promise<ShoppingListView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const doc = await this.shoppingModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .exec();
@@ -408,7 +406,7 @@ export class MarketPrepService {
 
   async getBatchPrepPlan(userId: string | undefined, weekStartRaw?: string): Promise<BatchPrepPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const existing = await this.prepModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .lean()
@@ -422,7 +420,7 @@ export class MarketPrepService {
     dto: GenerateBatchPrepDto,
   ): Promise<BatchPrepPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(dto.weekStart);
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart);
     const existing = await this.prepModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .lean()
@@ -476,7 +474,7 @@ export class MarketPrepService {
     dto: ReservePrepBlockDto,
   ): Promise<BatchPrepPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(dto.weekStart);
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart);
     await this.getBatchPrepPlan(uid, weekStart);
     const doc = await this.prepModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
@@ -534,7 +532,7 @@ export class MarketPrepService {
     weekStartRaw?: string,
   ): Promise<BatchPrepPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const doc = await this.prepModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .exec();
@@ -566,7 +564,7 @@ export class MarketPrepService {
     weekStartRaw?: string,
   ): Promise<BatchPrepPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(weekStartRaw);
+    const weekStart = await weekStartFor(this.ledger, uid, weekStartRaw);
     const doc = await this.prepModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .exec();
@@ -585,7 +583,7 @@ export class MarketPrepService {
     dto: AddKitchenReminderDto,
   ): Promise<BatchPrepPlanView> {
     const uid = userIdOr(userId);
-    const weekStart = mondayOfWeek(dto.weekStart);
+    const weekStart = await weekStartFor(this.ledger, uid, dto.weekStart);
     if (!isDayKey(dto.remindDate)) throw new BadRequestException('Data do lembrete inválida.');
     await this.getBatchPrepPlan(uid, weekStart);
     const doc = await this.prepModel

@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
+import { localToday } from '../gamification/services/local-today';
 import { addDays, isDayKey } from '../routine/routine.util';
 import { DomainEventBus, DomainEvents, HealthPlanActionEvent } from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
@@ -26,6 +28,7 @@ import {
   type WorkoutRecordInput,
 } from './training-workout.rules';
 import { estimateWorkoutEnergyCost } from './training-integration.rules';
+import { trainingWeekFor } from './training-today';
 import { diffDaysKeys, findMesocycleWeekForDate, trainingMondayOf } from './training.rules';
 import type {
   CardioEntryData,
@@ -122,10 +125,6 @@ function asId(val: unknown): string | null {
     return s && s !== '[object Object]' ? s : null;
   }
   return null;
-}
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function normalizeExercises(
@@ -258,6 +257,7 @@ export class TrainingWorkoutService {
     private readonly macroModel: Model<TrainingMacrocycle>,
     @InjectModel(TrainingMicrocycle.name)
     private readonly microModel: Model<TrainingMicrocycle>,
+    private readonly ledger: GameLedgerService,
     @Optional() private readonly events?: DomainEventBus,
   ) {}
 
@@ -287,7 +287,7 @@ export class TrainingWorkoutService {
       if (existing) return toWorkoutView(existing);
     }
 
-    const date = dto.date && isDayKey(dto.date) ? dto.date : todayKey();
+    const date = dto.date && isDayKey(dto.date) ? dto.date : await localToday(this.ledger, uid);
     const weekStart = trainingMondayOf(date);
     const exercises = normalizeExercises(dto.exercises);
     const cardio = normalizeCardio(dto.cardio);
@@ -346,7 +346,7 @@ export class TrainingWorkoutService {
     weekStartRaw: string,
     sessionId: string,
   ): Promise<void> {
-    const weekStart = trainingMondayOf(weekStartRaw);
+    const weekStart = await trainingWeekFor(this.ledger, uid, weekStartRaw);
     const micro = await this.microModel
       .findOne({ userId: { $eq: uid }, weekStart: { $eq: weekStart } })
       .exec();
@@ -372,7 +372,7 @@ export class TrainingWorkoutService {
     dto: ProgressionPreviewDto,
   ): Promise<{ weekStart: string; isDeloadWeek: boolean; suggestions: ProgressionSuggestion[] }> {
     const uid = userIdOr(userId);
-    const weekStart = trainingMondayOf(dto.weekStart);
+    const weekStart = await trainingWeekFor(this.ledger, uid, dto.weekStart);
 
     const [workoutsRaw, activeMacro, painLogsRaw] = await Promise.all([
       this.workoutModel
@@ -411,7 +411,7 @@ export class TrainingWorkoutService {
       return { id: v.id, date: v.date, weekStart: v.weekStart, exercises: v.exercises };
     });
 
-    const today = todayKey();
+    const today = await localToday(this.ledger, uid);
     const recentPainExercises = new Set(
       painLogsRaw
         .map(toPainView)
@@ -443,7 +443,7 @@ export class TrainingWorkoutService {
 
   async getAnalytics(userId: string | undefined, weekStartRaw?: string): Promise<TrainingAnalyticsView> {
     const uid = userIdOr(userId);
-    const weekStart = trainingMondayOf(weekStartRaw);
+    const weekStart = await trainingWeekFor(this.ledger, uid, weekStartRaw);
     const weekEnd = addDays(weekStart, 6);
 
     const docs = await this.workoutModel
@@ -499,7 +499,7 @@ export class TrainingWorkoutService {
     dto: CreatePainLogDto,
   ): Promise<{ log: PainLogView; guidance: PainSafetyGuidance }> {
     const uid = userIdOr(userId);
-    const date = dto.date && isDayKey(dto.date) ? dto.date : todayKey();
+    const date = dto.date && isDayKey(dto.date) ? dto.date : await localToday(this.ledger, uid);
     const exerciseName = dto.exerciseName?.trim() || null;
 
     const created = await this.painModel.create({

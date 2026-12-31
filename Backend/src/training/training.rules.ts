@@ -1,4 +1,4 @@
-import { addDays, buildDayBudget, isDayKey, type RoutineBlockData } from '../routine/routine.util';
+import { addDays, buildDayBudget, type RoutineBlockData } from '../routine/routine.util';
 import type {
   MesocycleData,
   MesocycleFocus,
@@ -10,12 +10,10 @@ import type {
 
 const DAY_MS = 86_400_000;
 
-export function trainingMondayOf(dateKey?: string): string {
-  const today = new Date().toISOString().slice(0, 10);
-  const safe = dateKey && isDayKey(dateKey) ? dateKey : today;
-  const dow = new Date(`${safe}T12:00:00.000Z`).getUTCDay();
+export function trainingMondayOf(dateKey: string): string {
+  const dow = new Date(`${dateKey}T12:00:00.000Z`).getUTCDay();
   const offset = dow === 0 ? -6 : 1 - dow;
-  return addDays(safe, offset);
+  return addDays(dateKey, offset);
 }
 
 export function trainingDayOfWeek(dateKey: string): number {

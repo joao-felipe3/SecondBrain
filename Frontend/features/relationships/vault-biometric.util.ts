@@ -1,30 +1,21 @@
-const BIOMETRIC_STORAGE_KEY = 'secondbrain:vault:bio:v1';
+const BIOMETRIC_CREDENTIAL_KEY = 'secondbrain:vault:credential-id:v1';
 
-export interface StoredBiometricHandle {
-  credentialId: string;
-  biometricSecret: string;
-}
-
-export function readLocalBiometric(): StoredBiometricHandle | null {
+/** Guarda apenas o identificador público da credencial WebAuthn (zero segredos no localStorage). */
+export function readLocalBiometricId(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(BIOMETRIC_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StoredBiometricHandle>;
-    if (parsed.credentialId && parsed.biometricSecret) {
-      return { credentialId: parsed.credentialId, biometricSecret: parsed.biometricSecret };
-    }
-    return null;
+    const raw = window.localStorage.getItem(BIOMETRIC_CREDENTIAL_KEY);
+    return raw && raw.length >= 4 ? raw : null;
   } catch {
     return null;
   }
 }
 
-export function writeLocalBiometric(handle: StoredBiometricHandle | null): void {
+export function writeLocalBiometricId(credentialId: string | null): void {
   if (typeof window === 'undefined') return;
   try {
-    if (!handle) window.localStorage.removeItem(BIOMETRIC_STORAGE_KEY);
-    else window.localStorage.setItem(BIOMETRIC_STORAGE_KEY, JSON.stringify(handle));
+    if (!credentialId) window.localStorage.removeItem(BIOMETRIC_CREDENTIAL_KEY);
+    else window.localStorage.setItem(BIOMETRIC_CREDENTIAL_KEY, credentialId);
   } catch {
     // Storage indisponível: biometria local simplesmente não fica salva.
   }
@@ -73,15 +64,17 @@ export async function createPlatformBiometricCredential(): Promise<string> {
   return toBase64Url(cred.rawId);
 }
 
-export async function verifyPlatformBiometric(credentialId: string): Promise<void> {
+export async function verifyPlatformBiometric(
+  credentialId: string,
+  serverChallenge: string,
+): Promise<void> {
   if (typeof window === 'undefined' || !navigator.credentials) {
     throw new Error('Biometria indisponível neste aparelho. Use sua senha do Diário.');
   }
-  const challenge = new Uint8Array(32);
-  crypto.getRandomValues(challenge);
+  const challengeBytes = new TextEncoder().encode(serverChallenge);
   const assertion = await navigator.credentials.get({
     publicKey: {
-      challenge,
+      challenge: challengeBytes,
       allowCredentials: [{ id: fromBase64Url(credentialId).buffer as ArrayBuffer, type: 'public-key' }],
       userVerification: 'required',
       timeout: 60_000,
