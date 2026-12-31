@@ -15,9 +15,14 @@ const TINY_PNG =
 
 describe('Fase 20 — Fatia 4: regras do Diário de Momentos, Reflexões e Combinados', () => {
   it('valida foto data URL segura (rejeita SVG/HTML) e gera álbum HTML escapando texto (Item 28)', () => {
+    expect(sanitizePhotoDataUrl(null)).toBeNull();
+    expect(sanitizePhotoDataUrl('   ')).toBeNull();
+    expect(sanitizePhotoDataUrl('data:image/png;base64,' + 'A'.repeat(1_000_000))).toBeNull();
     expect(sanitizePhotoDataUrl(TINY_PNG)).toBe(TINY_PNG);
     expect(sanitizePhotoDataUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBeNull();
     expect(sanitizePhotoDataUrl('javascript:alert(1)')).toBeNull();
+
+    expect(buildMomentsAlbumHtml('Marina', [])).toContain('Nenhum momento registrado ainda');
 
     const html = buildMomentsAlbumHtml('Marina <script>', [
       {
@@ -30,6 +35,17 @@ describe('Fase 20 — Fatia 4: regras do Diário de Momentos, Reflexões e Combi
         photoDataUrl: TINY_PNG,
         photoCaption: 'Pôr do sol',
         createdAt: '2026-05-11T10:00:00Z',
+      },
+      {
+        id: 'm2',
+        personId: 'p1',
+        date: '2026-05-12',
+        hasPhoto: false,
+        title: '',
+        text: 'Sem foto',
+        photoDataUrl: null,
+        photoCaption: '',
+        createdAt: '2026-05-12T10:00:00Z',
       },
     ]);
     expect(html).toContain('Marina &lt;script&gt;');
@@ -116,9 +132,10 @@ describe('Fase 20 — Fatia 4: serviço de Momentos, Visão de Fora (Item 31), S
       agreementModel as never,
       vault as never,
     );
+    const controller = new RelationshipJournalController(service);
 
-    // 1. Momento cifrado com foto + álbum HTML (Item 28)
-    const { moment } = await service.createMoment('default-user', 'tok', {
+    // 1. Momento cifrado com foto + álbum HTML (Item 28) via controller
+    const { moment } = await controller.createMoment('default-user', 'tok', {
       personId,
       date: '2026-05-11',
       title: 'Café da manhã na varanda',
@@ -128,13 +145,13 @@ describe('Fase 20 — Fatia 4: serviço de Momentos, Visão de Fora (Item 31), S
     expect(moment.hasPhoto).toBe(true);
     expect(JSON.stringify(momentsStore[0])).not.toContain('varanda');
 
-    const album = await service.exportMomentsAlbum('default-user', 'tok', personId);
+    const album = await controller.exportMomentsAlbum('default-user', 'tok', personId);
     expect(album.count).toBe(1);
     expect(album.html).toContain('Café da manhã na varanda');
 
     // 2. Visão de fora exige esfriar antes (Item 31)
     await expect(
-      service.createReflection('default-user', 'tok', {
+      controller.createReflection('default-user', 'tok', {
         personId,
         kind: 'after_fight',
         cooledDown: false,
@@ -142,7 +159,7 @@ describe('Fase 20 — Fatia 4: serviço de Momentos, Visão de Fora (Item 31), S
       }),
     ).rejects.toThrow(BadRequestException);
 
-    const { reflection, safetyNotice } = await service.createReflection('default-user', 'tok', {
+    const { reflection, safetyNotice } = await controller.createReflection('default-user', 'tok', {
       personId,
       kind: 'after_fight',
       cooledDown: true,
@@ -153,7 +170,7 @@ describe('Fase 20 — Fatia 4: serviço de Momentos, Visão de Fora (Item 31), S
     expect(safetyNotice.triggered).toBe(true);
 
     // 3. Combinado e revisão (Item 32)
-    const { agreement } = await service.createAgreement('default-user', 'tok', {
+    const { agreement } = await controller.createAgreement('default-user', 'tok', {
       personId,
       title: 'Avisar quando for atrasar',
       reviewDate: '2026-06-01',
