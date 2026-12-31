@@ -131,13 +131,15 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
         }
         if (url.startsWith('/relationships/dates') && method === 'GET') return Promise.resolve(dates);
         if (url.startsWith('/relationships/dates/') && method === 'PATCH') {
-          const updated = {
-            ...dates[0],
-            title: String(opts?.body?.title ?? dates[0].title),
+          const current = dates[0];
+          if (!current) return Promise.resolve({});
+          const updated: ImportantDateView = {
+            ...current,
+            title: String(opts?.body?.title ?? current.title),
             recurringYearly:
               typeof opts?.body?.recurringYearly === 'boolean'
                 ? opts.body.recurringYearly
-                : dates[0].recurringYearly,
+                : current.recurringYearly,
           };
           dates[0] = updated;
           return Promise.resolve(updated);

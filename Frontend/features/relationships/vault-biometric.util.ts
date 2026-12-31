@@ -1,5 +1,16 @@
 const BIOMETRIC_CREDENTIAL_KEY = 'secondbrain:vault:credential-id:v1';
 
+export interface BiometricRegistrationData {
+  credentialId: string;
+  publicKeySpki: string;
+}
+
+export interface BiometricAssertionData {
+  authenticatorData: string;
+  clientDataJSON: string;
+  signature: string;
+}
+
 /** Guarda apenas o identificador público da credencial WebAuthn (zero segredos no localStorage). */
 export function readLocalBiometricId(): string | null {
   if (typeof window === 'undefined') return null;
@@ -36,7 +47,7 @@ function fromBase64Url(raw: string): Uint8Array {
   return out;
 }
 
-export async function createPlatformBiometricCredential(): Promise<string> {
+export async function createPlatformBiometricCredential(): Promise<BiometricRegistrationData> {
   if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
     throw new Error('Este navegador ou aparelho não suporta desbloqueio biométrico WebAuthn.');
   }
@@ -61,24 +72,43 @@ export async function createPlatformBiometricCredential(): Promise<string> {
     },
   })) as PublicKeyCredential | null;
   if (!cred) throw new Error('Cadastro biométrico cancelado.');
-  return toBase64Url(cred.rawId);
+  const response = cred.response as AuthenticatorAttestationResponse | undefined;
+  const spki = typeof response?.getPublicKey === 'function' ? response.getPublicKey() : null;
+  if (!spki) {
+    throw new Error(
+      'Este navegador não forneceu a chave pública FIDO2 (SPKI). Use sua senha do Diário.',
+    );
+  }
+  return {
+    credentialId: toBase64Url(cred.rawId),
+    publicKeySpki: toBase64Url(spki),
+  };
 }
 
 export async function verifyPlatformBiometric(
   credentialId: string,
   serverChallenge: string,
-): Promise<void> {
+): Promise<BiometricAssertionData> {
   if (typeof window === 'undefined' || !navigator.credentials) {
     throw new Error('Biometria indisponível neste aparelho. Use sua senha do Diário.');
   }
   const challengeBytes = new TextEncoder().encode(serverChallenge);
-  const assertion = await navigator.credentials.get({
+  const assertion = (await navigator.credentials.get({
     publicKey: {
       challenge: challengeBytes,
       allowCredentials: [{ id: fromBase64Url(credentialId).buffer as ArrayBuffer, type: 'public-key' }],
       userVerification: 'required',
       timeout: 60_000,
     },
-  });
+  })) as PublicKeyCredential | null;
   if (!assertion) throw new Error('Verificação biométrica cancelada.');
+  const resp = assertion.response as AuthenticatorAssertionResponse | undefined;
+  if (!resp?.authenticatorData || !resp.clientDataJSON || !resp.signature) {
+    throw new Error('Asserção biométrica incompleta. Use sua senha do Diário.');
+  }
+  return {
+    authenticatorData: toBase64Url(resp.authenticatorData),
+    clientDataJSON: toBase64Url(resp.clientDataJSON),
+    signature: toBase64Url(resp.signature),
+  };
 }

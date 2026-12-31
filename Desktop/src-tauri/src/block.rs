@@ -143,6 +143,9 @@ pub fn site_block(
 ) -> Option<SiteBlock> {
     let host = front.host?;
     let exe = front.exe;
+    if sync.is_protected_silenced(now) {
+        return None;
+    }
     match hold(sync, front, now) {
         Hold::Free => {}
         Hold::Opened => return None,
@@ -388,5 +391,20 @@ pub mod tests {
         // lista fixa nunca é bloqueada pela escalada
         sync.fixed_allowlist = vec![Pattern { match_type: "domain".into(), pattern: "x.com".into() }];
         assert!(site_block(&sync, &Allowed::default(), &esc, 0, &front, 1_000).is_none());
+    }
+
+    #[test]
+    fn tempo_protegido_silencia_bloqueios_ate_terminar() {
+        let mut sync = session("focus", 10_000);
+        sync.protected_window = Some(crate::model::ProtectedWindowSync {
+            active: true,
+            until_ms: Some(5_000),
+            silence_distractions: true,
+        });
+        assert!(block(&sync, "x.com", 2_000).is_none());
+        assert!(!sync.may_intervene(2_000));
+        // Quando a janela termina (now >= until_ms), o bloqueio volta ao normal
+        assert!(block(&sync, "x.com", 5_000).is_some());
+        assert!(sync.may_intervene(5_000));
     }
 }

@@ -44,6 +44,13 @@ export class RelationshipVault extends Document {
   @Prop({ type: String, default: null })
   biometricLabel: string | null;
 
+  /** Chave pública SPKI (DER base64url) para verificação criptográfica FIDO2/WebAuthn (Item 40). */
+  @Prop({ type: String, default: null })
+  biometricPublicKeySpki: string | null;
+
+  @Prop({ type: Number, default: 0 })
+  biometricSignCount: number;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

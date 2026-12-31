@@ -34,6 +34,7 @@ import {
   unwrapDek,
   wrapDek,
 } from './vault-crypto.util';
+import { validateSpkiPublicKey, verifyWebAuthnAssertion } from './webauthn-verify.util';
 
 interface ActiveVaultSession {
   userId: string;
@@ -430,7 +431,7 @@ export class RelationshipVaultService {
     return { challenge };
   }
 
-  /** Ativa biometria opcional (WebAuthn): cifra a DEK sem armazenar segredo no cliente. */
+  /** Ativa biometria opcional (WebAuthn FIDO2): valida chave pública SPKI e cifra DEK no servidor. */
   async registerBiometric(
     userId: string | undefined,
     rawToken: string | undefined,
@@ -439,6 +440,10 @@ export class RelationshipVaultService {
     const uid = userIdOr(userId);
     const dek = this.requireDek(uid, rawToken);
     const credentialId = dto.credentialId.trim();
+    const publicKeySpki = dto.publicKeySpki.trim();
+    if (!validateSpkiPublicKey(publicKeySpki)) {
+      throw new BadRequestException('Chave pública WebAuthn inválida ou algoritmo não suportado.');
+    }
     const biometricEnvelope = await wrapDek(dek, this.biometricWrappingSecret(uid, credentialId));
 
     await this.vaultModel
@@ -448,6 +453,8 @@ export class RelationshipVaultService {
           $set: {
             biometricCredentialId: credentialId,
             biometricLabel: (dto.label ?? 'Biometria deste aparelho').trim(),
+            biometricPublicKeySpki: publicKeySpki,
+            biometricSignCount: 0,
             biometricEnvelope,
           },
         },
@@ -473,17 +480,40 @@ export class RelationshipVaultService {
       .findOne({ userId: { $eq: uid } })
       .lean()
       .exec()) as BiometricVaultDoc | null;
-    if (!doc?.biometricCredentialId || !doc.biometricEnvelope) {
+    if (!doc?.biometricCredentialId || !doc.biometricEnvelope || !doc.biometricPublicKeySpki) {
       throw new NotFoundException('Biometria não está ativa neste Diário.');
     }
     const credentialId = dto.credentialId.trim();
     if (doc.biometricCredentialId !== credentialId) {
       throw new UnauthorizedException('Credencial biométrica não reconhecida.');
     }
+
+    const verification = verifyWebAuthnAssertion({
+      publicKeySpkiBase64Url: doc.biometricPublicKeySpki,
+      expectedChallenge: pending.challenge,
+      clientDataJsonBase64Url: dto.clientDataJSON,
+      authenticatorDataBase64Url: dto.authenticatorData,
+      signatureBase64Url: dto.signature,
+      previousSignCount: doc.biometricSignCount ?? 0,
+    });
+    if (!verification.valid) {
+      throw new UnauthorizedException(verification.reason);
+    }
+
     const dek = await unwrapDek(doc.biometricEnvelope, this.biometricWrappingSecret(uid, credentialId));
     if (!dek) {
       throw new UnauthorizedException('Não foi possível destrancar com biometria. Use sua senha.');
     }
+    if (verification.signCount > (doc.biometricSignCount ?? 0)) {
+      await this.vaultModel
+        .updateOne(
+          { userId: { $eq: uid } },
+          { $set: { biometricSignCount: verification.signCount } },
+          { strict: false },
+        )
+        .exec();
+    }
+
     const { token, expiresAt } = this.openSession(uid, dek, doc.autoLockMinutes ?? 10);
     dek.fill(0);
     return {
@@ -502,7 +532,15 @@ export class RelationshipVaultService {
     await this.vaultModel
       .updateOne(
         { userId: { $eq: uid } },
-        { $set: { biometricCredentialId: null, biometricLabel: null, biometricEnvelope: null } },
+        {
+          $set: {
+            biometricCredentialId: null,
+            biometricLabel: null,
+            biometricPublicKeySpki: null,
+            biometricSignCount: 0,
+            biometricEnvelope: null,
+          },
+        },
         { strict: false },
       )
       .exec();

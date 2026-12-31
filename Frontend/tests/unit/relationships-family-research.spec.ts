@@ -117,10 +117,12 @@ describe('Fase 20 — Fatias 5 e 6: Família & Amigos ("Pensei em você") e Pesq
           return Promise.resolve(added);
         }
         if (url === '/relationships/people/person-2' && method === 'PATCH') {
-          const updated = {
-            ...people[1],
+          const current = people[1];
+          if (!current) return Promise.resolve({});
+          const updated: RelationshipPersonItem = {
+            ...current,
             checkInIntervalDays: Number(opts?.body?.checkInIntervalDays ?? 14),
-            lastTopic: String(opts?.body?.lastTopic ?? people[1].lastTopic),
+            lastTopic: String(opts?.body?.lastTopic ?? current.lastTopic ?? ''),
           };
           people[1] = updated;
           return Promise.resolve(updated);
