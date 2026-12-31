@@ -28,7 +28,9 @@ computador pela Descarga ou pela tecla N, e no celular pelo Mais.
 
 ### O texto é puro
 
-O texto é guardado como a pessoa escreveu, com quatro marcas simples: `# título`, `- item`, `- [ ] item de marcar` e `**negrito**`.
+O texto é guardado como a pessoa escreveu, com as marcas comuns do Markdown (ampliado em 31/12/2026): títulos (`#` a `######`), listas com
+ponto, número e de marcar (com recuo), `> citação`, bloco de código, linha divisória, `**negrito**`, `*itálico*`, `~~riscado~~`, código e
+`[link](endereço)`. Tabelas e imagens ficam de fora.
 A tela separa as linhas (`readNote`) e monta os elementos do Vue. Não existe HTML guardado nem `v-html`, então não há o que limpar:
 `<script>` numa nota aparece escrito. Só endereços `http` e `https` viram link.
 
