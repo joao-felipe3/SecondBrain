@@ -50,6 +50,14 @@
         <button type="button" class="bd-tab" title="Nova nota (N)" @click="writeNote">
           Nova nota ›
         </button>
+        <button
+          type="button"
+          class="bd-tab"
+          title="Captura privada em 5s no Quarto & Diário"
+          @click="openPrivateRoom"
+        >
+          🔐 Quarto ›
+        </button>
       </div>
       <BrainDumpInbox />
     </section>
@@ -84,6 +92,11 @@ function showSomeday() {
 function writeNote() {
   toggleOpen(false);
   newNote();
+}
+
+function openPrivateRoom() {
+  toggleOpen(false);
+  void navigateTo('/home/room');
 }
 
 function onKeydown(e: KeyboardEvent) {

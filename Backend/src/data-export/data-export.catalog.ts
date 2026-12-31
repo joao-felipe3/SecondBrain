@@ -124,4 +124,12 @@ export const NOT_EXPORTED: Record<string, string> = {
   rpg_generation_jobs: 'fila interna',
   background_jobs: 'fila interna',
   event_failures: 'erros internos',
+  relationship_vaults:
+    'diário trancado da Fase 20: exportação própria dentro do quarto destrancado (Itens 40 e 45)',
+  relationship_people:
+    'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
+  relationship_notes:
+    'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
+  relationship_threads:
+    'diário trancado da Fase 20: cifrado no banco; exportação própria por pessoa dentro do quarto',
 };

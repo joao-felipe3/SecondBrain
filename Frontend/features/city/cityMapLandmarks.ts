@@ -100,7 +100,7 @@ export const CITY_MAP_PLACEMENTS: readonly CityMapPlacement[] = [
     height: 17,
     badgeTop: 56,
     shortLabel: 'Casa do Herói',
-    hint: 'Cozinha com cardápio semanal na rotina, receitas e Plano B (quarto privado em breve).',
+    hint: 'Cozinha (cardápio na rotina, receitas e Plano B) e Quarto & Diário Trancado.',
     cta: 'Entrar em casa',
     cardSide: 'top',
     featured: true,

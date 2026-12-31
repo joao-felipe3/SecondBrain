@@ -1,0 +1,400 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { userIdOr } from '../shared/user/default-user';
+import type {
+  RegisterBiometricDto,
+  SetupVaultDto,
+  UnlockBiometricDto,
+  UnlockVaultDto,
+  UpdateVaultSettingsDto,
+} from './relationships.dto';
+import type { WrappedDekEnvelope } from './relationships.types';
+import { RelationshipThread } from './schemas/relationship-thread.schema';
+import { RelationshipVault } from './schemas/relationship-vault.schema';
+import {
+  generateDek,
+  generateRecoveryCode,
+  generateSessionToken,
+  hashSessionToken,
+  normalizeRecoveryCode,
+  unwrapDek,
+  wrapDek,
+} from './vault-crypto.util';
+
+interface ActiveVaultSession {
+  userId: string;
+  dek: Buffer;
+  expiresAt: number;
+  autoLockMs: number;
+}
+
+export interface VaultStatusView {
+  initialized: boolean;
+  unlocked: boolean;
+  paused: boolean;
+  autoLockMinutes: number;
+  discreteNotifications: boolean;
+  biometricEnabled: boolean;
+  biometricCredentialId: string | null;
+  biometricLabel: string | null;
+  /** Quantos lembretes discretos estão prontos hoje (sempre 0 quando pausado; nunca revela nome/conteúdo). */
+  dueDiscreteReminderCount: number;
+  discreteReminderText: string | null;
+}
+
+export interface VaultUnlockResult {
+  vaultToken: string;
+  expiresAt: string;
+  status: VaultStatusView;
+}
+
+export interface VaultSetupResult extends VaultUnlockResult {
+  /** Código de recuperação único exibido uma só vez na criação do cofre (Item 40). */
+  recoveryCode: string;
+}
+
+interface BiometricVaultDoc extends RelationshipVault {
+  biometricEnvelope?: WrappedDekEnvelope | null;
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Gerenciador do Diário Trancado (Fase 20, itens 40, 41 e 45).
+ * Mantém a DEK apenas em memória efêmera enquanto a sessão de desbloqueio está ativa,
+ * com bloqueio automático por inatividade e sem jamais persistir senha ou DEK em texto plano.
+ */
+@Injectable()
+export class RelationshipVaultService {
+  private readonly sessions = new Map<string, ActiveVaultSession>();
+
+  constructor(
+    @InjectModel(RelationshipVault.name)
+    private readonly vaultModel: Model<RelationshipVault>,
+    @InjectModel(RelationshipThread.name)
+    private readonly threadModel: Model<RelationshipThread>,
+  ) {}
+
+  private pruneExpired(): void {
+    const now = Date.now();
+    for (const [hash, session] of this.sessions.entries()) {
+      if (session.expiresAt <= now) {
+        session.dek.fill(0);
+        this.sessions.delete(hash);
+      }
+    }
+  }
+
+  private openSession(
+    userId: string,
+    dek: Buffer,
+    autoLockMinutes: number,
+  ): {
+    token: string;
+    expiresAt: Date;
+  } {
+    this.pruneExpired();
+    const token = generateSessionToken();
+    const autoLockMs = Math.max(1, Math.min(120, autoLockMinutes)) * 60_000;
+    const expiresAt = Date.now() + autoLockMs;
+    this.sessions.set(hashSessionToken(token), {
+      userId,
+      dek: Buffer.from(dek),
+      expiresAt,
+      autoLockMs,
+    });
+    return { token, expiresAt: new Date(expiresAt) };
+  }
+
+  private lookupSession(userId: string, rawToken?: string | null): ActiveVaultSession | null {
+    if (!rawToken) return null;
+    this.pruneExpired();
+    const session = this.sessions.get(hashSessionToken(rawToken.trim()));
+    if (!session || session.userId !== userId) return null;
+    session.expiresAt = Date.now() + session.autoLockMs;
+    return session;
+  }
+
+  requireDek(userId: string | undefined, rawToken?: string | null): Buffer {
+    const uid = userIdOr(userId);
+    const session = this.lookupSession(uid, rawToken);
+    if (!session) {
+      throw new ForbiddenException('Diário trancado. Destranque o Quarto para acessar.');
+    }
+    return session.dek;
+  }
+
+  async getStatus(userId: string | undefined, rawToken?: string | null): Promise<VaultStatusView> {
+    const uid = userIdOr(userId);
+    const doc = await this.vaultModel
+      .findOne({ userId: { $eq: uid } })
+      .lean()
+      .exec();
+
+    if (!doc) {
+      return {
+        initialized: false,
+        unlocked: false,
+        paused: false,
+        autoLockMinutes: 10,
+        discreteNotifications: true,
+        biometricEnabled: false,
+        biometricCredentialId: null,
+        biometricLabel: null,
+        dueDiscreteReminderCount: 0,
+        discreteReminderText: null,
+      };
+    }
+
+    const paused = doc.paused === true;
+    const unlocked = Boolean(this.lookupSession(uid, rawToken));
+    let dueCount = 0;
+    if (!paused) {
+      dueCount = await this.threadModel
+        .countDocuments({
+          userId: { $eq: uid },
+          status: { $eq: 'open' },
+          remindAt: { $ne: null, $lte: todayIso() },
+        })
+        .exec();
+    }
+
+    return {
+      initialized: true,
+      unlocked,
+      paused,
+      autoLockMinutes: doc.autoLockMinutes ?? 10,
+      discreteNotifications: doc.discreteNotifications !== false,
+      biometricEnabled: Boolean(doc.biometricCredentialId),
+      biometricCredentialId: doc.biometricCredentialId ?? null,
+      biometricLabel: doc.biometricLabel ?? null,
+      dueDiscreteReminderCount: dueCount,
+      discreteReminderText: dueCount > 0 ? 'Você tem um lembrete' : null,
+    };
+  }
+
+  async setupVault(userId: string | undefined, dto: SetupVaultDto): Promise<VaultSetupResult> {
+    const uid = userIdOr(userId);
+    const existing = await this.vaultModel
+      .findOne({ userId: { $eq: uid } })
+      .lean()
+      .exec();
+    if (existing) {
+      throw new ConflictException('O Diário Trancado já foi configurado.');
+    }
+
+    const passphrase = dto.passphrase?.trim();
+    if (!passphrase || passphrase.length < 4) {
+      throw new BadRequestException('Escolha uma senha ou PIN de pelo menos 4 caracteres.');
+    }
+
+    const autoLockMinutes = dto.autoLockMinutes ?? 10;
+    const dek = generateDek();
+    const recoveryCode = generateRecoveryCode();
+    const [passphraseEnvelope, recoveryEnvelope] = await Promise.all([
+      wrapDek(dek, passphrase),
+      wrapDek(dek, normalizeRecoveryCode(recoveryCode)),
+    ]);
+
+    await this.vaultModel.create({
+      userId: uid,
+      passphraseEnvelope,
+      recoveryEnvelope,
+      autoLockMinutes,
+      paused: false,
+      discreteNotifications: true,
+      biometricCredentialId: null,
+      biometricLabel: null,
+    });
+
+    const { token, expiresAt } = this.openSession(uid, dek, autoLockMinutes);
+    dek.fill(0);
+
+    return {
+      vaultToken: token,
+      expiresAt: expiresAt.toISOString(),
+      recoveryCode,
+      status: await this.getStatus(uid, token),
+    };
+  }
+
+  async unlockVault(userId: string | undefined, dto: UnlockVaultDto): Promise<VaultUnlockResult> {
+    const uid = userIdOr(userId);
+    const doc = await this.vaultModel.findOne({ userId: { $eq: uid } }).exec();
+    if (!doc) {
+      throw new NotFoundException('Configure o Diário Trancado antes de destrancar.');
+    }
+
+    let dek: Buffer | null = null;
+    if (dto.passphrase?.trim()) {
+      dek = await unwrapDek(doc.passphraseEnvelope, dto.passphrase.trim());
+    } else if (dto.recoveryCode?.trim()) {
+      const normalized = normalizeRecoveryCode(dto.recoveryCode);
+      dek = await unwrapDek(doc.recoveryEnvelope, normalized);
+      if (dek && dto.newPassphrase?.trim()) {
+        doc.passphraseEnvelope = await wrapDek(dek, dto.newPassphrase.trim());
+        await doc.save();
+      }
+    } else {
+      throw new BadRequestException('Informe a senha/PIN ou o código de recuperação.');
+    }
+
+    if (!dek) {
+      throw new UnauthorizedException('Senha ou código de recuperação incorreto.');
+    }
+
+    const { token, expiresAt } = this.openSession(uid, dek, doc.autoLockMinutes ?? 10);
+    dek.fill(0);
+
+    return {
+      vaultToken: token,
+      expiresAt: expiresAt.toISOString(),
+      status: await this.getStatus(uid, token),
+    };
+  }
+
+  lockVault(userId: string | undefined, rawToken?: string | null): { locked: true } {
+    const uid = userIdOr(userId);
+    if (rawToken) {
+      const hash = hashSessionToken(rawToken.trim());
+      const session = this.sessions.get(hash);
+      if (session && session.userId === uid) {
+        session.dek.fill(0);
+        this.sessions.delete(hash);
+      }
+    } else {
+      for (const [hash, session] of this.sessions.entries()) {
+        if (session.userId === uid) {
+          session.dek.fill(0);
+          this.sessions.delete(hash);
+        }
+      }
+    }
+    return { locked: true };
+  }
+
+  async updateSettings(
+    userId: string | undefined,
+    rawToken: string | undefined,
+    dto: UpdateVaultSettingsDto,
+  ): Promise<VaultStatusView> {
+    const uid = userIdOr(userId);
+    const doc = await this.vaultModel.findOne({ userId: { $eq: uid } }).exec();
+    if (!doc) throw new NotFoundException('Diário Trancado ainda não configurado.');
+
+    // Retomar da pausa pode ocorrer mesmo trancado; demais ajustes exigem cofre destrancado.
+    const onlyUnpausing =
+      dto.paused === false &&
+      dto.autoLockMinutes === undefined &&
+      dto.discreteNotifications === undefined &&
+      dto.newPassphrase === undefined;
+
+    if (!onlyUnpausing) {
+      const dek = this.requireDek(uid, rawToken);
+      if (dto.newPassphrase?.trim()) {
+        doc.passphraseEnvelope = await wrapDek(dek, dto.newPassphrase.trim());
+      }
+    }
+
+    if (typeof dto.autoLockMinutes === 'number') {
+      doc.autoLockMinutes = dto.autoLockMinutes;
+      const session = this.lookupSession(uid, rawToken);
+      if (session) {
+        session.autoLockMs = dto.autoLockMinutes * 60_000;
+        session.expiresAt = Date.now() + session.autoLockMs;
+      }
+    }
+    if (typeof dto.paused === 'boolean') {
+      doc.paused = dto.paused;
+      if (dto.paused) this.lockVault(uid);
+    }
+    if (typeof dto.discreteNotifications === 'boolean') {
+      doc.discreteNotifications = dto.discreteNotifications;
+    }
+
+    await doc.save();
+    return this.getStatus(uid, rawToken);
+  }
+
+  /** Ativa biometria opcional (WebAuthn): devolve segredo vinculado ao aparelho cifrando a DEK. */
+  async registerBiometric(
+    userId: string | undefined,
+    rawToken: string | undefined,
+    dto: RegisterBiometricDto,
+  ): Promise<{ biometricSecret: string; status: VaultStatusView }> {
+    const uid = userIdOr(userId);
+    const dek = this.requireDek(uid, rawToken);
+    const biometricSecret = generateSessionToken();
+    const biometricEnvelope = await wrapDek(dek, biometricSecret);
+
+    await this.vaultModel
+      .updateOne(
+        { userId: { $eq: uid } },
+        {
+          $set: {
+            biometricCredentialId: dto.credentialId.trim(),
+            biometricLabel: (dto.label ?? 'Biometria deste aparelho').trim(),
+            biometricEnvelope,
+          },
+        },
+        { strict: false },
+      )
+      .exec();
+
+    return { biometricSecret, status: await this.getStatus(uid, rawToken) };
+  }
+
+  async unlockWithBiometric(
+    userId: string | undefined,
+    dto: UnlockBiometricDto,
+  ): Promise<VaultUnlockResult> {
+    const uid = userIdOr(userId);
+    const doc = (await this.vaultModel
+      .findOne({ userId: { $eq: uid } })
+      .lean()
+      .exec()) as BiometricVaultDoc | null;
+    if (!doc?.biometricCredentialId || !doc.biometricEnvelope) {
+      throw new NotFoundException('Biometria não está ativa neste Diário.');
+    }
+    if (doc.biometricCredentialId !== dto.credentialId.trim()) {
+      throw new UnauthorizedException('Credencial biométrica não reconhecida.');
+    }
+    const dek = await unwrapDek(doc.biometricEnvelope, dto.biometricSecret.trim());
+    if (!dek) {
+      throw new UnauthorizedException('Não foi possível destrancar com biometria. Use sua senha.');
+    }
+    const { token, expiresAt } = this.openSession(uid, dek, doc.autoLockMinutes ?? 10);
+    dek.fill(0);
+    return {
+      vaultToken: token,
+      expiresAt: expiresAt.toISOString(),
+      status: await this.getStatus(uid, token),
+    };
+  }
+
+  async clearBiometric(
+    userId: string | undefined,
+    rawToken: string | undefined,
+  ): Promise<VaultStatusView> {
+    const uid = userIdOr(userId);
+    this.requireDek(uid, rawToken);
+    await this.vaultModel
+      .updateOne(
+        { userId: { $eq: uid } },
+        { $set: { biometricCredentialId: null, biometricLabel: null, biometricEnvelope: null } },
+        { strict: false },
+      )
+      .exec();
+    return this.getStatus(uid, rawToken);
+  }
+}

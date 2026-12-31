@@ -54,6 +54,8 @@
 | **ADR-048** | Função de recompensa configurável com feature flags no aprendizado (Fase 16)                    | Backend e Frontend                  |   ✅ Aceito    | [048-configurable-learning-reward-flags.md](048-configurable-learning-reward-flags.md)                                   |
 | **ADR-049** | Sono e passos pelo Health Connect (Fase 17)                                                     | Android, Backend e Frontend         |  📝 Proposto   | [049-sleep-and-steps-from-health-connect.md](049-sleep-and-steps-from-health-connect.md)                                 |
 | **ADR-050** | Academia dos Sábios — Trilhas de Estudo, Tutores e Pesquisa em Dois Níveis (Fase 18)            | Backend e Frontend                  |   ✅ Aceito    | [050-academy-study-tracks-and-tutors.md](050-academy-study-tracks-and-tutors.md)                                         |
+| **ADR-051** | Cozinha, Mercado, Registro Alimentar e Ciclos de Treino (Fase 19)                               | Backend e Frontend                  |   ✅ Aceito    | [051-nutrition-kitchen-market-and-training-cycles.md](051-nutrition-kitchen-market-and-training-cycles.md)               |
+| **ADR-052** | Quarto Privado, Diário Trancado e Relacionamentos (Fase 20)                                     | Backend e Frontend                  |   ✅ Aceito    | [052-private-relationships-vault-and-care.md](052-private-relationships-vault-and-care.md)                               |
 
 ---
 
