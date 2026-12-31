@@ -5,15 +5,16 @@ import {
   scaleFoodToLoggedItem,
   useNutritionIntake,
 } from '~/features/home/composables/useNutritionIntake';
-import type {
-  BarcodeLookupResult,
-  DailyNutritionSummary,
-  FoodReferenceItem,
-  HealthProfile,
-  MealLogItem,
-  ParsedMealDraftResult,
-  WeeklyMealPlan,
-  WeeklyMicronutrientsSummary,
+import {
+  todayDateKeyLocal,
+  type BarcodeLookupResult,
+  type DailyNutritionSummary,
+  type FoodReferenceItem,
+  type HealthProfile,
+  type MealLogItem,
+  type ParsedMealDraftResult,
+  type WeeklyMealPlan,
+  type WeeklyMicronutrientsSummary,
 } from '~/features/home/kitchen.types';
 
 const apiFetch = vi.hoisted(() => ({
@@ -72,7 +73,7 @@ const baseProfile = (numberlessMode = false): HealthProfile => ({
   },
 });
 
-const todayKey = new Date().toISOString().slice(0, 10);
+const todayKey = todayDateKeyLocal();
 
 const sampleWeekPlan: WeeklyMealPlan = {
   id: 'plan1',
