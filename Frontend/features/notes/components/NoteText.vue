@@ -14,8 +14,22 @@
         <NoteSpans :spans="line.spans" />
       </component>
       <hr v-else-if="line.kind === 'rule'" />
+      <table v-else-if="line.kind === 'table'">
+        <thead>
+          <tr>
+            <th v-for="(cell, i) in line.rows![0]" :key="i"><NoteSpans :spans="cell" /></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, r) in line.rows!.slice(1)" :key="r">
+            <td v-for="(cell, i) in row" :key="i" :data-label="textOf(line.rows![0]![i]!)">
+              <NoteSpans :spans="cell" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <p
-        v-else-if="line.kind !== 'fence'"
+        v-else-if="line.kind !== 'fence' && line.kind !== 'table-part'"
         :class="[`is-${line.kind}`, depthClass(line.depth)]"
         :data-marker="line.marker"
       >
@@ -33,6 +47,7 @@ const props = defineProps<{ body: string }>();
 const emit = defineEmits<{ toggle: [line: number] }>();
 const lines = computed(() => readNote(props.body));
 
+const textOf = (spans: NoteSpan[]) => spans.map(({ text }) => text).join('');
 const headingTag = (level = 1) => `h${Math.min(6, level + 2)}`;
 const depthClass = (depth?: number) => (depth ? `depth-${depth}` : '');
 
@@ -85,6 +100,27 @@ hr {
   margin: 0.6rem 0;
   border: 0;
   border-top: 1px solid #a98a5d;
+}
+
+table {
+  width: 100%;
+  margin: 0.6rem 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  line-height: 1.45;
+}
+
+th,
+td {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #a98a5d;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #f3e6c8;
+  font-weight: 600;
 }
 
 .is-number {
@@ -181,6 +217,42 @@ code {
 }
 
 @media (max-width: 600px) {
+  /* colunas de texto não cabem lado a lado: cada linha vira um bloco, com o nome da coluna em cima de cada parte */
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tr {
+    margin-bottom: 0.7rem;
+    border: 1px solid #a98a5d;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  td {
+    border: 0;
+  }
+
+  td:first-child {
+    background: #f3e6c8;
+    font-weight: 600;
+  }
+
+  td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #75583a;
+  }
+
   .check {
     min-height: 44px;
     padding: 0.5rem 0;

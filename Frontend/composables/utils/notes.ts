@@ -1,5 +1,5 @@
 // As notas (Fase 17B, ADR-039), sem Vue. O texto é puro, com as marcas comuns do Markdown: títulos, listas (de marcar,
-// com ponto ou número), citação, bloco de código, linha divisória, negrito, itálico, riscado, código e link.
+// com ponto ou número), citação, bloco de código, tabela, linha divisória, negrito, itálico, riscado, código e link.
 // A tela monta os elementos a partir daqui e nunca trata o texto como HTML.
 import { normalizeText } from './search';
 
@@ -32,7 +32,21 @@ export interface NoteSpan {
   href?: string;
 }
 export interface NoteLine {
-  kind: 'heading' | 'check' | 'item' | 'number' | 'quote' | 'code' | 'fence' | 'rule' | 'text' | 'blank';
+  kind:
+    | 'heading'
+    | 'check'
+    | 'item'
+    | 'number'
+    | 'quote'
+    | 'code'
+    | 'fence'
+    | 'table'
+    | 'table-part'
+    | 'rule'
+    | 'text'
+    | 'blank';
+  /** Só na primeira linha da tabela: as linhas dela, com o cabeçalho na frente, cada célula já lida. */
+  rows?: NoteSpan[][][];
   /** Título: de 1 a 6. */
   level?: number;
   /** Lista numerada: o número escrito. */
@@ -119,15 +133,54 @@ function readLine(raw: string, line: number): NoteLine {
   return { ...base, kind: 'text', spans: spansOf(raw) };
 }
 
+const ROW = /^\s*\|.*\|\s*$/;
+// a linha dos traços, logo abaixo do cabeçalho: é ela que faz das barras uma tabela
+const DIVIDER = /^\s*\|(\s*:?-+:?\s*\|)+\s*$/;
+
+const cellsOf = (raw: string) =>
+  raw
+    .trim()
+    .slice(1, -1)
+    .split(/(?<!\\)\|/)
+    .map((cell) => spansOf(cell.trim().replace(/\\\|/g, '|')));
+
+/** O texto de uma linha da tabela, para o resumo da nota na lista. */
+const rowText = (cells: NoteSpan[][]): NoteSpan[] =>
+  cells.flatMap((cell, i) => (i ? [{ text: ' · ' }, ...cell] : cell));
+
+/** A tabela que começa em `from`: o cabeçalho, os traços e as linhas seguintes com barras. */
+function readTable(raws: string[], from: number): NoteLine[] {
+  const header = cellsOf(raws[from]!);
+  const rows = [header];
+  const parts: NoteLine[] = [{ kind: 'table-part', line: from + 1, done: false, spans: [] }];
+  for (let line = from + 2; line < raws.length && ROW.test(raws[line]!); line++) {
+    const cells = cellsOf(raws[line]!);
+    // toda linha com o tamanho do cabeçalho
+    rows.push(header.map((_, i) => cells[i] ?? []));
+    parts.push({ kind: 'table-part', line, done: false, spans: rowText(cells) });
+  }
+  return [{ kind: 'table', line: from, done: false, spans: rowText(header), rows }, ...parts];
+}
+
 export function readNote(body: string): NoteLine[] {
+  const raws = body.split('\n');
+  const lines: NoteLine[] = [];
   let inCode = false;
-  return body.split('\n').map((raw, line): NoteLine => {
+  while (lines.length < raws.length) {
+    const line = lines.length;
+    const raw = raws[line]!;
     if (FENCE.test(raw)) {
       inCode = !inCode;
-      return { kind: 'fence', line, done: false, spans: [] };
+      lines.push({ kind: 'fence', line, done: false, spans: [] });
+    } else if (inCode) {
+      lines.push({ kind: 'code', line, done: false, spans: [{ text: raw }] });
+    } else if (ROW.test(raw) && DIVIDER.test(raws[line + 1] ?? '')) {
+      lines.push(...readTable(raws, line));
+    } else {
+      lines.push(readLine(raw, line));
     }
-    return inCode ? { kind: 'code', line, done: false, spans: [{ text: raw }] } : readLine(raw, line);
-  });
+  }
+  return lines;
 }
 
 const plain = ({ spans }: NoteLine) =>

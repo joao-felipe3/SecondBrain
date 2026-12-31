@@ -41,3 +41,15 @@ describe('Markdown nas notas', () => {
     expect(view.find('b').exists()).toBe(false);
   });
 });
+
+it('monta a tabela, e barras sem a linha dos traços continuam texto', () => {
+  const body = '| A | B |\n|---|:--:|\n| **um** | x \\| y |\n| só |\nfim';
+  expect(readNote(body).map(({ kind }) => kind)).toEqual([
+    ...['table', 'table-part', 'table-part', 'table-part', 'text'],
+  ]);
+  expect(readNote('| não é tabela |')[0]!.kind).toBe('text');
+  const view = mount(NoteText, { props: { body } });
+  expect(view.findAll('th').map((cell) => cell.text())).toEqual(['A', 'B']);
+  expect(view.findAll('td').map((cell) => cell.text())).toEqual(['um', 'x | y', 'só', '']);
+  expect(view.findAll('td')[1]!.attributes('data-label')).toBe('B');
+});
