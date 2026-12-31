@@ -6,9 +6,15 @@ import { RelationshipCareGiftsController } from './relationship-care-gifts.contr
 import { RelationshipCareGiftsService } from './relationship-care-gifts.service';
 import { RelationshipDatesTimeController } from './relationship-dates-time.controller';
 import { RelationshipDatesTimeService } from './relationship-dates-time.service';
+import { RelationshipJournalController } from './relationship-journal.controller';
+import { RelationshipJournalService } from './relationship-journal.service';
 import { RelationshipVaultService } from './relationship-vault.service';
 import { RelationshipsController } from './relationships.controller';
 import { RelationshipsService } from './relationships.service';
+import {
+  RelationshipAgreement,
+  RelationshipAgreementSchema,
+} from './schemas/relationship-agreement.schema';
 import {
   RelationshipCareItem,
   RelationshipCareItemSchema,
@@ -19,12 +25,17 @@ import {
 } from './schemas/relationship-date-idea.schema';
 import { RelationshipDate, RelationshipDateSchema } from './schemas/relationship-date.schema';
 import { RelationshipGift, RelationshipGiftSchema } from './schemas/relationship-gift.schema';
+import { RelationshipMoment, RelationshipMomentSchema } from './schemas/relationship-moment.schema';
 import { RelationshipNote, RelationshipNoteSchema } from './schemas/relationship-note.schema';
 import { RelationshipPerson, RelationshipPersonSchema } from './schemas/relationship-person.schema';
 import {
   RelationshipProtectedBlock,
   RelationshipProtectedBlockSchema,
 } from './schemas/relationship-protected-block.schema';
+import {
+  RelationshipReflection,
+  RelationshipReflectionSchema,
+} from './schemas/relationship-reflection.schema';
 import { RelationshipThread, RelationshipThreadSchema } from './schemas/relationship-thread.schema';
 import { RelationshipVault, RelationshipVaultSchema } from './schemas/relationship-vault.schema';
 
@@ -38,6 +49,9 @@ const relationshipsFeature = MongooseModule.forFeature([
   { name: RelationshipGift.name, schema: RelationshipGiftSchema },
   { name: RelationshipDateIdea.name, schema: RelationshipDateIdeaSchema },
   { name: RelationshipProtectedBlock.name, schema: RelationshipProtectedBlockSchema },
+  { name: RelationshipMoment.name, schema: RelationshipMomentSchema },
+  { name: RelationshipReflection.name, schema: RelationshipReflectionSchema },
+  { name: RelationshipAgreement.name, schema: RelationshipAgreementSchema },
 ]);
 
 /**
@@ -51,18 +65,21 @@ const relationshipsFeature = MongooseModule.forFeature([
     RelationshipsController,
     RelationshipCareGiftsController,
     RelationshipDatesTimeController,
+    RelationshipJournalController,
   ],
   providers: [
     RelationshipVaultService,
     RelationshipsService,
     RelationshipCareGiftsService,
     RelationshipDatesTimeService,
+    RelationshipJournalService,
   ],
   exports: [
     RelationshipVaultService,
     RelationshipsService,
     RelationshipCareGiftsService,
     RelationshipDatesTimeService,
+    RelationshipJournalService,
     relationshipsFeature,
   ],
 })

@@ -33,7 +33,7 @@
 | Fase 17B - Organização Pessoal                    | 24    | 21/24       | 21/24      | 21/24    | 0/24       | 🟡 88%          |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA     |
 | Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA     |
-| Fase 20 - Relacionamentos                         | 46    | 34/46       | 34/46      | 34/46    | 0/46       | 🟡 Em andamento |
+| Fase 20 - Relacionamentos                         | 46    | 40/46       | 40/46      | 40/46    | 0/46       | 🟡 Em andamento |
 
 ---
 
@@ -1901,12 +1901,12 @@
 
 | #   | Requisito                                                                                                                                                                                                                                                                      | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | :-------: | :------: | :-----: | :-: |
-| 28  | **Diário de momentos**: texto, foto e data, com linha do tempo e exportação em álbum                                                                                                                                                                                           | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 29  | Reflexão semanal opcional, de uns 3 minutos: o que foi bom, o que ela comentou que merece atenção e o que quero dizer a ela                                                                                                                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 30  | **Meu lado**: o que sinto, do que preciso e o que quero conversar. Não é lista de defeitos dela                                                                                                                                                                                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 31  | **Depois de uma briga: visão de fora**. Exercício de uns 7 minutos, oferecido só depois de esfriar: os fatos; como alguém que quer o bem dos dois contaria a história; o que pode atrapalhar pensar assim na próxima vez; o que quero perguntar a ela. Sem placar nem veredito | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 32  | **Combinados**: o que os dois acertaram, com data para rever. A revisão pergunta se funciona, precisa mudar ou não faz mais sentido, sem contar falhas                                                                                                                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 33  | Se um registro falar de medo, ameaça, controle ou violência, o app não sugere "agradar mais": mostra como buscar ajuda, sem avisar ninguém por conta própria                                                                                                                   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 28  | **Diário de momentos**: texto, foto e data, com linha do tempo e exportação em álbum                                                                                                                                                                                           | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 29  | Reflexão semanal opcional, de uns 3 minutos: o que foi bom, o que ela comentou que merece atenção e o que quero dizer a ela                                                                                                                                                    | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 30  | **Meu lado**: o que sinto, do que preciso e o que quero conversar. Não é lista de defeitos dela                                                                                                                                                                                | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 31  | **Depois de uma briga: visão de fora**. Exercício de uns 7 minutos, oferecido só depois de esfriar: os fatos; como alguém que quer o bem dos dois contaria a história; o que pode atrapalhar pensar assim na próxima vez; o que quero perguntar a ela. Sem placar nem veredito | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 32  | **Combinados**: o que os dois acertaram, com data para rever. A revisão pergunta se funciona, precisa mudar ou não faz mais sentido, sem contar falhas                                                                                                                         | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 33  | Se um registro falar de medo, ameaça, controle ou violência, o app não sugere "agradar mais": mostra como buscar ajuda, sem avisar ninguém por conta própria                                                                                                                   | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Família e amigos
 

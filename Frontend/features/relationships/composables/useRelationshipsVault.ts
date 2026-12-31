@@ -13,6 +13,7 @@ import type {
 } from '../relationships.types';
 import { useCareAndGifts } from './useCareAndGifts';
 import { useDatesAndTime } from './useDatesAndTime';
+import { useRelationshipJournal } from './useRelationshipJournal';
 import { useVaultSession } from './useVaultSession';
 
 export function useRelationshipsVault() {
@@ -35,26 +36,16 @@ export function useRelationshipsVault() {
       safetyNotice.value = null;
       careGifts.clearCareAndGifts();
       datesTime.clearDatesAndTime();
+      journal.clearJournal();
     },
   );
 
   const { apiRequest, vaultToken, vaultHeaders, run, notice } = session;
 
-  const careGifts = useCareAndGifts({
-    apiRequest,
-    vaultHeaders,
-    run,
-    notice,
-    safetyNotice,
-  });
-
-  const datesTime = useDatesAndTime({
-    apiRequest,
-    vaultHeaders,
-    run,
-    notice,
-    safetyNotice,
-  });
+  const sharedDeps = { apiRequest, vaultHeaders, run, notice, safetyNotice };
+  const careGifts = useCareAndGifts(sharedDeps);
+  const datesTime = useDatesAndTime(sharedDeps);
+  const journal = useRelationshipJournal(sharedDeps);
 
   async function loadUnlockedData(personId?: string) {
     if (!vaultToken.value) return;
@@ -70,6 +61,7 @@ export function useRelationshipsVault() {
       threads.value = [];
       careGifts.clearCareAndGifts();
       datesTime.clearDatesAndTime();
+      journal.clearJournal();
       return;
     }
     const [personNotes, personThreads] = await Promise.all([
@@ -83,6 +75,7 @@ export function useRelationshipsVault() {
       ),
       careGifts.loadCareAndGifts(targetId).catch(() => undefined),
       datesTime.loadDatesAndTime(targetId).catch(() => undefined),
+      journal.loadJournal(targetId).catch(() => undefined),
     ]);
     notes.value = personNotes;
     threads.value = personThreads;
@@ -332,6 +325,7 @@ export function useRelationshipsVault() {
     ...session,
     ...careGifts,
     ...datesTime,
+    ...journal,
     people,
     activePerson,
     activePersonId,
