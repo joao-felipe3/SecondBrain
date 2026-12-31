@@ -44,6 +44,11 @@ const GROUPS = [
     what: 'receitas, cardápios, despensa e compras (o perfil alimentar fica)',
   },
   { id: 'treino', name: 'Campo de Treino', what: 'macro/meso/microciclos e catálogo de exercícios' },
+  {
+    id: 'relacionamentos',
+    name: 'Quarto & Diário',
+    what: 'cofre trancado, pessoas, notas cifradas e fios abertos',
+  },
   { id: 'rotina', name: 'Rotina e agenda', what: 'blocos, compromissos, vencimentos e áreas' },
 ];
 
