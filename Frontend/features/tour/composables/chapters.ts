@@ -125,7 +125,7 @@ export const CHAPTERS: Chapter[] = [
       {
         route: '/projects',
         targets: ['.library-notes'],
-        text: 'As notas ficam na Biblioteca e também em Mais, em Nova nota.',
+        text: 'As notas ficam na Biblioteca e também em Mais, em Notas.',
         desktop: 'As notas abrem pela Biblioteca ou pela tecla N, de qualquer sala.',
       },
       {

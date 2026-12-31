@@ -141,6 +141,7 @@ describe('PhoneBar', () => {
       'Nova nota',
       'Meu dia',
       'Projetos',
+      'Notas',
       'Crônicas',
       'Evolução',
       'Taverna',

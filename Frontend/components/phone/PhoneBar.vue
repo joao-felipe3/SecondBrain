@@ -180,7 +180,7 @@ import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useGameOn } from '~/composables/useGameSwitch';
 import { useMonitoring } from '~/composables/useMonitoring';
-import { newNote } from '~/composables/useNotes';
+import { newNote, openNotes } from '~/composables/useNotes';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
@@ -228,6 +228,7 @@ const moreGroups = computed<Array<{ title: string; items: MoreItem[] }>>(() => [
     items: [
       { icon: 'day', label: 'Meu dia', to: '/day' },
       { icon: 'projects', label: 'Projetos', to: '/projects' },
+      { icon: 'notes', label: 'Notas', run: openNotes },
       { icon: 'chronicles', label: 'Crônicas', to: '/chronicles' },
       { icon: 'evolution', label: 'Evolução', to: '/evolution' },
       ...(gameOn.value ? [{ icon: 'shop' as const, label: 'Taverna', to: '/shop' }] : []),
