@@ -9,6 +9,8 @@
 }
 .is-mobile .academy-veil {
   bottom: var(--phone-bar, 0px);
+  /* sem a linha definida, a altura em % da folha vira a do conteúdo e nada rola */
+  grid-template-rows: minmax(0, 1fr);
 }
 .academy-sheet {
   position: relative;
@@ -280,6 +282,19 @@
   white-space: nowrap;
   font-style: italic;
 }
+/* no celular o título ganha a largura toda, abaixo do número, do tipo e da duração */
+.is-mobile .sheet-body .academy-road button.academy-module-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 6px 8px;
+}
+.is-mobile .sheet-body .academy-road .academy-module-heading .academy-kind-tag {
+  justify-self: start;
+}
+.is-mobile .sheet-body .academy-road .academy-module-heading strong {
+  grid-column: 1 / -1;
+  order: 1;
+}
 .sheet-body :is(.academy-notice, .academy-deep-report) {
   border: 0;
   border-left: 3px solid #c98a2e;
@@ -313,4 +328,9 @@
 }
 .is-mobile .academy-sheet {
   padding: 24px 28px;
+}
+
+/* as notas da revisão têm fundo escuro: a tinta do pergaminho sumia nelas */
+.sheet-body .academy-grade-btn :is(strong, small) {
+  color: #fff6e0;
 }

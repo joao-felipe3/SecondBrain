@@ -97,6 +97,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { askConfirm } from '~/composables/ui/useConfirm';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import type {
@@ -205,13 +206,29 @@ async function onSaveTrack(payload: StudyTrackPayload, autoPlan: boolean) {
 }
 
 async function onGeneratePlan() {
-  if (!activeTrack.value) return;
-  await generatePlan(activeTrack.value.id, true);
+  const track = activeTrack.value;
+  if (!track) return;
+  const ok =
+    !track.modules.length ||
+    (await askConfirm({
+      title: 'Replanejar o roteiro?',
+      message:
+        'Ficam os módulos concluídos, em andamento ou com links, resumos, notas, cartões ou quizzes. Os que ainda não têm nada podem ser trocados, inclusive os criados à mão.',
+      confirmText: 'Replanejar',
+    }));
+  if (ok) await generatePlan(track.id, true);
 }
 
 async function onRemoveTrack() {
-  if (!activeTrack.value) return;
-  await deleteTrack(activeTrack.value.id);
+  const track = activeTrack.value;
+  if (!track) return;
+  const ok = await askConfirm({
+    title: 'Excluir a trilha?',
+    message: `"${track.title}" sai da estante com o roteiro, os links, os resumos e os cartões dela. Não dá para desfazer.`,
+    confirmText: 'Excluir',
+    danger: true,
+  });
+  if (ok) await deleteTrack(track.id);
 }
 
 async function onAddModule(payload: AddStudyModulePayload) {

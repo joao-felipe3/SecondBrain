@@ -258,7 +258,7 @@ export function buildFallbackPlan(input: {
 /** Materializa um `StudyPlanDraft` em pré-requisitos e módulos prontos para persistir. */
 export function materializeStudyPlan(
   draft: StudyPlanDraft,
-  existingCompleted: readonly StudyModuleData[] = [],
+  kept: readonly StudyModuleData[] = [],
 ): {
   prerequisites: StudyPrerequisiteData[];
   modules: StudyModuleData[];
@@ -309,15 +309,50 @@ export function materializeStudyPlan(
     completedAt: null,
   }));
 
-  const completedTitles = new Set(existingCompleted.map((m) => m.title.trim().toLowerCase()));
-  const fresh = [...warmupModules, ...plannedModules].filter(
-    (mod) => !completedTitles.has(mod.title.trim().toLowerCase()),
-  );
+  // Os módulos guardados continuam com o mesmo id (cartões, quizzes e sessões apontam para ele):
+  // os concluídos vêm primeiro; um em aberto com o mesmo título ocupa o lugar do novo; os demais ficam.
+  const titleKey = (mod: StudyModuleData) => mod.title.trim().toLowerCase();
+  const completed = kept.filter((mod) => mod.status === 'completed');
+  const open = kept.filter((mod) => mod.status !== 'completed');
+  const completedByTitle = new Map(completed.map((mod) => [titleKey(mod), mod]));
+  const openByTitle = new Map(open.map((mod) => [titleKey(mod), mod]));
+  const replacedIds = new Map<string, string>();
+  const reused = new Set<string>();
+
+  const fresh = [...warmupModules, ...plannedModules].flatMap((mod) => {
+    const done = completedByTitle.get(titleKey(mod));
+    if (done) {
+      replacedIds.set(mod.id, done.id);
+      return [];
+    }
+    const old = openByTitle.get(titleKey(mod));
+    if (!old || reused.has(old.id)) return [mod];
+    reused.add(old.id);
+    replacedIds.set(mod.id, old.id);
+    return [old];
+  });
+  const leftovers = open.filter((mod) => !reused.has(mod.id));
 
   return {
-    prerequisites,
-    modules: reindexModules([...existingCompleted, ...fresh]),
+    prerequisites: prerequisites.map((pre) => ({
+      ...pre,
+      warmupModuleId: pre.warmupModuleId
+        ? (replacedIds.get(pre.warmupModuleId) ?? pre.warmupModuleId)
+        : null,
+    })),
+    modules: reindexModules([...completed, ...leftovers, ...fresh]),
   };
+}
+
+/** Há algo da pessoa no módulo? `linkedIds`: módulos com cartão, quiz ou sessão registrada. */
+export function hasStudyWork(mod: StudyModuleData, linkedIds: ReadonlySet<string>): boolean {
+  return (
+    mod.status !== 'pending' ||
+    Boolean(mod.resources?.length) ||
+    Boolean(mod.summaries?.length) ||
+    Boolean(mod.quickNotes?.trim()) ||
+    linkedIds.has(mod.id)
+  );
 }
 
 export function summarizeStudyTrack(
