@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { addDays, isDayKey } from '../routine/routine.util';
+import { DomainEventBus, DomainEvents, HealthPlanActionEvent } from '../shared/events';
 import { userIdOr } from '../shared/user/default-user';
 import { TrainingExercise } from './schemas/training-exercise.schema';
 import { TrainingMacrocycle } from './schemas/training-macrocycle.schema';
@@ -24,6 +25,7 @@ import {
   type PainLogInput,
   type WorkoutRecordInput,
 } from './training-workout.rules';
+import { estimateWorkoutEnergyCost } from './training-integration.rules';
 import { diffDaysKeys, findMesocycleWeekForDate, trainingMondayOf } from './training.rules';
 import type {
   CardioEntryData,
@@ -256,6 +258,7 @@ export class TrainingWorkoutService {
     private readonly macroModel: Model<TrainingMacrocycle>,
     @InjectModel(TrainingMicrocycle.name)
     private readonly microModel: Model<TrainingMicrocycle>,
+    @Optional() private readonly events?: DomainEventBus,
   ) {}
 
   async listWorkouts(userId: string | undefined, limit = 30): Promise<WorkoutLogView[]> {
@@ -319,7 +322,23 @@ export class TrainingWorkoutService {
       );
     }
 
-    return toWorkoutView(created.toObject());
+    const view = toWorkoutView(created.toObject());
+    const energyCost = estimateWorkoutEnergyCost(view.kind, view.durationMinutes, view.sessionRpe);
+    const isRest = view.kind === 'recovery' || view.kind === 'mobility';
+    this.events?.publish(
+      DomainEvents.HealthPlanAction,
+      new HealthPlanActionEvent(uid, {
+        action: isRest ? 'planned_rest_day' : 'planned_workout',
+        refId: view.id,
+        date: view.date,
+        label: isRest
+          ? `Recuperação concluída conforme o plano: ${view.title}`
+          : `Treino concluído conforme o plano: ${view.title}`,
+        energyCost,
+      }),
+    );
+
+    return view;
   }
 
   private async markMicrocycleSessionDone(

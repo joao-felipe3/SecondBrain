@@ -108,6 +108,18 @@
           </span>
         </label>
 
+        <label class="kitchen-checkbox">
+          <input
+            v-model="draft.measurementRemindersEnabled"
+            type="checkbox"
+            data-toggle="measurement-reminders"
+          />
+          <span>
+            <strong>Lembrete de medidas corporais (Item 35):</strong> desligado por padrão — ative apenas
+            se desejar lembrete calmo para registrar medidas em tendência
+          </span>
+        </label>
+
         <div class="editor-footer">
           <button type="submit" class="kitchen-btn is-primary" :disabled="busy">
             Salvar perfil e privacidade
@@ -127,7 +139,8 @@
           <div>
             <strong>Apagar todos os dados de alimentação e perfil</strong>
             <p class="kitchen-muted">
-              Remove perfil, receitas e cardápios salvos imediatamente. Você pode exportar antes.
+              Remove perfil, receitas, cardápios, registros, revisões semanais e medidas salvos
+              imediatamente. Você pode exportar antes.
             </p>
           </div>
           <button
@@ -192,6 +205,7 @@ const draft = reactive({
   equipmentText: '',
   trainingDays: [1, 3, 5] as number[],
   numberlessMode: false,
+  measurementRemindersEnabled: false,
   allowHealthAi: false,
   nutritionTargets: null as NutritionTargetSettings | null,
 });
@@ -214,6 +228,7 @@ watch(
     draft.equipmentText = p.equipment.join(', ');
     draft.trainingDays = [...p.trainingDays];
     draft.numberlessMode = p.numberlessMode;
+    draft.measurementRemindersEnabled = p.measurementRemindersEnabled === true;
     draft.allowHealthAi = p.privacy.allowHealthAi;
     draft.nutritionTargets = p.nutritionTargets ?? null;
   },
@@ -238,6 +253,7 @@ function submitProfile() {
     equipment: splitCsv(draft.equipmentText),
     trainingDays: draft.trainingDays,
     numberlessMode: draft.numberlessMode,
+    measurementRemindersEnabled: draft.measurementRemindersEnabled,
     privacy: { allowHealthAi: draft.allowHealthAi },
     ...(draft.nutritionTargets ? { nutritionTargets: draft.nutritionTargets } : {}),
   });

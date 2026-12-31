@@ -42,7 +42,7 @@
 
 ## Fatia 6 — Integração, Revisão Semanal e Fechamento (Itens 29, 30, 31, 32, 33, 34, 35, 36)
 
-- [ ] Treino ocupando capacidade e Energia do dia (Fase 14) + cardápio acompanhando ciclo
-- [ ] Pilar Alimentação da Durabilidade pela regularidade + XP ético sem culpa/HP/sequência quebrada
-- [ ] Revisão semanal de 5 minutos + medidas corporais opcionais em tendência (lembrete desligado por padrão)
+- [x] Treino ocupando capacidade e Energia do dia (Fase 14) + cardápio acompanhando ciclo
+- [x] Pilar Alimentação da Durabilidade pela regularidade + XP ético sem culpa/HP/sequência quebrada
+- [x] Revisão semanal de 5 minutos + medidas corporais opcionais em tendência (lembrete desligado por padrão)
 - [ ] QA manual completo desktop + mobile (`360px`) em Cozinha, Mercado e Campo de Treino

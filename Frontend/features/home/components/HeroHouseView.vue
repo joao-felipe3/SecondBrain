@@ -63,6 +63,16 @@
       >
         🍽️ Registro &amp; Nutrição
       </button>
+      <button
+        type="button"
+        role="tab"
+        class="kitchen-tab"
+        :class="{ 'is-active': activeTab === 'review' }"
+        :aria-selected="activeTab === 'review'"
+        @click="openReviewTab"
+      >
+        🧭 Revisão &amp; Ciclo
+      </button>
     </nav>
 
     <div v-if="loading && !weekPlan" class="kitchen-loading">Preparando a bancada da Cozinha...</div>
@@ -128,21 +138,39 @@
       @confirm-meal="confirmMealLog"
       @clear-draft="clearParsedDraft"
     />
+
+    <HealthReviewPanel
+      v-else-if="activeTab === 'review'"
+      :week-start="weekPlan?.weekStart ?? todayMondayKey()"
+      :cycle-sync="cycleSync"
+      :day-impact="dayImpact"
+      :reviews="weeklyReviews"
+      :measurements="measurements"
+      :numberless-mode="profile?.numberlessMode === true"
+      :busy="reviewBusy"
+      @save-review="saveWeeklyReview"
+      @add-measurement="addMeasurement"
+      @delete-measurement="deleteMeasurement"
+      @confirm-rest-day="markRestDayDone"
+    />
   </main>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import '~/features/training/components/TrainingGround.css';
+import { useHealthReview } from '../composables/useHealthReview';
 import { useKitchen } from '../composables/useKitchen';
 import { useNutritionIntake } from '../composables/useNutritionIntake';
+import { todayMondayKey } from '../kitchen.types';
 import HealthProfilePanel from './HealthProfilePanel.vue';
+import HealthReviewPanel from './HealthReviewPanel.vue';
 import KitchenRecipesPanel from './KitchenRecipesPanel.vue';
 import NutritionIntakePanel from './NutritionIntakePanel.vue';
 import WeeklyMealPlanPanel from './WeeklyMealPlanPanel.vue';
 import './HeroHouse.css';
 
-const activeTab = ref<'plan' | 'recipes' | 'profile' | 'intake'>('plan');
+const activeTab = ref<'plan' | 'recipes' | 'profile' | 'intake' | 'review'>('plan');
 
 const {
   profile,
@@ -195,8 +223,23 @@ const {
   clearParsedDraft,
 } = useNutritionIntake(() => loadAll());
 
-const activeNotice = computed(() => intakeNotice.value ?? notice.value);
-const activeError = computed(() => intakeError.value ?? error.value);
+const {
+  cycleSync,
+  dayImpact,
+  weeklyReviews,
+  measurements,
+  busy: reviewBusy,
+  notice: reviewNotice,
+  error: reviewError,
+  loadReviewHub,
+  saveWeeklyReview,
+  addMeasurement,
+  deleteMeasurement,
+  markRestDayDone,
+} = useHealthReview();
+
+const activeNotice = computed(() => reviewNotice.value ?? intakeNotice.value ?? notice.value);
+const activeError = computed(() => reviewError.value ?? intakeError.value ?? error.value);
 
 const slotsForSelectedDate = computed(
   () => weekPlan.value?.slots.filter((s) => s.date === selectedDate.value) ?? [],
@@ -206,6 +249,11 @@ function openIntakeTab() {
   activeTab.value = 'intake';
   void loadDayData(selectedDate.value);
   if (foodResults.value.length === 0) void searchFoods('');
+}
+
+function openReviewTab() {
+  activeTab.value = 'review';
+  void loadReviewHub(weekPlan.value?.weekStart ?? todayMondayKey());
 }
 
 onMounted(() => {

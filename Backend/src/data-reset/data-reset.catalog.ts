@@ -93,6 +93,8 @@ export const RESET_GROUPS = {
     'kitchen_prep_plans',
     'nutrition_foods',
     'nutrition_meal_logs',
+    'nutrition_weekly_reviews',
+    'body_measurements',
   ],
   treino: [
     'training_exercises',

@@ -81,6 +81,15 @@ A decisão de produto (registrada em `Project/REQUISITOS.md`) prioriza **começa
 - **Texto livre com privacidade e confirmação obrigatória (Item 16):** `POST /nutrition/logs/parse-text` nunca persiste nada antes da confirmação explícita da pessoa e respeita `health_profiles.privacy.allowHealthAi` (quando desligado, usa parser determinístico local sobre a TACO).
 - **Planejado vs. Comido, micronutrientes semanais e "sem dado" (Itens 17–19):** dias sem registro aparecem como `status: 'no_data'` (**"Sem dado"**), nunca como zero nem falha; a média semanal de micronutrientes considera apenas dias registrados, informa `% de dado confiável` e nunca aponta deficiências.
 
+### 2.9 Fatia 6: Integração com Energia/Capacidade, Cardápio × Ciclo, Gamificação Ética, Revisão 5 min e Medidas em Tendência (Itens 29–36)
+
+- **Eventos de domínio sem acoplamento circular (`Backend/src/shared/events/health.events.ts`):** `health.meal_completed` e `health.plan_action` permitem que `NutritionModule` e `TrainingModule` falem com `GamificationModule` (`GameEventsListener`) mantendo `lint:deps` em zero ciclos:
+  - **Durabilidade pela regularidade (Item 31):** concluir uma refeição planejada grava sinal no pilar `food` via `DurabilityService.recordSignal(..., 'upkeep')` (`$max`, independente de calorias).
+  - **XP ético sem culpa (Itens 32–33):** XP fixo e idempotente apenas por planejar cardápio (`meal_plan`), concluir Dia de Cozinhar (`batch_prep`), fazer revisão semanal (`weekly_review`), treinar conforme o plano (`planned_workout`) e cumprir descanso planejado (`planned_rest_day`). Nunca concede XP por comer menos, treinar além ou perder peso, e jamais tira HP nem quebra sequência.
+- **Treino na capacidade e Energia do dia (Item 29):** `training-integration.rules.ts` (`GET /training/day-impact`) calcula tempo reservado + 30 min de transição, custo estimado de Energia (descontado via `EnergyReaderService.spend` ao concluir treino do dia), fator de trabalho mental (`0.75` em treino pesado, `0.90` moderado, `1.0` leve/descanso) integrado ao `DayPlanService`, e janela de 90 min pós-treino pesado desaconselhando foco profundo.
+- **Cardápio acompanhando o ciclo de treino (Item 30):** `GET /nutrition/cycle-sync` (`NutritionReviewService`, importando `TrainingModule` sem ciclos) avisa quando a próxima semana é pesada para adiantar porções no Dia de Cozinhar e verifica refeições previstas perto de cada sessão (pré e pós-treino).
+- **Revisão semanal em 5 minutos e medidas opcionais em tendência (Itens 34–36):** coleções `nutrition_weekly_reviews` (`cozinhaRevisoes`) e `body_measurements` (`saudeMedidas`) registradas em `data-export.catalog.ts`, `data-reset.catalog.ts`, `GET /nutrition/export` e `DELETE /nutrition/data`. Lembretes de medidas ficam desligados por padrão (`health_profiles.measurementRemindersEnabled: false`), tendências usam média móvel neutra e ficam ocultas no modo sem números.
+
 ## 3. Onde no código
 
 - `Backend/src/nutrition/` (`nutrition.module.ts`, `nutrition.controller.ts`, `nutrition.service.ts`, `nutrition.rules.ts`, `nutrition.dto.ts`, `schemas/`)

@@ -753,3 +753,86 @@
   border-color: rgba(118, 194, 112, 0.55);
   color: #c7f3c3;
 }
+
+/* Fatia 6 — Integração treino × cardápio, revisão semanal e medidas em tendência */
+.cycle-impact-box,
+.cycle-prep-callout,
+.ethics-note-box {
+  padding: 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 234, 214, 0.14);
+  background: rgba(255, 248, 232, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.cycle-impact-box[data-heavy='true'],
+.cycle-prep-callout[data-prep-level='boost'] {
+  border-color: rgba(242, 187, 89, 0.48);
+  background: rgba(235, 169, 64, 0.1);
+}
+
+.cycle-impact-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cycle-sync-block,
+.review-form,
+.review-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.peri-workout-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.peri-workout-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 234, 214, 0.1);
+}
+
+.measurement-trends-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.65rem;
+}
+
+.trend-chip-card {
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(244, 234, 214, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.trend-main-value {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff6e5;
+}
+
+.training-impact-banner {
+  margin-bottom: 0.85rem;
+}
