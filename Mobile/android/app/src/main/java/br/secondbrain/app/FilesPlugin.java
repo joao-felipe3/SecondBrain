@@ -38,7 +38,7 @@ public class FilesPlugin extends Plugin {
         call.getData().remove("text");
         Intent pick = new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/json")
+            .setType(call.getString("type", "application/json"))
             .putExtra(Intent.EXTRA_TITLE, name);
         startActivityForResult(call, pick, "picked");
     }

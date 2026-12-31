@@ -20,6 +20,8 @@ final class GuardianRules {
     static final String SITE = "site:";
     static final String CONTRACT = "contract";
     static final String LOCK = "lock";
+    /** Tempo Protegido (Fase 20, Item 26). A tela só diz que o horário está reservado. */
+    static final String PROTECTED = "protected";
     static final String ESCALATION_WARN = "escalation-warn";
     static final String ESCALATION_SOFT = "escalation-soft";
     static final String ESCALATION_HARD = "escalation-hard";
@@ -99,7 +101,7 @@ final class GuardianRules {
     }
 
     static Cover cover(JSONObject sync, String packageName, long now, int tz, GuardianMemory memory) {
-        if (sync == null || packageName == null || !sync.optBoolean("active") || isProtectedSilenced(sync, now)) {
+        if (sync == null || packageName == null || !sync.optBoolean("active")) {
             return null;
         }
         String category = categoryOf(sync, packageName);
@@ -128,6 +130,13 @@ final class GuardianRules {
             Cover cover = phase(sync, category, ESCALATION_HARD, session, dayEnd, packageName);
             cover.hard = true;
             return cover;
+        }
+        long reservedUntil = protectedUntil(sync, now);
+        if (reservedUntil > now && !fixed && category != null) {
+            Cover cover = phase(sync, category, PROTECTED, null, reservedUntil, packageName);
+            cover.key = "protected:" + category;
+            cover.passUntil = Math.min(reservedUntil, now + ESCALATION_PASS_MS);
+            return memory.quiet(cover.key, now) ? null : cover;
         }
         if (session != null) {
             String name = pause ? "break" : "focus";
@@ -247,6 +256,8 @@ final class GuardianRules {
     /** A frase da tela: a da regra da pessoa, a tarefa em foco ou, na pausa, um descanso sem tela. */
     private static String reminder(JSONObject sync, String category, String phase, JSONObject session) {
         boolean pause = session != null && "break".equals(session.optString("phase"));
+        // nem a regra nem a tarefa aparecem: a tela não pode sugerir o motivo da reserva
+        if (phase.equals(PROTECTED)) return "Este horário está reservado";
         if (phase.equals("break")) return "Descansar a vista: levante, beba água, olhe para longe";
         JSONObject rule = category == null ? null : ruleFor(sync, category);
         if (rule != null) return messageOf(rule);
@@ -348,19 +359,15 @@ final class GuardianRules {
         return value.isEmpty() ? otherwise : value;
     }
 
-    /** Janela opaca de Tempo Protegido (Fase 20, Item 26): silencia distrações sem expor motivo. */
-    private static boolean isProtectedSilenced(JSONObject sync, long now) {
-        JSONObject pw = sync.optJSONObject("protectedWindow");
-        if (pw == null || !pw.optBoolean("active") || !pw.optBoolean("silenceDistractions")) return false;
-        if (!pw.isNull("untilMs")) {
-            return now < pw.optLong("untilMs");
-        }
-        return true;
+    /** Até quando o Tempo Protegido cobre as distrações; 0 sem ele. */
+    private static long protectedUntil(JSONObject sync, long now) {
+        JSONObject window = sync.optJSONObject("protectedWindow");
+        if (window == null || !window.optBoolean("active") || !window.optBoolean("silenceDistractions")) return 0;
+        return window.isNull("untilMs") ? now + ESCALATION_PASS_MS : window.optLong("untilMs");
     }
 
     /** Fora do trabalho e da rotina, nada aparece. `activeWindows` nulo: a qualquer hora. */
     private static boolean mayIntervene(JSONObject sync, long now) {
-        if (isProtectedSilenced(sync, now)) return false;
         JSONArray windows = sync.optJSONArray("activeWindows");
         return windows == null || windowAt(windows, now) != null;
     }

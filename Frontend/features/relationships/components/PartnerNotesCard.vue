@@ -145,6 +145,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { formatShortDate } from '~/features/home/kitchen.types';
+import { useAfterSave } from '../composables/useAfterSave';
 import {
   NOTE_CATEGORY_LABELS,
   NOTE_ORIGIN_LABELS,
@@ -163,6 +164,7 @@ const emit = defineEmits<{
   'delete-note': [noteId: string];
 }>();
 
+const afterSave = useAfterSave();
 const searchQuery = ref('');
 const categoryFilter = ref<'all' | NoteCategory>('all');
 const editingNoteId = ref<string | null>(null);
@@ -173,11 +175,14 @@ const noteEditForm = reactive<{ text: string; category: NoteCategory; origin: No
   origin: 'she_told',
 });
 
+/** Sem acento nem maiúscula: "peonia" acha "Peônia". */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 const filteredNotes = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
+  const q = plain(searchQuery.value.trim());
   return props.notes.filter((n) => {
     if (categoryFilter.value !== 'all' && n.category !== categoryFilter.value) return false;
-    if (q && !n.text.toLowerCase().includes(q)) return false;
+    if (q && !plain(n.text).includes(q)) return false;
     return true;
   });
 });
@@ -196,6 +201,8 @@ function saveNoteEdit(noteId: string) {
     category: noteEditForm.category,
     origin: noteEditForm.origin,
   });
-  editingNoteId.value = null;
+  afterSave(() => {
+    editingNoteId.value = null;
+  });
 }
 </script>

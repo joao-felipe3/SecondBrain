@@ -1233,7 +1233,7 @@ export const PROMPT_CATALOG = {
   // Relacionamentos (Fase 20, Fatia 6, itens 36–39): pesquisa sob pedido com prévia mínima aprovada
   'relationships.research-suggestions': definePrompt({
     id: 'relationships.research-suggestions',
-    version: 1,
+    version: 2,
     description:
       'Pesquisa objetiva sob pedido (presente, encontro ou roteiro) usando apenas critérios mínimos aprovados',
     model: 'default',

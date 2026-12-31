@@ -70,11 +70,12 @@ export const INTERVENTION_STATUSES = [
 ] as const;
 export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number];
 
-/** Quando a escolha não vem de uma regra: a fase do cronômetro, o contrato ou a escalada do dia. */
+/** Quando a escolha não vem de uma regra: a fase do cronômetro, o contrato, o horário reservado ou a escalada. */
 export const COVER_PHASES = [
   'focus',
   'break',
   'contract',
+  'protected',
   'escalation-warn',
   'escalation-soft',
   'escalation-hard',

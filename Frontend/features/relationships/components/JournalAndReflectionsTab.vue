@@ -6,6 +6,7 @@
       :busy="busy"
       @create-moment="(p) => emit('create-moment', p)"
       @delete-moment="(id) => emit('delete-moment', id)"
+      @picking-photo="emit('picking-photo')"
       @export-album="emit('export-album')"
     />
 
@@ -59,7 +60,11 @@ const emit = defineEmits<{
   'delete-reflection': [id: string];
   'toggle-gratitude-thanked': [careId: string, thanked: boolean];
   'create-agreement': [payload: Record<string, unknown>];
-  'review-agreement': [id: string, payload: { outcome: AgreementReviewOutcome }];
+  'review-agreement': [
+    id: string,
+    payload: { outcome: AgreementReviewOutcome; nextReviewDate?: string },
+  ];
+  'picking-photo': [];
   'delete-agreement': [id: string];
 }>();
 </script>

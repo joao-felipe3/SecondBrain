@@ -10,6 +10,7 @@ import {
   buildGroundedResearchOptions,
   buildMinimalResearchPreview,
   detectForbiddenAiIntent,
+  namesToHide,
   sanitizeResearchCriteriaText,
   type ResearchExecutionResult,
   type ResearchOptionItem,
@@ -50,6 +51,7 @@ export class RelationshipResearchService {
     @Optional() private readonly settings?: SettingsService,
   ) {}
 
+  /** Nenhum nome do Diário sai na pesquisa: nem o da pessoa, nem o de quem está em volta dela. */
   private async loadPersonAndForbiddenNames(
     uid: string,
     dek: Buffer,
@@ -61,8 +63,18 @@ export class RelationshipResearchService {
       .lean()
       .exec();
     if (!doc) throw new NotFoundException('Pessoa não encontrada no Diário.');
-    const payload = decryptPayload<PersonDecryptedPayload>(dek, doc.encryptedPayload);
-    return [payload.displayName, payload.nickname].filter((s) => Boolean(s?.trim()));
+    const everyone = await this.personModel
+      .find({ userId: { $eq: uid } })
+      .select('encryptedPayload')
+      .lean()
+      .exec();
+    return namesToHide(
+      [doc, ...everyone].flatMap(({ encryptedPayload }) => {
+        const person = decryptPayload<PersonDecryptedPayload>(dek, encryptedPayload);
+        const circle = (person.circle ?? []).map(({ name }) => name);
+        return [person.displayName, person.nickname, ...circle];
+      }),
+    );
   }
 
   private async loadLinkedNoteText(
@@ -185,7 +197,7 @@ export class RelationshipResearchService {
   ): Promise<ResearchExecutionResult> {
     const uid = userIdOr(userId);
     const dek = this.vault.requireDek(uid, vaultToken);
-    const consultedAt = new Date().toISOString().slice(0, 10);
+    const consultedAt = await this.vault.today(uid);
 
     if (dto.previewConfirmed !== true) {
       throw new BadRequestException('Confirme a prévia mínima do texto antes de pesquisar (Item 37).');
@@ -259,7 +271,8 @@ export class RelationshipResearchService {
     try {
       const found = await this.executor.searchGrounded(prompt, {
         promptId: 'relationships.research-suggestions',
-        maxOutputTokens: 1536,
+        // com pouco teto, um modelo com raciocínio gasta tudo pensando e a resposta vem vazia
+        maxOutputTokens: 4096,
       });
       const options = buildGroundedResearchOptions(
         sanitizeAiText(found.text),

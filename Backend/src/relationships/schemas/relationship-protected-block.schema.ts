@@ -47,6 +47,17 @@ export class RelationshipProtectedBlock {
   @Prop({ type: Number, default: 0 })
   tzOffsetMinutes!: number;
 
+  /** O começo e a duração com o deslocamento: é o que a rotina e a janela protegida reservam. */
+  @Prop({ type: Number, default: null })
+  reservedStartMinute?: number | null;
+
+  @Prop({ type: Number, default: null })
+  reservedDurationMinutes?: number | null;
+
+  /** Os dias em que há lembrete, sem dizer de quê. */
+  @Prop({ type: [String], default: [] })
+  remindDays?: string[];
+
   @Prop({ type: Object, required: true })
   encryptedPayload!: EncryptedEnvelope;
 }

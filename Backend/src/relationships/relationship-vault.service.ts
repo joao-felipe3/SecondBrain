@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { ProtectedWindowService } from '../shared/protected-window/protected-window.service';
 import { userIdOr } from '../shared/user/default-user';
 import type {
@@ -20,6 +22,8 @@ import type {
 } from './relationships.dto';
 import type { WrappedDekEnvelope } from './relationships.types';
 import { computeProtectedWindowBounds } from './relationship-dates-time.rules';
+import { dueFilters } from './relationship-due.rules';
+import { RelationshipCareItem } from './schemas/relationship-care-item.schema';
 import { RelationshipDate } from './schemas/relationship-date.schema';
 import { RelationshipGift } from './schemas/relationship-gift.schema';
 import { RelationshipProtectedBlock } from './schemas/relationship-protected-block.schema';
@@ -74,10 +78,6 @@ interface BiometricVaultDoc extends RelationshipVault {
   biometricEnvelope?: WrappedDekEnvelope | null;
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 /**
  * Gerenciador do Diário Trancado (Fase 20, itens 40, 41 e 45).
  * Mantém a DEK apenas em memória efêmera enquanto a sessão de desbloqueio está ativa,
@@ -104,7 +104,31 @@ export class RelationshipVaultService {
     @Optional()
     @InjectModel(RelationshipProtectedBlock.name)
     private readonly blockModel?: Model<RelationshipProtectedBlock>,
+    @Optional()
+    @InjectModel(RelationshipCareItem.name)
+    private readonly careModel?: Model<RelationshipCareItem>,
+    @Optional()
+    private readonly ledger?: GameLedgerService,
   ) {}
+
+  /** O dia da pessoa, e não o de Londres: à noite no Brasil, o servidor já estaria no dia seguinte. */
+  async today(userId: string | undefined, now: Date = new Date()): Promise<string> {
+    const state = await this.ledger?.getState(userIdOr(userId)).catch(() => null);
+    return localDayKey(now, normalizeTzOffset(state?.tzOffsetMinutes ?? 0));
+  }
+
+  /** Quantos lembretes há até hoje, sem abrir nada cifrado. */
+  private async countDue(uid: string): Promise<number> {
+    const due = dueFilters(uid, await this.today(uid));
+    const counts = await Promise.all([
+      this.threadModel.countDocuments(due.threads).exec(),
+      this.dateModel?.countDocuments(due.dates).exec(),
+      this.giftModel?.countDocuments(due.gifts).exec(),
+      this.careModel?.countDocuments(due.care).exec(),
+      this.blockModel?.countDocuments(due.blocks).exec(),
+    ]);
+    return counts.reduce<number>((sum, count) => sum + (count ?? 0), 0);
+  }
 
   private pruneExpired(): void {
     const now = Date.now();
@@ -181,37 +205,7 @@ export class RelationshipVaultService {
 
     const paused = doc.paused === true;
     const unlocked = Boolean(this.lookupSession(uid, rawToken));
-    let dueCount = 0;
-    if (!paused) {
-      const today = todayIso();
-      const [dueThreads, dueDates, dueGifts] = await Promise.all([
-        this.threadModel
-          .countDocuments({
-            userId: { $eq: uid },
-            status: { $eq: 'open' },
-            remindAt: { $ne: null, $lte: today },
-          })
-          .exec(),
-        this.dateModel
-          ? this.dateModel
-              .countDocuments({
-                userId: { $eq: uid },
-                nextRemindAt: { $ne: null, $lte: today },
-              })
-              .exec()
-          : Promise.resolve(0),
-        this.giftModel
-          ? this.giftModel
-              .countDocuments({
-                userId: { $eq: uid },
-                status: { $in: ['idea', 'planned'] },
-                orderDeadlineAt: { $ne: null, $lte: today },
-              })
-              .exec()
-          : Promise.resolve(0),
-      ]);
-      dueCount = dueThreads + dueDates + dueGifts;
-    }
+    const dueCount = paused ? 0 : await this.countDue(uid);
 
     return {
       initialized: true,
@@ -311,6 +305,19 @@ export class RelationshipVaultService {
     };
   }
 
+  /** Troca o código de recuperação: o antigo deixa de valer, e o novo só aparece nesta resposta. */
+  async renewRecoveryCode(
+    userId: string | undefined,
+    rawToken: string | undefined,
+  ): Promise<{ recoveryCode: string }> {
+    const uid = userIdOr(userId);
+    const dek = this.requireDek(uid, rawToken);
+    const recoveryCode = generateRecoveryCode();
+    const recoveryEnvelope = await wrapDek(dek, normalizeRecoveryCode(recoveryCode));
+    await this.vaultModel.updateOne({ userId: { $eq: uid } }, { $set: { recoveryEnvelope } }).exec();
+    return { recoveryCode };
+  }
+
   lockVault(userId: string | undefined, rawToken?: string | null): { locked: true } {
     const uid = userIdOr(userId);
     if (rawToken) {
@@ -390,7 +397,7 @@ export class RelationshipVaultService {
   private async restoreFutureProtectedWindows(uid: string): Promise<void> {
     if (!this.protectedWindows || !this.blockModel) return;
     const now = new Date();
-    const today = todayIso();
+    const today = await this.today(uid);
     const blocks = await this.blockModel
       .find({ userId: { $eq: uid }, status: 'scheduled', date: { $gte: today } })
       .lean()
@@ -398,8 +405,8 @@ export class RelationshipVaultService {
     for (const b of blocks) {
       const bounds = computeProtectedWindowBounds(
         b.date,
-        b.startMinute,
-        b.durationMinutes,
+        b.reservedStartMinute ?? b.startMinute,
+        b.reservedDurationMinutes ?? b.durationMinutes,
         b.tzOffsetMinutes ?? 0,
       );
       if (bounds.endAt <= now) continue;

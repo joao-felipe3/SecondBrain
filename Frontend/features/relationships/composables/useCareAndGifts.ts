@@ -95,6 +95,10 @@ export function useCareAndGifts(deps: CareGiftsDeps) {
     );
     if (updated) {
       careItems.value = careItems.value.map((c) => (c.id === updated.id ? updated : c));
+      if (updated.kind === 'discreet_help' && updated.helped) {
+        const others = pastHelpfulIdeas.value.filter((idea) => idea !== updated.title);
+        pastHelpfulIdeas.value = updated.helped === 'no' ? others : [updated.title, ...others];
+      }
     }
     return updated;
   }

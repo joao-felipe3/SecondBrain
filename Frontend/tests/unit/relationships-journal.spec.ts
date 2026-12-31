@@ -81,7 +81,7 @@ describe('Fase 20 — Fatia 4: Diário de Momentos, Reflexão Semanal + Gratidã
         thankedAt: null,
         reflectionNote: '',
         reusedFromId: null,
-        createdAt: '2026-05-11T10:00:00Z',
+        createdAt: new Date().toISOString(),
       },
     ];
 

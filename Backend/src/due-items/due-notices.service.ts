@@ -12,8 +12,8 @@ const CHECK_EVERY_MS = 10 * 60_000;
 /** Vencimento é assunto do dia: não chega de madrugada. */
 const FIRST_HOUR = 9;
 const LAST_HOUR = 21;
-/** O aparelho não respondeu: a próxima volta tenta de novo. */
-const TRY_AGAIN = ['unreachable', 'refused'];
+/** O aparelho não respondeu, ou o tempo protegido segurou: a próxima volta tenta de novo. */
+const TRY_AGAIN = ['unreachable', 'refused', 'protected-window'];
 const NAMES_SHOWN = 3;
 
 /**

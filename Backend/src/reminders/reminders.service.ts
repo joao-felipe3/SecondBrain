@@ -15,7 +15,7 @@ import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { PushService, type PushPayload } from '../notifications-push/push.service';
 import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
-import { JobQueue } from '../shared/jobs/job-queue.service';
+import { JobPostponed, JobQueue } from '../shared/jobs/job-queue.service';
 import type { TaskRecord } from '../tasks/domain/task.types';
 import { TaskRepository } from '../tasks/repositories/task.repository';
 import { TasksCompletionService } from '../tasks/services/workflow';
@@ -121,7 +121,7 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
       at,
       expireAt: new Date(now.getTime() + KEY_DAYS * DAY_MS),
     });
-    const { sent, reason } = await this.push.sendPush(
+    const { sent, reason, until } = await this.push.sendPush(
       task.userId,
       this.payloadOf(task, at, now, await this.offsetOf(task.userId), key),
       now,
@@ -129,6 +129,8 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     );
     if (!sent) {
       await this.keys.deleteOne({ hash });
+      // o tempo protegido só adia: o lembrete sai quando ele acabar
+      if (until) throw new JobPostponed(until, reason);
       const mayWork = reason === 'unreachable' || reason === 'refused';
       if (mayWork && now.getTime() - at.getTime() < GIVE_UP_MS) {
         throw new Error(`O aviso não saiu: ${reason}`);

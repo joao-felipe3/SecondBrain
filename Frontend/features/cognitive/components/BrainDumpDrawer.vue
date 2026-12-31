@@ -54,7 +54,7 @@
           v-if="!roomPaused"
           type="button"
           class="bd-tab"
-          title="Captura privada em 5s no Quarto & Diário"
+          title="Leva o que você escreveu para o Quarto & Diário"
           @click="openPrivateRoom"
         >
           🔐 Quarto ›
@@ -70,6 +70,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useMonitoring } from '~/composables/useMonitoring';
+import { useRoomDraft } from '~/composables/useRoomDraft';
 import { newNote } from '~/composables/useNotes';
 import { openTaskArchive } from '~/composables/useTaskArchive';
 import BrainDumpInbox from '~/features/cognitive/components/BrainDumpInbox.vue';
@@ -79,6 +80,7 @@ const { isOpen, isEnabled, waiting, counts, refresh, capture, toggleOpen } = use
 const monitoring = useMonitoring();
 const monitoringEnabled = computed(() => monitoring.isEnabled.value);
 const draft = ref('');
+const roomDraft = useRoomDraft();
 const roomPaused = ref(false);
 
 async function checkRoomPaused() {
@@ -110,6 +112,8 @@ function writeNote() {
 }
 
 function openPrivateRoom() {
+  roomDraft.carry(draft.value);
+  draft.value = '';
   toggleOpen(false);
   void navigateTo('/home/room');
 }

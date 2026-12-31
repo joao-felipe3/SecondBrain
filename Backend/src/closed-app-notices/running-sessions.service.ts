@@ -156,8 +156,14 @@ export class RunningSessionsService implements OnApplicationBootstrap, OnModuleD
         userId,
         payload,
         now,
-        // foi a pessoa que ligou o cronômetro: o fim dele vale também no horário de silêncio e na ausência
-        { chosenTime: true, ttlSeconds: NOTICE_TTL_SECONDS, except: shownOn ?? undefined, onDevice },
+        // foi a pessoa que ligou o cronômetro: o fim dele vale também no silêncio, na ausência e no tempo protegido
+        {
+          chosenTime: true,
+          duringProtected: true,
+          ttlSeconds: NOTICE_TTL_SECONDS,
+          except: shownOn ?? undefined,
+          onDevice,
+        },
       );
       const wait = RETRY_MS[attempt];
       if (!wait || !mayArriveLater(result)) return;

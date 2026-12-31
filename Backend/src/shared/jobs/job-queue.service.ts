@@ -18,6 +18,16 @@ export const JOB_TUNING = {
 /** Recebe o que foi guardado. Pode rodar mais de uma vez: precisa dar o mesmo resultado se repetir. */
 export type JobHandler = (payload: Record<string, unknown>, key: string) => Promise<void>;
 
+/** Ainda não é hora: o trabalho volta em `until`, sem contar como falha. */
+export class JobPostponed extends Error {
+  constructor(
+    readonly until: Date,
+    reason = 'adiado',
+  ) {
+    super(reason);
+  }
+}
+
 export const retryDelay = (attempts: number): number =>
   Math.min(JOB_TUNING.retryMaxMs, JOB_TUNING.retryBaseMs * 4 ** Math.max(0, attempts - 1));
 
@@ -144,6 +154,13 @@ export class JobQueue implements OnApplicationBootstrap, OnModuleDestroy {
         $set: { status: 'done', lockedUntil: null, lastError: null, expireAt },
       });
     } catch (error) {
+      if (error instanceof JobPostponed) {
+        await this.jobs.updateOne(mine, {
+          $set: { status: 'queued', lockedUntil: null, runAt: error.until },
+          $inc: { attempts: -1 },
+        });
+        return;
+      }
       const lastError = messageOf(error);
       const dead = attempts >= JOB_TUNING.maxAttempts;
       await this.jobs.updateOne(mine, {

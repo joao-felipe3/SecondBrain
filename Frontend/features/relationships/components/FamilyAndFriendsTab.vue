@@ -188,6 +188,7 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
+import { useAfterSave } from '../composables/useAfterSave';
 import {
   PERSON_ROLE_LABELS,
   type PersonRole,
@@ -220,6 +221,7 @@ const emit = defineEmits<{
   ];
 }>();
 
+const afterSave = useAfterSave();
 const editingPersonId = ref<string | null>(null);
 const editDraft = reactive({ checkInIntervalDays: 21 as number | null, lastTopic: '' });
 
@@ -240,7 +242,9 @@ function savePersonEdit(p: RelationshipPersonItem) {
         : null,
     lastTopic: editDraft.lastTopic.trim(),
   });
-  editingPersonId.value = null;
+  afterSave(() => {
+    editingPersonId.value = null;
+  });
 }
 
 const form = reactive({
@@ -262,7 +266,9 @@ function submitNewPerson() {
         : null,
     lastTopic: form.lastTopic.trim(),
   });
-  form.displayName = '';
-  form.lastTopic = '';
+  afterSave(() => {
+    form.displayName = '';
+    form.lastTopic = '';
+  });
 }
 </script>

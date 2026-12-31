@@ -5,7 +5,7 @@
 > **Decisões iniciais (30/12/2026):**
 >
 > - **Prioridade:** começar pelo essencial (Fatia 1: Diário Trancado/Privacidade + Mapa do Par + Captura em 5s + Fios Abertos), seguindo para Datas/Presentes → Tempo Protegido/Encontros → Diário/Reflexões → Família/Amigos → Pesquisa IA sob pedido.
-> - **Diário Trancado (Item 40):** senha/PIN próprio cifrando o conteúdo em `AES-256-GCM` no banco (envelope DEK) + código de recuperação único exibido uma vez + biometria opcional (WebAuthn) + bloqueio automático em 10 min.
+> - **Diário Trancado (Item 40):** senha/PIN próprio cifrando o conteúdo em `AES-256-GCM` no banco (envelope DEK) + código de recuperação mostrado até a pessoa anotar, com opção de gerar outro + biometria opcional (WebAuthn) + bloqueio automático em 10 min.
 
 ## Fatia 1 — Cofre Trancado, Privacidade, Mapa do Par, Captura 5s e Fios Abertos (Itens 1–12, 33 base, 40–46)
 
@@ -27,7 +27,7 @@
 ## Fatia 3 — Encontros, Tempo Protegido e Silêncio do Guardião (Itens 22–27)
 
 - [x] **Banco de encontros** (Itens 22–24): custo, duração, clima, energia necessária, "já fizemos / quero repetir", filtro **"Algo novo juntos"** e sugestão compatível com o dia, orçamento e Energia (Fase 14), lembrando reserva e deslocamento
-- [x] **Tempo protegido** (Itens 25–27): encontros e rituais viram bloco `"Reservado"` na Rotina Invisível; Guardião silencia distrações e app contém avisos de trabalho na janela (sem expor motivo); aviso antecipado quando a próxima semana está lotada sem tempo reservado (falando da agenda, nunca da relação)
+- [x] **Tempo protegido** (Itens 25–27): encontros e rituais viram bloco `"Reservado"` na Rotina Invisível; Guardião cobre as distrações e os avisos do app esperam a janela acabar (sem expor motivo); aviso antecipado quando a próxima semana está lotada sem tempo reservado (falando da agenda, nunca da relação)
 
 ## Fatia 4 — Diário de Momentos, Reflexões, Visão de Fora e Combinados (Itens 28–33 + 14)
 
@@ -47,3 +47,15 @@
 - [x] **Pesquisa sob pedido** (Itens 36–38): prompt registrado `relationships.research-suggestions`, prévia mínima editável obrigatória antes de enviar (sem nome, contato, saúde, brigas ou "Meu lado"), poucas opções reais com link/data/vínculo à nota, marcadas como sugestão e funcionando 100% com IA desligada
 - [x] **Recusa determinística sem IA** (Item 39): pedidos de julgar brigas, avaliar relação ou redigir mensagens/cartas/desculpas nunca vão à IA e devolvem perguntas prontas para pensar
 - [ ] QA manual completo desktop + mobile (`360px`) no Quarto & Diário (bloqueio/desbloqueio, biometria, recuperação, notificações discretas, modo Pausar e fluxos principais)
+
+## Revisão de 31/12/2026
+
+A conferência dos 46 itens achou 17 com falhas; elas foram corrigidas e cobertas por testes (`phase-20-gaps.spec.ts`
+no Backend e `relationships-phase-20-gaps.spec.ts` no Frontend).
+
+Para conferir no aparelho:
+
+- **Biometria:** funciona nos navegadores com WebAuthn. O app Android não oferece WebAuthn; nele, o Quarto abre com a senha.
+- **Voz:** o ditado do app depende do navegador. No app Android, usar o microfone do teclado.
+- **Guardião no tempo protegido:** precisa das versões novas do app Android, do Guardião do Windows e da extensão.
+- **Álbum de momentos no app Android:** o arquivo só sai com a extensão certa (`.html`) no APK novo.

@@ -1894,7 +1894,7 @@
 | 23  | Filtro **"algo novo juntos"**, para atividades que os dois nunca fizeram                                                                             | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 24  | Sugerir encontros que cabem no dia, no orçamento e na Energia, com reserva e deslocamento lembrados                                                  | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 25  | **Tempo protegido**: encontros e rituais (jantar sem celular, passeio de domingo) viram blocos da rotina que o planejamento não ocupa                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 26  | Durante o tempo protegido, o Guardião silencia distrações, e o app não manda aviso de trabalho                                                       | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 26  | Durante o tempo protegido, o Guardião cobre os sites e apps de distração, e os avisos do app esperam acabar                                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 27  | **Aviso antes de faltar tempo**: se a semana que vem está lotada e sem nada reservado, sugerir reservar um horário. Fala da agenda, nunca da relação | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Diário e reflexão

@@ -216,11 +216,30 @@ public class GuardianRulesTest {
         assertNull(visits.observe(401_000, null, "com.whatsapp", false, 0));
     }
 
+    private static String reserved(long until) {
+        return "{'protectedWindow':{'active':true,'untilMs':" + until + ",'silenceDistractions':true}}";
+    }
+
     @Test
-    public void tempoProtegidoSilenciaDistacoesAteFimDaJanela() throws Exception {
-        JSONObject s = sync(FOCUS);
-        s.put("protectedWindow", new JSONObject("{'active':true,'untilMs':" + (NOW + 10_000) + ",'silenceDistractions':true}"));
-        assertNull(cover(s, INSTAGRAM, NOW));
-        assertEquals("social", cover(s, INSTAGRAM, NOW + 10_000).category);
+    public void tempoProtegidoCobreAsDistracoesSemDizerOMotivo() throws Exception {
+        long until = NOW + 60 * 60_000;
+        JSONObject s = sync(RULE, reserved(until));
+        GuardianRules.Cover cover = cover(s, INSTAGRAM, NOW);
+        assertEquals(GuardianRules.PROTECTED, cover.phase);
+        assertEquals("Este horário está reservado", cover.message);
+        assertFalse(cover.hard);
+        assertNull(cover(s, "com.whatsapp", NOW));
+        // acabou a janela: volta a regra de sempre
+        assertEquals("r1", cover(s, INSTAGRAM, until).ruleId);
+        // "deixar passar" vale 15 minutos, e não a janela toda
+        memory.answer(cover, "pass", s, NOW, 0);
+        assertNull(cover(s, INSTAGRAM, NOW + 1));
+        assertEquals(GuardianRules.PROTECTED, cover(s, INSTAGRAM, NOW + 15 * 60_000).phase);
+    }
+
+    @Test
+    public void tempoProtegidoNaoAbreContratoNemTrava() throws Exception {
+        assertEquals(GuardianRules.CONTRACT, cover(sync(CONTRACT, reserved(NOW + 10_000)), INSTAGRAM, NOW).phase);
+        assertEquals(GuardianRules.LOCK, cover(sync(LOCK, reserved(NOW + 10_000)), INSTAGRAM, NOW).phase);
     }
 }

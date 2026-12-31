@@ -59,7 +59,7 @@ export interface GuardianSyncView extends Omit<GuardianConfigView, 'escalation'>
   contract: ContractSyncView | null;
   /** A trava das fontes e os passes, ou `null` sem trava nestes dias. */
   lock: SourceLockSync | null;
-  /** Janela opaca de tempo protegido (Fase 20, Item 26): silencia distrações sem revelar motivo. */
+  /** Janela opaca de tempo protegido (Fase 20, Item 26): o Guardião cobre as distrações, sem saber o motivo. */
   protectedWindow?: { active: boolean; until: string | null; silenceDistractions: boolean };
   /** O que um contrato nunca cobre nem bloqueia. */
   fixedAllowlist: Array<{ matchType: PrivacyMatchType; pattern: string }>;

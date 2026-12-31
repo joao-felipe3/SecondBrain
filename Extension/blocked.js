@@ -26,6 +26,7 @@ const COVERED = {
   focus: 'durante o foco. Sua missão agora:',
   break: 'na pausa. Que tal:',
   contract: 'pelo seu contrato de foco (bloqueio duro). O combinado:',
+  protected: 'agora. O combinado:',
   lock: 'até você encerrar o dia, ou até usar um passe. Agora:',
   'escalation-soft': 'por reincidência hoje (bloqueio suave). Sua intenção era:',
   'escalation-hard': 'por reincidência hoje (bloqueio duro). Sua intenção era:',
@@ -34,6 +35,7 @@ const OVER = {
   focus: 'A sessão de foco acabou.',
   break: 'A pausa acabou.',
   contract: 'O contrato de foco acabou.',
+  protected: 'O horário reservado acabou.',
   lock: 'A fonte está aberta agora.',
   'escalation-soft': 'O bloqueio suave de hoje acabou.',
   'escalation-hard': 'A escalada de hoje foi liberada.',
@@ -108,7 +110,8 @@ function render() {
     button('back').textContent = 'Voltar para o SecondBrain';
     return;
   }
-  if (block.phase === 'escalation-soft') button('pass').textContent = 'Deixar passar por 15 min';
+  if (block.phase === 'escalation-soft' || block.phase === 'protected')
+    button('pass').textContent = 'Deixar passar por 15 min';
   $('where').textContent = `${block.place} está coberto ${COVERED[block.phase] ?? COVERED.focus}`;
   $('message').textContent = block.message;
 }

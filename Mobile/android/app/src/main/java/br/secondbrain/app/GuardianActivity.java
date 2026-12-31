@@ -55,7 +55,7 @@ public class GuardianActivity extends Activity {
             addEmergency(page, phase);
         } else {
             page.addView(button("5 minutos e volto", "snooze", null, false));
-            page.addView(button(phase.startsWith("escalation") ? "Deixar passar por 15 min" : "Deixar passar", "pass", null, false));
+            page.addView(button(phase.startsWith("escalation") || phase.equals(GuardianRules.PROTECTED) ? "Deixar passar por 15 min" : "Deixar passar", "pass", null, false));
         }
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);

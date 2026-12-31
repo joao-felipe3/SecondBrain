@@ -364,9 +364,7 @@ impl Guardian {
         let seen = front.and_then(|f| {
             let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref(), ..Default::default() };
             fixed = is_fixed(&state.sync, &front);
-            if !state.sync.is_protected_silenced(now) {
-                locked = hold(&state.sync, &front, now);
-            }
+            locked = hold(&state.sync, &front, now);
             classify(&state.sync, &front).map(|found| Seen { category: found.category, app: found.place })
         });
         let current = seen.clone();
@@ -1153,9 +1151,6 @@ fn next_prompt(
     tz: i32,
     today: &str,
 ) -> Option<Ask> {
-    if state.sync.is_protected_silenced(now) {
-        return None;
-    }
     let active_focus_task = state
         .sync
         .focus
@@ -1211,8 +1206,9 @@ fn next_prompt(
     let visit = state.tracker.settled()?;
     let is_new = state.checked_visit != Some(visit);
 
-    // 3. Bloqueio suave de sessão do cronômetro
-    if let Some(phase) = state.sync.soft_phase(now).cloned() {
+    // 3. Tempo Protegido e, fora dele, o bloqueio suave de sessão do cronômetro
+    let protected = state.sync.protected_phase(now).filter(|_| !is_fixed);
+    if let Some(phase) = protected.or_else(|| state.sync.soft_phase(now).cloned()) {
         state.checked_visit = Some(visit);
         if covered_by_extension || state.allowed.has(&seen.app, now) {
             return None;

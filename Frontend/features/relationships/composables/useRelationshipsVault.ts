@@ -1,4 +1,6 @@
 import { computed, ref } from 'vue';
+import { assertCanSave, exportErrorMessage, saveFile } from '~/composables/utils/downloadExport';
+import { todayKey } from '~/composables/utils/dayKeys';
 import type {
   NoteCategory,
   NoteOrigin,
@@ -42,12 +44,23 @@ export function useRelationshipsVault() {
     },
   );
 
-  const { apiRequest, vaultToken, vaultHeaders, run, notice } = session;
+  const { apiRequest, vaultToken, vaultHeaders, run, notice, error } = session;
+
+  /** Salva no aparelho, inclusive pelo app do celular, e só diz que salvou se salvou. */
+  async function saveToDevice(name: string, text: string, type: string, saved: string) {
+    try {
+      session.expectPicker();
+      await saveFile(name, text, type);
+      notice.value = saved;
+    } catch (cause) {
+      error.value = exportErrorMessage(cause, 'Não foi possível salvar o arquivo.');
+    }
+  }
 
   const sharedDeps = { apiRequest, vaultHeaders, run, notice, safetyNotice };
   const careGifts = useCareAndGifts(sharedDeps);
   const datesTime = useDatesAndTime(sharedDeps);
-  const journal = useRelationshipJournal(sharedDeps);
+  const journal = useRelationshipJournal({ ...sharedDeps, saveToDevice });
   const peopleResearch = usePeopleAndResearch({
     apiRequest,
     vaultHeaders,
@@ -185,7 +198,14 @@ export function useRelationshipsVault() {
         { method: 'DELETE', headers: vaultHeaders() },
       ),
     );
-    if (updated) people.value = people.value.map((p) => (p.id === updated.id ? updated : p));
+    if (updated) {
+      people.value = people.value.map((p) => (p.id === updated.id ? updated : p));
+      // o lembrete do marco sai junto com o objetivo
+      threads.value = await apiRequest<RelationshipThreadItem[]>(
+        `/relationships/threads?personId=${encodeURIComponent(personId)}`,
+        { method: 'GET', headers: vaultHeaders() },
+      ).catch(() => threads.value);
+    }
     return updated;
   }
 
@@ -302,20 +322,22 @@ export function useRelationshipsVault() {
 
   async function exportPerson(personId: string) {
     const data = await run('Não foi possível exportar os dados.', () =>
-      apiRequest<Record<string, unknown>>(
-        `/relationships/people/${encodeURIComponent(personId)}/export`,
-        { method: 'GET', headers: vaultHeaders() },
-      ),
+      Promise.resolve()
+        .then(assertCanSave)
+        .then(() =>
+          apiRequest<Record<string, unknown>>(
+            `/relationships/people/${encodeURIComponent(personId)}/export`,
+            { method: 'GET', headers: vaultHeaders() },
+          ),
+        ),
     );
-    if (data && typeof window !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `quarto-privado-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      notice.value = 'Exportação completa desta pessoa baixada em JSON.';
+    if (data) {
+      await saveToDevice(
+        `quarto-privado-${todayKey()}.json`,
+        JSON.stringify(data, null, 2),
+        'application/json',
+        'Exportação completa desta pessoa salva em JSON.',
+      );
     }
     return data;
   }

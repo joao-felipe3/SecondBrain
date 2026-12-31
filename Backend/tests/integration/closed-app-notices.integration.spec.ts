@@ -133,7 +133,7 @@ describe('Avisos com o app fechado', () => {
           data: { url: '/', stay: true },
         },
         expect.any(Date),
-        { chosenTime: true, ttlSeconds: 300, except: undefined },
+        { chosenTime: true, duringProtected: true, ttlSeconds: 300, except: undefined },
       ]);
       await sweepAfter(29.9);
       expect(titles()).toHaveLength(1);

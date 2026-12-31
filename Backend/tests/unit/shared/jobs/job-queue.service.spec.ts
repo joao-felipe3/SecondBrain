@@ -2,7 +2,7 @@
 import mongoose, { type Connection, type Model } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { BackgroundJob, BackgroundJobSchema } from '@src/shared/jobs/background-job.schema';
-import { JOB_TUNING, JobQueue, retryDelay } from '@src/shared/jobs/job-queue.service';
+import { JOB_TUNING, JobPostponed, JobQueue, retryDelay } from '@src/shared/jobs/job-queue.service';
 
 jest.setTimeout(60_000);
 
@@ -49,6 +49,25 @@ describe('JobQueue', () => {
     const job = await only();
     expect(job).toMatchObject({ status: 'done', attempts: 1 });
     expect(job.expireAt!.getTime() - now.getTime()).toBe(JOB_TUNING.keepDoneDays * 86_400_000);
+  });
+
+  it('um trabalho adiado volta na hora marcada, quantas vezes for preciso, sem contar como falha', async () => {
+    let held = 6;
+    const run = jest.fn(async () => {
+      if (held-- > 0) throw new JobPostponed(new Date(now.getTime() + 15 * MINUTE));
+    });
+    queue.register('aviso', run);
+    await queue.add('aviso', 'a', {}, now);
+    for (let i = 0; i < 6; i++) {
+      await queue.runDue(clock);
+      expect(await only()).toMatchObject({ status: 'queued', attempts: 0 });
+      later(14 * MINUTE);
+      expect(await queue.runDue(clock)).toBe(0);
+      later(MINUTE);
+    }
+    await queue.runDue(clock);
+    expect(await only()).toMatchObject({ status: 'done', attempts: 1 });
+    expect(run).toHaveBeenCalledTimes(7);
   });
 
   it('o servidor de desenvolvimento, no mesmo banco, não pega o trabalho do servidor de uso', async () => {

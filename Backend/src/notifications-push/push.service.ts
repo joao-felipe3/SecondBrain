@@ -8,6 +8,7 @@ import { GameLedgerService } from '../gamification/services/game-ledger.service'
 import { RoutineService } from '../routine/routine.service';
 import { SettingsService } from '../settings/settings.service';
 import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
+import { JobPostponed } from '../shared/jobs/job-queue.service';
 import { ProtectedWindowService } from '../shared/protected-window/protected-window.service';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { AppPush, isAppEndpoint, readServiceAccount } from './app-push';
@@ -50,6 +51,8 @@ export interface SendPushOptions {
    * depois.
    */
   chosenTime?: boolean;
+  /** Sai também no tempo protegido: só para o fim do cronômetro que a própria pessoa ligou. */
+  duringProtected?: boolean;
   /** Só interessa agora: o celular dormindo não o segura para depois. Os de hora escolhida já são assim. */
   urgent?: boolean;
   /** Por quanto tempo o aviso ainda serve. Depois disso, o aparelho que estava sem internet não o recebe mais. */
@@ -72,11 +75,22 @@ export interface SendPushResult {
     | 'vapid-not-configured'
     | 'no-subscriptions'
     | PushFailure;
+  /** Quando conferir de novo, se foi o tempo protegido que segurou. */
+  until?: Date;
 }
+
+/** O tempo protegido pode acabar antes (a pessoa o apagou): confere de tempos em tempos. */
+const PROTECTED_RECHECK_MS = 15 * 60_000;
 
 /** Quem falhou foi o serviço de avisos, e não uma escolha da pessoa: vale tentar de novo. */
 export const mayArriveLater = ({ sent, reason }: SendPushResult): boolean =>
   !sent && (reason === 'unreachable' || reason === 'refused');
+
+/** Para os trabalhos da fila: o que o tempo protegido segurou sai depois dele, e uma falha do serviço tenta de novo. */
+export function retryLater(result: SendPushResult): void {
+  if (!result.sent && result.until) throw new JobPostponed(result.until, result.reason);
+  if (mayArriveLater(result)) throw new Error(`O aviso não saiu: ${result.reason}`);
+}
 
 @Injectable()
 export class PushService {
@@ -152,7 +166,14 @@ export class PushService {
     userId: string = DEFAULT_USER_ID,
     payload: PushPayload,
     now: Date = new Date(),
-    { chosenTime = false, urgent = chosenTime, ttlSeconds, except, onDevice }: SendPushOptions = {},
+    {
+      chosenTime = false,
+      duringProtected = false,
+      urgent = chosenTime,
+      ttlSeconds,
+      except,
+      onDevice,
+    }: SendPushOptions = {},
   ): Promise<SendPushResult> {
     const settings = await this.settingsService.getSettings(userId).catch(() => null);
     if (!settings?.pushNotificationsEnabled) {
@@ -168,8 +189,9 @@ export class PushService {
     if (!chosenTime && (await this.isQuietNow(userId, settings, now))) {
       return { sent: 0, deferred: true, reason: 'quiet-hours' };
     }
-    if (!chosenTime && (await this.isProtectedNow(userId, now))) {
-      return { sent: 0, deferred: true, reason: 'protected-window' };
+    const protectedUntil = duringProtected ? null : await this.protectedUntil(userId, now);
+    if (protectedUntil) {
+      return { sent: 0, deferred: true, reason: 'protected-window', until: protectedUntil };
     }
 
     if (!this.vapidConfigured && !this.appPush) {
@@ -247,16 +269,18 @@ export class PushService {
     if (settings && (await this.isQuietNow(userId, settings, now))) {
       return { sent: true, held: 'quiet-hours' };
     }
-    if (await this.isProtectedNow(userId, now)) {
+    if (await this.protectedUntil(userId, now)) {
       return { sent: true, held: 'protected-window' };
     }
     return { sent: true };
   }
 
-  private async isProtectedNow(userId: string, now: Date): Promise<boolean> {
-    if (!this.protectedWindows) return false;
-    const status = await this.protectedWindows.isActiveAt(userId, now).catch(() => null);
-    return Boolean(status?.active && status.muteWorkNotices);
+  /** Quando conferir de novo, ou `null` fora do tempo protegido. */
+  private async protectedUntil(userId: string, now: Date): Promise<Date | null> {
+    const status = await this.protectedWindows?.isActiveAt(userId, now).catch(() => null);
+    if (!status?.active || !status.muteWorkNotices) return null;
+    const recheck = now.getTime() + PROTECTED_RECHECK_MS;
+    return new Date(status.until ? Math.min(Date.parse(status.until), recheck) : recheck);
   }
 
   private async isAwayNow(userId: string, now: Date): Promise<boolean> {

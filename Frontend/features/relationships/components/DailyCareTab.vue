@@ -50,6 +50,15 @@
             <input v-model="helpForm.scheduledDate" type="date" class="kitchen-input" />
           </label>
           <label>
+            <span>Começa às</span>
+            <input
+              v-model="helpForm.startTime"
+              type="time"
+              class="kitchen-input"
+              data-input="help-start"
+            />
+          </label>
+          <label>
             <span>Duração (min)</span>
             <input
               v-model.number="helpForm.durationMinutes"
@@ -82,9 +91,14 @@
             <strong>{{ item.title }}</strong>
             <p class="kitchen-muted">
               <template v-if="item.heavyPeriodLabel">{{ item.heavyPeriodLabel }} · </template>
-              <template v-if="item.scheduledDate">{{ formatShortDate(item.scheduledDate) }} · </template>
+              <template v-if="item.scheduledDate"
+                >{{ formatShortDate(item.scheduledDate) }} às {{ formatMinuteOfDay(item.startMinute) }} ·
+              </template>
               <template v-if="item.routineCommitmentId">📅 Bloco "Reservado" na agenda · </template>
               <template v-if="item.helped">{{ HELP_OUTCOME_LABELS[item.helped] }}</template>
+            </p>
+            <p v-if="askIfHelped(item)" class="slot-routine-hint" :data-ask-helped="item.id">
+              💬 E aí, isso ajudou?
             </p>
           </div>
           <div class="slot-quick-actions">
@@ -106,6 +120,16 @@
               @click="emit('update-care', item.id, { helped: 'partial', status: 'done' })"
             >
               Parcial
+            </button>
+            <button
+              v-if="!item.helped"
+              type="button"
+              class="kitchen-btn is-ghost is-xs"
+              :disabled="busy"
+              :data-help-no="item.id"
+              @click="emit('update-care', item.id, { helped: 'no', status: 'done' })"
+            >
+              Não ajudou
             </button>
             <button
               type="button"
@@ -187,8 +211,11 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import { todayKey } from '~/composables/utils/dayKeys';
 import { formatShortDate } from '~/features/home/kitchen.types';
 import { HELP_OUTCOME_LABELS, type CareItemView } from '../care-gifts.types';
+import { useAfterSave } from '../composables/useAfterSave';
+import { formatMinuteOfDay, parseTimeToMinute } from '../dates-time.types';
 
 const props = defineProps<{
   personId: string;
@@ -207,13 +234,19 @@ const helpForm = reactive({
   title: '',
   heavyPeriodLabel: '',
   scheduledDate: '',
+  startTime: '18:00',
   durationMinutes: 45,
   reserveInRoutine: false,
 });
 const gratitudeText = ref('');
+const afterSave = useAfterSave();
 
 const helpItems = computed(() => props.items.filter((i) => i.kind === 'discreet_help'));
 const gratitudeItems = computed(() => props.items.filter((i) => i.kind === 'gratitude'));
+
+/** Do dia marcado em diante, até a pessoa responder. */
+const askIfHelped = (item: CareItemView): boolean =>
+  !item.helped && item.scheduledDate !== null && item.scheduledDate <= todayKey();
 
 function submitHelp() {
   if (!helpForm.title.trim()) return;
@@ -223,13 +256,16 @@ function submitHelp() {
     title: helpForm.title.trim(),
     heavyPeriodLabel: helpForm.heavyPeriodLabel.trim(),
     scheduledDate: helpForm.scheduledDate || null,
+    startMinute: parseTimeToMinute(helpForm.startTime),
     durationMinutes: helpForm.durationMinutes,
     reserveInRoutine: helpForm.reserveInRoutine,
   });
-  helpForm.title = '';
-  helpForm.heavyPeriodLabel = '';
-  helpForm.scheduledDate = '';
-  helpForm.reserveInRoutine = false;
+  afterSave(() => {
+    helpForm.title = '';
+    helpForm.heavyPeriodLabel = '';
+    helpForm.scheduledDate = '';
+    helpForm.reserveInRoutine = false;
+  });
 }
 
 function submitGratitude() {
@@ -239,6 +275,8 @@ function submitGratitude() {
     kind: 'gratitude',
     title: gratitudeText.value.trim(),
   });
-  gratitudeText.value = '';
+  afterSave(() => {
+    gratitudeText.value = '';
+  });
 }
 </script>

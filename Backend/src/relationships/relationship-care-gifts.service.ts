@@ -15,8 +15,10 @@ import type {
 } from './relationship-care-gifts.dto';
 import {
   computeGiftTimeline,
+  computeRemindDays,
   computeStaggeredDateSchedule,
   DEFAULT_DATE_LEAD_DAYS,
+  needsMoreRemindDays,
   normalizeLeadDays,
   pickOffDateTreatSuggestion,
   sortGiftIdeas,
@@ -25,6 +27,7 @@ import {
   type OffDateTreatSuggestion,
   type StaggeredDateSchedule,
 } from './relationship-care-gifts.rules';
+import { careRemindDays } from './relationship-due.rules';
 import { RelationshipVaultService } from './relationship-vault.service';
 import { detectSafetyConcern } from './relationships.rules';
 import type { NoteDecryptedPayload, SafetySupportNotice } from './relationships.types';
@@ -110,10 +113,6 @@ export interface GiftView extends GiftPayload {
   origin: GiftOrigin;
   status: GiftStatus;
   timeline: GiftTimelinePlan;
-}
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function assertObjectId(id: string, label: string): void {
@@ -240,7 +239,8 @@ export class RelationshipCareGiftsService {
     const pastHelpfulIdeas: string[] = [];
     for (const item of items) {
       if (item.kind !== 'discreet_help') continue;
-      if (item.helped === 'no') continue;
+      // só volta como ideia o que a pessoa disse que ajudou
+      if (item.helped !== 'yes' && item.helped !== 'partial') continue;
       const key = item.title.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
@@ -289,12 +289,14 @@ export class RelationshipCareGiftsService {
       createdAt: new Date().toISOString(),
     };
 
+    const status: CareItemStatus = dto.kind === 'gratitude' ? 'done' : 'planned';
     const created = await this.careModel.create({
       userId: uid,
       personId: String(dto.personId),
       kind: dto.kind,
-      status: dto.kind === 'gratitude' ? 'done' : 'planned',
+      status,
       scheduledDate,
+      remindDays: careRemindDays({ kind: dto.kind, status, scheduledDate }),
       routineCommitmentId,
       encryptedPayload: encryptPayload(dek, payload),
     });
@@ -326,7 +328,15 @@ export class RelationshipCareGiftsService {
     const nextStart = dto.startMinute ?? current.startMinute;
     const nextDuration = dto.durationMinutes ?? current.durationMinutes;
 
-    if (doc.kind === 'discreet_help' && dto.reserveInRoutine && nextDate) {
+    const moved =
+      nextDate !== current.scheduledDate ||
+      nextStart !== current.startMinute ||
+      nextDuration !== current.durationMinutes;
+    const reserve = dto.reserveInRoutine ?? Boolean(doc.routineCommitmentId && moved);
+    if (doc.routineCommitmentId && (dto.reserveInRoutine === false || !nextDate)) {
+      await this.commitments?.remove(uid, doc.routineCommitmentId).catch(() => undefined);
+      doc.routineCommitmentId = null;
+    } else if (doc.kind === 'discreet_help' && reserve && nextDate) {
       doc.routineCommitmentId = await this.reserveGenericSlot(
         uid,
         nextDate,
@@ -356,6 +366,7 @@ export class RelationshipCareGiftsService {
     if (dto.status) doc.status = dto.status;
     else if (dto.helped) doc.status = 'done';
     doc.scheduledDate = nextDate;
+    doc.remindDays = careRemindDays({ kind: doc.kind, status: doc.status, scheduledDate: nextDate });
     doc.encryptedPayload = encryptPayload(dek, nextPayload);
     await doc.save();
 
@@ -396,10 +407,16 @@ export class RelationshipCareGiftsService {
       .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
       .lean()
       .exec();
-    const today = todayKey();
-    return docs
-      .map((d) => this.decryptDate(dek, d as unknown as RelationshipDate, today))
-      .sort((a, b) => a.schedule.daysUntil - b.schedule.daysUntil);
+    const today = await this.vault.today(uid);
+    const dates = docs.map((d) => this.decryptDate(dek, d as unknown as RelationshipDate, today));
+    for (const [i, doc] of docs.entries()) {
+      if (!needsMoreRemindDays(doc.remindDays, dates[i], today)) continue;
+      const remindDays = computeRemindDays(dates[i], today);
+      await this.dateModel
+        .updateOne({ _id: { $eq: dates[i].id }, userId: { $eq: uid } }, { $set: { remindDays } })
+        .exec();
+    }
+    return dates.sort((a, b) => a.schedule.daysUntil - b.schedule.daysUntil);
   }
 
   async createDate(
@@ -426,12 +443,13 @@ export class RelationshipCareGiftsService {
       createdAt: new Date().toISOString(),
     };
 
-    const today = todayKey();
+    const today = await this.vault.today(uid);
     const schedule = computeStaggeredDateSchedule(payload, today);
     const created = await this.dateModel.create({
       userId: uid,
       personId: String(dto.personId),
       nextRemindAt: schedule.nextRemindAt,
+      remindDays: computeRemindDays(payload, today),
       encryptedPayload: encryptPayload(dek, payload),
     });
 
@@ -462,9 +480,10 @@ export class RelationshipCareGiftsService {
       notes: dto.notes !== undefined ? dto.notes.trim() : current.notes,
     };
 
-    const today = todayKey();
+    const today = await this.vault.today(uid);
     const schedule = computeStaggeredDateSchedule(nextPayload, today);
     doc.nextRemindAt = schedule.nextRemindAt;
+    doc.remindDays = computeRemindDays(nextPayload, today);
     doc.encryptedPayload = encryptPayload(dek, nextPayload);
     await doc.save();
 
@@ -501,7 +520,7 @@ export class RelationshipCareGiftsService {
       .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
       .lean()
       .exec();
-    const today = todayKey();
+    const today = await this.vault.today(uid);
     const all = sortGiftIdeas(
       docs.map((d) => this.decryptGift(dek, d as unknown as RelationshipGift, today)),
     );
@@ -525,7 +544,7 @@ export class RelationshipCareGiftsService {
     const origin: GiftOrigin = dto.origin ?? 'my_idea';
     const targetDate = dto.targetDate && isDayKey(dto.targetDate) ? dto.targetDate : null;
     const deliveryLeadDays = dto.deliveryLeadDays ?? (kind === 'experience' ? 0 : 7);
-    const today = todayKey();
+    const today = await this.vault.today(uid);
     const timeline = computeGiftTimeline(
       { targetDate, deliveryLeadDays, status: targetDate ? 'planned' : 'idea' },
       today,
@@ -584,15 +603,18 @@ export class RelationshipCareGiftsService {
     const nextStatus = dto.status ?? doc.status;
     const nextTargetDate = dto.targetDate !== undefined ? dto.targetDate : current.targetDate;
     const nextLead = dto.deliveryLeadDays ?? current.deliveryLeadDays;
-    const today = todayKey();
+    // mudou a data ou o prazo de entrega: os prazos antigos não valem mais, e só fica o que veio agora
+    const replan = nextTargetDate !== current.targetDate || nextLead !== current.deliveryLeadDays;
+    const kept = replan ? { buyByDate: null, wrapByDate: null, deliverByDate: null } : current;
+    const today = await this.vault.today(uid);
     const timeline = computeGiftTimeline(
       {
         targetDate: nextTargetDate,
         deliveryLeadDays: nextLead,
         status: nextStatus,
-        buyByDate: dto.buyByDate !== undefined ? dto.buyByDate : current.buyByDate,
-        wrapByDate: dto.wrapByDate !== undefined ? dto.wrapByDate : current.wrapByDate,
-        deliverByDate: dto.deliverByDate !== undefined ? dto.deliverByDate : current.deliverByDate,
+        buyByDate: dto.buyByDate !== undefined ? dto.buyByDate : kept.buyByDate,
+        wrapByDate: dto.wrapByDate !== undefined ? dto.wrapByDate : kept.wrapByDate,
+        deliverByDate: dto.deliverByDate !== undefined ? dto.deliverByDate : kept.deliverByDate,
       },
       today,
     );
@@ -706,7 +728,7 @@ export class RelationshipCareGiftsService {
     return pickOffDateTreatSuggestion({
       enabled: true,
       seedKey: `${uid}:${personId}`,
-      todayKey: todayKey(),
+      todayKey: await this.vault.today(uid),
       candidates,
       forcePreview,
     });

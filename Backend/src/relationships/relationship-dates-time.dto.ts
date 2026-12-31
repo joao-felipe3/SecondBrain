@@ -223,11 +223,13 @@ export class CreateProtectedBlockDto {
   @Max(6)
   recurrenceWeeklyDay?: number | null;
 
-  @ApiPropertyOptional({ description: 'Quantas semanas reservar agora para rituais recorrentes (1–8).' })
+  @ApiPropertyOptional({
+    description: 'Quantas semanas reservar agora para rituais recorrentes (1–26).',
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(8)
+  @Max(26)
   repeatWeeks?: number;
 
   @ApiPropertyOptional()
@@ -244,6 +246,13 @@ export class CreateProtectedBlockDto {
   @IsOptional()
   @IsBoolean()
   needsReservation?: boolean;
+
+  @ApiPropertyOptional({ description: 'Quantos dias antes lembrar de reservar o lugar.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(60)
+  reservationLeadDays?: number;
 
   @ApiPropertyOptional()
   @IsOptional()

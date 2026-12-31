@@ -52,26 +52,66 @@ export function normalizeLeadDays(raw?: readonly number[]): number[] {
   return unique.sort((a, b) => b - a);
 }
 
+interface DateInput {
+  monthDay: string | null;
+  exactDate: string | null;
+  recurringYearly: boolean;
+  leadDays?: readonly number[];
+}
+
+const monthDayOf = (input: DateInput): string | null =>
+  input.recurringYearly ? (input.monthDay ?? input.exactDate?.slice(5, 10) ?? null) : null;
+
+/** 29 de fevereiro cai no dia 28 nos anos que não o têm. */
+function inYear(year: number, monthDay: string): string {
+  const day = `${year}-${monthDay}`;
+  if (monthDay !== '02-29') return day;
+  return new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1 ? day : `${year}-02-28`;
+}
+
+const YEARS_AHEAD = 5;
+
+/**
+ * Os dias de aviso de vários anos: com o cofre trancado o servidor não sabe calcular o ano seguinte, então eles ficam
+ * prontos.
+ */
+export function computeRemindDays(input: DateInput, todayKey: string): string[] {
+  const { nextOccurrence, nextRemindAt } = computeStaggeredDateSchedule(input, todayKey);
+  const monthDay = monthDayOf(input);
+  const occurrences = monthDay
+    ? Array.from({ length: YEARS_AHEAD }, (_, i) =>
+        inYear(Number(nextOccurrence.slice(0, 4)) + i, monthDay),
+      )
+    : [nextOccurrence];
+  const days = occurrences
+    .flatMap((day) => normalizeLeadDays(input.leadDays).map((lead) => addDays(day, -lead)))
+    .filter((day) => day >= todayKey);
+  if (nextRemindAt) days.push(nextRemindAt);
+  return [...new Set(days)].sort((a, b) => a.localeCompare(b));
+}
+
+/** Falta preparar os próximos anos: uma data antiga, ou uma cujos avisos prontos estão no fim. */
+export function needsMoreRemindDays(
+  remindDays: readonly string[] | undefined,
+  input: DateInput,
+  todayKey: string,
+): boolean {
+  if (!remindDays) return true;
+  return monthDayOf(input) !== null && (remindDays.at(-1) ?? '') < addDays(todayKey, 2 * 365);
+}
+
 /**
  * Calcula a próxima ocorrência e os avisos escalonados (padrão 3 semanas, 1 semana, véspera — Item 15).
  */
-export function computeStaggeredDateSchedule(
-  input: {
-    monthDay: string | null;
-    exactDate: string | null;
-    recurringYearly: boolean;
-    leadDays?: readonly number[];
-  },
-  todayKey: string,
-): StaggeredDateSchedule {
+export function computeStaggeredDateSchedule(input: DateInput, todayKey: string): StaggeredDateSchedule {
   const leads = normalizeLeadDays(input.leadDays);
   let nextOccurrence = input.exactDate ?? todayKey;
 
-  if (input.recurringYearly && (input.monthDay || input.exactDate)) {
-    const mmdd = input.monthDay ?? (input.exactDate ? input.exactDate.slice(5, 10) : '01-01');
+  const monthDay = monthDayOf(input);
+  if (monthDay) {
     const year = Number(todayKey.slice(0, 4));
-    const candidateThisYear = `${year}-${mmdd}`;
-    nextOccurrence = candidateThisYear >= todayKey ? candidateThisYear : `${year + 1}-${mmdd}`;
+    const thisYear = inYear(year, monthDay);
+    nextOccurrence = thisYear >= todayKey ? thisYear : inYear(year + 1, monthDay);
   }
 
   const daysUntil = diffDays(todayKey, nextOccurrence);

@@ -12,6 +12,7 @@
           <label>
             <span>O que você quer lembrar? *</span>
             <input
+              ref="captureInput"
               v-model="captureText"
               type="text"
               class="kitchen-input"
@@ -48,6 +49,7 @@
           >
             {{ listening ? '⏹️ Parar voz' : '🎙️ Ditar por voz' }}
           </button>
+          <span v-else class="kitchen-muted">🎙️ Para ditar, use o microfone do teclado.</span>
         </div>
       </form>
     </article>
@@ -135,7 +137,7 @@
             />
           </label>
           <label>
-            <span>Data (opcional)</span>
+            <span>{{ THREAD_DATE_LABELS[threadForm.kind] }}</span>
             <input v-model="threadForm.targetDate" type="date" class="kitchen-input" />
           </label>
           <label>
@@ -143,6 +145,9 @@
             <input v-model="threadForm.details" type="text" class="kitchen-input" />
           </label>
         </div>
+        <p v-if="THREAD_HINTS[threadForm.kind]" class="kitchen-muted">
+          {{ THREAD_HINTS[threadForm.kind] }}
+        </p>
         <button
           type="submit"
           class="kitchen-btn is-secondary is-sm"
@@ -227,7 +232,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { useRoomDraft } from '~/composables/useRoomDraft';
 import { formatShortDate } from '~/features/home/kitchen.types';
 import {
   NOTE_CATEGORY_LABELS,
@@ -240,6 +246,8 @@ import {
   type ThreadKind,
   type ThreadStatus,
 } from '../relationships.types';
+import { useAfterSave } from '../composables/useAfterSave';
+import { useDictation } from '../composables/useDictation';
 
 const props = defineProps<{
   personId: string;
@@ -265,9 +273,23 @@ const emit = defineEmits<{
   'delete-thread': [threadId: string];
 }>();
 
+const afterSave = useAfterSave();
+const captureInput = ref<HTMLInputElement | null>(null);
 const captureText = ref('');
+
+const { listening, voiceSupported, toggleVoice } = useDictation((text) => {
+  captureText.value = captureText.value ? `${captureText.value} ${text}` : text;
+});
+
+// quem veio da captura de fora já chega com o texto e o cursor no lugar
+onMounted(async () => {
+  const carried = useRoomDraft().take();
+  if (carried === null) return;
+  captureText.value = carried;
+  await nextTick();
+  captureInput.value?.focus();
+});
 const captureOrigin = ref<NoteOrigin>('she_told');
-const listening = ref(false);
 const inboxChoices = reactive<Record<string, NoteCategory>>({});
 
 const ORGANIZE_CATEGORIES: Record<string, string> = Object.fromEntries(
@@ -283,17 +305,23 @@ function onInboxCategoryChange(noteId: string, event: Event) {
   if (val) inboxChoices[noteId] = val;
 }
 
+const THREAD_DATE_LABELS: Record<ThreadKind, string> = {
+  event: 'Quando vai ser (opcional)',
+  good_news: 'Quando aconteceu (opcional)',
+  next_chat: 'Quando vão se ver (opcional)',
+  goal_milestone: 'Data do marco (opcional)',
+};
+
+const THREAD_HINTS: Partial<Record<ThreadKind, string>> = {
+  event: 'O lembrete chega no dia seguinte, para você perguntar como foi.',
+  good_news: 'O lembrete chega quatro dias depois, para comemorar de novo.',
+};
+
 const threadForm = reactive({
   kind: 'event' as ThreadKind,
   title: '',
   targetDate: '',
   details: '',
-});
-
-const voiceSupported = computed(() => {
-  if (typeof window === 'undefined') return false;
-  const w = window as unknown as Record<string, unknown>;
-  return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
 });
 
 const inboxNotes = computed(() => props.notes.filter((n) => n.inInbox));
@@ -308,14 +336,18 @@ const goodNewsArchive = computed(() =>
 );
 
 function submitQuickCapture() {
-  if (!captureText.value.trim()) return;
+  const sent = captureText.value;
+  if (!sent.trim()) return;
   emit('quick-capture', {
     personId: props.personId,
-    text: captureText.value.trim(),
+    text: sent.trim(),
     origin: captureOrigin.value,
     inInbox: true,
   });
-  captureText.value = '';
+  afterSave(() => {
+    // o que foi escrito enquanto salvava fica
+    if (captureText.value === sent) captureText.value = '';
+  });
 }
 
 function submitThread() {
@@ -327,46 +359,10 @@ function submitThread() {
     targetDate: threadForm.targetDate || null,
     details: threadForm.details.trim(),
   });
-  threadForm.title = '';
-  threadForm.targetDate = '';
-  threadForm.details = '';
-}
-
-let activeRecognition: { stop: () => void } | null = null;
-
-function toggleVoice() {
-  if (listening.value && activeRecognition) {
-    activeRecognition.stop();
-    listening.value = false;
-    return;
-  }
-  const w = window as unknown as Record<string, unknown>;
-  const Ctor = (w.SpeechRecognition || w.webkitSpeechRecognition) as
-    | (new () => {
-        lang: string;
-        interimResults: boolean;
-        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-        onend: () => void;
-        start: () => void;
-        stop: () => void;
-      })
-    | undefined;
-  if (!Ctor) return;
-  const rec = new Ctor();
-  rec.lang = 'pt-BR';
-  rec.interimResults = false;
-  rec.onresult = (ev) => {
-    const transcript = ev.results?.[0]?.[0]?.transcript ?? '';
-    if (transcript) {
-      captureText.value = captureText.value ? `${captureText.value} ${transcript}` : transcript;
-    }
-  };
-  rec.onend = () => {
-    listening.value = false;
-    activeRecognition = null;
-  };
-  activeRecognition = rec;
-  listening.value = true;
-  rec.start();
+  afterSave(() => {
+    threadForm.title = '';
+    threadForm.targetDate = '';
+    threadForm.details = '';
+  });
 }
 </script>

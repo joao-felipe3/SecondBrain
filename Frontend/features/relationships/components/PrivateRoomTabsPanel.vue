@@ -83,6 +83,7 @@
     :busy="vault.busy.value"
     @create-moment="vault.createMoment"
     @delete-moment="vault.deleteMoment"
+    @picking-photo="vault.expectPicker"
     @export-album="vault.exportMomentsAlbum(activePerson.id)"
     @create-reflection="vault.createReflection"
     @delete-reflection="vault.deleteReflection"
@@ -124,6 +125,7 @@
     :active-person="activePerson"
     :busy="vault.busy.value"
     @update-settings="vault.updateVaultSettings"
+    @renew-recovery="vault.renewRecoveryCode"
     @pause-vault="vault.updateVaultSettings({ paused: true })"
     @enable-biometric="vault.enableBiometric"
     @disable-biometric="vault.disableBiometric"
@@ -133,6 +135,8 @@
 </template>
 
 <script setup lang="ts">
+import { provide } from 'vue';
+import { AFTER_SAVE } from '../composables/useAfterSave';
 import type { useRelationshipsVault } from '../composables/useRelationshipsVault';
 import type { RelationshipPersonItem, ResearchOptionItem } from '../relationships.types';
 import DailyCareTab from './DailyCareTab.vue';
@@ -158,12 +162,14 @@ const emit = defineEmits<{
   'select-person': [personId: string];
 }>();
 
+provide(AFTER_SAVE, (done) => props.vault.afterSave(done));
+
 function saveResearchAsGift(opt: ResearchOptionItem) {
   void props.vault.createGift(
     {
       personId: props.activePerson.id,
       title: opt.title,
-      origin: 'my_idea',
+      origin: 'ai_suggestion',
       kind: 'item',
       url: opt.url ?? '',
       notes: `${opt.summary} (${opt.linkedNoteReason})`.slice(0, 480),

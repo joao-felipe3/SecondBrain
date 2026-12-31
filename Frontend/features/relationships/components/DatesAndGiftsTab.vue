@@ -295,6 +295,7 @@ import {
   type OffDateTreatSuggestion,
 } from '../care-gifts.types';
 import type { RelationshipNoteItem } from '../relationships.types';
+import { useAfterSave } from '../composables/useAfterSave';
 import ImportantDatesCard from './ImportantDatesCard.vue';
 
 const props = defineProps<{
@@ -317,22 +318,27 @@ const emit = defineEmits<{
   'preview-treat': [];
 }>();
 
+const afterSave = useAfterSave();
 const givingGiftId = ref<string | null>(null);
 const reactionDraft = ref('');
 
-const giftForm = reactive({
+/** O que se apaga ao guardar; tipo, origem e prazo ficam para o próximo. */
+const EMPTY_GIFT = {
   title: '',
-  origin: 'she_asked' as GiftOrigin,
-  kind: 'item' as GiftKind,
   priceBrl: null as number | null,
   budgetBrl: null as number | null,
   url: '',
   targetDate: '',
-  deliveryLeadDays: 7,
   experienceDate: '',
   validUntil: '',
   reservationInfo: '',
   linkedNoteId: '',
+};
+const giftForm = reactive({
+  ...EMPTY_GIFT,
+  origin: 'she_asked' as GiftOrigin,
+  kind: 'item' as GiftKind,
+  deliveryLeadDays: 7,
 });
 
 function safeHref(raw?: string | null): string | null {
@@ -370,15 +376,9 @@ function submitGift() {
     linkedNoteId: linked?.id ?? null,
     linkedNotePreview: linked?.text.slice(0, 120) ?? '',
   });
-  giftForm.title = '';
-  giftForm.priceBrl = null;
-  giftForm.budgetBrl = null;
-  giftForm.url = '';
-  giftForm.targetDate = '';
-  giftForm.experienceDate = '';
-  giftForm.validUntil = '';
-  giftForm.reservationInfo = '';
-  giftForm.linkedNoteId = '';
+  afterSave(() => {
+    Object.assign(giftForm, EMPTY_GIFT);
+  });
 }
 
 function openGivenPrompt(id: string) {
@@ -391,7 +391,9 @@ function confirmGiven(id: string) {
     status: 'given',
     ...(reactionDraft.value.trim() ? { reactionNote: reactionDraft.value.trim() } : {}),
   });
-  givingGiftId.value = null;
-  reactionDraft.value = '';
+  afterSave(() => {
+    givingGiftId.value = null;
+    reactionDraft.value = '';
+  });
 }
 </script>

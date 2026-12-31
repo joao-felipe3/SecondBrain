@@ -69,10 +69,6 @@ function asId(raw: unknown): string {
   return String(raw);
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 /**
  * Fase 20 — Fatia 4: Diário de momentos (foto cifrada + álbum), Reflexão semanal (3 min + Gratidão),
  * "Meu lado", "Visão de fora" pós-briga (7 min após esfriar) e Combinados sem contador de falhas.
@@ -214,7 +210,7 @@ export class RelationshipJournalService {
     const created = await this.momentModel.create({
       userId: uid,
       personId: String(dto.personId),
-      date: dto.date ?? todayIso(),
+      date: dto.date ?? (await this.vault.today(uid)),
       hasPhoto: Boolean(safePhoto),
       encryptedPayload: encryptPayload(dek, payload),
     });
@@ -252,7 +248,7 @@ export class RelationshipJournalService {
     const moments = await this.listMoments(uid, vaultToken, personId);
     const html = buildMomentsAlbumHtml(personPayload.displayName, moments);
     return {
-      fileName: `album-momentos-${todayIso()}.html`,
+      fileName: `album-momentos-${await this.vault.today(uid)}.html`,
       html,
       count: moments.length,
     };
@@ -312,7 +308,7 @@ export class RelationshipJournalService {
       userId: uid,
       personId: String(dto.personId),
       kind: dto.kind,
-      date: dto.date ?? todayIso(),
+      date: dto.date ?? (await this.vault.today(uid)),
       encryptedPayload: encryptPayload(dek, payload),
     });
 
@@ -360,7 +356,7 @@ export class RelationshipJournalService {
     const uid = userIdOr(userId);
     const dek = this.vault.requireDek(uid, vaultToken);
     assertObjectId(personId, 'ID da pessoa');
-    const today = todayIso();
+    const today = await this.vault.today(uid);
     const docs = await this.agreementModel
       .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
       .sort({ createdAt: -1 })
@@ -377,7 +373,7 @@ export class RelationshipJournalService {
     const uid = userIdOr(userId);
     const dek = this.vault.requireDek(uid, vaultToken);
     await this.getOwnedPerson(uid, dto.personId);
-    const today = todayIso();
+    const today = await this.vault.today(uid);
 
     const payload: AgreementPayload = {
       title: dto.title.trim(),
@@ -415,7 +411,7 @@ export class RelationshipJournalService {
     const uid = userIdOr(userId);
     const dek = this.vault.requireDek(uid, vaultToken);
     assertObjectId(id, 'ID do combinado');
-    const today = todayIso();
+    const today = await this.vault.today(uid);
 
     const doc = await this.agreementModel
       .findOne({ _id: { $eq: String(id) }, userId: { $eq: uid } })
@@ -435,6 +431,9 @@ export class RelationshipJournalService {
       doc.reviewDate = null;
     } else if (dto.nextReviewDate !== undefined) {
       doc.reviewDate = dto.nextReviewDate;
+    } else if (doc.reviewDate && doc.reviewDate <= today) {
+      // já foi revisto: sem uma data nova, ele não volta a pedir revisão
+      doc.reviewDate = null;
     }
     doc.encryptedPayload = encryptPayload(dek, nextPayload);
     await doc.save();

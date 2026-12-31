@@ -196,6 +196,7 @@ describe('Fase 20 — Fatia 3: Encontros, "Algo novo juntos", Energia e Tempo Pr
             dateIdeaId: null,
             needsReservation: true,
             reservationDone: false,
+            reservationLeadDays: 2,
             notes: '',
             createdAt: '2026-05-11T10:00:00Z',
           };
@@ -250,7 +251,9 @@ describe('Fase 20 — Fatia 3: Encontros, "Algo novo juntos", Energia e Tempo Pr
     await wrapper.find('[data-action="add-protected-block"]').trigger('submit');
     await flushPromises();
     expect(wrapper.find('[data-protected-blocks="true"]').text()).toContain('"Reservado" na agenda');
-    expect(wrapper.find('[data-protected-blocks="true"]').text()).toContain('Guardião silencioso');
+    expect(wrapper.find('[data-protected-blocks="true"]').text()).toContain(
+      'Guardião cobrindo distrações',
+    );
 
     // Marca reserva feita, concluído e depois remove
     const reserveDoneBtn = wrapper.findAll('button').find((b) => b.text().includes('Reserva feita'));

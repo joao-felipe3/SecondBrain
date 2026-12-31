@@ -19,7 +19,9 @@ import type {
 import {
   computeProtectedWindowBounds,
   evaluateNextWeekSpace,
+  firstOnWeekday,
   mapHeroEnergyToLevel,
+  spanWithTravel,
   suggestDateIdeas,
   type DateIdeaView,
   type DateSuggestionContext,
@@ -27,6 +29,7 @@ import {
   type NextWeekDaySummary,
   type NextWeekSpaceWarning,
 } from './relationship-dates-time.rules';
+import { reservationRemindDays } from './relationship-due.rules';
 import { RelationshipVaultService } from './relationship-vault.service';
 import { detectSafetyConcern } from './relationships.rules';
 import type { SafetySupportNotice } from './relationships.types';
@@ -59,8 +62,13 @@ interface ProtectedBlockPayload {
   travelMinutes: number;
   needsReservation: boolean;
   reservationDone: boolean;
+  reservationLeadDays?: number;
   notes: string;
 }
+
+/** Sem antecedência escolhida, o lembrete de reservar sai dois dias antes. */
+const DEFAULT_RESERVATION_LEAD_DAYS = 2;
+const MAX_RITUAL_WEEKS = 26;
 
 export interface ProtectedBlockView {
   id: string;
@@ -79,6 +87,7 @@ export interface ProtectedBlockView {
   dateIdeaId: string | null;
   needsReservation: boolean;
   reservationDone: boolean;
+  reservationLeadDays: number;
   notes: string;
   createdAt: string;
 }
@@ -94,10 +103,6 @@ function assertObjectId(id: string, label: string): void {
 
 function asId(raw: unknown): string {
   return String(raw);
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 /**
@@ -175,6 +180,7 @@ export class RelationshipDatesTimeService {
       dateIdeaId: payload.dateIdeaId ?? null,
       needsReservation: Boolean(payload.needsReservation),
       reservationDone: Boolean(payload.reservationDone),
+      reservationLeadDays: payload.reservationLeadDays ?? DEFAULT_RESERVATION_LEAD_DAYS,
       notes: payload.notes ?? '',
       createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : new Date().toISOString(),
     };
@@ -306,7 +312,8 @@ export class RelationshipDatesTimeService {
   ): Promise<DateSuggestionsResponse> {
     const uid = userIdOr(userId);
     const ideas = await this.listDateIdeas(uid, vaultToken, params.personId, false);
-    const targetDate = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayIso();
+    const targetDate =
+      params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : await this.vault.today(uid);
 
     const [energyReading, budget] = await Promise.all([
       this.energyReader
@@ -364,15 +371,16 @@ export class RelationshipDatesTimeService {
     dto: CreateProtectedBlockDto,
     date: string,
     payload: ProtectedBlockPayload,
+    today: string,
   ): Promise<ProtectedBlockView> {
+    const span = spanWithTravel(dto.startMinute, dto.durationMinutes, payload.travelMinutes);
     // Item 25 + 46: na Rotina Invisível aparece SOMENTE "Reservado", nunca o nome nem motivo.
     let routineCommitmentId: string | null = null;
     if (this.commitments) {
       const createdCommitment = await this.commitments.create(uid, {
         name: 'Reservado',
         date,
-        startMinute: dto.startMinute,
-        durationMinutes: dto.durationMinutes,
+        ...span,
       });
       routineCommitmentId = createdCommitment.id;
     }
@@ -394,27 +402,49 @@ export class RelationshipDatesTimeService {
       status: 'scheduled',
       routineCommitmentId,
       tzOffsetMinutes,
+      reservedStartMinute: span.startMinute,
+      reservedDurationMinutes: span.durationMinutes,
+      remindDays: this.reservationDays(date, payload, today),
       encryptedPayload: encryptPayload(dek, payload),
     });
 
     // Item 26: registra janela opaca para o Guardião e avisos de trabalho sem expor motivo.
-    if (this.protectedWindows) {
-      const bounds = computeProtectedWindowBounds(
-        date,
-        dto.startMinute,
-        dto.durationMinutes,
-        tzOffsetMinutes,
-      );
-      await this.protectedWindows.upsertWindow(uid, {
-        sourceRefId: asId(created._id),
-        startAt: bounds.startAt,
-        endAt: bounds.endAt,
-        silenceGuardian,
-        muteWorkNotices,
-      });
-    }
+    await this.protectWindow(uid, asId(created._id), {
+      date,
+      startMinute: span.startMinute,
+      durationMinutes: span.durationMinutes,
+      tzOffsetMinutes,
+      silenceGuardian,
+      muteWorkNotices,
+    });
 
     return this.decryptBlock(dek, created.toObject() as unknown as Record<string, unknown>);
+  }
+
+  private reservationDays(date: string, payload: ProtectedBlockPayload, today: string): string[] {
+    const leadDays = payload.reservationLeadDays ?? DEFAULT_RESERVATION_LEAD_DAYS;
+    const { needsReservation, reservationDone } = payload;
+    return reservationRemindDays({ date, needsReservation, reservationDone, leadDays }, today);
+  }
+
+  private async protectWindow(
+    uid: string,
+    sourceRefId: string,
+    block: {
+      date: string;
+      startMinute: number;
+      durationMinutes: number;
+      tzOffsetMinutes: number;
+      silenceGuardian: boolean;
+      muteWorkNotices: boolean;
+    },
+  ): Promise<void> {
+    const { date, startMinute, durationMinutes, tzOffsetMinutes, ...flags } = block;
+    await this.protectedWindows?.upsertWindow(uid, {
+      sourceRefId,
+      ...computeProtectedWindowBounds(date, startMinute, durationMinutes, tzOffsetMinutes),
+      ...flags,
+    });
   }
 
   async createProtectedBlock(
@@ -432,17 +462,21 @@ export class RelationshipDatesTimeService {
       travelMinutes: dto.travelMinutes ?? 0,
       needsReservation: dto.needsReservation === true,
       reservationDone: false,
+      reservationLeadDays: dto.reservationLeadDays || DEFAULT_RESERVATION_LEAD_DAYS,
       notes: dto.notes?.trim() ?? '',
     };
 
     const weeks =
       dto.isRitual === true && typeof dto.repeatWeeks === 'number'
-        ? Math.max(1, Math.min(8, Math.trunc(dto.repeatWeeks)))
+        ? Math.max(1, Math.min(MAX_RITUAL_WEEKS, Math.trunc(dto.repeatWeeks)))
         : 1;
 
-    const first = await this.createSingleProtectedBlock(uid, dek, dto, dto.date, payload);
+    const today = await this.vault.today(uid);
+    const start = dto.isRitual === true ? firstOnWeekday(dto.date, dto.recurrenceWeeklyDay) : dto.date;
+    const first = await this.createSingleProtectedBlock(uid, dek, dto, start, payload, today);
     for (let week = 1; week < weeks; week += 1) {
-      await this.createSingleProtectedBlock(uid, dek, dto, addDays(dto.date, week * 7), payload);
+      const date = addDays(start, week * 7);
+      await this.createSingleProtectedBlock(uid, dek, dto, date, payload, today);
     }
 
     return {
@@ -475,9 +509,24 @@ export class RelationshipDatesTimeService {
     if (dto.status !== undefined) doc.status = dto.status;
     if (dto.silenceGuardian !== undefined) doc.silenceGuardian = dto.silenceGuardian;
     if (dto.muteWorkNotices !== undefined) doc.muteWorkNotices = dto.muteWorkNotices;
+    doc.remindDays =
+      doc.status === 'scheduled'
+        ? this.reservationDays(doc.date, nextPayload, await this.vault.today(uid))
+        : [];
     doc.encryptedPayload = encryptPayload(dek, nextPayload);
     await doc.save();
 
+    if (doc.status === 'scheduled') {
+      // o Guardião e os avisos leem a janela, e não o bloco: a escolha nova precisa chegar lá
+      await this.protectWindow(uid, asId(doc._id), {
+        date: doc.date,
+        startMinute: doc.reservedStartMinute ?? doc.startMinute,
+        durationMinutes: doc.reservedDurationMinutes ?? doc.durationMinutes,
+        tzOffsetMinutes: doc.tzOffsetMinutes ?? 0,
+        silenceGuardian: doc.silenceGuardian !== false,
+        muteWorkNotices: doc.muteWorkNotices !== false,
+      });
+    }
     if (doc.status === 'cancelled' || doc.status === 'completed') {
       await this.protectedWindows?.removeBySource(uid, asId(doc._id)).catch(() => undefined);
       if (doc.status === 'cancelled' && doc.routineCommitmentId && this.commitments) {
@@ -520,7 +569,10 @@ export class RelationshipDatesTimeService {
     this.vault.requireDek(uid, vaultToken);
     assertObjectId(personId, 'ID da pessoa');
 
-    const base = referenceDate && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate) ? referenceDate : todayIso();
+    const base =
+      referenceDate && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate)
+        ? referenceDate
+        : await this.vault.today(uid);
     const nextDays = Array.from({ length: 7 }, (_, i) => addDays(base, i + 1));
 
     const scheduledProtectedCount = await this.blockModel
