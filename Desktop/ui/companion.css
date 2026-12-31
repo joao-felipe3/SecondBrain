@@ -1,0 +1,40 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  cursor: grab;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+canvas {
+  image-rendering: pixelated;
+}
+/* na metade direita da tela, ele se vira para dentro dela */
+canvas.turned {
+  transform: scaleX(-1);
+}
+#time {
+  margin: 0;
+  padding: 1px 10px;
+  border: 1px solid #6b5636;
+  border-radius: 10px;
+  background: rgb(28 24 21 / 88%);
+  color: #ece3d2;
+  font:
+    600 13px/1.5 'Segoe UI',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#time[hidden] {
+  display: block;
+  visibility: hidden;
+}

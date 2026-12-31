@@ -16,6 +16,7 @@ use crate::{
     },
     bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
+    companion::{self, Companion},
     contract::{event, Pulse, Watcher},
     documents::{look, Memory, LOOK_MS},
     escalation::{
@@ -89,6 +90,7 @@ struct State {
     watcher: Watcher,
     released: Released,
     escalation: DailyEscalation,
+    companion: Companion,
     /// Muda a cada passe que começa aqui: uma sincronização pedida antes disso traria a trava velha.
     lock_version: u64,
     /// O passe que já ganhou o aviso de que está acabando, e até quando ele ia.
@@ -241,6 +243,9 @@ pub struct Status {
     user_id: String,
     paused: bool,
     paused_until_ms: Option<u64>,
+    companion: bool,
+    companion_focus_only: bool,
+    companion_moods: bool,
     /// Fora do horário de intervir.
     quiet_hours: bool,
     /// `focus` ou `break` enquanto o bloqueio suave vale.
@@ -306,6 +311,7 @@ impl Guardian {
             state.settings.paused_until_ms = None;
             self.store.save(SETTINGS, &state.settings);
         }
+        state.companion.follow_focus(state.sync.focus.as_ref(), now);
         let paused = state.settings.paused || !state.sync.active;
         let contract = state.sync.contract_at(now).cloned();
         if let Some(contract) = &contract {
@@ -389,6 +395,7 @@ impl Guardian {
                 if !covered {
                     let ask = lock_ask(state, cover, category, now);
                     state.prompt = Some(ask.into_prompt(now, window, browser, host, exe));
+                    show_distraction(state, now, &today);
                 }
                 return;
             }
@@ -402,6 +409,7 @@ impl Guardian {
             }
             state.prompt = next_prompt(state, now, current, covered, fixed, tz, &today)
                 .map(|ask| ask.into_prompt(now, window, browser, host, exe));
+            show_distraction(state, now, &today);
         }
     }
 
@@ -448,6 +456,7 @@ impl Guardian {
         }
 
         let action = if choice == Choice::Back {
+            state.companion.back(now);
             let parts = state.tracker.close().into_iter().collect();
             self.enqueue(state, parts);
             // no navegador, minimizar ou fechar levaria junto a aba do trabalho: a extensão troca só a aba
@@ -489,6 +498,9 @@ impl Guardian {
     /// A escolha na página que a extensão pôs no lugar do site. Devolve para onde ir, em "voltar para a tarefa".
     pub fn choose_site(&self, site: SiteChoice, now: u64) -> Option<String> {
         let mut state = lock(&self.state);
+        if site.choice == Choice::Back || is_hard_phase(&site.phase) {
+            state.companion.back(now);
+        }
         if site.phase == LOCK {
             return (site.choice == Choice::Back).then(|| state.settings.app_url.clone());
         }
@@ -576,6 +588,11 @@ impl Guardian {
             );
             let known = source_of(&state.sync, browser.exe(), &host, true).is_some()
                 || state.sync.lock.as_ref().is_some_and(|lock| lock.has_source(&front));
+            if let Some(block) = &answer.block {
+                let insisting = matches!(block.phase.as_str(), ESCALATION_SOFT | ESCALATION_HARD);
+                let today = local_day(now, tz_offset_minutes().unwrap_or(0));
+                state.companion.distraction(&host, insisting, &today, now);
+            }
             // também com sessão conhecida: ela pode ter passado do foco para a pausa
             if state.is_stale(now) && answer.block.is_none() && known {
                 answer.again = true;
@@ -699,6 +716,7 @@ impl Guardian {
         // o backend aceita até 200 caracteres
         let reason = reason.map(|r| r.trim().chars().take(200).collect::<String>()).filter(|r| !r.is_empty());
         if let Some(contract) = contract {
+            state.companion.gave_up(now);
             state.watcher.end(&contract);
             self.store.save(CONTRACT_FILE, state.watcher.memory());
             state.sync.contract = None;
@@ -966,6 +984,39 @@ impl Guardian {
         tooltip(rows.iter().map(|row| (row.category.as_str(), row.used_seconds, row.quota_minutes)))
     }
 
+    /// Se a janela do herói deve existir agora. "Só no foco" ainda o deixa comemorar o fim.
+    pub fn companion_wanted(&self, now: u64) -> bool {
+        let state = lock(&self.state);
+        let settings = &state.settings;
+        let focusing = state.sync.focus.as_ref().is_some_and(|phase| now < phase.ends_at);
+        settings.companion && (!settings.companion_focus_only || focusing || state.companion.celebrating(now))
+    }
+
+    pub fn companion(&self, now: u64) -> companion::View {
+        let state = lock(&self.state);
+        state.companion.view(state.sync.focus.as_ref(), state.settings.companion_moods, now)
+    }
+
+    pub fn set_companion(&self, on: bool, focus_only: bool, moods: bool) {
+        let mut state = lock(&self.state);
+        state.settings.companion = on;
+        state.settings.companion_focus_only = focus_only;
+        state.settings.companion_moods = moods;
+        self.store.save(SETTINGS, &state.settings);
+    }
+
+    pub fn companion_at(&self) -> Option<(i32, i32)> {
+        lock(&self.state).settings.companion_at
+    }
+
+    pub fn move_companion(&self, at: (i32, i32)) {
+        let mut state = lock(&self.state);
+        if state.settings.companion_at != Some(at) {
+            state.settings.companion_at = Some(at);
+            self.store.save(SETTINGS, &state.settings);
+        }
+    }
+
     pub fn set_paused(&self, paused: bool, until_ms: Option<u64>) {
         let mut state = lock(&self.state);
         state.settings.paused = paused;
@@ -1040,6 +1091,9 @@ impl Guardian {
             user_id: state.settings.user_id.clone(),
             paused: state.settings.paused,
             paused_until_ms: state.settings.paused_until_ms,
+            companion: state.settings.companion,
+            companion_focus_only: state.settings.companion_focus_only,
+            companion_moods: state.settings.companion_moods,
             contract: state.sync.contract.as_ref().filter(|c| now_ms() < c.ends_at).map(|c| ContractStatus {
                 active: c.holds(now_ms()),
                 starts_at: c.starts_at,
@@ -1278,6 +1332,17 @@ fn next_prompt(
         });
     }
     None
+}
+
+/// O herói reage à fonte que a tela da intenção acabou de cobrir.
+fn show_distraction(state: &mut State, now: u64, today: &str) {
+    if let Some(prompt) = &state.prompt {
+        let insisting = prompt
+            .phase
+            .as_ref()
+            .is_some_and(|phase| matches!(phase.phase.as_str(), ESCALATION_SOFT | ESCALATION_HARD));
+        state.companion.distraction(&prompt.place, insisting, today, now);
+    }
 }
 
 fn same_connection(a: &Settings, b: &Settings) -> bool {

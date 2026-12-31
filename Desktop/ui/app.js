@@ -235,3 +235,25 @@ setInterval(() => {
   refresh();
   refreshCapture();
 }, 2000);
+
+const COMPANION = ['companion', 'companion-focus', 'companion-moods'];
+
+async function showCompanion() {
+  const s = await invoke('status');
+  $('companion').checked = s.companion;
+  $('companion-focus').checked = s.companionFocusOnly;
+  $('companion-moods').checked = s.companionMoods;
+  $('companion-focus').disabled = $('companion-moods').disabled = !s.companion;
+}
+
+COMPANION.forEach((id) =>
+  $(id).addEventListener('change', async () => {
+    await invoke('set_companion', {
+      on: $('companion').checked,
+      focusOnly: $('companion-focus').checked,
+      moods: $('companion-moods').checked,
+    });
+    await showCompanion();
+  }),
+);
+showCompanion();
