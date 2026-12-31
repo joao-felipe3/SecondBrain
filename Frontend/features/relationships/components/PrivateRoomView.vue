@@ -124,64 +124,16 @@
       <template v-else>
         <nav class="kitchen-tabs" role="tablist" aria-label="Seções do Quarto Privado">
           <button
+            v-for="tab in roomTabs"
+            :key="tab.id"
             type="button"
             role="tab"
             class="kitchen-tab"
-            :class="{ 'is-active': activeTab === 'capture' }"
-            :aria-selected="activeTab === 'capture'"
-            @click="activeTab = 'capture'"
+            :class="{ 'is-active': activeTab === tab.id }"
+            :aria-selected="activeTab === tab.id"
+            @click="activeTab = tab.id"
           >
-            ⚡ Captura 5s &amp; Fios ({{ openThreadsCount }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="kitchen-tab"
-            :class="{ 'is-active': activeTab === 'map' }"
-            :aria-selected="activeTab === 'map'"
-            @click="activeTab = 'map'"
-          >
-            🗺️ Mapa de {{ activePerson.displayName }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="kitchen-tab"
-            :class="{ 'is-active': activeTab === 'care' }"
-            :aria-selected="activeTab === 'care'"
-            @click="activeTab = 'care'"
-          >
-            🤲 Cuidado ({{ careItems.length }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="kitchen-tab"
-            :class="{ 'is-active': activeTab === 'gifts' }"
-            :aria-selected="activeTab === 'gifts'"
-            @click="activeTab = 'gifts'"
-          >
-            🎁 Datas &amp; Presentes ({{ giftIdeas.length }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="kitchen-tab"
-            :class="{ 'is-active': activeTab === 'dates' }"
-            :aria-selected="activeTab === 'dates'"
-            @click="activeTab = 'dates'"
-          >
-            🌙 Encontros &amp; Tempo ({{ protectedBlocks.length }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="kitchen-tab"
-            :class="{ 'is-active': activeTab === 'privacy' }"
-            :aria-selected="activeTab === 'privacy'"
-            @click="activeTab = 'privacy'"
-          >
-            🛡️ Privacidade &amp; Cofre
+            {{ tab.label }}
           </button>
         </nav>
 
@@ -257,6 +209,25 @@
           @delete-block="(id) => deleteProtectedBlock(id, activePerson!.id)"
         />
 
+        <JournalAndReflectionsTab
+          v-else-if="activeTab === 'journal'"
+          :person-id="activePerson.id"
+          :moments="moments"
+          :reflections="reflections"
+          :agreements="agreements"
+          :care-items="careItems"
+          :busy="busy"
+          @create-moment="createMoment"
+          @delete-moment="deleteMoment"
+          @export-album="exportMomentsAlbum(activePerson!.id)"
+          @create-reflection="createReflection"
+          @delete-reflection="deleteReflection"
+          @toggle-gratitude-thanked="(id, thanked) => updateCareItem(id, { thanked })"
+          @create-agreement="createAgreement"
+          @review-agreement="reviewAgreement"
+          @delete-agreement="deleteAgreement"
+        />
+
         <VaultPrivacyTab
           v-else
           :status="vaultStatus"
@@ -281,13 +252,15 @@ import { useRelationshipsVault } from '../composables/useRelationshipsVault';
 import DailyCareTab from './DailyCareTab.vue';
 import DateIdeasAndTimeTab from './DateIdeasAndTimeTab.vue';
 import DatesAndGiftsTab from './DatesAndGiftsTab.vue';
+import JournalAndReflectionsTab from './JournalAndReflectionsTab.vue';
 import PartnerMapTab from './PartnerMapTab.vue';
 import QuickCaptureAndThreadsTab from './QuickCaptureAndThreadsTab.vue';
 import VaultLockGate from './VaultLockGate.vue';
 import VaultPrivacyTab from './VaultPrivacyTab.vue';
 import './PrivateRoom.css';
 
-const activeTab = ref<'capture' | 'map' | 'care' | 'gifts' | 'dates' | 'privacy'>('capture');
+type RoomTabId = 'capture' | 'map' | 'care' | 'gifts' | 'dates' | 'journal' | 'privacy';
+const activeTab = ref<RoomTabId>('capture');
 const partnerDraft = reactive({ displayName: '', nickname: '', supportStyle: '' });
 
 const {
@@ -307,6 +280,9 @@ const {
   dateSuggestions,
   protectedBlocks,
   weekSpaceWarning,
+  moments,
+  reflections,
+  agreements,
   safetyNotice,
   loading,
   busy,
@@ -348,11 +324,28 @@ const {
   createProtectedBlock,
   updateProtectedBlock,
   deleteProtectedBlock,
+  createMoment,
+  deleteMoment,
+  exportMomentsAlbum,
+  createReflection,
+  deleteReflection,
+  createAgreement,
+  reviewAgreement,
+  deleteAgreement,
   exportPerson,
   deletePerson,
 } = useRelationshipsVault();
 
 const openThreadsCount = computed(() => threads.value.filter((t) => t.status === 'open').length);
+const roomTabs = computed<Array<{ id: RoomTabId; label: string }>>(() => [
+  { id: 'capture', label: `⚡ Captura 5s & Fios (${openThreadsCount.value})` },
+  { id: 'map', label: `🗺️ Mapa de ${activePerson.value?.displayName ?? ''}` },
+  { id: 'care', label: `🤲 Cuidado (${careItems.value.length})` },
+  { id: 'gifts', label: `🎁 Datas & Presentes (${giftIdeas.value.length})` },
+  { id: 'dates', label: `🌙 Encontros & Tempo (${protectedBlocks.value.length})` },
+  { id: 'journal', label: `📖 Diário & Reflexões (${moments.value.length})` },
+  { id: 'privacy', label: '🛡️ Privacidade & Cofre' },
+]);
 
 async function createFirstPartner() {
   if (!partnerDraft.displayName.trim()) return;

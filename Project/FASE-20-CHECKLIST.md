@@ -31,11 +31,11 @@
 
 ## Fatia 4 — Diário de Momentos, Reflexões, Visão de Fora e Combinados (Itens 28–33 + 14)
 
-- [ ] **Diário de momentos** (Item 28): texto, foto cifrada, data, linha do tempo e exportação em álbum
-- [ ] **Reflexão semanal opcional (3 min)** (Itens 14 e 29): o que foi bom, o que ela comentou que merece atenção, revisão das notas de gratidão específica (sem frase pronta) e o que quero dizer
-- [ ] **Meu lado** (Item 30): o que sinto, do que preciso e o que quero conversar (nunca lista de defeitos dela)
-- [ ] **Visão de fora pós-briga (7 min)** (Item 31): oferecido só após esfriar, em 4 passos guiados, sem placar nem veredito
-- [ ] **Combinados** (Item 32): acordos com data de revisão ("funciona / precisa mudar / não faz mais sentido", sem contar falhas)
+- [x] **Diário de momentos** (Item 28): texto, foto cifrada, data, linha do tempo e exportação em álbum
+- [x] **Reflexão semanal opcional (3 min)** (Itens 14 e 29): o que foi bom, o que ela comentou que merece atenção, revisão das notas de gratidão específica (sem frase pronta) e o que quero dizer
+- [x] **Meu lado** (Item 30): o que sinto, do que preciso e o que quero conversar (nunca lista de defeitos dela)
+- [x] **Visão de fora pós-briga (7 min)** (Item 31): oferecido só após esfriar, em 4 passos guiados, sem placar nem veredito
+- [x] **Combinados** (Item 32): acordos com data de revisão ("funciona / precisa mudar / não faz mais sentido", sem contar falhas)
 
 ## Fatia 5 — Família e Amigos (Itens 34–35)
 

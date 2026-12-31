@@ -35,13 +35,16 @@ import type {
   ThreadKind,
   ThreadStatus,
 } from './relationships.types';
+import { RelationshipAgreement } from './schemas/relationship-agreement.schema';
 import { RelationshipCareItem } from './schemas/relationship-care-item.schema';
 import { RelationshipDateIdea } from './schemas/relationship-date-idea.schema';
 import { RelationshipDate } from './schemas/relationship-date.schema';
 import { RelationshipGift } from './schemas/relationship-gift.schema';
+import { RelationshipMoment } from './schemas/relationship-moment.schema';
 import { RelationshipNote } from './schemas/relationship-note.schema';
 import { RelationshipPerson } from './schemas/relationship-person.schema';
 import { RelationshipProtectedBlock } from './schemas/relationship-protected-block.schema';
+import { RelationshipReflection } from './schemas/relationship-reflection.schema';
 import { RelationshipThread } from './schemas/relationship-thread.schema';
 import { ProtectedWindowService } from '../shared/protected-window/protected-window.service';
 import { decryptPayload, encryptPayload } from './vault-crypto.util';
@@ -169,6 +172,15 @@ export class RelationshipsService {
     @Optional()
     @InjectModel(RelationshipProtectedBlock.name)
     private readonly protectedBlockModel?: Model<RelationshipProtectedBlock>,
+    @Optional()
+    @InjectModel(RelationshipMoment.name)
+    private readonly momentModel?: Model<RelationshipMoment>,
+    @Optional()
+    @InjectModel(RelationshipReflection.name)
+    private readonly reflectionModel?: Model<RelationshipReflection>,
+    @Optional()
+    @InjectModel(RelationshipAgreement.name)
+    private readonly agreementModel?: Model<RelationshipAgreement>,
     @Optional()
     private readonly protectedWindows?: ProtectedWindowService,
   ) {}
@@ -744,41 +756,69 @@ export class RelationshipsService {
       .exec();
     if (!personDoc) throw new NotFoundException('Pessoa não encontrada no Diário.');
 
-    const [notes, threads, careDocs, dateDocs, giftDocs, dateIdeaDocs, protectedBlockDocs] =
-      await Promise.all([
-        this.listNotes(uid, vaultToken, personId),
-        this.listThreads(uid, vaultToken, personId),
-        this.careModel
-          ? this.careModel
-              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.dateModel
-          ? this.dateModel
-              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.giftModel
-          ? this.giftModel
-              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.dateIdeaModel
-          ? this.dateIdeaModel
-              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-        this.protectedBlockModel
-          ? this.protectedBlockModel
-              .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
-              .lean()
-              .exec()
-          : Promise.resolve([]),
-      ]);
+    const [
+      notes,
+      threads,
+      careDocs,
+      dateDocs,
+      giftDocs,
+      dateIdeaDocs,
+      protectedBlockDocs,
+      momentDocs,
+      reflectionDocs,
+      agreementDocs,
+    ] = await Promise.all([
+      this.listNotes(uid, vaultToken, personId),
+      this.listThreads(uid, vaultToken, personId),
+      this.careModel
+        ? this.careModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.dateModel
+        ? this.dateModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.giftModel
+        ? this.giftModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.dateIdeaModel
+        ? this.dateIdeaModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.protectedBlockModel
+        ? this.protectedBlockModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.momentModel
+        ? this.momentModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.reflectionModel
+        ? this.reflectionModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.agreementModel
+        ? this.agreementModel
+            .find({ userId: { $eq: uid }, personId: { $eq: String(personId) } })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
 
     return {
       exportedAt: new Date().toISOString(),
@@ -817,7 +857,53 @@ export class RelationshipsService {
         status: d.status,
         ...decryptPayload<Record<string, unknown>>(dek, d.encryptedPayload),
       })),
+      moments: momentDocs.map((d) => ({
+        id: asId(d._id),
+        date: d.date,
+        hasPhoto: d.hasPhoto,
+        ...decryptPayload<Record<string, unknown>>(dek, d.encryptedPayload),
+      })),
+      reflections: reflectionDocs.map((d) => ({
+        id: asId(d._id),
+        kind: d.kind,
+        date: d.date,
+        ...decryptPayload<Record<string, unknown>>(dek, d.encryptedPayload),
+      })),
+      agreements: agreementDocs.map((d) => ({
+        id: asId(d._id),
+        status: d.status,
+        reviewDate: d.reviewDate,
+        ...decryptPayload<Record<string, unknown>>(dek, d.encryptedPayload),
+      })),
     };
+  }
+
+  private async deleteOptionalPersonDocs(
+    uid: string,
+    personId: string,
+  ): Promise<Record<string, number>> {
+    type OwnedByPerson = { personId: string; userId: string };
+    const entries: Array<[string, Model<OwnedByPerson> | undefined]> = [
+      ['careItems', this.careModel],
+      ['dates', this.dateModel],
+      ['gifts', this.giftModel],
+      ['dateIdeas', this.dateIdeaModel],
+      ['protectedBlocks', this.protectedBlockModel],
+      ['moments', this.momentModel],
+      ['reflections', this.reflectionModel],
+      ['agreements', this.agreementModel],
+    ];
+    const counts: Record<string, number> = {};
+    await Promise.all(
+      entries.map(async ([key, model]) => {
+        if (!model) return;
+        const res = await model
+          .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
+          .exec();
+        counts[key] = res.deletedCount ?? 0;
+      }),
+    );
+    return counts;
   }
 
   async deletePersonCompletely(
@@ -837,39 +923,12 @@ export class RelationshipsService {
           .exec()
       : [];
 
-    const [personRes, notesRes, threadsRes, careRes, datesRes, giftsRes, ideasRes, blocksRes] =
-      await Promise.all([
-        this.personModel.deleteOne({ _id: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
-        this.noteModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
-        this.threadModel
-          .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
-          .exec(),
-        this.careModel
-          ? this.careModel
-              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
-              .exec()
-          : Promise.resolve(null),
-        this.dateModel
-          ? this.dateModel
-              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
-              .exec()
-          : Promise.resolve(null),
-        this.giftModel
-          ? this.giftModel
-              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
-              .exec()
-          : Promise.resolve(null),
-        this.dateIdeaModel
-          ? this.dateIdeaModel
-              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
-              .exec()
-          : Promise.resolve(null),
-        this.protectedBlockModel
-          ? this.protectedBlockModel
-              .deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } })
-              .exec()
-          : Promise.resolve(null),
-      ]);
+    const [personRes, notesRes, threadsRes, optionalCounts] = await Promise.all([
+      this.personModel.deleteOne({ _id: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
+      this.noteModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
+      this.threadModel.deleteMany({ personId: { $eq: String(personId) }, userId: { $eq: uid } }).exec(),
+      this.deleteOptionalPersonDocs(uid, personId),
+    ]);
     if (!personRes.deletedCount) throw new NotFoundException('Pessoa não encontrada no Diário.');
 
     for (const blk of existingBlocks) {
@@ -882,11 +941,7 @@ export class RelationshipsService {
       counts: {
         notes: notesRes.deletedCount ?? 0,
         threads: threadsRes.deletedCount ?? 0,
-        ...(careRes ? { careItems: careRes.deletedCount ?? 0 } : {}),
-        ...(datesRes ? { dates: datesRes.deletedCount ?? 0 } : {}),
-        ...(giftsRes ? { gifts: giftsRes.deletedCount ?? 0 } : {}),
-        ...(ideasRes ? { dateIdeas: ideasRes.deletedCount ?? 0 } : {}),
-        ...(blocksRes ? { protectedBlocks: blocksRes.deletedCount ?? 0 } : {}),
+        ...optionalCounts,
       },
     };
   }
