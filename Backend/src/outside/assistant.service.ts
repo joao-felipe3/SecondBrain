@@ -13,14 +13,18 @@ import { DayPlanService } from '../projects/services/planning/day-plan.service';
 import { deadlineDayKey } from '../projects/services/planning/day-plan.util';
 import { RoutineService } from '../routine/routine.service';
 import { clockOf } from '../routine/routine.util';
-import type { TaskRecord } from '../tasks/domain/task.types';
+import type { TaskChecklistEntry, TaskRecord } from '../tasks/domain/task.types';
 import { TaskRepository, type TaskCriteria } from '../tasks/repositories/task.repository';
+import { TRASH_DAYS } from '../tasks/schemas/task-trash.schema';
 import { isSeriesTemplate } from '../tasks/services/workflow/utils/habit-series.utils';
+import { TasksWriteService } from '../tasks/services/workflow/write.service';
 import { TasksService } from '../tasks/tasks.service';
 
 export const ASSISTANT_LIMITS = {
   taskName: 140,
   description: 2000,
+  checklistItems: 50,
+  checklistItem: 300,
   dump: 500,
   noteTitle: NOTE_LIMITS.title,
   noteBody: NOTE_LIMITS.body,
@@ -45,6 +49,16 @@ export interface NewTask {
   day?: string;
   project?: string;
   priority?: number;
+  checklist?: string[];
+}
+/** O que não vier fica como está. `day: null` tira o prazo, e `checklist: []` tira a lista. */
+export interface TaskChanges {
+  name?: string;
+  description?: string;
+  day?: string | null;
+  project?: string;
+  priority?: number;
+  checklist?: (string | { item: string; done?: boolean })[];
 }
 export interface NewNote {
   title: string;
@@ -77,6 +91,25 @@ function noonOf(day: string): Date {
   return noon;
 }
 
+/** O passo que continua com o mesmo texto continua marcado. */
+function checklistOf(
+  items: NonNullable<TaskChanges['checklist']>,
+  before: TaskRecord['checklist'] = [],
+): TaskChecklistEntry[] {
+  const old = before.filter((entry): entry is TaskChecklistEntry => typeof entry !== 'string');
+  return items.map((entry, order) => {
+    const { item, done } = typeof entry === 'string' ? { item: entry, done: undefined } : entry;
+    const same = old.find((one) => one.item === item);
+    const completed = done ?? same?.completed ?? false;
+    return {
+      item,
+      completed,
+      order,
+      ...(completed ? { completedAt: same?.completedAt ?? new Date() } : {}),
+    };
+  });
+}
+
 /** Pelo nome igual ou, sem ele, pelo único que o contém. Na dúvida, diz quais existem em vez de escolher. */
 function pick<T extends { name: string }>(items: T[], name: string, what: string): T {
   const wanted = plain(name);
@@ -93,12 +126,13 @@ function pick<T extends { name: string }>(items: T[], name: string, what: string
   );
 }
 
-/** O que o Claude consulta e cria (ADR-040). Não há aqui nada que apague, conclua ou mude o que já existe. */
+/** O que o Claude consulta, cria, edita e apaga (ADR-040). Apagar manda para a lixeira; concluir é só no app. */
 @Injectable()
 export class AssistantService {
   constructor(
     private readonly tasks: TaskRepository,
     private readonly taskWriter: TasksService,
+    private readonly taskEditor: TasksWriteService,
     private readonly projects: ProjectRepository,
     private readonly plans: DayPlanService,
     private readonly routine: RoutineService,
@@ -180,14 +214,28 @@ export class AssistantService {
     }));
   }
 
-  async createTask(userId: string, { name, description, day, project, priority }: NewTask) {
+  async readTask(userId: string, id: string) {
+    const [task, names, tz] = await Promise.all([
+      this.taskById(id),
+      this.projectNames(),
+      this.tzOf(userId),
+    ]);
+    return {
+      ...this.taskView(task, names, tz),
+      descricao: task.description ?? '',
+      concluida: Boolean(task.isConcluded),
+    };
+  }
+
+  async createTask(userId: string, { name, description, day, project, priority, checklist }: NewTask) {
     const tz = await this.tzOf(userId);
-    const deadline = day ? new Date(noonOf(day).getTime() + tz * MINUTE_MS) : null;
+    const deadline = day ? this.deadlineOf(day, tz) : null;
     const home = project ? await this.projectNamed(project) : await ensureRoutineProject(this.projects);
     const created = await this.taskWriter.create({
       name,
       description,
       deadline,
+      ...(checklist?.length ? { checklist: checklistOf(checklist) } : {}),
       project: home.id,
       priority: priority ?? 2,
       difficult: 2,
@@ -197,6 +245,32 @@ export class AssistantService {
       recurrency: 'no-recurrence',
     });
     return { criada: created.name, projeto: home.name, prazo: day ?? null };
+  }
+
+  async updateTask(userId: string, id: string, changes: TaskChanges) {
+    const { name, description, day, project, priority, checklist } = changes;
+    const [task, tz] = await Promise.all([this.taskById(id), this.tzOf(userId)]);
+    const patch = {
+      ...(name !== undefined ? { name } : {}),
+      ...(description !== undefined ? { description } : {}),
+      ...(day !== undefined ? { deadline: day ? this.deadlineOf(day, tz) : null } : {}),
+      ...(project ? { project: (await this.projectNamed(project)).id } : {}),
+      ...(priority !== undefined ? { priority } : {}),
+      ...(checklist ? { checklist: checklistOf(checklist, task.checklist) } : {}),
+    };
+    if (!Object.keys(patch).length) throw new BadRequestException('Diga o que mudar.');
+    await this.taskEditor.update(task.id, patch);
+    return { mudada: await this.readTask(userId, task.id) };
+  }
+
+  async deleteTask(id: string) {
+    const task = await this.taskById(id);
+    // apagar uma ocorrência pararia a série: isso se decide na tela do hábito
+    if (task.parentRecurringId || task.recurringRule) {
+      throw new BadRequestException('É um hábito: apague no app.');
+    }
+    await this.taskEditor.remove(task.id);
+    return { apagada: task.name, recuperavel: `Fica ${TRASH_DAYS} dias na lixeira do app.` };
   }
 
   async dumps(userId: string) {
@@ -249,6 +323,16 @@ export class AssistantService {
     return { titulo: note.title, texto: note.body, mudou: note.updatedAt };
   }
 
+  private async taskById(id: string): Promise<TaskRecord> {
+    const task = await this.tasks.findById(id);
+    if (!task || isSeriesTemplate(task)) throw new NotFoundException('Esta tarefa não existe mais.');
+    return task;
+  }
+
+  private deadlineOf(day: string, tz: number): Date {
+    return new Date(noonOf(day).getTime() + tz * MINUTE_MS);
+  }
+
   private openTasks(): Promise<TaskRecord[]> {
     return this.find({ concluded: false, done: false, shelved: false });
   }
@@ -262,12 +346,22 @@ export class AssistantService {
 
   private taskView(task: TaskRecord, names: Map<string, string>, tz: number) {
     return {
+      id: task.id,
       nome: task.name,
       projeto: names.get(String(task.project)) ?? null,
       prazo: deadlineDayKey(task.deadline, tz),
       prioridade: task.priority ?? null,
       ...(task.waiting ? { esperandoPor: task.waiting.for } : {}),
       ...(task.description ? { descricao: task.description.slice(0, ASSISTANT_LIMITS.preview) } : {}),
+      ...(task.checklist?.length
+        ? {
+            checklist: task.checklist.map((entry) =>
+              typeof entry === 'string'
+                ? { item: entry, done: false }
+                : { item: entry.item, done: entry.completed },
+            ),
+          }
+        : {}),
     };
   }
 

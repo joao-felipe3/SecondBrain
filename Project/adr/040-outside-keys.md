@@ -1,6 +1,6 @@
-# ADR-040: Chaves de fora, uma para cada entrada, e o Claude só consulta e cria
+# ADR-040: Chaves de fora, uma para cada entrada, e o que o Claude pode fazer
 
-- **Status**: ✅ Aceito (25/12/2026)
+- **Status**: ✅ Aceito (25/12/2026), revisto em 31/12/2026: o Claude também edita e apaga tarefas
 - **Domínio**: Backend, Frontend e Desktop
 
 ## Contexto
@@ -16,7 +16,7 @@ que o Guardião usa, e cancelá-la pararia o Guardião junto.
 | Chave          | Abre                       | Permite                                                   |
 | -------------- | -------------------------- | --------------------------------------------------------- |
 | Captura rápida | `POST /outside/brain-dump` | Pôr um item na Descarga. Não lê nada, nem o que ela criou |
-| Claude         | `/mcp`                     | Consultar e criar, sem apagar, concluir nem mudar         |
+| Claude         | `/mcp`                     | Consultar e criar; editar e apagar tarefas                |
 
 - A pessoa cria e cancela cada uma em Configurações, Vigília e privacidade. Cancelar uma não mexe nas outras.
 - O segredo aparece uma vez, e o servidor guarda só o hash. Trocar a senha do dono cancela todas.
@@ -27,7 +27,9 @@ que o Guardião usa, e cancelá-la pararia o Guardião junto.
 
 ### O que o Claude vê
 
-- Consulta o dia, as tarefas, os projetos e a Descarga. Cria tarefa, nota e item da Descarga. Não existe ferramenta que apague ou mude.
+- Consulta o dia, as tarefas, os projetos e a Descarga. Cria tarefa, nota e item da Descarga.
+- Edita e apaga tarefas (31/12/2026): sem isso, um erro do próprio Claude só se corrigia à mão, tarefa por tarefa. Apagar manda para a
+  lixeira (30 dias), hábito não se apaga por aqui, e não há ferramenta para concluir nem para mudar notas, projetos ou a Descarga.
 - **Ler as notas começa desligado.** A pessoa liga na chave, e a mudança vale no pedido seguinte. Desligado, as ferramentas de leitura nem
   aparecem.
 - **A nota particular nunca sai.** A consulta ao banco já a deixa de fora, e pedir pelo id responde como se ela não existisse.
@@ -64,7 +66,8 @@ Quando a mesma nota muda em dois aparelhos e uma das versões é particular, a c
 
 - Uma chave nova de outro tipo é um valor a mais em `OUTSIDE_KEY_KINDS`, com a lista de rotas dela no teste.
 - O texto das tarefas chega ao Claude como conteúdo. O servidor avisa que não é instrução, e o pior que uma frase maldosa conseguiria aqui
-  é criar itens.
+  é criar, editar ou mandar tarefas para a lixeira.
+  Uma edição não tem como desfazer: o cliente do MCP recebe o aviso de que a ferramenta é destrutiva.
 - O Claude Code conecta com um comando que leva a chave. O Claude do navegador e do celular exige OAuth e um endereço público: fica para
   depois da hospedagem.
 - Compartilhar do celular e voz usam a mesma chave de captura, também depois da hospedagem.
