@@ -1,5 +1,6 @@
-// As notas (Fase 17B, ADR-039), sem Vue. O texto é puro, com marcas simples: `- [ ] item`, `- item`, `# título`,
-// `**negrito**`. A tela monta os elementos a partir daqui e nunca trata o texto como HTML.
+// As notas (Fase 17B, ADR-039), sem Vue. O texto é puro, com as marcas comuns do Markdown: títulos, listas (de marcar,
+// com ponto ou número), citação, bloco de código, linha divisória, negrito, itálico, riscado, código e link.
+// A tela monta os elementos a partir daqui e nunca trata o texto como HTML.
 import { normalizeText } from './search';
 
 export interface Note {
@@ -24,11 +25,20 @@ export const NOTE_TRASH_DAYS = 30;
 export interface NoteSpan {
   text: string;
   bold?: boolean;
+  italic?: boolean;
+  strike?: boolean;
+  code?: boolean;
   /** Só `http` e `https`: nenhum outro endereço vira link. */
   href?: string;
 }
 export interface NoteLine {
-  kind: 'heading' | 'check' | 'item' | 'text' | 'blank';
+  kind: 'heading' | 'check' | 'item' | 'number' | 'quote' | 'code' | 'fence' | 'rule' | 'text' | 'blank';
+  /** Título: de 1 a 6. */
+  level?: number;
+  /** Lista numerada: o número escrito. */
+  marker?: string;
+  /** Item de lista dentro de outro: quantos níveis para dentro. */
+  depth?: number;
   /** A linha no texto, para marcar um item sem mexer no resto. */
   line: number;
   spans: NoteSpan[];
@@ -38,31 +48,85 @@ export interface NoteLine {
 // marca, "x", fim da marca, texto. Aceita também `[ ] item`, sem o traço, como outros apps exportam
 const CHECK = /^(\s*(?:[-*•]\s+)?\[)([ xv]?)(\]\s+)(.*)$/i;
 const ITEM = /^(\s*[-*•]\s+)(.*)$/;
-const HEADING = /^#{1,3}\s+(.*)$/;
-const MARKS = /(\*\*[^*]+\*\*|https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/;
+const NUMBER = /^(\s*(\d{1,9})[.)]\s+)(.*)$/;
+const HEADING = /^(#{1,6})\s+(.*)$/;
+const QUOTE = /^\s*>\s?(.*)$/;
+const FENCE = /^\s*```/;
+const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
+// a ordem importa: o código e o link vêm antes, para as marcas de dentro deles ficarem como estão
+const MARKS = new RegExp(
+  '(' +
+    [
+      '`[^`]+`',
+      '\\[[^\\]]+\\]\\(https?://[^\\s()]+\\)',
+      'https?://[^\\s<>"]*[^\\s<>".,;:!?)\\]]',
+      '\\*\\*(?=\\S)(?:[^*]|\\*(?!\\*))+?\\*\\*',
+      '~~(?=\\S)[^~]+~~',
+      // itálico: a marca não pode estar no meio de uma palavra (`nome_do_arquivo`, `2*3*4`)
+      '(?<![\\p{L}\\p{N}*])\\*(?![\\s*])[^*]*[^\\s*]\\*(?![\\p{L}\\p{N}*])',
+      '(?<![\\p{L}\\p{N}_])_(?![\\s_])[^_]*[^\\s_]_(?![\\p{L}\\p{N}_])',
+    ].join('|') +
+    ')',
+  'u',
+);
 
-function spansOf(text: string): NoteSpan[] {
-  return text
-    .split(MARKS)
-    .filter(Boolean)
-    .map((part) => {
-      if (/^\*\*[^*]+\*\*$/.test(part)) return { text: part.slice(2, -2), bold: true };
-      return /^https?:\/\//.test(part) ? { text: part, href: part } : { text: part };
-    });
+type SpanStyle = Omit<NoteSpan, 'text'>;
+
+function spansOf(text: string, style: SpanStyle = {}): NoteSpan[] {
+  // com o grupo no `split`, as partes ímpares são as marcas
+  return text.split(MARKS).flatMap((part, i): NoteSpan[] => {
+    if (!part) return [];
+    if (i % 2 === 0) return [{ ...style, text: part }];
+    if (part.startsWith('`')) return [{ ...style, code: true, text: part.slice(1, -1) }];
+    if (part.startsWith('[')) {
+      const cut = part.indexOf('](');
+      return spansOf(part.slice(1, cut), { ...style, href: part.slice(cut + 2, -1) });
+    }
+    if (part.startsWith('http')) return [{ ...style, href: style.href ?? part, text: part }];
+    if (part.startsWith('**')) return spansOf(part.slice(2, -2), { ...style, bold: true });
+    if (part.startsWith('~~')) return spansOf(part.slice(2, -2), { ...style, strike: true });
+    return spansOf(part.slice(1, -1), { ...style, italic: true });
+  });
+}
+
+/** Dois espaços (ou um tab) por nível, até três. */
+const depthOf = (raw: string) => {
+  const depth = Math.min(3, Math.floor(/^\s*/.exec(raw)![0].replace(/\t/g, '  ').length / 2));
+  return depth ? { depth } : {};
+};
+
+function readLine(raw: string, line: number): NoteLine {
+  const base = { line, done: false };
+  if (!raw.trim()) return { ...base, kind: 'blank', spans: [] };
+  if (RULE.test(raw)) return { ...base, kind: 'rule', spans: [] };
+  const check = CHECK.exec(raw);
+  if (check) {
+    const done = Boolean(check[2]!.trim());
+    return { ...base, ...depthOf(raw), kind: 'check', spans: spansOf(check[4]!), done };
+  }
+  const heading = HEADING.exec(raw);
+  if (heading)
+    return { ...base, kind: 'heading', level: heading[1]!.length, spans: spansOf(heading[2]!) };
+  const quote = QUOTE.exec(raw);
+  if (quote) return { ...base, kind: 'quote', spans: spansOf(quote[1]!) };
+  const item = ITEM.exec(raw);
+  if (item) return { ...base, ...depthOf(raw), kind: 'item', spans: spansOf(item[2]!) };
+  const number = NUMBER.exec(raw);
+  if (number) {
+    const spans = spansOf(number[3]!);
+    return { ...base, ...depthOf(raw), kind: 'number', marker: number[2]!, spans };
+  }
+  return { ...base, kind: 'text', spans: spansOf(raw) };
 }
 
 export function readNote(body: string): NoteLine[] {
+  let inCode = false;
   return body.split('\n').map((raw, line): NoteLine => {
-    const base = { line, done: false };
-    if (!raw.trim()) return { ...base, kind: 'blank', spans: [] };
-    const check = CHECK.exec(raw);
-    if (check)
-      return { ...base, kind: 'check', spans: spansOf(check[4]!), done: Boolean(check[2]!.trim()) };
-    const heading = HEADING.exec(raw);
-    if (heading) return { ...base, kind: 'heading', spans: spansOf(heading[1]!) };
-    const item = ITEM.exec(raw);
-    if (item) return { ...base, kind: 'item', spans: spansOf(item[2]!) };
-    return { ...base, kind: 'text', spans: spansOf(raw) };
+    if (FENCE.test(raw)) {
+      inCode = !inCode;
+      return { kind: 'fence', line, done: false, spans: [] };
+    }
+    return inCode ? { kind: 'code', line, done: false, spans: [{ text: raw }] } : readLine(raw, line);
   });
 }
 
@@ -76,6 +140,8 @@ const previewMark = ({ kind, done }: NoteLine) => {
   if (kind === 'check') return done ? '☑ ' : '☐ ';
   return kind === 'item' ? '• ' : '';
 };
+const preview = (line: NoteLine) =>
+  (line.kind === 'number' ? `${line.marker}. ` : previewMark(line)) + plain(line);
 
 /** O que aparece na lista: sem título, vale a primeira linha escrita. */
 export function noteSummary({ title, body }: Pick<Note, 'title' | 'body'>) {
@@ -86,10 +152,7 @@ export function noteSummary({ title, body }: Pick<Note, 'title' | 'body'>) {
   const name = title.trim() || (first && plain(first)) || 'Nota vazia';
   return {
     name: name.length > 90 ? `${name.slice(0, 90).trimEnd()}…` : name,
-    preview: texts
-      .map((line) => previewMark(line) + plain(line))
-      .join('\n')
-      .slice(0, 240),
+    preview: texts.map(preview).join('\n').slice(0, 240),
     /** "2 de 5", só quando há itens de marcar. */
     checks: checks.length ? `${checks.filter(({ done }) => done).length} de ${checks.length}` : '',
   };
@@ -142,7 +205,8 @@ export function toggleCheck(body: string, line: number): string {
 /** Mais um item, logo depois do último da lista. */
 export function addCheck(body: string, item: string): string {
   const lines = body ? body.split('\n') : [];
-  const last = lines.reduce((found, line, i) => (CHECK.test(line) ? i : found), -1);
+  // pelo que a tela mostra: um `[ ]` dentro de um bloco de código não é item
+  const last = readNote(body).reduce((found, { kind }, i) => (kind === 'check' ? i : found), -1);
   lines.splice(last < 0 ? lines.length : last + 1, 0, `- [ ] ${item.trim()}`);
   return lines.join('\n');
 }
@@ -168,12 +232,14 @@ export function continueList(body: string, caret: number): NoteEdit | null {
   const line = body.slice(start, end);
   const check = CHECK.exec(line);
   const item = check ? null : ITEM.exec(line);
-  if (!check && !item) return null;
-  const text = check ? check[4]! : item![2]!;
+  const number = check || item ? null : NUMBER.exec(line);
+  if (!check && !item && !number) return null;
+  const text = check?.[4] ?? item?.[2] ?? number![3]!;
   // antes do texto do item, Enter só abre uma linha
   if (caret - start < line.length - text.length) return null;
   if (!text.trim()) return { start, end, text: '', caret: start };
-  const mark = check ? `${check[1]} ${check[3]}` : item![1]!;
+  const next = () => number![1]!.replace(number![2]!, String(Number(number![2]) + 1));
+  const mark = check ? `${check[1]} ${check[3]}` : (item?.[1] ?? next());
   return { start: caret, end: caret, text: `\n${mark}`, caret: caret + mark.length + 1 };
 }
 
@@ -191,7 +257,12 @@ export function markLines(body: string, from: number, to: number, mark: LineMark
   const text = lines
     .map((line, i) => {
       if (kinds[i] === 'blank' && lines.length > 1) return line;
-      const bare = CHECK.exec(line)?.[4] ?? HEADING.exec(line)?.[1] ?? ITEM.exec(line)?.[2] ?? line;
+      const bare =
+        CHECK.exec(line)?.[4] ??
+        HEADING.exec(line)?.[2] ??
+        ITEM.exec(line)?.[2] ??
+        NUMBER.exec(line)?.[3] ??
+        line;
       return remove ? bare : `${PREFIX[mark]}${bare.trimStart()}`;
     })
     .join('\n');
