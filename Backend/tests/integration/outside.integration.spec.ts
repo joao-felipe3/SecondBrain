@@ -24,13 +24,16 @@ interface Rpc {
 
 const READING = ['ler_nota', 'procurar_notas'];
 const ALWAYS = [
+  'apagar_tarefa',
   'criar_nota',
   'criar_tarefa',
+  'editar_tarefa',
   'guardar_na_descarga',
   'listar_projetos',
   'procurar_tarefas',
   'ver_descarga',
   'ver_dia',
+  'ver_tarefa',
 ];
 
 describe('Acesso de fora', () => {
@@ -209,6 +212,31 @@ describe('Acesso de fora', () => {
       'não existe',
     );
     expect(await conn.collection('tasks').countDocuments()).toBe(1);
+  });
+
+  it('edita a tarefa com checklist e manda para a lixeira', async () => {
+    const { token } = await newKey('claude');
+    await data(token, 'criar_tarefa', { nome: 'Ler', prazo: '2027-01-05', checklist: ['Capítulo 1'] });
+    const {
+      tarefas: [{ id }],
+    } = await data<{ tarefas: { id: string }[] }>(token, 'procurar_tarefas', {});
+
+    await data(token, 'editar_tarefa', { id, checklist: [{ item: 'Capítulo 1', done: true }] });
+    await data(token, 'editar_tarefa', { id, checklist: ['Capítulo 1', 'Anotar'], prazo: null });
+    expect(await data(token, 'ver_tarefa', { id })).toMatchObject({
+      nome: 'Ler',
+      prazo: null,
+      checklist: [
+        { item: 'Capítulo 1', done: true },
+        { item: 'Anotar', done: false },
+      ],
+    });
+    expect((await call(token, 'editar_tarefa', { id })).failed).toBe(true);
+
+    await data(token, 'apagar_tarefa', { id });
+    expect(await conn.collection('tasks').countDocuments()).toBe(0);
+    expect(JSON.stringify((await http.get('/task-archive').expect(200)).body)).toContain(id);
+    expect((await call(token, 'ver_tarefa', { id })).failed).toBe(true);
   });
 
   it('o que não é pedido do protocolo é recusado, e não há canal de avisos', async () => {
