@@ -223,6 +223,13 @@ export class CreateProtectedBlockDto {
   @Max(6)
   recurrenceWeeklyDay?: number | null;
 
+  @ApiPropertyOptional({ description: 'Quantas semanas reservar agora para rituais recorrentes (1–8).' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(8)
+  repeatWeeks?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

@@ -19,8 +19,10 @@ import type {
   UpdateVaultSettingsDto,
 } from './relationships.dto';
 import type { WrappedDekEnvelope } from './relationships.types';
+import { computeProtectedWindowBounds } from './relationship-dates-time.rules';
 import { RelationshipDate } from './schemas/relationship-date.schema';
 import { RelationshipGift } from './schemas/relationship-gift.schema';
+import { RelationshipProtectedBlock } from './schemas/relationship-protected-block.schema';
 import { RelationshipThread } from './schemas/relationship-thread.schema';
 import { RelationshipVault } from './schemas/relationship-vault.schema';
 import {
@@ -47,6 +49,7 @@ export interface VaultStatusView {
   autoLockMinutes: number;
   discreteNotifications: boolean;
   offDateTreatsEnabled: boolean;
+  researchAiEnabled: boolean;
   biometricEnabled: boolean;
   biometricCredentialId: string | null;
   biometricLabel: string | null;
@@ -97,6 +100,9 @@ export class RelationshipVaultService {
     private readonly giftModel?: Model<RelationshipGift>,
     @Optional()
     private readonly protectedWindows?: ProtectedWindowService,
+    @Optional()
+    @InjectModel(RelationshipProtectedBlock.name)
+    private readonly blockModel?: Model<RelationshipProtectedBlock>,
   ) {}
 
   private pruneExpired(): void {
@@ -163,6 +169,7 @@ export class RelationshipVaultService {
         autoLockMinutes: 10,
         discreteNotifications: true,
         offDateTreatsEnabled: true,
+        researchAiEnabled: true,
         biometricEnabled: false,
         biometricCredentialId: null,
         biometricLabel: null,
@@ -212,6 +219,7 @@ export class RelationshipVaultService {
       autoLockMinutes: doc.autoLockMinutes ?? 10,
       discreteNotifications: doc.discreteNotifications !== false,
       offDateTreatsEnabled: doc.offDateTreatsEnabled !== false,
+      researchAiEnabled: doc.researchAiEnabled !== false,
       biometricEnabled: Boolean(doc.biometricCredentialId),
       biometricCredentialId: doc.biometricCredentialId ?? null,
       biometricLabel: doc.biometricLabel ?? null,
@@ -250,6 +258,8 @@ export class RelationshipVaultService {
       autoLockMinutes,
       paused: false,
       discreteNotifications: true,
+      offDateTreatsEnabled: true,
+      researchAiEnabled: true,
       biometricCredentialId: null,
       biometricLabel: null,
     });
@@ -335,6 +345,7 @@ export class RelationshipVaultService {
       dto.autoLockMinutes === undefined &&
       dto.discreteNotifications === undefined &&
       dto.offDateTreatsEnabled === undefined &&
+      dto.researchAiEnabled === undefined &&
       dto.newPassphrase === undefined;
 
     if (!onlyUnpausing) {
@@ -357,6 +368,8 @@ export class RelationshipVaultService {
       if (dto.paused) {
         this.lockVault(uid);
         await this.protectedWindows?.removeAllForUser(uid).catch(() => undefined);
+      } else {
+        await this.restoreFutureProtectedWindows(uid);
       }
     }
     if (typeof dto.discreteNotifications === 'boolean') {
@@ -365,9 +378,40 @@ export class RelationshipVaultService {
     if (typeof dto.offDateTreatsEnabled === 'boolean') {
       doc.offDateTreatsEnabled = dto.offDateTreatsEnabled;
     }
+    if (typeof dto.researchAiEnabled === 'boolean') {
+      doc.researchAiEnabled = dto.researchAiEnabled;
+    }
 
     await doc.save();
     return this.getStatus(uid, rawToken);
+  }
+
+  private async restoreFutureProtectedWindows(uid: string): Promise<void> {
+    if (!this.protectedWindows || !this.blockModel) return;
+    const now = new Date();
+    const today = todayIso();
+    const blocks = await this.blockModel
+      .find({ userId: { $eq: uid }, status: 'scheduled', date: { $gte: today } })
+      .lean()
+      .exec();
+    for (const b of blocks) {
+      const bounds = computeProtectedWindowBounds(
+        b.date,
+        b.startMinute,
+        b.durationMinutes,
+        b.tzOffsetMinutes ?? 0,
+      );
+      if (bounds.endAt <= now) continue;
+      await this.protectedWindows
+        .upsertWindow(uid, {
+          sourceRefId: String(b._id),
+          startAt: bounds.startAt,
+          endAt: bounds.endAt,
+          silenceGuardian: b.silenceGuardian !== false,
+          muteWorkNotices: b.muteWorkNotices !== false,
+        })
+        .catch(() => undefined);
+    }
   }
 
   private biometricWrappingSecret(uid: string, credentialId: string): string {

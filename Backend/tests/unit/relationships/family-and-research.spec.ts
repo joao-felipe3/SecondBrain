@@ -101,7 +101,10 @@ describe('Fase 20 — Fatia 5: Família e Amigos + "Pensei em você" (Itens 34�
         }),
       })),
     };
-    const vault = { requireDek: jest.fn().mockReturnValue(dek) };
+    const vault = {
+      requireDek: jest.fn().mockReturnValue(dek),
+      getStatus: jest.fn().mockResolvedValue({ researchAiEnabled: true }),
+    };
     const service = new RelationshipsService(
       vault as never,
       personModel as never,
@@ -244,7 +247,10 @@ describe('Fase 20 — Fatia 6: Pesquisa sob pedido, prévia mínima e recusa det
         }),
       }),
     };
-    const vault = { requireDek: jest.fn().mockReturnValue(dek) };
+    const vault = {
+      requireDek: jest.fn().mockReturnValue(dek),
+      getStatus: jest.fn().mockResolvedValue({ researchAiEnabled: true }),
+    };
     const executor = {
       searchGrounded: jest.fn().mockResolvedValue({
         text: 'Buquê de peônias na Floricultura Central (~R$ 130)',
@@ -317,7 +323,18 @@ describe('Fase 20 — Fatia 6: Pesquisa sob pedido, prévia mínima e recusa det
     expect(groundedExec.options[0].isSuggestion).toBe(true);
     expect(groundedExec.options[0].url).toBe('https://flor.exemplo.com/peonias');
 
-    // 6. Fallback local quando IA está desligada (Item 38)
+    // 6. Fallback local quando pesquisa com IA está desligada no cofre (Item 38)
+    vault.getStatus.mockResolvedValueOnce({ researchAiEnabled: false });
+    const offlineVaultExec = await controller.execute('default-user', 'tok', {
+      personId,
+      kind: 'date',
+      approvedPreviewText: 'café especial',
+      previewConfirmed: true,
+    });
+    expect(offlineVaultExec.aiUsed).toBe(false);
+    expect(offlineVaultExec.options.length).toBeGreaterThan(0);
+
+    // 6b. Fallback local quando settings.aiEnabled está falso (Item 38)
     settings.getSettings.mockResolvedValueOnce({ aiEnabled: false });
     const offlineExec = await controller.execute('default-user', 'tok', {
       personId,

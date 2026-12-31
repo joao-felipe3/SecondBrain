@@ -180,12 +180,13 @@ describe('Fase 20 — Fatia 1: Quarto & Diário Trancado, Mapa do Par, Captura 5
     await wrapper.find('[data-action="create-partner"]').trigger('submit');
     await flushPromises();
 
-    // 3. Captura 5s com sugestão local de categoria
+    // 3. Captura 5s com sugestão local e seletor manual de categoria (Item 8)
     await wrapper.find('[data-input="quick-capture-text"]').setValue('Ela ama peônias');
     await wrapper.find('[data-action="submit-quick-capture"]').trigger('submit');
     await flushPromises();
     expect(wrapper.text()).toContain('Sugestão local: Gostos');
 
+    await wrapper.find('[data-inbox-category="note-1"]').setValue('dreams');
     await wrapper.find('[data-accept-suggestion="note-1"]').trigger('click');
     await flushPromises();
 
@@ -335,7 +336,13 @@ describe('Fase 20 — Fatia 1: cobertura completa de Mapa, Círculo, Objetivos, 
       if (url.startsWith('/relationships/notes') && method === 'GET') return Promise.resolve([note]);
       if (url.startsWith('/relationships/notes/') && method === 'PATCH') {
         return Promise.resolve({
-          note: { ...note, confirmed: true, needsReview: false },
+          note: {
+            ...note,
+            text: 'Confirmado: sapato 38',
+            confirmed: true,
+            needsReview: false,
+            previousVersions: [{ text: 'Palpite de tamanho 37', updatedAt: '2026-05-11T10:00:00Z' }],
+          },
           safetyNotice: { triggered: false, message: '', resources: [] },
         });
       }
@@ -393,14 +400,16 @@ describe('Fase 20 — Fatia 1: cobertura completa de Mapa, Círculo, Objetivos, 
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    // Busca e filtra notas + confirma palpite + marca revisada + remove
+    // Busca e filtra notas + edita nota preservando histórico + confirma palpite (Item 3)
     await wrapper.find('[data-input="notes-search"]').setValue('37');
     await wrapper.find('[data-select="notes-category"]').setValue('sizes');
-    await wrapper.find('[data-confirm-guess="n1"]').trigger('click');
+    await wrapper.find('[data-edit-note="n1"]').trigger('click');
+    await wrapper.find('[data-edit-note-input="n1"]').setValue('Confirmado: sapato 38');
+    await wrapper.find('[data-save-note-edit="n1"]').trigger('submit');
     await flushPromises();
-    const reviewBtn = wrapper.findAll('button').find((b) => b.text().includes('Continua atual'));
-    await reviewBtn?.trigger('click');
-    await flushPromises();
+    await wrapper.find('[data-input="notes-search"]').setValue('');
+    await wrapper.find('[data-toggle-history="n1"]').trigger('click');
+    expect(wrapper.find('[data-note-history="n1"]').text()).toContain('Palpite de tamanho 37');
 
     // Quem é quem + Objetivos dela
     await wrapper.find('[data-input="circle-name"]').setValue('Carla');
@@ -418,6 +427,7 @@ describe('Fase 20 — Fatia 1: cobertura completa de Mapa, Círculo, Objetivos, 
     await tabs.find((t) => t.text().includes('Privacidade'))?.trigger('click');
     await flushPromises();
     await wrapper.find('[data-toggle="discrete-notices"]').setValue(false);
+    await wrapper.find('[data-toggle="research-ai-enabled"]').setValue(false);
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 

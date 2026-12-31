@@ -370,10 +370,14 @@ export class RelationshipCareGiftsService {
     const uid = userIdOr(userId);
     this.vault.requireDek(uid, vaultToken);
     assertObjectId(id, 'ID do cuidado');
-    const res = await this.careModel
-      .deleteOne({ _id: { $eq: String(id) }, userId: { $eq: uid } })
+    const doc = await this.careModel
+      .findOneAndDelete({ _id: { $eq: String(id) }, userId: { $eq: uid } })
+      .lean()
       .exec();
-    if (!res.deletedCount) throw new NotFoundException('Registro de cuidado não encontrado.');
+    if (!doc) throw new NotFoundException('Registro de cuidado não encontrado.');
+    if (doc.routineCommitmentId && this.commitments) {
+      await this.commitments.remove(uid, doc.routineCommitmentId).catch(() => undefined);
+    }
     return { deleted: true, id };
   }
 

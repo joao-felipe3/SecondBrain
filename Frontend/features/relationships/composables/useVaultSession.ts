@@ -134,6 +134,7 @@ export function useVaultSession(onUnlocked: () => Promise<void>, onLocked: () =>
     paused?: boolean;
     discreteNotifications?: boolean;
     offDateTreatsEnabled?: boolean;
+    researchAiEnabled?: boolean;
     newPassphrase?: string;
   }) {
     notice.value = null;

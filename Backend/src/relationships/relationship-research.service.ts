@@ -218,9 +218,15 @@ export class RelationshipResearchService {
       ? `Ligado à nota: "${linked.text.slice(0, 80)}"`
       : 'Critérios mínimos informados na pesquisa';
 
-    const userSettings = this.settings ? await this.settings.getSettings(uid).catch(() => null) : null;
+    const [userSettings, vaultStatus] = await Promise.all([
+      this.settings ? this.settings.getSettings(uid).catch(() => null) : Promise.resolve(null),
+      typeof this.vault.getStatus === 'function'
+        ? this.vault.getStatus(uid, vaultToken).catch(() => null)
+        : Promise.resolve(null),
+    ]);
     const aiDisabled =
       !this.executor ||
+      vaultStatus?.researchAiEnabled === false ||
       (userSettings &&
         'aiEnabled' in userSettings &&
         (userSettings as { aiEnabled?: boolean }).aiEnabled === false);

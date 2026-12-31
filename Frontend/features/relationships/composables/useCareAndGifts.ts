@@ -128,6 +128,24 @@ export function useCareAndGifts(deps: CareGiftsDeps) {
     return created;
   }
 
+  async function updateImportantDate(id: string, payload: Record<string, unknown>) {
+    deps.notice.value = null;
+    const updated = await deps.run('Não foi possível atualizar a data importante.', () =>
+      deps.apiRequest<ImportantDateView>(`/relationships/dates/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: deps.vaultHeaders(),
+        body: payload,
+      }),
+    );
+    if (updated) {
+      importantDates.value = importantDates.value
+        .map((d) => (d.id === updated.id ? updated : d))
+        .sort((a, b) => a.schedule.daysUntil - b.schedule.daysUntil);
+      deps.notice.value = 'Data importante atualizada.';
+    }
+    return updated;
+  }
+
   async function deleteImportantDate(id: string) {
     const res = await deps.run('Não foi possível remover a data.', () =>
       deps.apiRequest<{ deleted: true }>(`/relationships/dates/${encodeURIComponent(id)}`, {
@@ -214,6 +232,7 @@ export function useCareAndGifts(deps: CareGiftsDeps) {
     updateCareItem,
     deleteCareItem,
     createImportantDate,
+    updateImportantDate,
     deleteImportantDate,
     createGift,
     updateGift,

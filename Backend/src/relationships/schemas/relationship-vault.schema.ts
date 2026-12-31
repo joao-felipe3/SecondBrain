@@ -33,6 +33,10 @@ export class RelationshipVault extends Document {
   @Prop({ default: true })
   offDateTreatsEnabled: boolean;
 
+  /** Pesquisa web com IA sob pedido (Itens 36–38): desligada, tudo funciona 100% local com as notas. */
+  @Prop({ default: true })
+  researchAiEnabled: boolean;
+
   /** Biometria opcional via WebAuthn (Item 40). */
   @Prop({ type: String, default: null })
   biometricCredentialId: string | null;

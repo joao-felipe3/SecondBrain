@@ -86,8 +86,29 @@
 
         <label class="kitchen-checkbox">
           <input v-model="blockForm.isRitual" type="checkbox" data-toggle="protected-ritual" />
-          <span>Ritual recorrente (ex.: jantar sem celular, passeio de domingo)</span>
+          <span>Ritual recorrente semanal (ex.: jantar sem celular, passeio de domingo)</span>
         </label>
+        <div v-if="blockForm.isRitual" class="editor-grid" data-ritual-recurrence="true">
+          <label>
+            <span>Dia da semana do ritual</span>
+            <select v-model.number="blockForm.recurrenceWeeklyDay" class="kitchen-select">
+              <option v-for="(label, idx) in WEEKDAY_LABELS" :key="idx" :value="idx">
+                {{ label }}
+              </option>
+            </select>
+          </label>
+          <label>
+            <span>Semanas para reservar agora (1–8)</span>
+            <input
+              v-model.number="blockForm.repeatWeeks"
+              type="number"
+              min="1"
+              max="8"
+              class="kitchen-input"
+              data-input="ritual-repeat-weeks"
+            />
+          </label>
+        </div>
         <label class="kitchen-checkbox">
           <input v-model="blockForm.silenceGuardian" type="checkbox" />
           <span>Guardião silencia distrações durante esta janela</span>
@@ -121,6 +142,9 @@
               }}
               min)
               <template v-if="b.travelMinutes > 0"> · +{{ b.travelMinutes * 2 }} min trajeto</template>
+              <template v-if="b.recurrenceWeeklyDay !== null">
+                · toda(o) {{ WEEKDAY_LABELS[b.recurrenceWeeklyDay] }}
+              </template>
               <template v-if="b.routineCommitmentId"> · 📅 "Reservado" na agenda</template>
               <template v-if="b.silenceGuardian"> · 🛡️ Guardião silencioso</template>
               <template v-if="b.muteWorkNotices"> · 🔕 Sem avisos de trabalho</template>
@@ -188,6 +212,22 @@ const emit = defineEmits<{
   'clear-prefill': [];
 }>();
 
+const WEEKDAY_LABELS = [
+  'Domingo',
+  'Segunda-feira',
+  'Terça-feira',
+  'Quarta-feira',
+  'Quinta-feira',
+  'Sexta-feira',
+  'Sábado',
+] as const;
+
+function weekdayOfIso(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return new Date().getDay();
+  return new Date(y, m - 1, d).getDay();
+}
+
 const blockForm = reactive({
   title: '',
   date: new Date().toISOString().slice(0, 10),
@@ -195,11 +235,20 @@ const blockForm = reactive({
   durationMinutes: 120,
   travelMinutes: 0,
   isRitual: false,
+  recurrenceWeeklyDay: new Date().getDay(),
+  repeatWeeks: 4,
   silenceGuardian: true,
   muteWorkNotices: true,
   needsReservation: false,
   dateIdeaId: null as string | null,
 });
+
+watch(
+  () => blockForm.date,
+  (date) => {
+    if (date) blockForm.recurrenceWeeklyDay = weekdayOfIso(date);
+  },
+);
 
 watch(
   () => props.prefillIdea,
@@ -235,6 +284,8 @@ function submitBlock() {
     durationMinutes: blockForm.durationMinutes,
     travelMinutes: blockForm.travelMinutes,
     isRitual: blockForm.isRitual,
+    recurrenceWeeklyDay: blockForm.isRitual ? blockForm.recurrenceWeeklyDay : null,
+    repeatWeeks: blockForm.isRitual ? Math.max(1, Math.min(8, blockForm.repeatWeeks || 1)) : 1,
     silenceGuardian: blockForm.silenceGuardian,
     muteWorkNotices: blockForm.muteWorkNotices,
     needsReservation: blockForm.needsReservation,

@@ -116,17 +116,73 @@ describe('RelationshipVaultService & RelationshipsService (Fase 20 — Fatia 1)'
       deleteMany: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ deletedCount: 1 }) }),
     };
 
-    const vault = new RelationshipVaultService(vaultModel as never, threadModel as never);
+    const protectedWindows = {
+      upsertWindow: jest.fn().mockResolvedValue(undefined),
+      removeBySource: jest.fn().mockResolvedValue(undefined),
+      removeAllForUser: jest.fn().mockResolvedValue(undefined),
+    };
+    const futureBlockDoc = {
+      _id: '507f1f77bcf86cd799439099',
+      date: '2099-05-15',
+      startMinute: 1170,
+      durationMinutes: 120,
+      tzOffsetMinutes: 180,
+      silenceGuardian: true,
+      muteWorkNotices: true,
+      routineCommitmentId: 'comm-block-1',
+    };
+    const careModel = {
+      find: jest.fn().mockReturnValue({
+        select: () => ({
+          lean: () => ({ exec: jest.fn().mockResolvedValue([{ routineCommitmentId: 'comm-care-1' }]) }),
+        }),
+        lean: () => ({ exec: jest.fn().mockResolvedValue([]) }),
+      }),
+      deleteMany: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ deletedCount: 1 }) }),
+    };
+    const blockModel = {
+      find: jest.fn().mockImplementation((q?: { status?: string }) => ({
+        select: () => ({
+          lean: () => ({ exec: jest.fn().mockResolvedValue([futureBlockDoc]) }),
+        }),
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue(q?.status === 'scheduled' ? [futureBlockDoc] : []),
+        }),
+      })),
+      deleteMany: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ deletedCount: 1 }) }),
+    };
+    const commitments = { remove: jest.fn().mockResolvedValue({ deleted: true }) };
+
+    const vault = new RelationshipVaultService(
+      vaultModel as never,
+      threadModel as never,
+      undefined,
+      undefined,
+      protectedWindows as never,
+      blockModel as never,
+    );
     const service = new RelationshipsService(
       vault,
       personModel as never,
       noteModel as never,
       threadModel as never,
+      careModel as never,
+      undefined,
+      undefined,
+      undefined,
+      blockModel as never,
+      undefined,
+      undefined,
+      undefined,
+      protectedWindows as never,
+      commitments as never,
     );
 
     return {
       vault,
       service,
+      protectedWindows,
+      commitments,
       getStoredPerson: () => storedPerson,
       getStoredNote: () => storedNote,
       threadStore,
@@ -134,7 +190,8 @@ describe('RelationshipVaultService & RelationshipsService (Fase 20 — Fatia 1)'
   }
 
   it('cria cofre, cifra dados no banco, cria objetivo com fio aberto, confirma palpite e apaga pessoa por completo', async () => {
-    const { vault, service, getStoredPerson, getStoredNote } = createHarness();
+    const { vault, service, protectedWindows, commitments, getStoredPerson, getStoredNote } =
+      createHarness();
 
     // Acesso sem destrancar falha
     await expect(service.listPeople('user-1')).rejects.toThrow('Diário trancado');
@@ -200,11 +257,28 @@ describe('RelationshipVaultService & RelationshipsService (Fase 20 — Fatia 1)'
     expect(deleted.deleted).toBe(true);
     expect(deleted.counts.notes).toBe(1);
     expect(deleted.counts.threads).toBe(1);
+    expect(commitments.remove).toHaveBeenCalledWith('user-1', 'comm-block-1');
+    expect(commitments.remove).toHaveBeenCalledWith('user-1', 'comm-care-1');
+    expect(protectedWindows.removeBySource).toHaveBeenCalledWith('user-1', '507f1f77bcf86cd799439099');
 
-    // Pausar tranca e silencia lembretes sem apagar o cofre (Item 45)
+    // Desligar pesquisa com IA no cofre (Item 38)
+    const noAiStatus = await vault.updateSettings('user-1', setup.vaultToken, {
+      researchAiEnabled: false,
+    });
+    expect(noAiStatus.researchAiEnabled).toBe(false);
+
+    // Pausar tranca e silencia lembretes sem apagar o cofre; reativar restaura ProtectedWindow (Item 45)
     const pausedStatus = await vault.updateSettings('user-1', setup.vaultToken, { paused: true });
     expect(pausedStatus.paused).toBe(true);
     expect(pausedStatus.dueDiscreteReminderCount).toBe(0);
     expect(pausedStatus.discreteReminderText).toBeNull();
+    expect(protectedWindows.removeAllForUser).toHaveBeenCalledWith('user-1');
+
+    const resumedStatus = await vault.updateSettings('user-1', undefined, { paused: false });
+    expect(resumedStatus.paused).toBe(false);
+    expect(protectedWindows.upsertWindow).toHaveBeenCalledWith(
+      'user-1',
+      expect.objectContaining({ sourceRefId: '507f1f77bcf86cd799439099' }),
+    );
   });
 });

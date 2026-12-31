@@ -130,6 +130,18 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
           return Promise.resolve({ deleted: true });
         }
         if (url.startsWith('/relationships/dates') && method === 'GET') return Promise.resolve(dates);
+        if (url.startsWith('/relationships/dates/') && method === 'PATCH') {
+          const updated = {
+            ...dates[0],
+            title: String(opts?.body?.title ?? dates[0].title),
+            recurringYearly:
+              typeof opts?.body?.recurringYearly === 'boolean'
+                ? opts.body.recurringYearly
+                : dates[0].recurringYearly,
+          };
+          dates[0] = updated;
+          return Promise.resolve(updated);
+        }
         if (url.startsWith('/relationships/dates/') && method === 'DELETE') {
           dates.splice(0, dates.length);
           return Promise.resolve({ deleted: true });
@@ -173,17 +185,17 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
             linkedNoteId: null,
             linkedNotePreview: '',
             priceBrl: 180,
-            budgetBrl: null,
-            url: '',
+            budgetBrl: typeof opts?.body?.budgetBrl === 'number' ? opts.body.budgetBrl : null,
+            url: String(opts?.body?.url ?? ''),
             deliveryLeadDays: 0,
             targetDate: null,
             occasionTitle: '',
             buyByDate: null,
             wrapByDate: null,
             deliverByDate: null,
-            experienceDate: null,
+            experienceDate: (opts?.body?.experienceDate as string | null) ?? null,
             reservationInfo: String(opts?.body?.reservationInfo ?? ''),
-            validUntil: null,
+            validUntil: (opts?.body?.validUntil as string | null) ?? null,
             givenAt: null,
             reactionNote: '',
             notes: '',
@@ -203,7 +215,12 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
           const idx = ideas.findIndex((g) => g.id === id);
           const target = idx >= 0 ? ideas[idx] : ideas[0];
           if (opts?.body?.status === 'given') {
-            const moved = { ...target, status: 'given', givenAt: '2026-05-11' } as GiftView;
+            const moved = {
+              ...target,
+              status: 'given',
+              givenAt: '2026-05-11',
+              reactionNote: String(opts?.body?.reactionNote ?? ''),
+            } as GiftView;
             if (idx >= 0) ideas.splice(idx, 1);
             history.push(moved);
             return Promise.resolve(moved);
@@ -282,6 +299,13 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('3 semanas antes');
 
+    // Edita data importante inline (Item 15)
+    await wrapper.find('[data-edit-date="date-1"]').trigger('click');
+    await wrapper.find('[data-edit-date-title="date-1"]').setValue('Aniversário da Marina');
+    await wrapper.find('[data-save-date-edit="date-1"]').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Aniversário da Marina');
+
     const removeDateBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Remover');
     await removeDateBtn?.trigger('click');
     await flushPromises();
@@ -289,17 +313,29 @@ describe('Fase 20 — Fatia 2: Cuidado no dia a dia, Datas e Presentes', () => {
     await wrapper.find('[data-select="gift-origin"]').setValue('she_asked');
     await wrapper.find('[data-select="gift-kind"]').setValue('experience');
     await wrapper.find('[data-input="gift-title"]').setValue('Oficina de cerâmica');
+    await wrapper.find('[data-input="gift-budget"]').setValue('250');
+    await wrapper.find('[data-input="gift-url"]').setValue('https://ceramica.exemplo.com');
+    await wrapper.find('[data-input="gift-experience-date"]').setValue('2026-09-12');
+    await wrapper.find('[data-input="gift-valid-until"]').setValue('2026-12-20');
     await wrapper.find('[data-action="add-gift"]').trigger('submit');
     await flushPromises();
     expect(wrapper.find('[data-gift-ideas="true"]').text()).toContain('⭐ Ela pediu');
+    expect(wrapper.find('[data-gift-ideas="true"]').text()).toContain('Abrir link');
+    expect(wrapper.find('[data-gift-ideas="true"]').text()).toContain('teto R$ 250');
 
     const boughtBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Comprei');
     await boughtBtn?.trigger('click');
     await flushPromises();
 
+    await wrapper.find('[data-mark-wrapped="gift-1"]').trigger('click');
+    await flushPromises();
+
     await wrapper.find('[data-mark-given="gift-1"]').trigger('click');
+    await wrapper.find('[data-reaction-input="gift-1"]').setValue('Amou o ateliê!');
+    await wrapper.find('[data-confirm-given="gift-1"]').trigger('submit');
     await flushPromises();
     expect(wrapper.find('[data-gift-history="true"]').text()).toContain('Oficina de cerâmica');
+    expect(wrapper.find('[data-gift-history="true"]').text()).toContain('Amou o ateliê!');
 
     // Segundo presente para exercitar remoção
     await wrapper.find('[data-input="gift-title"]').setValue('Caneca artesanal');

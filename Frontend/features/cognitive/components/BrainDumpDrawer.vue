@@ -51,6 +51,7 @@
           Nova nota ›
         </button>
         <button
+          v-if="!roomPaused"
           type="button"
           class="bd-tab"
           title="Captura privada em 5s no Quarto & Diário"
@@ -66,16 +67,30 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useApiFetch } from '~/composables/useApiFetch';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { newNote } from '~/composables/useNotes';
 import { openTaskArchive } from '~/composables/useTaskArchive';
 import BrainDumpInbox from '~/features/cognitive/components/BrainDumpInbox.vue';
 
+const { fetch: apiRequest } = useApiFetch();
 const { isOpen, isEnabled, waiting, counts, refresh, capture, toggleOpen } = useBrainDump();
 const monitoring = useMonitoring();
 const monitoringEnabled = computed(() => monitoring.isEnabled.value);
 const draft = ref('');
+const roomPaused = ref(false);
+
+async function checkRoomPaused() {
+  try {
+    const status = await apiRequest<{ paused?: boolean }>('/relationships/vault/status', {
+      method: 'GET',
+    });
+    roomPaused.value = status?.paused === true;
+  } catch {
+    roomPaused.value = false;
+  }
+}
 
 async function submitCapture() {
   if (!draft.value.trim()) return;
@@ -107,7 +122,10 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 watch(isOpen, (open) => {
-  if (open) void refresh();
+  if (open) {
+    void refresh();
+    void checkRoomPaused();
+  }
 });
 
 onMounted(() => {

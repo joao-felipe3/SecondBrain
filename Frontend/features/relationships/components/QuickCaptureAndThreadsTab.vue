@@ -66,20 +66,39 @@
             </p>
           </div>
           <div class="slot-quick-actions">
+            <select
+              :value="selectedCategoryFor(item)"
+              class="kitchen-select is-xs"
+              :aria-label="`Categoria para: ${item.text.slice(0, 40)}`"
+              :data-inbox-category="item.id"
+              @change="onInboxCategoryChange(item.id, $event)"
+            >
+              <option v-for="(label, key) in ORGANIZE_CATEGORIES" :key="key" :value="key">
+                {{ label }}
+              </option>
+            </select>
             <button
-              v-if="item.suggestedCategory"
               type="button"
               class="kitchen-btn is-secondary is-xs"
               :disabled="busy"
               :data-accept-suggestion="item.id"
               @click="
                 emit('organize-note', item.id, {
-                  category: item.suggestedCategory,
+                  category: selectedCategoryFor(item),
                   inInbox: false,
                 })
               "
             >
-              Mover para {{ NOTE_CATEGORY_LABELS[item.suggestedCategory] }}
+              Mover para {{ NOTE_CATEGORY_LABELS[selectedCategoryFor(item)] }}
+            </button>
+            <button
+              type="button"
+              class="kitchen-btn is-ghost is-xs"
+              :disabled="busy"
+              :data-delete-inbox="item.id"
+              @click="emit('delete-note', item.id)"
+            >
+              Remover
             </button>
           </div>
         </li>
@@ -232,6 +251,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'quick-capture': [payload: { personId: string; text: string; origin: NoteOrigin; inInbox: boolean }];
   'organize-note': [noteId: string, payload: { category: NoteCategory; inInbox: boolean }];
+  'delete-note': [noteId: string];
   'add-thread': [
     payload: {
       personId: string;
@@ -248,6 +268,20 @@ const emit = defineEmits<{
 const captureText = ref('');
 const captureOrigin = ref<NoteOrigin>('she_told');
 const listening = ref(false);
+const inboxChoices = reactive<Record<string, NoteCategory>>({});
+
+const ORGANIZE_CATEGORIES: Record<string, string> = Object.fromEntries(
+  Object.entries(NOTE_CATEGORY_LABELS).filter(([key]) => key !== 'inbox'),
+);
+
+function selectedCategoryFor(item: RelationshipNoteItem): NoteCategory {
+  return inboxChoices[item.id] ?? item.suggestedCategory ?? 'general';
+}
+
+function onInboxCategoryChange(noteId: string, event: Event) {
+  const val = (event.target as HTMLSelectElement | null)?.value as NoteCategory | undefined;
+  if (val) inboxChoices[noteId] = val;
+}
 
 const threadForm = reactive({
   kind: 'event' as ThreadKind,

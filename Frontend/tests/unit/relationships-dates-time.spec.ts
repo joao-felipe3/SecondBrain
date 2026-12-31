@@ -242,9 +242,11 @@ describe('Fase 20 — Fatia 3: Encontros, "Algo novo juntos", Energia e Tempo Pr
     expect(wrapper.find('[data-week-space-warning="true"]').exists()).toBe(true);
     await wrapper.find('[data-action="pick-suggested-slot"]').trigger('click');
 
-    // 2. Cria bloco de Tempo Protegido (Itens 25–26)
+    // 2. Cria bloco de Tempo Protegido como ritual semanal (Itens 25–26)
     await wrapper.find('[data-input="protected-title"]').setValue('Jantar sem celular');
     await wrapper.find('[data-toggle="protected-ritual"]').setValue(true);
+    expect(wrapper.find('[data-ritual-recurrence="true"]').exists()).toBe(true);
+    await wrapper.find('[data-input="ritual-repeat-weeks"]').setValue('2');
     await wrapper.find('[data-action="add-protected-block"]').trigger('submit');
     await flushPromises();
     expect(wrapper.find('[data-protected-blocks="true"]').text()).toContain('"Reservado" na agenda');

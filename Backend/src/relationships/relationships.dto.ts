@@ -102,6 +102,10 @@ export class UpdateVaultSettingsDto {
   offDateTreatsEnabled?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  researchAiEnabled?: boolean;
+
+  @IsOptional()
   @IsString()
   @MinLength(4)
   @MaxLength(128)

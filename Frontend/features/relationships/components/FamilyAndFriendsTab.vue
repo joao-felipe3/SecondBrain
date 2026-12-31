@@ -50,17 +50,73 @@
 
       <ul v-if="people.length > 0" class="peri-workout-list" data-people-list="true">
         <li v-for="p in people" :key="p.id" class="peri-workout-item">
-          <div>
-            <strong>{{ p.displayName }}</strong>
-            <span class="kitchen-muted">
-              · {{ PERSON_ROLE_LABELS[p.role] }}
-              <template v-if="p.checkInIntervalDays">
-                · lembrar a cada {{ p.checkInIntervalDays }} dias
-              </template>
-            </span>
-            <p v-if="p.lastTopic" class="kitchen-muted">Último assunto: {{ p.lastTopic }}</p>
+          <div style="flex: 1 1 220px">
+            <template v-if="editingPersonId === p.id">
+              <form class="review-form" @submit.prevent="savePersonEdit(p)">
+                <strong>{{ p.displayName }}</strong>
+                <div class="editor-grid">
+                  <label>
+                    <span>Intervalo (dias)</span>
+                    <input
+                      v-model.number="editDraft.checkInIntervalDays"
+                      type="number"
+                      min="3"
+                      max="365"
+                      class="kitchen-input"
+                      :data-edit-person-interval="p.id"
+                    />
+                  </label>
+                  <label>
+                    <span>Último assunto</span>
+                    <input
+                      v-model="editDraft.lastTopic"
+                      type="text"
+                      class="kitchen-input"
+                      :data-edit-person-topic="p.id"
+                    />
+                  </label>
+                </div>
+                <div class="slot-quick-actions">
+                  <button
+                    type="submit"
+                    class="kitchen-btn is-primary is-xs"
+                    :disabled="busy"
+                    :data-save-person-edit="p.id"
+                  >
+                    Salvar
+                  </button>
+                  <button
+                    type="button"
+                    class="kitchen-btn is-ghost is-xs"
+                    @click="editingPersonId = null"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            </template>
+            <template v-else>
+              <strong>{{ p.displayName }}</strong>
+              <span class="kitchen-muted">
+                · {{ PERSON_ROLE_LABELS[p.role] }}
+                <template v-if="p.checkInIntervalDays">
+                  · lembrar a cada {{ p.checkInIntervalDays }} dias
+                </template>
+              </span>
+              <p v-if="p.lastTopic" class="kitchen-muted">Último assunto: {{ p.lastTopic }}</p>
+            </template>
           </div>
-          <div class="slot-quick-actions">
+          <div v-if="editingPersonId !== p.id" class="slot-quick-actions">
+            <button
+              v-if="p.role !== 'partner'"
+              type="button"
+              class="kitchen-btn is-ghost is-xs"
+              :disabled="busy"
+              :data-edit-person="p.id"
+              @click="startPersonEdit(p)"
+            >
+              Editar
+            </button>
             <button
               type="button"
               class="kitchen-btn is-xs"
@@ -131,7 +187,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import {
   PERSON_ROLE_LABELS,
   type PersonRole,
@@ -158,7 +214,34 @@ const emit = defineEmits<{
       lastTopic: string;
     },
   ];
+  'update-person': [
+    personId: string,
+    payload: { displayName: string; checkInIntervalDays: number | null; lastTopic: string },
+  ];
 }>();
+
+const editingPersonId = ref<string | null>(null);
+const editDraft = reactive({ checkInIntervalDays: 21 as number | null, lastTopic: '' });
+
+function startPersonEdit(p: RelationshipPersonItem) {
+  editingPersonId.value = p.id;
+  editDraft.checkInIntervalDays = p.checkInIntervalDays ?? 21;
+  editDraft.lastTopic = p.lastTopic ?? '';
+}
+
+function savePersonEdit(p: RelationshipPersonItem) {
+  emit('update-person', p.id, {
+    displayName: p.displayName,
+    checkInIntervalDays:
+      typeof editDraft.checkInIntervalDays === 'number' &&
+      Number.isFinite(editDraft.checkInIntervalDays) &&
+      editDraft.checkInIntervalDays >= 3
+        ? editDraft.checkInIntervalDays
+        : null,
+    lastTopic: editDraft.lastTopic.trim(),
+  });
+  editingPersonId.value = null;
+}
 
 const form = reactive({
   displayName: '',

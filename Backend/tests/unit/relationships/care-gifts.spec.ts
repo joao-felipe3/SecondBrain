@@ -95,6 +95,9 @@ describe('RelationshipCareGiftsService (Itens 13, 14, 15, 16–20 e 46)', () => 
         careDocs.push(saved);
         return Promise.resolve({ ...saved, toObject: () => saved });
       }),
+      findOneAndDelete: jest.fn().mockImplementation(() => ({
+        lean: () => ({ exec: jest.fn().mockResolvedValue(careDocs[0] ?? null) }),
+      })),
     };
 
     const dateDocs: Array<Record<string, unknown>> = [];
@@ -121,7 +124,10 @@ describe('RelationshipCareGiftsService (Itens 13, 14, 15, 16–20 e 46)', () => 
       find: jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue([]) }) }),
     };
 
-    const commitments = { create: jest.fn().mockResolvedValue({ id: 'comm-99' }) };
+    const commitments = {
+      create: jest.fn().mockResolvedValue({ id: 'comm-99' }),
+      remove: jest.fn().mockResolvedValue({ deleted: true }),
+    };
 
     const vault = new RelationshipVaultService(vaultModel as never, threadModel as never);
     const setup = await vault.setupVault('user-1', { passphrase: 'pin-super-seguro' });
@@ -177,5 +183,10 @@ describe('RelationshipCareGiftsService (Itens 13, 14, 15, 16–20 e 46)', () => 
     expect(giftView.origin).toBe('she_asked');
     expect(giftView.kind).toBe('experience');
     expect(JSON.stringify(giftDocs[0])).not.toContain('cerâmica');
+
+    // Remover ajuda discreta limpa também o bloco "Reservado" da rotina (Item 13)
+    const removedCare = await service.removeCareItem('user-1', setup.vaultToken, careId);
+    expect(removedCare.deleted).toBe(true);
+    expect(commitments.remove).toHaveBeenCalledWith('user-1', 'comm-99');
   });
 });
