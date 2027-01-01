@@ -75,6 +75,14 @@ describe('Combate ligado de ponta a ponta (Fase 10)', () => {
   const hpOf = async (taskId: string) =>
     (await conn.collection('rpg_entities').findOne({ taskId }))?.currentHp as number;
 
+  /** A derrota chega por evento, depois da resposta da rota: espera por ela em vez de contar com um tempo fixo. */
+  async function hpOnceDefeated(taskId: string) {
+    const limit = Date.now() + 10_000;
+    while ((await hpOf(taskId)) !== 0 && Date.now() < limit)
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    return hpOf(taskId);
+  }
+
   /** Finge que o último tick foi há `seconds` (o servidor mede o tempo pelo relógio dele). */
   const rewind = (seconds: number) =>
     conn
@@ -169,8 +177,7 @@ describe('Combate ligado de ponta a ponta (Fase 10)', () => {
     expect([hurt.maxHp, hurt.currentHp]).toEqual([full.maxHp, full.maxHp / 2]);
 
     await http.patch(`/tasks/${taskId}/conclude`).expect(200);
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    expect(await hpOf(taskId)).toBe(0);
+    expect(await hpOnceDefeated(taskId)).toBe(0);
     expect((await start(taskId)).body.entity.status).toBe('defeated');
   });
 
