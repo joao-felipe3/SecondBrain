@@ -1,7 +1,12 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../shared/user/current-user.decorator';
-import { CommitmentRangeDto, CreateCommitmentDto, UpdateCommitmentDto } from './commitment.dto';
+import {
+  CommitmentRangeDto,
+  CreateCommitmentDto,
+  OccurrenceDto,
+  UpdateCommitmentDto,
+} from './commitment.dto';
 import { CommitmentsService } from './commitments.service';
 
 @ApiTags('commitments')
@@ -22,14 +27,19 @@ export class CommitmentsController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Mudar o nome, o dia ou o horário de um compromisso' })
-  update(@CurrentUser() userId: string, @Param('id') id: string, @Body() body: UpdateCommitmentDto) {
-    return this.commitments.update(userId, id, body);
+  @ApiOperation({ summary: 'Mudar um compromisso; numa série, só um dia ou dele em diante' })
+  update(
+    @CurrentUser() userId: string,
+    @Param('id') id: string,
+    @Body() body: UpdateCommitmentDto,
+    @Query() which: OccurrenceDto,
+  ) {
+    return this.commitments.update(userId, id, body, which);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Apagar um compromisso' })
-  remove(@CurrentUser() userId: string, @Param('id') id: string) {
-    return this.commitments.remove(userId, id);
+  @ApiOperation({ summary: 'Apagar um compromisso; numa série, só um dia ou dele em diante' })
+  remove(@CurrentUser() userId: string, @Param('id') id: string, @Query() which: OccurrenceDto) {
+    return this.commitments.remove(userId, id, which);
   }
 }

@@ -10,6 +10,7 @@ import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { AnchorNoticesService } from './anchor-notices.service';
+import { CommitmentNoticesService } from './commitment-notices.service';
 import { KitchenNoticesService } from './kitchen-notices.service';
 import { NoticeActionsController } from './notice-actions.controller';
 import { NoticeActionsService } from './notice-actions.service';
@@ -40,6 +41,7 @@ import { VigilNoticesService } from './vigil-notices.service';
   controllers: [RunningSessionsController, NoticeActionsController],
   providers: [
     AnchorNoticesService,
+    CommitmentNoticesService,
     KitchenNoticesService,
     NoticeActionsService,
     RelationshipNoticesService,

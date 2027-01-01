@@ -16,6 +16,7 @@ import {
   deadlineDay,
   type DayKey,
 } from '~/composables/utils/dayKeys';
+import type { CommitmentRepeat } from '~/features/calendar/composables/commitmentRepeat';
 import type { TaskLike } from '~/models/Task';
 import type { Project } from '~/models/Project';
 
@@ -111,13 +112,23 @@ export function longDayLabel(key: DayKey): string {
 export type CalendarItemKind =
   'task' | 'habit' | 'commitment' | 'due' | 'deadline' | 'wave-start' | 'wave-end';
 
-/** Compromisso com hora, no relógio de parede do dia. */
+/** Compromisso com hora, no relógio de parede do dia. Numa série, vem um por dia em que acontece. */
 export interface Commitment {
+  /** O do registro: as ocorrências de uma série têm o mesmo. */
   id: string;
   name: string;
   date: DayKey;
   startMinute: number;
   durationMinutes: number;
+  place: string | null;
+  note: string | null;
+  /** Quantos minutos antes avisar; `null`: não avisa. */
+  noticeMinutes: number | null;
+  repeat: CommitmentRepeat | null;
+  /** O primeiro dia da série; sem repetição, o próprio dia. */
+  startsOn: DayKey;
+  /** Dias da série apagados ou mudados à parte. */
+  exceptions: DayKey[];
 }
 
 export interface CalendarItem {
@@ -183,12 +194,19 @@ export function taskItems(tasks: TaskLike[], projects: Project[]): CalendarItem[
 }
 
 /** "14:00 às 15:00" */
-export const commitmentHours = ({ startMinute, durationMinutes }: Commitment) =>
+export const commitmentHours = ({
+  startMinute,
+  durationMinutes,
+}: Pick<Commitment, 'startMinute' | 'durationMinutes'>) =>
   `${clock(startMinute)} às ${clock(startMinute + durationMinutes)}`;
+
+/** "14:00 às 15:00 · Rua das Flores, 10" */
+export const commitmentDetails = (commitment: Commitment) =>
+  [commitmentHours(commitment), commitment.place].filter(Boolean).join(' · ');
 
 export function commitmentItems(commitments: Commitment[]): CalendarItem[] {
   return commitments.map((commitment) => ({
-    id: `commitment:${commitment.id}`,
+    id: `commitment:${commitment.id}:${commitment.date}`,
     kind: 'commitment',
     day: commitment.date,
     title: `${clock(commitment.startMinute)} ${commitment.name}`,

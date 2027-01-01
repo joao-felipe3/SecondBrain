@@ -48,7 +48,16 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
     capacidade das configurações.
   - Pode passar da meia-noite: ocupa os dois dias e aparece no calendário no dia em que começa.
   - Uma missão que já tinha horário continua no mesmo pedaço do dia quando um compromisso parte a janela em duas.
-  - Apagar tem "Desfazer". Não avisa na hora: o lembrete é só de tarefas e hábitos.
+  - Apagar tem "Desfazer".
+  - **Aviso:** na hora, 10 ou 30 minutos, 1 ou 2 horas, ou 1 dia antes. Um compromisso novo já vem com 1 hora; os que existiam
+    antes de 01/01/2027 seguem sem aviso até alguém escolher. Chega com o app fechado, também no horário de silêncio, e abre o dia
+    dele no calendário. Com o servidor desligado na hora, chega depois dizendo quanto falta, até 10 minutos depois do começo.
+  - **Repetição:** toda semana, a cada 2 semanas, todo mês no dia N ou na enésima segunda (terça, ...), todo ano, ou a cada N dias,
+    semanas ou meses, com fim opcional. O dia 31 cai no último dia dos meses curtos.
+  - Ao abrir um dia da série, o cartão pergunta se a mudança vale para "Só este dia" ou "Deste em diante". O que já passou não muda.
+  - **Onde** e **Anotação** são opcionais. O lugar aparece no calendário e no aviso; no modo privado, o aviso não diz nem o nome nem
+    o lugar.
+  - Os compromissos que o app cria sozinho (preparo da semana, treino, relacionamentos) seguem sem aviso próprio.
 - **24, "Aguardando".** Na ficha da tarefa (folha Contexto; no celular, logo na abertura), "Depende de alguém ou de algo?" pede
   quem ou o quê e, se quiser, o dia de cobrar.
   - Enquanto espera: não vence, não tira HP, não entra no plano nem no "O que fazer", e não ocupa lugar no limite de "Em andamento".
@@ -157,6 +166,11 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] As mesmas opções no celular
 - [ ] Marcar um compromisso para amanhã: ele aparece no calendário e no Gabinete do Dia, e o tempo livre diminui
 - [ ] Mudar o horário, apagar e desfazer
+- [ ] Compromisso para daqui a 11 minutos, com aviso de 10: o aviso chega com o app fechado, e tocar nele abre o dia
+- [ ] Mudar a hora ou apagar antes: o aviso antigo não chega
+- [ ] Compromisso de toda semana: mudar só um dia, mudar "Deste em diante", apagar um dia e desfazer
+- [ ] "Toda primeira segunda" e "a cada 15 dias": conferir as datas no mês seguinte
+- [ ] Os campos novos no celular: o cartão cabe na tela sem rolar
 - [ ] O plano da noite não usa o horário do compromisso
 - [ ] Pôr uma tarefa atrasada em espera: some do plano e deixa de aparecer como atrasada
 - [ ] Tocar em "Chegou": a tarefa volta com o prazo de hoje

@@ -82,7 +82,9 @@ const visible = computed(() => !isFocusMode.value && !onMapPage.value);
     clip-path: inset(50%);
   }
 }
-.city-map-access.on-gate {
+/* com uma janela aberta, o botão ficava por cima dela e cobria os botões do rodapé */
+.city-map-access.on-gate,
+body:has([aria-modal='true']) .city-map-access {
   display: none;
 }
 </style>
