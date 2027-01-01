@@ -75,15 +75,25 @@ export function hashSeed(text: string): number {
   return h >>> 0;
 }
 
+/**
+ * O dano de um pomodoro de 25 min sem interrupção, na classe e na energia neutras: 16 min aquecendo (1 por segundo) e
+ * 9 min em fluxo (5 por segundo).
+ */
+export const POMODORO_DAMAGE = 16 * 60 + 9 * 60 * 5;
+
+/** A vida dura os pomodoros planejados, com uma folga pela dificuldade: quem derrota é a tarefa concluída. */
 export function computeMaxHp(
   task: Pick<RpgTaskInput, 'difficulty' | 'pomodorosPlanned'>,
   kind: RpgEntityKind,
 ): number {
   const diff = Math.min(5, Math.max(0, Number(task.difficulty ?? 1) || 1));
   const pomos = Math.min(20, Math.max(1, Number(task.pomodorosPlanned ?? 1) || 1));
-  if (kind === 'boss') return 150 + diff * 50 + pomos * 30;
-  return 60 + diff * 20 + pomos * 15;
+  return Math.round(pomos * POMODORO_DAMAGE * (1 + diff * 0.1) * (kind === 'boss' ? 1.5 : 1));
 }
+
+/** O foco e os críticos deixam o inimigo por um fio, mas em pé: só a tarefa concluída derrota (ADR-017). */
+export const hpAfterDamage = (currentHp: number, damage: number): number =>
+  Math.max(1, currentHp - damage);
 
 export function buildBossGates(
   task: Pick<RpgTaskInput, 'difficulty' | 'pomodorosPlanned'>,
