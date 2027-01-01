@@ -1,11 +1,12 @@
 <!--
-  Uma ferramenta da trilha aberta no celular: a página acima da barra de baixo, com o livro do púlpito no topo. Não é
-  `aria-modal` porque isso esconderia a barra (phone.css). Esc e o botão voltar do aparelho fecham.
+  Uma ferramenta da trilha aberta no celular: a folha acima da barra de baixo, com um pedaço do salão pintado no topo e,
+  quando há, os botões presos no pé. Não é `aria-modal` porque isso esconderia a barra (phone.css). Esc e o botão voltar
+  do aparelho fecham.
 -->
 <template>
   <div class="academy-leaf" role="dialog" :aria-label="title">
-    <header class="leaf-head">
-      <button ref="back" type="button" class="leaf-back" aria-label="Voltar à trilha" @click="close">
+    <header class="leaf-head" :style="{ '--art': `url(/imagens/phone/academy-${art}.webp)` }">
+      <button ref="back" type="button" class="leaf-back" :aria-label="backLabel" @click="close">
         ‹
       </button>
       <div class="leaf-titles">
@@ -13,26 +14,43 @@
         <p>{{ sub }}</p>
       </div>
     </header>
-    <div ref="scroller" class="leaf-scroll"><slot /></div>
+    <div class="leaf-paper">
+      <div v-if="$slots.top" class="leaf-top"><slot name="top" /></div>
+      <div ref="scroller" class="leaf-scroll"><slot /></div>
+      <footer v-if="$slots.foot" class="leaf-foot"><slot name="foot" /></footer>
+    </div>
   </div>
 </template>
+
+<script lang="ts">
+/** os recortes do salão para o topo (scripts/phone-art.py) */
+export type LeafArt = 'book' | 'map' | 'books' | 'sage' | 'scrolls' | 'quill' | 'window';
+</script>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useBackButton } from '~/composables/ui/useBackButton';
 
-defineProps<{ title: string; sub: string }>();
+withDefaults(defineProps<{ title: string; sub: string; art: LeafArt; backLabel?: string }>(), {
+  backLabel: 'Voltar à trilha',
+});
 const emit = defineEmits<{ close: [] }>();
 const close = () => emit('close');
 
 const back = ref<HTMLButtonElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
-defineExpose({ scrollToTop: () => scroller.value?.scrollTo?.({ top: 0 }) });
+defineExpose({
+  scrollToTop: () => scroller.value?.scrollTo?.({ top: 0 }),
+  scrollToEnd: () => scroller.value?.scrollTo?.({ top: scroller.value.scrollHeight }),
+});
 
 useBackButton(close);
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && !event.defaultPrevented) close();
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  // uma janela por cima (folha de baixo, confirmação, sala de prática) trata o Esc dela
+  if (document.querySelector("[aria-modal='true'], .v-overlay--active")) return;
+  close();
 }
 
 let before: Element | null = null;
@@ -47,6 +65,7 @@ onBeforeUnmount(() => {
 });
 </script>
 
+<style src="./PhoneAcademyPaper.css"></style>
 <style scoped>
 .academy-leaf {
   position: fixed;
@@ -68,9 +87,9 @@ onBeforeUnmount(() => {
   min-height: 105px;
   padding-top: env(safe-area-inset-top, 0px);
   background:
-    linear-gradient(90deg, #1a0a04f2 30%, #1a0a0466 70%, #1a0a0411),
-    linear-gradient(transparent 60%, #1a0a04aa),
-    url(/imagens/phone/academy-book.webp) 50% / cover #2a130a;
+    linear-gradient(90deg, #1a0a04f2 26%, #1a0a0480 58%, #1a0a0400 82%),
+    linear-gradient(transparent 60%, #1a0a0499),
+    var(--art) 50% 0 / cover #2a130a;
   color: #ffe9bd;
 }
 
@@ -110,13 +129,20 @@ onBeforeUnmount(() => {
 }
 
 .leaf-titles h2 {
+  display: -webkit-box;
+  max-width: 76%;
   margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font: 400 1.34rem/1.15 var(--font-guild-title);
+  overflow-wrap: anywhere;
   text-shadow: 0 2px 4px #000;
 }
 
 .leaf-titles p {
-  max-width: 62%;
+  max-width: 66%;
   margin: 0;
   overflow: hidden;
   color: #e8cfa4;
@@ -126,10 +152,32 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-.leaf-scroll {
+/* a folha de papel: o conteúdo rola dentro dela e o pé fica parado */
+.leaf-paper {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: calc(100% - 20px);
+  max-width: 720px;
   min-height: 0;
-  padding: 0 10px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 4px 10px 0 0;
+  background:
+    linear-gradient(#fff8e6b8, #f3e2bab8),
+    url(/imagens/phone/cotton.webp) center / 256px;
+  box-shadow: inset 14px 0 18px -14px #6b431d;
+  color: #3a2412;
+}
+
+.leaf-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 11px;
+  min-height: 0;
+  padding: 12px 14px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -139,9 +187,44 @@ onBeforeUnmount(() => {
   display: none;
 }
 
+.leaf-top {
+  flex: none;
+  padding: 12px 14px 0;
+}
+
+/* o que passa por baixo do pé some aos poucos */
+.leaf-scroll:has(+ .leaf-foot) {
+  padding-bottom: 14px;
+  mask-image: linear-gradient(#000 calc(100% - 14px), transparent);
+}
+
+.leaf-top + .leaf-scroll {
+  mask-image: linear-gradient(transparent, #000 12px calc(100% - 14px), transparent);
+}
+
+.leaf-foot {
+  display: grid;
+  flex: none;
+  gap: 9px;
+  padding: 2px 14px 24px;
+}
+
 @media (max-height: 780px) {
   .leaf-head {
     min-height: 81px;
+  }
+
+  .leaf-titles h2 {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  .leaf-scroll {
+    gap: 9px;
+  }
+
+  .leaf-foot {
+    padding-bottom: 21px;
   }
 }
 

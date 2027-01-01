@@ -63,16 +63,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted } from 'vue';
 import {
   REVIEW_GRADES,
   REVIEW_GRADE_LABELS,
-  formatNextDueLabel,
   formatReviewInterval,
   type Flashcard,
   type FlashcardWithPreview,
   type ReviewGrade,
 } from '../academy-practice.types';
+import { useReviewSession } from '../composables/useAcademyDesks';
 
 const props = defineProps<{
   queue: FlashcardWithPreview[];
@@ -84,36 +84,12 @@ const emit = defineEmits<{
   review: [cardId: string, grade: ReviewGrade];
 }>();
 
-const sessionCards = ref<FlashcardWithPreview[]>([...props.queue]);
-const revealed = ref(false);
-
-watch(
+const { sessionCards, revealed, currentCard, nextDueHint, rate } = useReviewSession(
   () => props.queue,
-  (next) => {
-    sessionCards.value = [...next];
-    revealed.value = false;
-  },
+  () => props.allCards,
+  () => props.reviewing,
+  (cardId, grade) => emit('review', cardId, grade),
 );
-
-const currentCard = computed(() => sessionCards.value[0] ?? null);
-
-const nextDueHint = computed(() => {
-  const future = props.allCards
-    .map((card) => new Date(card.dueAt).getTime())
-    .filter((ms) => !Number.isNaN(ms) && ms > Date.now())
-    .sort((a, b) => a - b);
-  if (!future.length) return null;
-  return formatNextDueLabel(new Date(future[0]!).toISOString());
-});
-
-function rate(grade: ReviewGrade) {
-  const card = currentCard.value;
-  if (!card || props.reviewing) return;
-  emit('review', card.id, grade);
-  const rest = sessionCards.value.slice(1);
-  sessionCards.value = grade === 'again' ? [...rest, card] : rest;
-  revealed.value = false;
-}
 
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null;

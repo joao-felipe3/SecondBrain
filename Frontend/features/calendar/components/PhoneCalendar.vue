@@ -136,7 +136,7 @@
           <PhoneTaskSeal label="◷" seal-class="is-commitment" tone="commitment" />
           <span class="ph-card-text">
             <span class="ph-card-title">{{ item.commitment.name }}</span>
-            <span class="ph-card-meta">Compromisso · {{ commitmentHours(item.commitment) }}</span>
+            <span class="ph-card-meta">Compromisso · {{ commitmentDetails(item.commitment) }}</span>
           </span>
           <svg class="agenda-card-chevron" viewBox="0 0 16 16" aria-hidden="true">
             <path
@@ -242,7 +242,7 @@ import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue'
 import {
   MONTHS,
   WEEKDAYS,
-  commitmentHours,
+  commitmentDetails,
   dayToDate,
   longDayLabel,
   shiftMonth,

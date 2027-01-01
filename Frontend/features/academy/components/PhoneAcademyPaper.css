@@ -1,0 +1,302 @@
+/* As peças que as páginas da trilha no celular dividem: botões, campos, avisos e listas sobre o papel claro. */
+:is(.academy-leaf, .bottom-sheet) :is(p, ul, ol, h3) {
+  margin: 0;
+}
+:is(.academy-leaf, .bottom-sheet) :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+.lf-row {
+  display: flex;
+  gap: 9px;
+}
+
+/* ---------- botões ---------- */
+.lf-go,
+.lf-plain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font: 700 0.9rem var(--font-guild-body);
+  text-align: center;
+}
+.lf-go {
+  flex: 1;
+  border: 1px solid #e5b65c;
+  background: linear-gradient(#9a3524, #631b11);
+  box-shadow:
+    inset 0 0 0 2px #5a160d,
+    inset 0 0 0 3px #e5b65c88,
+    0 3px 0 #3d0f08;
+  color: #fdeec6;
+}
+.lf-plain {
+  border: 1px solid #a67e48;
+  background: #fff8e6;
+  box-shadow: 0 3px 0 #c9a566;
+  color: #6b1a10;
+}
+.lf-plain.is-wide {
+  flex: 1;
+  padding: 0 6px;
+}
+.lf-plain.is-danger {
+  border-color: #b9482f;
+  color: #9a2413;
+}
+:is(.lf-go, .lf-plain):active:not(:disabled) {
+  transform: translateY(2px);
+}
+:is(.lf-go, .lf-plain, .lf-icon):disabled {
+  opacity: 0.55;
+}
+.lf-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  min-height: 44px;
+  color: #a06b3c;
+}
+.leaf-paper :is(button, a, select):focus-visible,
+.bottom-sheet :is(button, a, select):focus-visible {
+  outline: 3px solid #b0451f;
+  outline-offset: -2px;
+}
+
+/* ---------- textos ---------- */
+.lf-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b3a12;
+  font: 400 1.06rem var(--font-guild-title);
+}
+.lf-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #a67e48, #a67e4800);
+}
+.lf-heading small {
+  order: 2;
+  color: #6d4c2c;
+  font: 500 0.73rem var(--font-guild-body);
+}
+.lf-small {
+  display: block;
+  color: #6d4c2c;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lf-center {
+  text-align: center;
+}
+.lf-text {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.lf-notice {
+  padding: 7px 10px;
+  border-left: 3px solid #b87a1c;
+  background: #f2dcae;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.lf-notice.is-error {
+  border-color: #b33a24;
+  background: #f6d6c4;
+  color: #6d1a0e;
+}
+.lf-points {
+  display: grid;
+  gap: 7px;
+}
+.lf-points li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.84rem;
+  line-height: 1.38;
+}
+.lf-points li::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 5px 2px 0;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #d8452f, #7d170d);
+  box-shadow: 0 0 0 1.5px #c99748;
+}
+
+/* uma nota com medalhão */
+.lf-box {
+  --medal: 50px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px 10px 15px;
+  border: 1.25px solid #c49a55;
+  border-radius: 10px;
+  background: #efdcae99;
+  color: #3a2412;
+  font-size: 0.83rem;
+  line-height: 1.43;
+  text-align: left;
+}
+.lf-box > div {
+  flex: 1;
+  min-width: 0;
+}
+.lf-box strong {
+  display: block;
+  color: #7a2416;
+  font-size: 0.87rem;
+  line-height: 1.3;
+}
+
+/* a página ainda vazia */
+.lf-blank {
+  --medal: 92px;
+  display: grid;
+  flex: 1;
+  place-content: center;
+  place-items: center;
+  gap: 18px;
+  padding: 18px 10px;
+  text-align: center;
+}
+.lf-blank p {
+  max-width: 18rem;
+  color: #6d4c2c;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.lf-blank strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #6b3a12;
+  font: 400 1.16rem var(--font-guild-title);
+}
+
+/* ---------- campos ---------- */
+.lf-field {
+  display: grid;
+  gap: 4px;
+  color: #6d4c2c;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.lf-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background: #fffdf6;
+  box-shadow: inset 0 1px 3px #46280a2e;
+  color: #3a2412;
+  font: 500 1rem/1.4 var(--font-guild-body);
+}
+textarea.lf-input {
+  resize: none;
+  field-sizing: content;
+  min-height: 84px;
+  max-height: 34vh;
+}
+.lf-input::placeholder {
+  color: #7a5c38;
+  font-weight: 400;
+}
+.lf-input:focus {
+  border-color: #9a3524;
+  outline: 2px solid #e5b65c;
+}
+
+/* uma linha que abre a lista do aparelho */
+.lf-pick {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background: #fffaf0aa;
+  box-shadow: 0 2px 4px #46280a22;
+  font-size: 0.8rem;
+}
+.lf-pick label {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+}
+.lf-pick .lf-small {
+  flex: none;
+}
+.lf-pick strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-pick strong + span {
+  color: #a67e48;
+}
+.lf-pick select,
+.module-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.lf-pick label:focus-within {
+  border-radius: 8px;
+  outline: 3px solid #b0451f;
+}
+
+/* ---------- linhas de uma lista ---------- */
+.lf-list li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 7px 0;
+  border-bottom: 1px solid #c9a46a88;
+}
+.lf-list li:last-child {
+  border-bottom: 0;
+}
+.lf-item {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.lf-item strong {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}

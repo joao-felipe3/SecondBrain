@@ -59,7 +59,7 @@
       :queue="queue"
       :all-cards="cards"
       :reviewing="reviewing"
-      @review="onReview"
+      @review="review"
     />
 
     <AcademyDeckManager
@@ -68,19 +68,18 @@
       :cards="cards"
       :generating="generatingCards"
       :saving="savingCard"
-      @generate="onGenerate"
-      @create="onCreate"
-      @update="onUpdate"
-      @remove="onRemove"
+      @generate="generate"
+      @create="create"
+      @update="update"
+      @remove="discard"
     />
   </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { ref } from 'vue';
 import type { StudyTrack } from '../academy.types';
-import type { ReviewGrade } from '../academy-practice.types';
-import { useAcademyPractice } from '../composables/useAcademyPractice';
+import { useFlashcardDesk } from '../composables/useAcademyDesks';
 import AcademyDeckManager from './AcademyDeckManager.vue';
 import AcademyReviewSession from './AcademyReviewSession.vue';
 
@@ -102,49 +101,15 @@ const {
   savingCard,
   notice,
   error,
-  loadCards,
-  loadQueue,
-  generateCards,
-  createCard,
-  updateCard,
-  removeCard,
-  reviewCard,
-} = useAcademyPractice();
-
-const subTab = ref<'review' | 'deck'>(props.initialView);
-
-async function reload() {
-  await Promise.all([loadCards(props.track.id), loadQueue(props.track.id)]);
-}
-
-onMounted(() => void reload());
-watch(
-  () => props.track.id,
-  () => void reload(),
+  review,
+  generate,
+  create,
+  update,
+  discard,
+} = useFlashcardDesk(
+  () => props.track,
+  () => emit('practice-changed'),
 );
 
-async function onReview(cardId: string, grade: ReviewGrade) {
-  const res = await reviewCard(props.track.id, cardId, grade);
-  if (res) emit('practice-changed');
-}
-
-async function onGenerate(moduleId: string, count: number) {
-  const res = await generateCards(props.track.id, moduleId, count);
-  if (res) emit('practice-changed');
-}
-
-async function onCreate(payload: { front: string; back: string; moduleId: string | null }) {
-  const res = await createCard(props.track.id, payload);
-  if (res) emit('practice-changed');
-}
-
-async function onUpdate(cardId: string, payload: { front: string; back: string }) {
-  const res = await updateCard(props.track.id, cardId, payload);
-  if (res) emit('practice-changed');
-}
-
-async function onRemove(cardId: string) {
-  const res = await removeCard(props.track.id, cardId);
-  if (res) emit('practice-changed');
-}
+const subTab = ref<'review' | 'deck'>(props.initialView);
 </script>

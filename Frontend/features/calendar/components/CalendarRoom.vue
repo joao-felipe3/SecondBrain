@@ -272,6 +272,16 @@ watch(
   },
   { immediate: true },
 );
+// o aviso de um compromisso abre o dia dele
+watch(
+  () => route.query.dia,
+  (day) => {
+    if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    calendar.select(day);
+    void router.replace({ query: {} });
+  },
+  { immediate: true },
+);
 
 onMounted(() => {
   uiGuild.setActiveRoom('calendar');

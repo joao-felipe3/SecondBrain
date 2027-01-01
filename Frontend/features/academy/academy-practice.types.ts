@@ -167,3 +167,14 @@ export function formatNextDueLabel(isoDate: string): string {
   const diffDays = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
   return diffDays === 1 ? 'amanhã' : `em ${diffDays} dias`;
 }
+
+/** "revisto hoje", "revisto ontem", "revisto há 3 dias"; o cartão nunca revisto é novo. */
+export function formatLastReview(isoDate: string | null): string {
+  const at = isoDate ? new Date(isoDate).getTime() : NaN;
+  if (Number.isNaN(at)) return 'cartão novo';
+  const days = Math.round((startOfDay(Date.now()) - startOfDay(at)) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return 'revisto hoje';
+  return days === 1 ? 'revisto ontem' : `revisto há ${days} dias`;
+}
+
+const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);

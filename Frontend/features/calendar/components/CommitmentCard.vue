@@ -15,15 +15,27 @@
         <button type="button" class="close" aria-label="Fechar" @click="emit('close')">✕</button>
       </header>
 
+      <div v-if="first?.repeat" class="scope" role="group" aria-label="O que mudar na série">
+        <button
+          v-for="option in SCOPES"
+          :key="option.value"
+          type="button"
+          :aria-pressed="scope === option.value"
+          @click="scope = option.value"
+        >
+          {{ option.title }}
+        </button>
+      </div>
+
       <label class="field">
         <span>O quê</span>
         <input ref="nameEl" v-model="name" type="text" maxlength="80" placeholder="Dentista" />
       </label>
-      <label class="field">
-        <span>Dia</span>
-        <input v-model="date" type="date" required />
-      </label>
-      <div class="hours">
+      <div class="when">
+        <label class="field">
+          <span>Dia</span>
+          <input v-model="date" type="date" required />
+        </label>
         <label class="field">
           <span>Das</span>
           <input v-model="start" type="time" required @change="followStart" />
@@ -34,6 +46,61 @@
         </label>
       </div>
       <p class="hint">{{ hint }}</p>
+      <label class="field">
+        <span>Onde</span>
+        <input v-model="place" type="text" maxlength="120" placeholder="Endereço ou link (opcional)" />
+      </label>
+      <div class="pair">
+        <label class="field">
+          <span>Avisar</span>
+          <select v-model="noticeMinutes">
+            <option v-for="option in notices" :key="option.title" :value="option.value">
+              {{ option.title }}
+            </option>
+          </select>
+        </label>
+        <label v-if="canRepeat" class="field">
+          <span>Repete</span>
+          <select v-model="choice">
+            <option v-for="option in choices" :key="option.value" :value="option.value">
+              {{ option.title }}
+            </option>
+          </select>
+        </label>
+      </div>
+      <div v-if="canRepeat && choice !== 'none'" class="pair">
+        <div v-if="choice === 'custom'" class="field">
+          <span id="commitment-every">A cada</span>
+          <div class="every">
+            <input
+              v-model.number="every"
+              type="number"
+              min="1"
+              max="99"
+              inputmode="numeric"
+              aria-labelledby="commitment-every"
+            />
+            <select v-model="unit" aria-label="Dias, semanas ou meses">
+              <option value="day">dias</option>
+              <option value="week">semanas</option>
+              <option value="month">meses</option>
+              <option v-if="first?.repeat?.unit === 'month-weekday'" value="month-weekday">
+                meses, no mesmo dia da semana
+              </option>
+              <option v-if="first?.repeat?.unit === 'year'" value="year">anos</option>
+            </select>
+          </div>
+        </div>
+        <label class="field">
+          <span>Até <small>(opcional)</small></span>
+          <input v-model="until" type="date" :min="date" />
+        </label>
+      </div>
+      <p v-if="noticeHint" class="hint">{{ noticeHint }}</p>
+      <label class="field">
+        <span>Anotação</span>
+        <textarea v-model="note" rows="2" maxlength="500" placeholder="O que levar, com quem falar…" />
+      </label>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
       <footer class="actions">
@@ -52,15 +119,29 @@
 import { computed, onMounted, ref } from 'vue';
 import { clock } from '~/composables/utils/dayAllocation';
 import type { Commitment } from '~/features/calendar/composables/calendarDays';
-import type { CommitmentDraft } from '~/features/calendar/composables/useCommitments';
+import {
+  USUAL_NOTICE,
+  choiceOf,
+  noticeChoices,
+  presetOf,
+  repeatChoices,
+  type CommitmentRepeat,
+  type OccurrenceScope,
+  type RepeatChoice,
+  type RepeatUnit,
+} from '~/features/calendar/composables/commitmentRepeat';
+import type { CommitmentDraft, Occurrence } from '~/features/calendar/composables/useCommitments';
+import { usePushNotifications } from '~/composables/usePushNotifications';
+import { useSettings } from '~/composables/useSettings';
+import { dayToDate } from '~/composables/utils/dayKeys';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 
 const props = defineProps<{
   /** O que se vai mudar; sem ele, é um novo. */
   commitment?: Commitment | null;
   day: string;
-  save: (draft: CommitmentDraft) => Promise<string | null>;
-  erase: (commitment: Commitment) => Promise<void>;
+  save: (draft: CommitmentDraft, which?: Occurrence) => Promise<string | null>;
+  erase: (commitment: Commitment, which?: Occurrence) => Promise<void>;
 }>();
 const emit = defineEmits<{ close: []; saved: [day: string] }>();
 
@@ -78,9 +159,55 @@ const name = ref(first?.name ?? '');
 const date = ref(first?.date ?? props.day);
 const start = ref(clock(startsAt));
 const end = ref(clock(startsAt + (first?.durationMinutes ?? HOUR)));
+const place = ref(first?.place ?? '');
+const note = ref(first?.note ?? '');
+const noticeMinutes = ref<number | null>(first ? first.noticeMinutes : USUAL_NOTICE);
+const notices = noticeChoices(noticeMinutes.value);
 const error = ref('');
 const busy = ref(false);
 onMounted(() => nameEl.value?.focus());
+
+// ---- repetição ----
+const SCOPES: ReadonlyArray<{ value: OccurrenceScope; title: string }> = [
+  { value: 'one', title: 'Só este dia' },
+  { value: 'following', title: 'Deste em diante' },
+];
+const scope = ref<OccurrenceScope>('one');
+const which = computed<Occurrence | undefined>(() =>
+  first?.repeat ? { on: first.date, scope: scope.value } : undefined,
+);
+/** Um dia que sai da série não tem repetição própria. */
+const canRepeat = computed(() => which.value?.scope !== 'one');
+const choice = ref<RepeatChoice>(choiceOf(first?.repeat ?? null));
+const every = ref<number | ''>(first?.repeat?.every ?? 15);
+const unit = ref<RepeatUnit>(first?.repeat?.unit ?? 'day');
+const until = ref(first?.repeat?.until ?? '');
+/** No mesmo dia, a série ainda lembra de onde veio (o dia 31 num mês curto). */
+const choices = computed(() =>
+  repeatChoices(date.value || props.day, date.value === first?.date ? first?.repeat : null),
+);
+const repeat = computed<CommitmentRepeat | null>(() => {
+  if (choice.value === 'none') return null;
+  const rule = presetOf(choice.value) ?? { unit: unit.value, every: Number(every.value) };
+  return { ...rule, until: until.value || null };
+});
+
+// ---- aviso ----
+const { effective } = useSettings();
+const { subscribed, checkThisDevice } = usePushNotifications();
+onMounted(() => void checkThisDevice().catch(() => undefined));
+const noticeHint = computed(() => {
+  const from = minuteOf(start.value);
+  if (noticeMinutes.value === null || from === null || !date.value) return '';
+  if (effective.value.silenceNotifications) {
+    return 'Notificações silenciadas nas Configurações: o aviso não chega.';
+  }
+  if (!effective.value.pushNotificationsEnabled || !subscribed.value) {
+    return 'Avisos desligados neste aparelho: ligue em Configurações, Jogo.';
+  }
+  const at = dayToDate(date.value).setHours(0, from - noticeMinutes.value, 0, 0);
+  return at < Date.now() ? 'A hora desse aviso já passou: para este dia, ele não chega.' : '';
+});
 
 /** Fim antes do começo é no dia seguinte; iguais, o dia inteiro. */
 const duration = computed(() => {
@@ -103,21 +230,34 @@ function followStart() {
   lastStart = from;
 }
 
+const isInterval = (value: number) => Number.isInteger(value) && value >= 1 && value <= 99;
+
 async function submit() {
   const startMinute = minuteOf(start.value);
   if (!name.value.trim()) error.value = 'Dê um nome ao compromisso.';
   else if (!date.value) error.value = 'Escolha o dia.';
   else if (startMinute === null || duration.value === null) error.value = 'Escolha as horas.';
   else if (duration.value < 5) error.value = 'O compromisso precisa durar pelo menos 5 minutos.';
-  else {
+  else if (canRepeat.value && repeat.value && !isInterval(repeat.value.every)) {
+    error.value = 'O intervalo vai de 1 a 99.';
+  } else if (canRepeat.value && repeat.value?.until && repeat.value.until < date.value) {
+    error.value = 'A repetição não pode acabar antes de começar.';
+  } else {
     busy.value = true;
-    const failure = await props.save({
-      id: first?.id,
-      name: name.value.trim(),
-      date: date.value,
-      startMinute,
-      durationMinutes: duration.value,
-    });
+    const failure = await props.save(
+      {
+        id: first?.id,
+        name: name.value.trim(),
+        date: date.value,
+        startMinute,
+        durationMinutes: duration.value,
+        place: place.value.trim() || null,
+        note: note.value.trim() || null,
+        noticeMinutes: noticeMinutes.value,
+        repeat: canRepeat.value ? repeat.value : null,
+      },
+      which.value,
+    );
     busy.value = false;
     error.value = failure ?? '';
     if (!failure) emit('saved', date.value);
@@ -127,146 +267,9 @@ async function submit() {
 async function remove() {
   if (!first) return;
   busy.value = true;
-  await props.erase(first);
+  await props.erase(first, which.value);
   emit('close');
 }
 </script>
 
-<style scoped>
-/* o mesmo papel do cartão da missão (CalendarTaskCard) */
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  display: grid;
-  place-items: center;
-  background: rgba(10, 5, 2, 0.55);
-}
-
-.card {
-  box-sizing: border-box;
-  width: min(400px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  padding: 20px 22px 18px;
-  border: 3px solid #5a2f12;
-  border-radius: 10px;
-  background:
-    radial-gradient(ellipse at 40% 20%, rgba(255, 246, 220, 0.55), transparent 70%),
-    linear-gradient(170deg, #f6e4b6 0%, #e4c78a 100%);
-  color: #3a2410;
-  font-family: var(--font-guild-body, sans-serif);
-  box-shadow:
-    inset 0 0 28px rgba(150, 100, 40, 0.35),
-    0 18px 40px rgba(0, 0, 0, 0.65);
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.title {
-  flex: 1;
-  margin: 0;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1.15rem;
-  line-height: 1.2;
-}
-
-.close {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  margin: -8px -8px -8px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.field {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 12px;
-  font-weight: 700;
-}
-
-.hours {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.field input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 5px 10px;
-  border: 1px solid rgba(90, 47, 18, 0.6);
-  border-radius: 4px;
-  background: rgba(255, 250, 235, 0.85);
-  color: #3a2410;
-  /* menos de 16px faz o iPhone dar zoom ao tocar no campo */
-  font: 500 1rem var(--font-guild-body, sans-serif);
-}
-
-.field input::placeholder {
-  color: #7d6343;
-}
-
-.hint {
-  margin: 0 0 14px;
-  color: #5b3d22;
-  font-size: 0.88rem;
-}
-
-.error {
-  margin: -6px 0 14px;
-  color: #8e1408;
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.actions {
-  display: flex;
-  gap: 10px;
-}
-
-.btn {
-  flex: 1;
-  min-height: 44px;
-  padding: 9px 12px;
-  border: 1px solid #5a2f12;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #8a5a2c 0%, #5c3a1e 100%);
-  color: #f6e4b6;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.btn.primary {
-  background: linear-gradient(180deg, #a3301f 0%, #6e1408 100%);
-}
-
-.btn:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.btn:focus-visible,
-.close:focus-visible,
-.field input:focus-visible {
-  outline: 2px solid #8e1408;
-  outline-offset: 2px;
-}
-</style>
+<style scoped src="./CommitmentCard.css"></style>

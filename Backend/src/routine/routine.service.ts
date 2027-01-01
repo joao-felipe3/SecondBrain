@@ -9,6 +9,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { AbsenceCalendar } from '../shared/absence/absence-calendar.service';
 import { userIdOr } from '../shared/user/default-user';
+import { daysOf, type CommitmentRepeat } from './commitments/commitment-repeat.util';
 import { Commitment } from './commitments/commitment.schema';
 import { RoutineBlock } from './routine-block.schema';
 import { ROUTINE_TEMPLATES, templateById } from './routine-templates';
@@ -42,32 +43,62 @@ export interface BudgetView extends DayBudget {
   overcommit: Overcommit | null;
 }
 
-/** Um compromisso com hora, como as telas o recebem. */
+/** Um compromisso com hora, como as telas o recebem: numa série, um por dia em que acontece. */
 export interface CommitmentView {
+  /** O do registro: as ocorrências de uma série têm o mesmo. */
   id: string;
   name: string;
   date: string;
   startMinute: number;
   durationMinutes: number;
+  place: string | null;
+  note: string | null;
+  noticeMinutes: number | null;
+  repeat: CommitmentRepeat | null;
+  /** O primeiro dia da série; sem repetição, o próprio dia. */
+  startsOn: string;
+  exceptions: string[];
 }
 
-export const toCommitment = (row: {
-  _id: unknown;
-  name: string;
-  date: string;
-  startMinute: number;
-  durationMinutes: number;
-}): CommitmentView => ({
+type CommitmentRow = Pick<CommitmentView, 'name' | 'date' | 'startMinute' | 'durationMinutes'> &
+  Partial<Pick<CommitmentView, 'place' | 'note' | 'noticeMinutes' | 'repeat' | 'exceptions'>> & {
+    _id: unknown;
+  };
+
+/** Sem `on`, a primeira ocorrência. */
+export const toCommitment = (row: CommitmentRow, on: string = row.date): CommitmentView => ({
   id: String(row._id),
   name: row.name,
-  date: row.date,
+  date: on,
   startMinute: row.startMinute,
   durationMinutes: row.durationMinutes,
+  place: row.place ?? null,
+  note: row.note ?? null,
+  noticeMinutes: row.noticeMinutes ?? null,
+  repeat: row.repeat
+    ? {
+        unit: row.repeat.unit,
+        every: row.repeat.every,
+        day: row.repeat.day,
+        until: row.repeat.until ?? null,
+      }
+    : null,
+  startsOn: row.date,
+  exceptions: [...(row.exceptions ?? [])],
 });
 
 /** Na conta do dia, o compromisso é um bloco que só acontece uma vez. */
-const asBlock = ({ date, ...rest }: CommitmentView): RoutineBlockData => ({
-  ...rest,
+const asBlock = ({
+  id,
+  name,
+  date,
+  startMinute,
+  durationMinutes,
+}: CommitmentView): RoutineBlockData => ({
+  id,
+  name,
+  startMinute,
+  durationMinutes,
   kind: 'other',
   daysOfWeek: [],
   onlyOn: date,
@@ -99,7 +130,7 @@ export class RoutineService {
     @Optional() private readonly absences?: AbsenceCalendar,
   ) {}
 
-  /** Os compromissos que começam entre os dois dias (incluídos), em ordem. */
+  /** Os compromissos que começam entre os dois dias (incluídos), em ordem, com cada dia das séries. */
   async commitmentsBetween(
     userId: string | undefined,
     from: string,
@@ -107,11 +138,18 @@ export class RoutineService {
   ): Promise<CommitmentView[]> {
     if (!this.commitments) return [];
     const rows = await this.commitments
-      .find({ userId: userIdOr(userId), date: { $gte: String(from), $lte: String(to) } })
-      .sort({ date: 1, startMinute: 1 })
+      .find({
+        userId: userIdOr(userId),
+        $or: [
+          { repeat: null, date: { $gte: String(from), $lte: String(to) } },
+          { repeat: { $ne: null }, date: { $lte: String(to) } },
+        ],
+      })
       .lean()
       .exec();
-    return rows.map(toCommitment);
+    return rows
+      .flatMap((row) => daysOf(row, from, to).map((day) => toCommitment(row, day)))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.startMinute - b.startMinute);
   }
 
   /** A rotina que vale nos `days` dias a partir de `date`: numa ausência, nenhum bloco acontece. */

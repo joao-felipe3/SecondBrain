@@ -31,32 +31,15 @@
       @ask="$emit('ask-tutor', $event)"
     >
       <template #tutor>
-        <div class="vel-tutor" @keydown.esc="menuOpen = false">
-          <button type="button" class="vel-tag" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-            {{ track.tutor.name }} <span aria-hidden="true">▾</span>
-          </button>
-          <div v-if="menuOpen" class="vel-menu" @click="menuOpen = false">
-            <p>
-              {{ TUTOR_TONE_LABELS[track.tutor.tone] }} ·
-              {{ COMPLEXITY_LABELS[track.tutor.complexity] }} ·
-              {{ track.privacy.allowAi ? 'IA ativa com filtros' : '100% local' }}
-              <template v-if="linkedProjectName"> · Projeto: {{ linkedProjectName }}</template>
-            </p>
-            <button type="button" :disabled="saving" @click="$emit('edit')">Tutor e privacidade</button>
-            <button type="button" :disabled="planning || saving" @click="$emit('plan')">
-              {{
-                planning
-                  ? 'Montando plano…'
-                  : track.modules.length
-                    ? 'Replanejar roadmap'
-                    : 'Gerar roadmap'
-              }}
-            </button>
-            <button type="button" class="is-danger" :disabled="saving" @click="$emit('remove')">
-              Excluir trilha
-            </button>
-          </div>
-        </div>
+        <AcademyTutorMenu
+          :track="track"
+          :linked-project-name="linkedProjectName"
+          :saving="saving"
+          :planning="planning"
+          @edit="$emit('edit')"
+          @plan="$emit('plan')"
+          @remove="$emit('remove')"
+        />
       </template>
     </AcademyVellum>
 
@@ -89,23 +72,81 @@
       @remove="fromMenu('remove')"
     />
 
-    <PhoneAcademyPage
-      v-if="isPhone && sheetOpen && activeTab === 'summary'"
-      ref="page"
-      title="Resumos"
-      :sub="track.title"
-      @close="closeSheet"
-    >
+    <template v-if="isPhone && sheetOpen">
+      <PhoneAcademyRoadmap
+        v-if="activeTab === 'roadmap'"
+        :track="track"
+        :saving="saving"
+        :planning="planning"
+        :plan-notice="planNotice"
+        :first-open-id="fromRoad"
+        @close="closeSheet"
+        @plan="$emit('plan')"
+        @add-module="$emit('add-module', $event)"
+        @update-module="(modId, status) => $emit('update-module', modId, status)"
+        @remove-module="$emit('remove-module', $event)"
+        @reorder-modules="$emit('reorder-modules', $event)"
+        @update-prereq="(preId, status) => $emit('update-prereq', preId, status)"
+        @study-module="studyModule"
+        @focus-module="openFocusMode"
+      />
+      <PhoneAcademyResearch
+        v-else-if="activeTab === 'research'"
+        :track="track"
+        :selected-module="selectedModule"
+        :deep-research-status="deepResearchStatus"
+        :curation-guide="curationGuide"
+        :curating="curating"
+        :researching="researching"
+        :saving="saving"
+        @close="closeSheet"
+        @select-module="selectedModuleId = $event"
+        @curate="$emit('curate', $event)"
+        @add-resource="(modId, payload) => $emit('add-resource', modId, payload)"
+        @remove-resource="(modId, resId) => $emit('remove-resource', modId, resId)"
+        @start-deep="$emit('start-deep')"
+        @resume-deep="$emit('resume-deep')"
+        @refresh-track="$emit('refresh-track')"
+        @open-settings="$emit('edit')"
+      />
       <PhoneAcademySummary
+        v-else-if="activeTab === 'summary'"
         :track="track"
         :selected-module="selectedModule"
         :summarizing="summarizing"
         :summary-notice="summaryNotice"
+        @close="closeSheet"
         @select-module="selectedModuleId = $event"
         @generate="(modId, depth) => $emit('generate-summary', modId, depth)"
-        @turned="page?.scrollToTop()"
       />
-    </PhoneAcademyPage>
+      <PhoneAcademyTutor
+        v-else-if="activeTab === 'chat'"
+        :track="track"
+        :selected-module="selectedModule"
+        :messages="messages"
+        :chat-loading="chatLoading"
+        :chat-sending="chatSending"
+        :saving="saving"
+        @close="closeSheet"
+        @ask="$emit('ask-tutor', $event)"
+        @clear="$emit('clear-chat')"
+      />
+      <PhoneAcademyCards
+        v-else-if="activeTab === 'flashcards'"
+        :track="track"
+        @close="closeSheet"
+        @practice-changed="$emit('practice-changed')"
+      />
+      <PhoneAcademyQuiz
+        v-else-if="activeTab === 'quiz'"
+        :track="track"
+        :first-module-id="selectedModuleId"
+        @close="closeSheet"
+        @select-module="selectedModuleId = $event"
+        @practice-changed="$emit('practice-changed')"
+      />
+      <PhoneAcademyProgress v-else :track="track" @close="closeSheet" />
+    </template>
 
     <div v-else-if="sheetOpen" class="academy-veil" @click.self="closeSheet" @keydown.esc="closeSheet">
       <article class="academy-sheet" role="dialog" aria-modal="true" :aria-label="currentTab.title">
@@ -210,8 +251,6 @@
 import { computed, ref, watch } from 'vue';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
-  COMPLEXITY_LABELS,
-  TUTOR_TONE_LABELS,
   currentModuleIndex,
   type AddStudyModulePayload,
   type AddStudyResourcePayload,
@@ -222,20 +261,27 @@ import {
   type StudyTrack,
   type TutorMessage,
 } from '../academy.types';
+import type { TutorQuestion } from '../composables/useAcademyDrafts';
 import AcademyFlashcardsTab from './AcademyFlashcardsTab.vue';
 import AcademyProgressTab from './AcademyProgressTab.vue';
 import AcademyQuizTab from './AcademyQuizTab.vue';
 import AcademyResearchTab from './AcademyResearchTab.vue';
 import AcademyRoadmapTab from './AcademyRoadmapTab.vue';
+import AcademyTutorMenu from './AcademyTutorMenu.vue';
 import AcademyVellum from './AcademyVellum.vue';
 import { ACADEMY_TABS, type WorkspaceTab } from './academyTabs';
 import AcademyStudyMode from './AcademyStudyMode.vue';
 import AcademySummaryTab from './AcademySummaryTab.vue';
 import AcademyTutorChatTab from './AcademyTutorChatTab.vue';
 import PhoneAcademyAdjust from './PhoneAcademyAdjust.vue';
+import PhoneAcademyCards from './PhoneAcademyCards.vue';
 import PhoneAcademyIndex from './PhoneAcademyIndex.vue';
-import PhoneAcademyPage from './PhoneAcademyPage.vue';
+import PhoneAcademyProgress from './PhoneAcademyProgress.vue';
+import PhoneAcademyQuiz from './PhoneAcademyQuiz.vue';
+import PhoneAcademyResearch from './PhoneAcademyResearch.vue';
+import PhoneAcademyRoadmap from './PhoneAcademyRoadmap.vue';
 import PhoneAcademySummary from './PhoneAcademySummary.vue';
+import PhoneAcademyTutor from './PhoneAcademyTutor.vue';
 
 const props = defineProps<{
   track: StudyTrack;
@@ -270,7 +316,7 @@ const emit = defineEmits<{
   'resume-deep': [];
   'refresh-track': [];
   'generate-summary': [moduleId: string, depth: StudySummaryDepth];
-  'ask-tutor': [payload: { question: string; moduleId: string | null; useWeb: boolean }];
+  'ask-tutor': [payload: TutorQuestion];
   'clear-chat': [];
   'open-chat': [];
   'practice-changed': [];
@@ -317,7 +363,8 @@ const selectedModule = computed(
 const { isPhone } = usePhoneLayout();
 const sheetOpen = ref(false);
 const menuOpen = ref(false);
-const page = ref<InstanceType<typeof PhoneAcademyPage> | null>(null);
+/** no celular: o módulo do Roteiro de onde a pessoa saiu para o Resumo; voltar devolve a ela */
+const fromRoad = ref('');
 const deckView = ref<'review' | 'deck'>('review');
 /** Muda quando a folha fecha, para o velino (ou o índice do celular) reler o que foi alterado nela. */
 const visit = ref(0);
@@ -336,6 +383,7 @@ function openSheet(view?: 'review' | 'deck') {
 
 /** no celular a ferramenta abre direto na página dela, sem o resumo do velino antes */
 function openTool(tab: WorkspaceTab) {
+  fromRoad.value = '';
   selectTab(tab);
   openSheet();
 }
@@ -348,12 +396,17 @@ function fromMenu(action: 'edit' | 'plan' | 'remove') {
 }
 
 function closeSheet() {
+  if (isPhone.value && fromRoad.value && activeTab.value === 'summary') {
+    activeTab.value = 'roadmap';
+    return;
+  }
   sheetOpen.value = false;
   visit.value += 1;
 }
 
 function studyModule(moduleId: string) {
   selectedModuleId.value = moduleId;
+  fromRoad.value = moduleId;
   activeTab.value = 'summary';
 }
 </script>
