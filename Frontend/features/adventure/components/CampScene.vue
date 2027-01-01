@@ -13,11 +13,18 @@
       />
     </div>
     <StoryVisitor
+      v-if="partner"
+      :manifest="partner"
+      :spot="SEATS[0]!"
+      :zoom="zoom"
+      :quiet="!partnerTalks"
+    />
+    <StoryVisitor
       v-for="(person, seat) in cast"
       :key="person"
       :class="{ 'is-unseen': unseen && person === speaker }"
       :person="person"
-      :spot="SEATS[seat]!"
+      :spot="SEATS[partner ? seat + 1 : seat]!"
       :zoom="zoom"
       :quiet="person !== speaker"
     />
@@ -27,7 +34,9 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import ActionSpritePlayer, {
+  type SpriteManifest,
+} from '~/features/hero/components/ActionSpritePlayer.vue';
 import { useClassHero, useHeroFamiliar } from '~/features/hero/composables/classHero';
 import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
 import StoryVisitor from '~/features/hero/components/StoryVisitor.vue';
@@ -37,6 +46,9 @@ const props = defineProps<{
   cast: StoryPersonId[];
   speaker?: StoryPersonId | null;
   familiar: FamiliarId;
+  /** o personagem querido: o lugar de frente para o herói é sempre dele */
+  partner?: SpriteManifest;
+  partnerTalks?: boolean;
   /** Nara é só um vulto na névoa até alguém ir atrás dela */
   unseen?: boolean;
 }>();

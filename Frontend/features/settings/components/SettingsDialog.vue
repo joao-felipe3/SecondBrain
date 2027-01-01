@@ -89,8 +89,8 @@
               :color="ACCENT"
             />
             <p v-if="!inApp" class="cfg-note">
-              Notificações do navegador: <strong>{{ permissionLabel }}</strong
-              >. Com o app aberto e sem permissão, os avisos saem em pergaminho.
+              Notificações do navegador: <strong>{{ permissionLabel }}</strong>. Com o app aberto e sem
+              permissão, os avisos saem em pergaminho.
             </p>
             <button
               v-if="!inApp && permission === 'default'"
@@ -420,6 +420,7 @@
               :color="ACCENT"
               :disabled="!localSettings.gamificationEnabled || localSettings.gentleMode"
             />
+            <PartnerCharacterSettings :active="dialog && section === 'jogo'" />
             <button type="button" class="cfg-link" @click="rewardsOpen = true">
               Minhas recompensas
             </button>
@@ -518,6 +519,7 @@ import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
 import OutsideKeys from '~/features/session/components/OutsideKeys.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import BackupSettings from '~/features/settings/components/BackupSettings.vue';
+import PartnerCharacterSettings from '~/features/settings/components/PartnerCharacterSettings.vue';
 import ExportSettings from '~/features/settings/components/ExportSettings.vue';
 import ResetSettings from '~/features/settings/components/ResetSettings.vue';
 import TourSettings from '~/features/tour/components/TourSettings.vue';

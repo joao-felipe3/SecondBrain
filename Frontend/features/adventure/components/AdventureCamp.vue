@@ -34,7 +34,15 @@
     </Teleport>
 
     <div class="camp-body">
-      <CampScene v-if="!showMap" :cast="cast" :speaker="speaker" :familiar="familiar" :unseen="unseen" />
+      <CampScene
+        v-if="!showMap"
+        :cast="cast"
+        :speaker="speaker"
+        :familiar="familiar"
+        :unseen="unseen"
+        :partner="partnerManifest"
+        :partner-talks="!!partnerLine"
+      />
 
       <div class="camp-side">
         <div v-if="showMap">
@@ -126,6 +134,14 @@
             </p>
           </div>
 
+          <div v-if="partner && partnerLine" class="camp-talk camp-partner">
+            <img class="camp-face" :src="partner.art.portrait" alt="" />
+            <div class="camp-say">
+              <strong class="camp-name">{{ partner.name }}</strong>
+              <p>{{ partnerLine }}</p>
+            </div>
+          </div>
+
           <p v-if="ending" class="camp-loot">Relíquia: {{ ending.relic }}</p>
 
           <div v-if="!view.decision && (view.lampHelps || view.nextRegion)" class="camp-choices">
@@ -181,7 +197,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CampScene from '~/features/adventure/components/CampScene.vue';
-import { campCast, personOf } from '~/features/adventure/composables/campCast';
+import { campCast, CAMP_SEATS, personOf } from '~/features/adventure/composables/campCast';
+import {
+  partnerLineFor,
+  usePartnerCharacter,
+} from '~/features/adventure/composables/usePartnerCharacter';
 import { familiarFor } from '~/features/adventure/composables/useForestStage';
 import AdventurePlaces from '~/features/adventure/components/AdventurePlaces.vue';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
@@ -213,6 +233,7 @@ const BRAM_MET_AT = 7;
 const STORY_WITH_BONDS = 12;
 
 const { view, busy, heard, load, decide, lightLamp, brew, drink, travel } = useAdventure();
+const { partner, manifest: partnerManifest, load: loadPartner } = usePartnerCharacter();
 const showMap = ref(false);
 const confirmSkip = ref(false);
 // decisão importante: o primeiro toque só avisa, o segundo entrega
@@ -341,8 +362,15 @@ const cast = computed(() =>
     lines.value.map((said) => said.who),
     bonds.value,
     line.value?.who,
+    partner.value ? CAMP_SEATS - 1 : CAMP_SEATS,
   ),
 );
+/** só fala quando a história já terminou e nada espera resposta: não custa um toque nem atrapalha uma escolha */
+const partnerLine = computed(() => {
+  const camp = view.value?.camp;
+  if (!partner.value || !camp || talking.value || view.value?.decision) return '';
+  return partnerLineFor(partner.value.lines, camp.focus + regionIndex.value);
+});
 const speaker = computed(() => personOf(line.value?.who));
 const familiar = computed(() => familiarFor(view.value?.region ?? 'forest', view.value?.marks));
 
@@ -356,6 +384,7 @@ const hearAll = () => go(lines.value.length - 1);
 let timers: number[] = [];
 onMounted(() => {
   void load();
+  void loadPartner();
   timers = [1500, 5000].map((ms) => window.setTimeout(() => void load(), ms));
 });
 onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
@@ -436,6 +465,16 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
   background: radial-gradient(circle at 50% 35%, #7a5230, #2b190d);
   object-fit: cover;
   animation: camp-enter 0.25s ease-out;
+}
+.camp-partner {
+  min-height: 0;
+}
+.camp-partner .camp-face {
+  width: 64px;
+  image-rendering: pixelated;
+}
+.camp-partner .camp-say p {
+  font-size: 1rem;
 }
 .camp-say {
   min-width: 0;

@@ -27,6 +27,16 @@ describe('Quem senta em volta do fogo', () => {
     expect(cast.at(-1)).toBe('lio');
   });
 
+  it('com um lugar guardado, a roda tem um a menos', () => {
+    const cast = campCast(
+      ['nara', 'gloin', 'korga', 'pip', 'bram', 'lio'],
+      bonds,
+      'lio',
+      CAMP_SEATS - 1,
+    );
+    expect(cast).toEqual(['nara', 'gloin', 'korga', 'lio']);
+  });
+
   it('sem conversa nem laços, o herói fica só; Bartô tem o boneco dele', () => {
     expect(campCast(['narrador'], [])).toEqual([]);
     expect(campCast(['sapo'], [], 'sapo')).toEqual(['barto']);

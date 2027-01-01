@@ -47,7 +47,7 @@ const GROUPS = [
   {
     id: 'relacionamentos',
     name: 'Quarto & Diário',
-    what: 'cofre trancado, pessoas, notas cifradas e fios abertos',
+    what: 'cofre trancado, pessoas, notas cifradas, fios abertos e o personagem querido da campanha',
   },
   { id: 'rotina', name: 'Rotina e agenda', what: 'blocos, compromissos, vencimentos e áreas' },
 ];

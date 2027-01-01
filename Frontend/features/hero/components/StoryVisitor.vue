@@ -7,7 +7,8 @@
     <span v-if="who.hangs" class="rope" />
     <span class="pixel-shadow" />
     <ActionSpritePlayer
-      :manifest-url="`/sprites/people/${person}/manifest.json`"
+      :manifest="manifest"
+      :manifest-url="person ? `/sprites/people/${person}/manifest.json` : ''"
       :action="gesturing && !quiet ? 'gesture' : 'idle'"
       :zoom="zoom"
       :flip="gesturing && !quiet && !!who.turns"
@@ -21,7 +22,9 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import ActionSpritePlayer, {
+  type SpriteManifest,
+} from '~/features/hero/components/ActionSpritePlayer.vue';
 import {
   STORY_PEOPLE,
   type StoryPerson,
@@ -33,7 +36,9 @@ const GESTURE_MS = 1700;
 const REST_MS = 4300;
 
 const props = defineProps<{
-  person: StoryPersonId;
+  person?: StoryPersonId;
+  /** quem não vem do site: o personagem querido, com as folhas guardadas no servidor */
+  manifest?: SpriteManifest;
   /** onde fica, em px de arte: o meio e a linha dos pés */
   spot: [number, number];
   zoom: number;
@@ -41,7 +46,7 @@ const props = defineProps<{
   quiet?: boolean;
 }>();
 
-const who = computed((): StoryPerson => STORY_PEOPLE[props.person]);
+const who = computed((): Partial<StoryPerson> => (props.person ? STORY_PEOPLE[props.person] : {}));
 const gesturing = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
 function next(ms: number) {
