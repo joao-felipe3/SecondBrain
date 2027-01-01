@@ -201,7 +201,7 @@ jobs:
         run: npm ci
 
       - name: 📥 Download partial reports
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: vitest-report-*
           path: Frontend/.vitest-reports
