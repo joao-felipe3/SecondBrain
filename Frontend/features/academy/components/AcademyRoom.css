@@ -515,14 +515,17 @@
     top: 116px;
   }
 }
-/* ---------- celular ---------- */
+/* ---------- celular: o alto é PhoneAcademyTop e a trilha, PhoneAcademyIndex ---------- */
 .academy-page.is-mobile {
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--phone-bar, 0px));
+  background:
+    linear-gradient(#0000, #0007),
+    url(/imagens/phone/plank.webp) center / 300px;
 }
-.is-mobile .academy-stage {
-  --f: min(0.78px, 0.108dvh);
+.is-mobile .academy-stage,
+.is-mobile .academy-desk {
   position: static;
   display: flex;
   flex: 1;
@@ -531,129 +534,37 @@
   height: auto;
   min-height: 0;
 }
-/* a rosácea e a coruja: um recorte aproximado do alto da arte */
-.is-mobile .academy-scenery {
-  position: relative;
-  flex: none;
-  height: 20%;
-  overflow: hidden;
-}
-.is-mobile .academy-art {
-  position: absolute;
-  bottom: -104.7vw;
-  left: -106.25%;
-  width: 312.5%;
-  max-width: none;
-  height: auto;
-}
-.is-mobile .academy-shelves {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: flex-end;
-  padding: 8px 8px 0;
-  border-top: 8px solid #8a5228;
-  border-bottom: 12px solid #7a421f;
-  background: repeating-linear-gradient(90deg, #46200f 0 42px, #2f1308 42px 44px);
-  pointer-events: auto;
-}
-.is-mobile .academy-shelves .academy-shelf {
-  flex: 1;
-  min-width: 0;
-}
-.is-mobile .academy-shelves .academy-new-track {
-  position: static;
-  align-self: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  margin-bottom: 8px;
-  padding: 0;
-  border: 2.5px solid #2a1109;
-  border-image: none;
-  border-radius: 9px;
-  background: linear-gradient(#f3d384 48%, #e2b65a 48%);
-  font-size: 26px;
-}
-.is-mobile .vel {
-  position: relative;
-  left: 0;
-  top: 0;
-  flex: 1;
-  width: auto;
-  height: auto;
-  min-height: 0;
-  margin: 6px 8px 0;
-  padding: 18px 26px;
-  border: 8px solid #7a4522;
+.is-mobile .academy-first {
+  margin: 22px 14px 0;
+  padding: 16px 16px 18px;
+  border: 1.25px solid #a67e48;
   border-radius: 10px;
-  outline: 2px solid #2a1109;
   background:
-    url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2740%27%20height%3D%2720%27%3E%3Cpath%20d%3D%27M12%202L20%2017L28%202%27%20fill%3D%27none%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%275%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M12%202L20%2017L28%202%27%20fill%3D%27none%27%20stroke%3D%27%23d8b46c%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2717%27%20r%3D%273%27%20fill%3D%27%235a3516%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%271.5%27/%3E%3C/svg%3E')
-      16px 1px / 30px 15px repeat-x,
-    url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2740%27%20height%3D%2720%27%3E%3Cpath%20d%3D%27M12%2018L20%203L28%2018%27%20fill%3D%27none%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%275%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M12%2018L20%203L28%2018%27%20fill%3D%27none%27%20stroke%3D%27%23d8b46c%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%273%27%20r%3D%273%27%20fill%3D%27%235a3516%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%271.5%27/%3E%3C/svg%3E')
-      16px 100% / 30px 15px repeat-x,
-    url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2720%27%20height%3D%2740%27%3E%3Cpath%20d%3D%27M2%2012L17%2020L2%2028%27%20fill%3D%27none%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%275%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M2%2012L17%2020L2%2028%27%20fill%3D%27none%27%20stroke%3D%27%23d8b46c%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%2717%27%20cy%3D%2720%27%20r%3D%273%27%20fill%3D%27%235a3516%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%271.5%27/%3E%3C/svg%3E')
-      1px 16px / 15px 30px repeat-y,
-    url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2720%27%20height%3D%2740%27%3E%3Cpath%20d%3D%27M18%2012L3%2020L18%2028%27%20fill%3D%27none%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%275%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M18%2012L3%2020L18%2028%27%20fill%3D%27none%27%20stroke%3D%27%23d8b46c%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%273%27%20cy%3D%2720%27%20r%3D%273%27%20fill%3D%27%235a3516%27%20stroke%3D%27%232a1109%27%20stroke-width%3D%271.5%27/%3E%3C/svg%3E')
-      100% 16px / 15px 30px repeat-y,
-    radial-gradient(ellipse at 50% 40%, #fbefce, #f0dcae);
+    linear-gradient(#fff8e6cc, #f6e7c4cc),
+    url(/imagens/phone/cotton.webp) center / 256px;
+  box-shadow:
+    0 0 0 3px #3a1d0b,
+    0 0 0 4px #c9974877,
+    0 6px 12px #000a;
+  font-family: var(--font-guild-body);
 }
-.is-mobile .vel-head h2 {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  font-size: calc(var(--f) * 25);
-  white-space: normal;
+.is-mobile .academy-first h2 {
+  margin: 0 0 6px;
+  border: 0;
+  color: #6b3a12;
+  font: 400 1.24rem/1.2 var(--font-guild-title);
 }
-.is-mobile .vel-here {
-  display: none;
+.is-mobile .academy-first .vel-empty {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  font-style: normal;
+  line-height: 1.45;
 }
-.is-mobile .vel-body {
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.is-mobile .vel-acts {
-  flex-direction: column;
-  gap: 4px;
-  padding: 0;
-}
-.is-mobile .vel-acts .pt-btn {
-  min-height: 40px;
-}
-.is-mobile .academy-desk {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.is-mobile .academy-ribbons {
-  position: static;
-  flex: none;
-  gap: 3px;
-  width: auto;
-  height: 66px;
-  margin: 4px 4px 0;
-}
-.is-mobile .academy-ribbon {
-  height: 56px;
-  font-size: 10px;
-}
-.is-mobile .academy-ribbon.is-active {
-  height: 66px;
-}
-.is-mobile .academy-ribbon svg {
-  width: 19px;
-  height: 19px;
-}
-.is-mobile .academy-back {
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  right: auto;
-  left: 8px;
-}
-@media (max-width: 370px) {
-  .is-mobile .academy-ribbon {
-    font-size: 9.2px;
-  }
+.is-mobile .academy-alert {
+  /* sobre a pintura, logo abaixo do "Mapa": não tapa nenhum botão */
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  left: 12px;
+  z-index: 50;
+  max-width: none;
 }

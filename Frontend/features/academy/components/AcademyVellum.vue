@@ -53,7 +53,7 @@
       <template v-else-if="tab === 'summary'">
         <div class="vel-chips" role="group" aria-label="Profundidade da explicação">
           <button
-            v-for="item in DEPTHS"
+            v-for="item in SUMMARY_DEPTHS"
             :key="item.id"
             type="button"
             :aria-pressed="depth === item.id"
@@ -216,6 +216,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import {
+  currentModuleIndex,
   formatStudyDuration,
   type StudyModule,
   type StudySummaryDepth,
@@ -224,7 +225,7 @@ import {
 } from '../academy.types';
 import { useAcademyMastery } from '../composables/useAcademyMastery';
 import { useAcademyPractice } from '../composables/useAcademyPractice';
-import type { WorkspaceTab } from './academyTabs';
+import { SUMMARY_DEPTHS, type WorkspaceTab } from './academyTabs';
 
 const props = defineProps<{
   tab: WorkspaceTab;
@@ -235,8 +236,6 @@ const props = defineProps<{
   curating: boolean;
   summarizing: boolean;
   chatSending: boolean;
-  /** quantos módulos o caminho mostra: o velino do celular é mais alto */
-  rows: number;
 }>();
 
 const emit = defineEmits<{
@@ -258,12 +257,6 @@ const HEADINGS: Record<WorkspaceTab, string> = {
   progress: 'Progresso',
 };
 
-const DEPTHS: ReadonlyArray<{ id: StudySummaryDepth; label: string }> = [
-  { id: 'eli10', label: 'Para 10 anos' },
-  { id: 'practical', label: 'Prático' },
-  { id: 'deep', label: 'Aprofundado' },
-];
-
 const { stats, quizzes, loadQueue, loadQuizzes } = useAcademyPractice();
 const { exporting, exportTrackMarkdown } = useAcademyMastery();
 
@@ -275,18 +268,15 @@ const currentSummary = computed(() =>
   [...(props.selectedModule?.summaries ?? [])].reverse().find((item) => item.depth === depth.value),
 );
 
-const currentIndex = computed(() => {
-  const mods = props.track.modules;
-  const doing = mods.findIndex((mod) => mod.status === 'in_progress');
-  return doing >= 0 ? doing : mods.findIndex((mod) => mod.status !== 'completed');
-});
+const currentIndex = computed(() => currentModuleIndex(props.track.modules));
 
-/** Cabem poucos módulos no velino: o anterior ao atual, o atual e os seguintes. */
+/** Cabem poucos módulos no velino: o anterior ao atual, o atual e o seguinte. */
+const PATH_ROWS = 3;
 const path = computed(() => {
   const mods = props.track.modules;
   const now = currentIndex.value;
-  const start = Math.max(0, Math.min((now < 0 ? mods.length : now) - 1, mods.length - props.rows));
-  return mods.slice(start, start + props.rows).map((mod, offset) => {
+  const start = Math.max(0, Math.min((now < 0 ? mods.length : now) - 1, mods.length - PATH_ROWS));
+  return mods.slice(start, start + PATH_ROWS).map((mod, offset) => {
     const index = start + offset;
     const state = mod.status === 'completed' ? 'done' : index === now ? 'now' : 'todo';
     const duration = formatStudyDuration(mod.estimatedMinutes);

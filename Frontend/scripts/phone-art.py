@@ -57,6 +57,45 @@ for name, x, y, side in (
 CROPS['tavern-fire'] = shop_detail(3165, 1365, 450, 570, 158)
 CROPS['tavern-counter'] = shop_detail(450, 1164, 2520, 456, 1105)
 
+ACADEMY = 'academy/academia-salao'
+
+
+def academy_detail(left, top, width, height, out_width):
+    """Um pedaço do salão da Academia, em px da arte com 2576 de largura."""
+    return (ACADEMY, left / 2576, top / 1449, width / 2576, width / height, out_width)
+
+
+# a mesa dos sábios (globo, luminária, busto e mapa) e o livro do púlpito, no topo das páginas da trilha
+CROPS['academy-room'] = academy_detail(1772, 790, 802, 338, 1080)
+CROPS['academy-book'] = academy_detail(1985, 930, 575, 205, 1000)
+
+# os medalhões da trilha numa tira só, na ordem de `PhoneAcademyMedal.vue`: centro e lado
+ACADEMY_MEDALS = (
+    (2310, 820, 175),  # o mapa da parede
+    (718, 1188, 120),  # a pilha de livros
+    (2388, 1046, 205),  # o livro aberto
+    (2142, 892, 125),  # o busto
+    (1622, 1150, 120),  # os pergaminhos
+    (972, 1108, 118),  # a pena e o tinteiro
+    (1288, 98, 190),  # a árvore da rosácea
+    (1870, 1030, 165),  # o globo
+    (2366, 1180, 130),  # a coruja
+)
+MEDAL_SIDE = 144
+
+
+def academy_medals() -> Path:
+    image = Image.open(ART / f'{ACADEMY}.webp').convert('RGB')
+    scale = image.width / 2576
+    strip = Image.new('RGB', (MEDAL_SIDE * len(ACADEMY_MEDALS), MEDAL_SIDE))
+    for index, (x, y, side) in enumerate(ACADEMY_MEDALS):
+        box = tuple(round(v * scale) for v in (x - side / 2, y - side / 2, x + side / 2, y + side / 2))
+        medal = image.crop(box).resize((MEDAL_SIDE, MEDAL_SIDE), Image.LANCZOS)
+        strip.paste(medal, (index * MEDAL_SIDE, 0))
+    target = OUT / 'academy-medals.webp'
+    strip.save(target, quality=80, method=6)
+    return target
+
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
@@ -70,7 +109,7 @@ def main() -> None:
         target = OUT / f'{name}.webp'
         image.crop(box).resize((width, round(width / ratio)), Image.LANCZOS).save(target, quality=76, method=6)
         print(f'{name}: {target.stat().st_size // 1024} KB')
-    for target in (phone_chronicles.room(), phone_chronicles.cotton()):
+    for target in (phone_chronicles.room(), phone_chronicles.cotton(), academy_medals()):
         print(f'{target.stem}: {target.stat().st_size // 1024} KB')
 
 

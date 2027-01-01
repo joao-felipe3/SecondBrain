@@ -1,15 +1,10 @@
 <!--
-  As trilhas como tomos na estante. No computador o desenho cobre a sala inteira (coordenadas da arte); no celular é
-  uma prateleira só, que desliza para o lado quando há mais livros do que cabem.
+  As trilhas como tomos na estante: o desenho cobre a sala inteira (coordenadas da arte). No celular a prateleira é
+  outra, em PhoneAcademyTop.
 -->
 <template>
-  <div class="academy-shelf" :class="{ 'is-strip': strip }">
-    <svg
-      :viewBox="strip ? `0 0 ${stripWidth} ${STRIP_HEIGHT}` : '0 0 2000 1125'"
-      :style="strip ? { width: `${stripWidth}px`, height: `${STRIP_HEIGHT}px` } : undefined"
-      role="group"
-      aria-label="Suas trilhas de estudo"
-    >
+  <div class="academy-shelf">
+    <svg viewBox="0 0 2000 1125" role="group" aria-label="Suas trilhas de estudo">
       <defs>
         <linearGradient id="ab-volume" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stop-color="#000" stop-opacity="0.42" />
@@ -25,28 +20,26 @@
         </linearGradient>
       </defs>
 
-      <template v-if="!strip">
-        <AcademyBook
-          v-for="(f, i) in ROOM_FILLERS"
-          :key="`f${i}`"
-          :place="f.slot"
-          :color="f.color"
-          :lean="f.lean"
-        />
-        <g v-for="(stack, s) in ROOM_STACKS" :key="`s${s}`">
-          <g v-for="(book, i) in stack" :key="i">
-            <rect
-              class="as-lying"
-              :x="book.x"
-              :y="book.y - 13"
-              :width="book.w"
-              height="13"
-              :fill="book.color"
-            />
-            <rect class="as-pages" :x="book.x + book.w - 9" :y="book.y - 10" width="9" height="8" />
-          </g>
+      <AcademyBook
+        v-for="(f, i) in ROOM_FILLERS"
+        :key="`f${i}`"
+        :place="f.slot"
+        :color="f.color"
+        :lean="f.lean"
+      />
+      <g v-for="(stack, s) in ROOM_STACKS" :key="`s${s}`">
+        <g v-for="(book, i) in stack" :key="i">
+          <rect
+            class="as-lying"
+            :x="book.x"
+            :y="book.y - 13"
+            :width="book.w"
+            height="13"
+            :fill="book.color"
+          />
+          <rect class="as-pages" :x="book.x + book.w - 9" :y="book.y - 10" width="9" height="8" />
         </g>
-      </template>
+      </g>
 
       <g
         v-for="item in books"
@@ -71,7 +64,7 @@
       </g>
     </svg>
 
-    <nav v-if="!strip && pages > 1" class="as-pager" aria-label="Páginas da estante">
+    <nav v-if="pages > 1" class="as-pager" aria-label="Páginas da estante">
       <button
         type="button"
         :disabled="page === 0"
@@ -97,26 +90,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { StudyTrack } from '../academy.types';
 import AcademyBook from './AcademyBook.vue';
-import {
-  ROOM_FILLERS,
-  ROOM_SLOTS,
-  ROOM_STACKS,
-  phoneSlots,
-  spineTitle,
-  trackColor,
-} from './academyBooks';
+import { ROOM_FILLERS, ROOM_SLOTS, ROOM_STACKS, spineTitle, trackColor } from './academyBooks';
 
-const STRIP_HEIGHT = 124;
-
-const props = withDefaults(
-  defineProps<{
-    tracks: StudyTrack[];
-    activeId: string | null;
-    dueCounts: Record<string, number>;
-    strip?: boolean;
-  }>(),
-  { strip: false },
-);
+const props = defineProps<{
+  tracks: StudyTrack[];
+  activeId: string | null;
+  dueCounts: Record<string, number>;
+}>();
 
 defineEmits<{ select: [id: string] }>();
 
@@ -141,19 +121,8 @@ watch(pages, (total) => {
 });
 
 const visible = computed(() =>
-  props.strip
-    ? props.tracks
-    : props.tracks.slice(page.value * perPage.value, (page.value + 1) * perPage.value),
+  props.tracks.slice(page.value * perPage.value, (page.value + 1) * perPage.value),
 );
-
-const slots = computed(() =>
-  props.strip ? phoneSlots(visible.value.length, STRIP_HEIGHT - 4, 104) : ROOM_SLOTS,
-);
-
-const stripWidth = computed(() => {
-  const last = slots.value[slots.value.length - 1];
-  return last ? Math.ceil(last.x + last.w + 20) : 40;
-});
 
 const books = computed(() =>
   visible.value.map((track, i) => {
@@ -161,7 +130,7 @@ const books = computed(() =>
     const modules = `${track.summary.completedModules}/${track.summary.totalModules} módulos`;
     return {
       track,
-      slot: slots.value[i]!,
+      slot: ROOM_SLOTS[i]!,
       color: trackColor(track.id),
       spine: spineTitle(track.title),
       label: `${track.title}, ${modules}${due ? `, ${due} para revisar` : ''}`,
@@ -224,17 +193,5 @@ const books = computed(() =>
   background: #e2b65a;
   color: #2a1109;
   cursor: pointer;
-}
-.academy-shelf.is-strip {
-  position: static;
-  overflow-x: auto;
-  scrollbar-width: none;
-  pointer-events: auto;
-}
-.academy-shelf.is-strip::-webkit-scrollbar {
-  display: none;
-}
-.academy-shelf.is-strip svg {
-  max-width: none;
 }
 </style>

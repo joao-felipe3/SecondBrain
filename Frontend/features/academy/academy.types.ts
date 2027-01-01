@@ -253,6 +253,12 @@ export const CHAT_BASIS_LABELS: Record<string, string> = {
   geral: 'Conhecimento geral',
 };
 
+/** Onde a pessoa está no roteiro: o módulo em andamento ou o primeiro por concluir (-1 com tudo concluído). */
+export function currentModuleIndex(modules: ReadonlyArray<Pick<StudyModule, 'status'>>): number {
+  const doing = modules.findIndex((mod) => mod.status === 'in_progress');
+  return doing >= 0 ? doing : modules.findIndex((mod) => mod.status !== 'completed');
+}
+
 export function formatStudyDuration(minutes: number): string {
   const safe = Math.max(0, Math.round(minutes));
   const hours = Math.floor(safe / 60);

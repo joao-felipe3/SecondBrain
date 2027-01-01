@@ -1,3 +1,5 @@
+import type { StudySummaryDepth } from '../academy.types';
+
 export type WorkspaceTab =
   'roadmap' | 'research' | 'summary' | 'chat' | 'flashcards' | 'quiz' | 'progress';
 
@@ -45,4 +47,10 @@ export const ACADEMY_TABS: ReadonlyArray<{
     title: 'Progresso e Exportação',
     path: 'M12 21v-6M12 15l-4-4M12 13l4-4M6 11a4 4 0 012-7 4 4 0 018 0 4 4 0 012 7z',
   },
+];
+
+export const SUMMARY_DEPTHS: ReadonlyArray<{ id: StudySummaryDepth; label: string }> = [
+  { id: 'eli10', label: 'Para 10 anos' },
+  { id: 'practical', label: 'Prático' },
+  { id: 'deep', label: 'Aprofundado' },
 ];

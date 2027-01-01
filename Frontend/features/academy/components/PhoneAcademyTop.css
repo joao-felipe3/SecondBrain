@@ -1,0 +1,406 @@
+.academy-top {
+  --scene: 142px;
+  --shelf: 98px;
+  position: relative;
+  flex: none;
+  color: #ffe9bd;
+  font-family: var(--font-guild-body);
+}
+
+/* ---------- a mesa dos sábios ---------- */
+.top-scene {
+  position: relative;
+  height: calc(var(--scene) + env(safe-area-inset-top, 0px));
+  overflow: hidden;
+  background: #2a130a;
+}
+
+.top-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#1a0a0499, transparent 34%, transparent 66%, #1a0a0499);
+}
+
+.top-art {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  width: max(100%, calc(var(--scene) * 2.373));
+  aspect-ratio: 802 / 338;
+  transform: translate(-50%, -62%);
+  background: url(/imagens/phone/academy-room.webp) center / 100% 100%;
+}
+
+.top-glow {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, #ffd67899, #ffb84a33 55%, transparent);
+  animation: academy-flame 4.2s ease-in-out infinite;
+}
+
+.top-glow.is-lamp {
+  top: 64%;
+  left: 34.5%;
+  width: 30%;
+  height: 62%;
+}
+
+.top-glow.is-candles {
+  top: 16%;
+  left: 91%;
+  width: 24%;
+  height: 56%;
+  animation-duration: 3.1s;
+}
+
+@keyframes academy-flame {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  38% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.84;
+  }
+}
+
+.top-back {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 15px 0 12px;
+  border: 1.5px solid #c99748;
+  border-radius: 999px;
+  background: #2c170ae0;
+  box-shadow: 0 3px 6px #000a;
+  color: #ffe9bd;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.top-back span {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.top-beam {
+  position: relative;
+  z-index: 2;
+  height: 13px;
+  border-top: 1.5px solid #c99748;
+  border-bottom: 2px solid #120804;
+  background:
+    radial-gradient(circle, #ffe7ad 0, #9a6a24 2.4px, #4a2c0c 3.4px, transparent 4px) 0 50% / 16.66% 100%,
+    linear-gradient(#5c371d, #221108);
+}
+
+.top-plate {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 20px 7px;
+  border: 1.5px solid #c99748;
+  border-radius: 8px;
+  background:
+    linear-gradient(rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.35)),
+    url(/imagens/phone/plank.webp) center / 260px;
+  box-shadow:
+    inset 0 0 0 3px #3a1d0b,
+    inset 0 0 0 4px #c9974866,
+    0 6px 12px #000b;
+  font: 400 1.14rem/1.2 var(--font-guild-title);
+  text-shadow: 0 2px 4px #000;
+  white-space: nowrap;
+}
+
+/* ---------- a estante ---------- */
+.top-shelf {
+  display: flex;
+  align-items: stretch;
+  height: var(--shelf);
+  padding: 0 max(12px, calc(50% - 350px));
+  background:
+    linear-gradient(#0009, transparent 32%, transparent 80%, #0006),
+    radial-gradient(ellipse 60% 120% at 30% 60%, #b0662c55, transparent),
+    repeating-linear-gradient(90deg, #4a2714 0 43px, #2f170a 43px 45px);
+}
+
+.tomes {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 6px 0 4px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.tomes::-webkit-scrollbar {
+  display: none;
+}
+
+.tome {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: calc(var(--tall) * 100%);
+  border: 1.5px solid #2a1109;
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background:
+    linear-gradient(#e0b566, #e0b566) 50% 11% / 86% 1.5px no-repeat,
+    linear-gradient(#e0b566, #e0b566) 50% 16% / 86% 1.5px no-repeat,
+    linear-gradient(#e0b566, #e0b566) 50% 86% / 86% 1.5px no-repeat,
+    linear-gradient(#e0b566, #e0b566) 50% 91% / 86% 1.5px no-repeat,
+    linear-gradient(90deg, #0006, #ffffff30 30%, #0000 68%, #0007),
+    var(--leather);
+}
+
+/* o corte das páginas, visto de cima */
+.tome::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  border: 1.5px solid #2a1109;
+  border-bottom: 0;
+  background: repeating-linear-gradient(#e8d2a2 0 1px, #c9a877 1px 2px);
+  transform: skewX(-38deg);
+  transform-origin: bottom;
+}
+
+.tome.is-active {
+  box-shadow: 0 0 18px 3px #ffc860a6;
+}
+
+/* a fita só no topo do tomo, para não cobrir o título */
+.tome.is-active::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  z-index: 1;
+  width: 11px;
+  height: 17px;
+  margin-left: -5.5px;
+  background: linear-gradient(#e05238, #a92b18);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+
+.tome:focus-visible {
+  outline: 3px solid #ffd98a;
+  outline-offset: -3px;
+}
+
+.tome-title {
+  /* o título cabe entre os filetes de cima e de baixo */
+  --size: calc(var(--shelf) * var(--tall) * 1.12 / var(--n));
+  color: #ffe2a0;
+  font: 400 clamp(6.5px, var(--size), 17px) / 1 var(--font-guild-title);
+  text-shadow:
+    0 1px 2px #000,
+    0 0 2px #2a1109;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.tome-due {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #f0664e, #a11d10);
+  box-shadow:
+    0 0 0 1.5px #3a0d05,
+    0 0 6px #ff7a5a;
+}
+
+.shelf-note {
+  flex: 1;
+  align-self: center;
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.shelf-decor {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  min-width: 0;
+  height: 100%;
+  margin: 0 10px;
+  overflow: hidden;
+  filter: brightness(0.86);
+}
+
+.shelf-decor span {
+  position: relative;
+  display: flex;
+  height: 100%;
+}
+
+.shelf-decor i {
+  box-sizing: border-box;
+  border: 1.5px solid #2a1109;
+}
+
+.lying {
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 64px;
+}
+
+.lying i {
+  height: 14px;
+  border-radius: 2px;
+  background:
+    linear-gradient(#e0c48f, #e0c48f) calc(100% - 3px) 50% / 7px 8px no-repeat,
+    linear-gradient(#d3a95a, #d3a95a) 9px 0 / 1.5px 100% no-repeat,
+    linear-gradient(#d3a95a, #d3a95a) 13px 0 / 1.5px 100% no-repeat,
+    #54262a;
+}
+
+.lying i:nth-child(1) {
+  width: 54px;
+  margin-left: 6px;
+  background-color: #5c3320;
+}
+
+.lying i:nth-child(2) {
+  width: 52px;
+  margin-left: 3px;
+  background-color: #38443c;
+}
+
+.lying.has-candle::before {
+  content: '';
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  background:
+    radial-gradient(3.5px 7px at 50% 38%, #fff3b8 0 30%, #ffb43a 70%, transparent),
+    linear-gradient(#f6e6c2, #d9bd8a) 50% 78% / 9px 16px no-repeat,
+    linear-gradient(#d9aa58, #7d5518) 50% 100% / 22px 5px no-repeat,
+    radial-gradient(circle at 50% 38%, #ffc86088, transparent 62%);
+}
+
+.standing {
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.standing i {
+  width: 17px;
+  height: 58%;
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background:
+    linear-gradient(#d3a95a99, #d3a95a99) 50% 16% / 80% 1.5px no-repeat,
+    linear-gradient(#d3a95a99, #d3a95a99) 50% 84% / 80% 1.5px no-repeat,
+    linear-gradient(90deg, #0006, #ffffff1f 35%, #0006),
+    #4a3a22;
+}
+
+.standing i:nth-child(2) {
+  width: 20px;
+  height: 66%;
+  background-color: #38443c;
+}
+
+.standing i:nth-child(3) {
+  height: 52%;
+  background-color: #5c3320;
+}
+
+.shelf-new {
+  flex: none;
+  align-self: center;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 13px;
+  border: 1px solid #ffe2a0;
+  border-radius: 10px;
+  background: linear-gradient(#e3b45a, #a9742a);
+  box-shadow:
+    inset 0 0 0 2px #7a4d14,
+    0 3px 0 #4a2c0c;
+  color: #2f1706;
+  font: 700 0.8rem var(--font-guild-body);
+}
+
+.shelf-new:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px #7a4d14;
+}
+
+.top-board {
+  position: relative;
+  z-index: 2;
+  height: 9px;
+  background: linear-gradient(#a8693a, #6d3c1c 45%, #3a1c0b);
+  box-shadow: 0 5px 9px #000a;
+}
+
+@media (max-height: 780px) {
+  .academy-top {
+    --scene: 98px;
+    --shelf: 76px;
+  }
+
+  .lying i {
+    height: 11px;
+  }
+
+  .lying.has-candle::before {
+    bottom: 33px;
+    background-size:
+      auto,
+      9px 9px,
+      22px 5px,
+      auto;
+  }
+
+  .shelf-new {
+    margin-top: 12px;
+  }
+}
+
+@media (min-width: 600px) and (min-height: 781px) {
+  .academy-top {
+    --scene: 290px;
+  }
+}
+
+@media (max-height: 500px) {
+  .academy-top {
+    --scene: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-glow {
+    animation: none;
+  }
+}
