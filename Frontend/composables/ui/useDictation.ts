@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
+import { notify } from '~/composables/ui/useNotice';
 
 interface Recognition {
   lang: string;
@@ -9,7 +10,16 @@ interface Recognition {
   stop: () => void;
 }
 
-/** Ditado pela voz, nos navegadores que têm. O app do celular não tem: lá, o microfone do teclado faz isso. */
+interface AppVoice {
+  /** Abre o ditado do Android por cima do app. Vazio quando a pessoa desiste. */
+  listen(): Promise<{ text: string }>;
+}
+
+/** A ponte do app Android, ou `undefined` no navegador e num APK antigo. */
+const appVoice = (): AppVoice | undefined =>
+  (globalThis as { Capacitor?: { Plugins?: { Voice?: AppVoice } } }).Capacitor?.Plugins?.Voice;
+
+/** Ditado pela voz: o do Android, no app, ou o do navegador, nos que têm. */
 export function useDictation(onText: (text: string) => void) {
   const listening = ref(false);
   let active: Recognition | null = null;
@@ -20,14 +30,29 @@ export function useDictation(onText: (text: string) => void) {
     return (w.SpeechRecognition || w.webkitSpeechRecognition) as (new () => Recognition) | undefined;
   }
 
-  const voiceSupported = computed(() => Boolean(recognizer()));
+  const voiceSupported = computed(() => Boolean(appVoice() ?? recognizer()));
 
   function stop() {
     active?.stop();
     listening.value = false;
   }
 
+  async function listenInApp(voice: AppVoice) {
+    listening.value = true;
+    try {
+      const { text } = await voice.listen();
+      if (text) onText(text);
+    } catch {
+      notify('Este celular não tem ditado por voz. Use o microfone do teclado.', 'error');
+    } finally {
+      listening.value = false;
+    }
+  }
+
   function toggleVoice() {
+    const voice = appVoice();
+    // a janela do Android cobre o app: quem para o ditado é ela
+    if (voice) return listening.value ? undefined : void listenInApp(voice);
     if (listening.value) return stop();
     const Ctor = recognizer();
     if (!Ctor) return;

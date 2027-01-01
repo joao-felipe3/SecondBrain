@@ -165,4 +165,15 @@ describe('Fase 12 Fatia 4 (AppModule + MongoMemoryServer)', () => {
       .send({ ...body, capturedAt: 'ontem' })
       .expect(400);
   });
+
+  it('guarda inteiro um trecho compartilhado de até 2.000 caracteres', async () => {
+    const url = '/cognitive/default-user/brain-dump';
+    const text = `Um artigo\n${'a'.repeat(1990)}`;
+    const saved = await http.post(url).send({ text }).expect(201);
+    expect(saved.body.text).toBe(text);
+    await http
+      .post(url)
+      .send({ text: `${text}a` })
+      .expect(400);
+  });
 });
