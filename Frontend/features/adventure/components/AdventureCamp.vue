@@ -135,7 +135,7 @@
           </div>
 
           <div v-if="partner && partnerLine" class="camp-talk camp-partner">
-            <img class="camp-face" :src="partner.art.portrait" alt="" />
+            <PartnerImage class="camp-face" :partner="partner" part="portrait" />
             <div class="camp-say">
               <strong class="camp-name">{{ partner.name }}</strong>
               <p>{{ partnerLine }}</p>
@@ -197,6 +197,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CampScene from '~/features/adventure/components/CampScene.vue';
+import PartnerImage from '~/features/hero/components/PartnerImage.vue';
 import { campCast, CAMP_SEATS, personOf } from '~/features/adventure/composables/campCast';
 import {
   partnerLineFor,

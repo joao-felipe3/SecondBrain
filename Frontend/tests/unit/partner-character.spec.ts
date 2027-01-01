@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
 import {
   PARTNER_LINES,
@@ -7,6 +8,7 @@ import {
   resetPartnerCharacter,
   usePartnerCharacter,
 } from '~/features/adventure/composables/usePartnerCharacter';
+import PartnerPortraits from '~/features/hero/components/PartnerPortraits.vue';
 import PartnerCharacterSettings from '~/features/settings/components/PartnerCharacterSettings.vue';
 
 const http = vi.hoisted(() => ({ request: vi.fn() }));
@@ -24,11 +26,21 @@ const art = {
   gesture: { ...sheet, frames: 11, fps: 8 },
   anchor: { x: 64, y: 120, width: 42, height: 84 },
 };
+const piece = (id: string) => `data:image/webp;base64,UklGRflor${id}`;
+const accessory = {
+  name: 'flor',
+  avatar: piece('a'),
+  face: piece('f'),
+  portrait: piece('p'),
+  idle: piece('i'),
+  gesture: piece('g'),
+};
 const lia = { name: 'Lia', lines: ['Oi!'], art };
 const packed = (extra: object = {}) =>
   JSON.stringify({ type: 'secondbrain-partner-character', name: 'Lia', art, ...extra });
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   resetPartnerCharacter();
   http.request.mockReset();
 });
@@ -59,6 +71,49 @@ describe('Personagem querido', () => {
   });
 });
 
+describe('Acessório do personagem querido', () => {
+  const dressed = { ...lia, wearing: false, art: { ...art, accessory } };
+
+  it('põe a peça por cima do retrato e do boneco, e guarda', async () => {
+    http.request.mockResolvedValue({ partner: dressed });
+    const { partner, manifest, load } = usePartnerCharacter();
+    await load();
+    expect(manifest.value?.actions.idle?.over).toBeUndefined();
+
+    const wrapper = mount(PartnerPortraits, {
+      props: { partner: partner.value!, modelValue: true },
+      global: { stubs: { teleport: true, HeroAvatar: true } },
+    });
+    const sources = () => wrapper.findAll('.together-art img').map((img) => img.attributes('src'));
+    expect(sources()).toEqual([art.avatar]);
+
+    http.request.mockResolvedValue({ partner: { ...dressed, wearing: true } });
+    await wrapper.find('.together-actions button').trigger('click');
+    await flushPromises();
+    expect(http.request).toHaveBeenLastCalledWith('/partner-character', {
+      method: 'PUT',
+      body: { name: 'Lia', wearing: true },
+    });
+    await wrapper.setProps({ partner: partner.value! });
+    expect(sources()).toEqual([art.avatar, accessory.avatar]);
+    expect(wrapper.find('.together-actions button').text()).toBe('Tirar flor');
+    expect(manifest.value?.actions.gesture?.over).toBe(accessory.gesture);
+  });
+
+  it('se não guardar, avisa e nada muda; sem acessório, não há botão', async () => {
+    const wrapper = mount(PartnerPortraits, {
+      props: { partner: dressed, modelValue: true },
+      global: { stubs: { teleport: true, HeroAvatar: true } },
+    });
+    http.request.mockRejectedValue(new Error('sem internet'));
+    await wrapper.find('.together-actions button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    await wrapper.setProps({ partner: lia });
+    expect(wrapper.findAll('.together-actions button')).toHaveLength(1);
+  });
+});
+
 describe('Personagem querido nas Configurações', () => {
   const open = async (partner: object | null) => {
     http.request.mockResolvedValue({ partner });
@@ -74,7 +129,7 @@ describe('Personagem querido nas Configurações', () => {
     Object.defineProperty(input.element, 'files', { value: [{ text: async () => packed() }] });
     await input.trigger('change');
     await flushPromises();
-    expect(wrapper.find('form img').attributes('src')).toBe(art.face);
+    expect(wrapper.find('form .face img').attributes('src')).toBe(art.face);
 
     await wrapper.find('textarea').setValue('Oi!\n\nVamos?');
     http.request.mockResolvedValue({ partner: lia });

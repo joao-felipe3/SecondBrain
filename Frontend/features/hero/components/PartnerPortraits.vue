@@ -9,7 +9,7 @@
       :aria-label="`Você e ${partner.name}`"
       @click.self="open = false"
       @keydown.esc.stop.prevent="open = false"
-      @keydown.tab.prevent
+      @keydown.tab="keepFocus"
     >
       <div class="together-pair">
         <figure>
@@ -19,26 +19,63 @@
           <figcaption>Você</figcaption>
         </figure>
         <figure>
-          <div class="together-frame"><img :src="partner.art.avatar" alt="" /></div>
+          <div class="together-frame">
+            <PartnerImage class="together-art" :partner="partner" part="avatar" />
+          </div>
           <figcaption>{{ partner.name }}</figcaption>
         </figure>
       </div>
-      <button ref="closeBtn" type="button" class="together-close" @click="open = false">Fechar</button>
+      <p v-if="failed" class="together-error" role="alert">Não foi possível guardar. Tente de novo.</p>
+      <div class="together-actions">
+        <button v-if="accessory" ref="wearBtn" type="button" :disabled="busy" @click="toggle">
+          {{ partner.wearing ? 'Tirar' : 'Pôr' }} {{ accessory.name }}
+        </button>
+        <button ref="closeBtn" type="button" @click="open = false">Fechar</button>
+      </div>
     </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import PartnerImage from '~/features/hero/components/PartnerImage.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
-import type { PartnerCharacter } from '~/features/adventure/composables/usePartnerCharacter';
+import {
+  usePartnerCharacter,
+  type PartnerCharacter,
+} from '~/features/adventure/composables/usePartnerCharacter';
 import { usePlayerStore } from '~/stores/player';
 
-defineProps<{ partner: PartnerCharacter }>();
+const props = defineProps<{ partner: PartnerCharacter }>();
 const open = defineModel<boolean>({ required: true });
 const player = usePlayerStore();
 const closeBtn = ref<HTMLButtonElement | null>(null);
+const wearBtn = ref<HTMLButtonElement | null>(null);
+
+const { save } = usePartnerCharacter();
+const accessory = computed(() => props.partner.art.accessory);
+const busy = ref(false);
+const failed = ref(false);
+async function toggle() {
+  busy.value = true;
+  failed.value = false;
+  try {
+    await save({ name: props.partner.name, wearing: !props.partner.wearing });
+  } catch {
+    failed.value = true;
+  } finally {
+    busy.value = false;
+  }
+}
+
+/** O Tab anda só entre os botões daqui, sem cair na ficha que está atrás. */
+function keepFocus(event: KeyboardEvent) {
+  event.preventDefault();
+  const next = document.activeElement === closeBtn.value ? wearBtn.value : closeBtn.value;
+  (next ?? closeBtn.value)?.focus();
+}
 watch(open, async (now) => {
+  failed.value = false;
   if (!now) return;
   await nextTick();
   closeBtn.value?.focus();
@@ -77,11 +114,9 @@ figure {
     0 0 0 1px hsl(38, 55%, 55%),
     0 10px 26px rgba(0, 0, 0, 0.6);
 }
-.together-frame img {
-  display: block;
+.together-art {
   width: 100%;
   aspect-ratio: 2 / 3;
-  object-fit: cover;
 }
 figcaption {
   margin-top: 0.5rem;
@@ -92,7 +127,17 @@ figcaption {
   text-align: center;
   text-overflow: ellipsis;
 }
-.together-close {
+.together-error {
+  margin: 0;
+  color: #ffd0c4;
+}
+.together-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
+.together-actions button {
   min-height: 44px;
   padding: 0.4rem 1.4rem;
   font: inherit;
@@ -103,7 +148,7 @@ figcaption {
   border-radius: 8px;
   cursor: pointer;
 }
-.together-close:focus-visible {
+.together-actions button:focus-visible {
   outline: 2px solid hsl(45, 100%, 65%);
   outline-offset: 2px;
 }

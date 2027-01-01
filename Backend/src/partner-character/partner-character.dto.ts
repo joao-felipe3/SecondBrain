@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsDefined,
   IsInt,
   IsNotEmpty,
@@ -72,6 +73,34 @@ class PartnerAnchorDto {
   height!: number;
 }
 
+class PartnerAccessoryDto {
+  @ApiProperty({ maxLength: PARTNER_LIMITS.name })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(PARTNER_LIMITS.name)
+  name!: string;
+
+  @ApiProperty()
+  @IsWebp()
+  avatar!: string;
+
+  @ApiProperty()
+  @IsWebp()
+  face!: string;
+
+  @ApiProperty()
+  @IsWebp()
+  portrait!: string;
+
+  @ApiProperty()
+  @IsWebp()
+  idle!: string;
+
+  @ApiProperty()
+  @IsWebp()
+  gesture!: string;
+}
+
 class PartnerArtDto {
   @ApiProperty()
   @IsWebp()
@@ -102,6 +131,12 @@ class PartnerArtDto {
   @ValidateNested()
   @Type(() => PartnerAnchorDto)
   anchor!: PartnerAnchorDto;
+
+  @ApiPropertyOptional({ type: PartnerAccessoryDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartnerAccessoryDto)
+  accessory?: PartnerAccessoryDto;
 }
 
 export class SavePartnerCharacterDto {
@@ -121,6 +156,11 @@ export class SavePartnerCharacterDto {
     message: `Cada fala tem no máximo ${PARTNER_LIMITS.line} letras.`,
   })
   lines?: string[];
+
+  @ApiPropertyOptional({ description: 'O acessório está posto' })
+  @IsOptional()
+  @IsBoolean()
+  wearing?: boolean;
 
   @ApiPropertyOptional({ type: PartnerArtDto, description: 'Sem ela, a arte guardada continua' })
   @IsOptional()

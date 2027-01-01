@@ -7,6 +7,7 @@ import { PartnerCharacter, type PartnerArt } from './partner-character.schema';
 export interface PartnerCharacterView {
   name: string;
   lines: string[];
+  wearing: boolean;
   art: PartnerArt;
 }
 
@@ -16,7 +17,14 @@ export class PartnerCharacterService {
 
   async find(userId: string): Promise<PartnerCharacterView | null> {
     const found = await this.partners.findOne({ userId }).lean();
-    return found && { name: found.name, lines: found.lines, art: found.art };
+    return (
+      found && {
+        name: found.name,
+        lines: found.lines,
+        wearing: !!found.wearing,
+        art: found.art,
+      }
+    );
   }
 
   /** O que não vier continua como está; a primeira gravação precisa da arte. */
@@ -26,9 +34,18 @@ export class PartnerCharacterService {
     if (!body.art && !(await this.partners.exists({ userId })))
       throw new BadRequestException('Escolha primeiro o arquivo do personagem.');
     const lines = body.lines?.map((line) => line.trim()).filter(Boolean);
+    // sem acessório, o campo nem entra: o banco guardaria `null`
+    const { accessory, ...art } = body.art ?? {};
     await this.partners.updateOne(
       { userId },
-      { $set: { name, ...(lines ? { lines } : {}), ...(body.art ? { art: body.art } : {}) } },
+      {
+        $set: {
+          name,
+          ...(lines ? { lines } : {}),
+          ...(body.wearing === undefined ? {} : { wearing: body.wearing }),
+          ...(body.art ? { art: accessory ? { ...art, accessory } : art } : {}),
+        },
+      },
       { upsert: true },
     );
     return (await this.find(userId))!;

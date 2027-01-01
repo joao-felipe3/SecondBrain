@@ -10,6 +10,16 @@ interface PartnerSheet {
   fps: number;
 }
 
+/** Um acessório que se põe e tira: só a peça, em fundo transparente, no mesmo quadro de cada imagem. */
+export interface PartnerAccessory {
+  name: string;
+  avatar: string;
+  face: string;
+  portrait: string;
+  idle: string;
+  gesture: string;
+}
+
 export interface PartnerArt {
   avatar: string;
   face: string;
@@ -17,11 +27,14 @@ export interface PartnerArt {
   idle: PartnerSheet;
   gesture: PartnerSheet;
   anchor: { x: number; y: number; width: number; height: number };
+  accessory?: PartnerAccessory;
 }
 
 export interface PartnerCharacter {
   name: string;
   lines: string[];
+  /** o acessório está posto */
+  wearing?: boolean;
   art: PartnerArt;
 }
 
@@ -73,6 +86,15 @@ export function readPartnerFile(text: string): PartnerFile {
   return { name, lines, art };
 }
 
+/** As camadas de uma imagem, de baixo para cima: a pessoa e, se estiver posto, o acessório. */
+export function partnerLayers(
+  who: Pick<PartnerCharacter, 'art' | 'wearing'>,
+  part: 'avatar' | 'face' | 'portrait',
+): string[] {
+  const { art, wearing } = who;
+  return wearing && art.accessory ? [art[part], art.accessory[part]] : [art[part]];
+}
+
 const partner = ref<PartnerCharacter | null>(null);
 let loaded = false;
 
@@ -84,6 +106,7 @@ async function call(options?: Parameters<typeof apiRequest>[1]) {
 
 const manifest = computed((): SpriteManifest | undefined => {
   const art = partner.value?.art;
+  const worn = partner.value?.wearing ? art?.accessory : undefined;
   return (
     art && {
       version: 1,
@@ -91,7 +114,10 @@ const manifest = computed((): SpriteManifest | undefined => {
       frameSize: FRAME,
       pixel: true,
       anchor: art.anchor,
-      actions: { idle: { ...art.idle, loop: true }, gesture: { ...art.gesture, loop: false } },
+      actions: {
+        idle: { ...art.idle, loop: true, over: worn?.idle },
+        gesture: { ...art.gesture, loop: false, over: worn?.gesture },
+      },
     }
   );
 });
@@ -104,7 +130,8 @@ export function usePartnerCharacter() {
     load: async () => {
       if (!loaded) await call().catch(() => undefined);
     },
-    save: (body: { name: string; lines?: string[]; art?: PartnerArt }) => call({ method: 'PUT', body }),
+    save: (body: { name: string; lines?: string[]; wearing?: boolean; art?: PartnerArt }) =>
+      call({ method: 'PUT', body }),
     remove: () => call({ method: 'DELETE' }),
   };
 }

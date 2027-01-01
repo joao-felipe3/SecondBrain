@@ -35,7 +35,7 @@
         aria-haspopup="dialog"
         @click="togetherOpen = true"
       >
-        <img :src="partner.art.face" alt="" />
+        <PartnerImage class="partner-face" :partner="partner" part="face" />
         <span
           >com <strong>{{ partner.name }}</strong></span
         >
@@ -106,6 +106,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { usePartnerCharacter } from '~/features/adventure/composables/usePartnerCharacter';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import PartnerImage from '~/features/hero/components/PartnerImage.vue';
 import PartnerPortraits from '~/features/hero/components/PartnerPortraits.vue';
 import { currentCharacter } from '~/composables/useCharacter';
 import { WOUND_LABELS } from '~/composables/utils/character';
@@ -243,7 +244,8 @@ const freezesText = computed(() => {
 .partner:hover {
   border-color: hsl(26, 55%, 26%);
 }
-.partner img {
+.partner-face {
+  flex: none;
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -422,7 +424,7 @@ html.is-phone .purse {
 html.is-phone .partner {
   min-height: 44px;
 }
-html.is-phone .partner img {
+html.is-phone .partner-face {
   width: 38px;
   height: 38px;
 }

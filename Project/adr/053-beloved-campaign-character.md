@@ -14,7 +14,8 @@ O dono do app quer alguém querido por perto na campanha: um retrato ao lado do 
 2. **Um arquivo de entrada.** `scripts/partner-character/pack.py` junta a arte num JSON, que entra em Configurações → Jogo. O script recusa um destino que o git guardaria.
 3. **O servidor confere cada imagem.** Só passa WebP em base64, com limite de tamanho; o texto vai para `src` e para `url(...)`, então SVG, endereços e qualquer outro caractere são recusados.
 4. **Só companhia.** O personagem tem lugar fixo no acampamento, acena e diz uma frase quando a história já terminou e nenhuma escolha espera resposta. Não corre risco, não some, não dá prêmio e não muda a campanha. Nenhuma fala cobra ou apressa, e não há toque a mais.
-5. **Fora do Quarto.** Isto é jogo, não registro da relação: não lê nem grava nada do Diário Trancado ([ADR-052](052-private-relationships-vault-and-care.md)).
+5. **Um acessório que se põe e tira.** O arquivo pode trazer uma peça (uma flor no cabelo, por exemplo) em camadas transparentes. Ela vai por cima do retrato, do rosto e do boneco, e o botão fica junto dos dois retratos. Não é item de loja: não custa moeda nem muda atributo.
+6. **Fora do Quarto.** Isto é jogo, não registro da relação: não lê nem grava nada do Diário Trancado ([ADR-052](052-private-relationships-vault-and-care.md)).
 
 ## 3. Consequências
 

@@ -59,10 +59,10 @@ describe('Personagem querido na campanha', () => {
 
   it('guarda, troca só o nome e as falas sem perder a arte, e remove tudo', async () => {
     await put({ name: ' Lia ', art: art() }).expect(200);
-    expect(await read()).toEqual({ name: 'Lia', lines: [], art: art() });
+    expect(await read()).toEqual({ name: 'Lia', lines: [], wearing: false, art: art() });
 
     await put({ name: 'Lia', lines: [' Oi! ', '  '] }).expect(200);
-    expect(await read()).toEqual({ name: 'Lia', lines: ['Oi!'], art: art() });
+    expect(await read()).toEqual({ name: 'Lia', lines: ['Oi!'], wearing: false, art: art() });
 
     // sem falas no corpo, as guardadas continuam
     await put({ name: 'Bia' }).expect(200);
@@ -70,6 +70,33 @@ describe('Personagem querido na campanha', () => {
 
     await http.delete('/partner-character').expect(200);
     expect(await read()).toBeNull();
+  });
+
+  it('põe e tira o acessório sem mexer no resto', async () => {
+    const accessory = {
+      name: 'Flor',
+      avatar: webp('a'),
+      face: webp('f'),
+      portrait: webp('p'),
+      idle: webp('i'),
+      gesture: webp('g'),
+    };
+    await put({ name: 'Lia', lines: ['Oi!'], art: art({ accessory }) }).expect(200);
+    await put({ name: 'Lia', wearing: true }).expect(200);
+    expect(await read()).toEqual({
+      name: 'Lia',
+      lines: ['Oi!'],
+      wearing: true,
+      art: art({ accessory }),
+    });
+    // mudar o nome não tira o acessório
+    await put({ name: 'Bia' }).expect(200);
+    expect(await read()).toMatchObject({ wearing: true });
+    await put({ name: 'Bia', wearing: false }).expect(200);
+    expect(await read()).toMatchObject({ wearing: false });
+
+    const broken = art({ accessory: { ...accessory, idle: 'https://exemplo.com/a.webp' } });
+    await put({ name: 'Bia', art: broken }).expect(400);
   });
 
   it('recusa o que não é WebP embutido, arte incompleta e nome vazio', async () => {

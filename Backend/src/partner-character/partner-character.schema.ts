@@ -10,6 +10,16 @@ export interface PartnerSheet {
   fps: number;
 }
 
+/** Um acessório que se põe e tira (uma flor no cabelo): só a peça, em fundo transparente, no mesmo quadro de cada imagem. */
+export interface PartnerAccessory {
+  name: string;
+  avatar: string;
+  face: string;
+  portrait: string;
+  idle: string;
+  gesture: string;
+}
+
 /** As imagens vêm embutidas (`data:image/webp;base64,…`): nenhuma vira arquivo público do site. */
 export interface PartnerArt {
   /** pintura de corpo inteiro, como a do herói */
@@ -21,6 +31,7 @@ export interface PartnerArt {
   idle: PartnerSheet;
   gesture: PartnerSheet;
   anchor: { x: number; y: number; width: number; height: number };
+  accessory?: PartnerAccessory;
 }
 
 /**
@@ -38,6 +49,10 @@ export class PartnerCharacter {
   /** Falas escritas pela pessoa. Vazio: o app usa as dele. */
   @Prop({ type: [String], default: [] })
   lines!: string[];
+
+  /** O acessório da arte está posto. */
+  @Prop({ type: Boolean, default: false })
+  wearing!: boolean;
 
   @Prop({ type: Object, required: true })
   art!: PartnerArt;

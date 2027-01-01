@@ -121,6 +121,7 @@ describe('Personagem querido no acampamento', () => {
 
     resetAdventureState();
     const calm = await open(camp(quiet));
+    expect(calm.find('.camp-partner .camp-face img').attributes('src')).toBe(partner.art.portrait);
     expect(calm.find('.camp-partner').text()).toContain('Lia');
     expect(calm.find('.camp-partner').text()).toContain(PARTNER_LINES[2]);
   });

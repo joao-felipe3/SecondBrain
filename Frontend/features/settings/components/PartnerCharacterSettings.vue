@@ -6,7 +6,7 @@
       não muda a história. O nome, as falas e as imagens ficam só no seu servidor.
     </p>
     <form v-if="art" @submit.prevent="save">
-      <img :src="art.face" alt="" />
+      <PartnerImage class="face" :partner="{ art, wearing: partner?.wearing }" part="face" />
       <label>
         Nome
         <input v-model="name" type="text" maxlength="40" required autocomplete="off" />
@@ -36,6 +36,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { apiErrorMessage } from '~/composables/api/http';
+import PartnerImage from '~/features/hero/components/PartnerImage.vue';
 import {
   readPartnerFile,
   usePartnerCharacter,
@@ -150,7 +151,7 @@ form {
   gap: 0.6rem 0.8rem;
   align-items: center;
 }
-img {
+.face {
   width: 64px;
   height: 64px;
   border: 2px solid #6a4520;

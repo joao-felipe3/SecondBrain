@@ -1,10 +1,12 @@
 """
 Junta a arte do personagem querido da campanha num arquivo só, para enviar em Configurações → Jogo (ADR-053).
 
-    python scripts/partner-character/pack.py <pasta> <arquivo.json> --face 514 388 125 [--name Nome]
+    python scripts/partner-character/pack.py <pasta> <arquivo.json> --face 514 388 125 [--name Nome] [--accessory Nome]
 
 A pasta tem `avatar.png` (2:3, a pintura), `portrait.png` (96×96), `idle.webp` e `gesture.webp` (quadros de 128×128 lado a
-lado, pés na linha 120, olhando para a esquerda). `--face` é o centro e o meio lado do rosto na pintura. Pasta e arquivo
+lado, pés na linha 120, olhando para a esquerda). Com `--accessory Nome`, entra também uma peça que se põe e tira:
+`accessory-avatar.png`, `accessory-portrait.png`, `accessory-idle.webp` e `accessory-gesture.webp`, só com a peça, em fundo
+transparente e no mesmo tamanho das outras. `--face` é o centro e o meio lado do rosto na pintura. Pasta e arquivo
 ficam FORA do git: o repositório é público, e a arte retrata alguém de verdade.
 """
 from __future__ import annotations
@@ -46,6 +48,7 @@ def main() -> int:
     parser.add_argument("out", type=Path)
     parser.add_argument("--face", type=int, nargs=3, required=True, metavar=("X", "Y", "MEIO_LADO"))
     parser.add_argument("--name", default="")
+    parser.add_argument("--accessory", default="")
     args = parser.parse_args()
     out = args.out.resolve()
     if would_be_committed(out):
@@ -53,10 +56,14 @@ def main() -> int:
 
     avatar = Image.open(args.folder / "avatar.png").convert("RGB")
     x, y, half = args.face
-    face = avatar.crop((x - half, y - half, x + half, y + half)).resize((192, 192), Image.LANCZOS)
+    box = (x - half, y - half, x + half, y + half)
+
+    def face(image: Image.Image) -> Image.Image:
+        return image.crop(box).resize((192, 192), Image.LANCZOS)
+
     art = {
         "avatar": embed(avatar, quality=86),
-        "face": embed(face, quality=88),
+        "face": embed(face(avatar), quality=88),
         "portrait": embed(Image.open(args.folder / "portrait.png").convert("RGBA"), lossless=True),
     }
     for action, fps in FPS.items():
@@ -65,6 +72,18 @@ def main() -> int:
         if action == "idle":
             left, top, right, _ = sheet.crop((0, 0, FRAME, FRAME)).getbbox()
             art["anchor"] = {"x": FRAME // 2, "y": GROUND, "width": right - left, "height": GROUND - top}
+    if args.accessory:
+        pieces = {part: args.folder / f"accessory-{part}.png" for part in ("avatar", "portrait")}
+        pieces |= {part: args.folder / f"accessory-{part}.webp" for part in FPS}
+        images = {part: Image.open(path).convert("RGBA") for part, path in pieces.items()}
+        if images["avatar"].size != avatar.size:
+            sys.exit("erro: accessory-avatar.png precisa ter o tamanho de avatar.png")
+        art["accessory"] = {
+            "name": args.accessory,
+            "avatar": embed(images["avatar"], quality=88),
+            "face": embed(face(images["avatar"]), quality=88),
+            **{part: embed(images[part], lossless=True) for part in ("portrait", *FPS)},
+        }
     data = {"type": "secondbrain-partner-character", "version": 1, "name": args.name, "art": art}
     out.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     print(f"{out}: {out.stat().st_size // 1024} KB")
