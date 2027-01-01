@@ -293,7 +293,7 @@
   max-width: 720px;
   max-height: 100%;
   margin: 0 auto;
-  padding: 10px 16px 16px;
+  padding: 10px 14px 16px;
   overflow-y: auto;
   border-top: 2px solid #9c7240;
   border-radius: 18px 18px 0 0;
@@ -335,20 +335,27 @@
   gap: 8px;
 }
 
+/* quatro itens cabem numa linha só, sem deixar um sozinho embaixo */
+@media (min-height: 501px) {
+  .more-grid.in-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .more-tile {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 74px;
-  padding: 6px;
+  gap: 4px;
+  min-height: 62px;
+  padding: 4px 0;
   border: 1px solid rgba(198, 150, 82, 0.36);
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(66, 41, 24, 0.85), rgba(37, 22, 13, 0.92));
   color: inherit;
-  font: 500 0.83rem/1.2 var(--font-guild-body);
+  font: 500 0.78rem/1.2 var(--font-guild-body);
   text-decoration: none;
 }
 
