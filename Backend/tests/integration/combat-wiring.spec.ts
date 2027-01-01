@@ -9,6 +9,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Types, type Connection } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
+import { POMODORO_DAMAGE } from '@src/rpg/rules/rpg-generator.util';
 
 jest.setTimeout(120_000);
 
@@ -113,6 +114,64 @@ describe('Combate ligado de ponta a ponta (Fase 10)', () => {
     await act('finish', { completed: false });
     expect(await hpOf(taskId)).toBeGreaterThan(900);
     expect((await state())?.extra.combatActive).toBe(false);
+  });
+
+  it('nem o foco nem o crítico derrotam: só a tarefa concluída', async () => {
+    const taskId = await seedEnemy({ currentHp: 5 });
+    await start(taskId);
+    await rewind(60);
+    const { body } = await act('tick');
+    expect([body.entity.currentHp, body.entity.status]).toEqual([1, 'active']);
+    const strike = await http
+      .post(`/combat/critical-strike/checklist/${USER}`)
+      .send({ taskId, stepId: 'passo-1' })
+      .expect(201);
+    expect(strike.body).toMatchObject({ applied: true, currentHp: 1, defeated: false });
+  });
+
+  it('com a tarefa aberta, o inimigo caído se levanta e a vida acompanha os pomodoros planejados', async () => {
+    const created = await http
+      .post('/tasks')
+      .send({
+        userId: USER,
+        name: 'Ler o capítulo',
+        deadline: '2026-12-31T18:00:00.000Z',
+        pomodorosPlanned: 2,
+        difficult: 1,
+      })
+      .expect(201);
+    const taskId = String(created.body._id);
+    const enemies = conn.collection('rpg_entities');
+    const put = (fields: Record<string, unknown>) =>
+      enemies.updateOne(
+        { userId: USER, taskId },
+        {
+          $set: {
+            kind: 'encounter',
+            narrativeTitle: 'Golem',
+            monsterType: 'golem',
+            monsterName: 'Golem',
+            ...fields,
+          },
+        },
+        { upsert: true },
+      );
+
+    await put({ maxHp: 110, currentHp: 0, status: 'defeated' });
+    const full = (await start(taskId)).body.entity;
+    // dois pomodoros inteiros não acabam com ele
+    expect(full.maxHp).toBeGreaterThan(2 * POMODORO_DAMAGE);
+    expect([full.currentHp, full.status]).toEqual([full.maxHp, 'active']);
+
+    // um inimigo ferido de antes guarda a proporção
+    await put({ maxHp: 100, currentHp: 50 });
+    const hurt = (await start(taskId)).body.entity;
+    expect([hurt.maxHp, hurt.currentHp]).toEqual([full.maxHp, full.maxHp / 2]);
+
+    await http.patch(`/tasks/${taskId}/conclude`).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(await hpOf(taskId)).toBe(0);
+    expect((await start(taskId)).body.entity.status).toBe('defeated');
   });
 
   it('app fechado não vira dano: o tempo creditado de uma vez tem teto', async () => {

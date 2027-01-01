@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { CharacterService } from '../../gamification/services/character.service';
+import { hpAfterDamage } from '../../rpg/rules/rpg-generator.util';
 import { RpgEntity } from '../../rpg/schemas/rpg-entity.schema';
 import { BossGateService } from '../../rpg/services/boss-gate.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
@@ -98,10 +99,7 @@ export class CriticalStrikeService {
 
     const bonus = hasTacticalBreak ? TACTICAL_BREAK_BONUS : 0;
     const damage = Math.max(1, Math.round(entity.maxHp * (CRITICAL_STRIKE_HP_FRACTION + bonus)));
-    entity.currentHp = Math.max(0, entity.currentHp - damage);
-    if (entity.currentHp === 0) {
-      entity.status = 'defeated';
-    }
+    entity.currentHp = hpAfterDamage(entity.currentHp, damage);
     await entity.save();
 
     await this.strikeLogModel.create({
@@ -122,7 +120,7 @@ export class CriticalStrikeService {
       damage,
       currentHp: entity.currentHp,
       maxHp: entity.maxHp,
-      defeated: entity.status === 'defeated',
+      defeated: false,
     };
     this.realtime.emitCriticalStrike(userId, payload);
 
@@ -133,7 +131,7 @@ export class CriticalStrikeService {
       taskId: entity.taskId,
       currentHp: entity.currentHp,
       maxHp: entity.maxHp,
-      defeated: entity.status === 'defeated',
+      defeated: false,
     };
   }
 

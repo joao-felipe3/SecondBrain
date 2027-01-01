@@ -10,6 +10,7 @@ import {
 import { CharacterService } from '../../gamification/services/character.service';
 import { interruptionCauseKey } from '../../gamification/rules/vitals';
 import { EnergyReaderService } from '../../gamification/services/energy-reader.service';
+import { computeMaxHp, hpAfterDamage } from '../../rpg/rules/rpg-generator.util';
 import { RpgEntity } from '../../rpg/schemas/rpg-entity.schema';
 import { BossGateService } from '../../rpg/services/boss-gate.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
@@ -218,8 +219,7 @@ export class CombatService {
     const damage = session.gateLocked ? 0 : Math.max(0, Math.round(dps * deltaSec));
     if (!damage || !entity || entity.status !== 'active') return;
     session.damageDealt += damage;
-    entity.currentHp = Math.max(0, entity.currentHp - damage);
-    if (entity.currentHp === 0) entity.status = 'defeated';
+    entity.currentHp = hpAfterDamage(entity.currentHp, damage);
     await entity.save();
     this.realtime.emitDamage(session.userId, {
       userId: session.userId,
@@ -253,6 +253,27 @@ export class CombatService {
     return true;
   }
 
+  /**
+   * Ajusta a vida do inimigo ao plano atual da tarefa, guardando a proporção já perdida. Com a tarefa ainda aberta, um
+   * inimigo caído (tarefa reaberta, ou derrotado pelo tempo de foco antes da vida nova) se levanta inteiro.
+   */
+  private async fitToTask(entity: RpgEntity): Promise<void> {
+    const task = await this.tasks?.findById(entity.taskId).catch(() => null);
+    if (!task || task.isConcluded || task.status === 'done') return;
+    const maxHp = computeMaxHp(
+      { difficulty: task.difficult, pomodorosPlanned: task.pomodorosPlanned },
+      entity.kind,
+    );
+    const fallen = entity.status === 'defeated';
+    if (!fallen && entity.maxHp === maxHp) return;
+    entity.currentHp = fallen
+      ? maxHp
+      : Math.max(1, Math.round((entity.currentHp / entity.maxHp) * maxHp));
+    entity.maxHp = maxHp;
+    entity.status = 'active';
+    await entity.save();
+  }
+
   async getState(userId: string = DEFAULT_USER_ID): Promise<CombatSnapshot> {
     const { session, ctx, entity } = await this.load(userId);
     return this.toSnapshot(session, entity, ctx);
@@ -265,6 +286,8 @@ export class CombatService {
       this.entityModel.findOne({ taskId: String(input.taskId) }).exec(),
       this.resolveContext(userId),
     ]);
+
+    if (entity) await this.fitToTask(entity);
 
     // o portão trava só o enfrentamento na arena: o foco e a tarefa seguem normalmente
     const gate =

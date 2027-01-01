@@ -250,7 +250,6 @@ export class RpgQueueService implements OnApplicationBootstrap {
             monsterName,
             monsterType,
             flavorText,
-            maxHp,
             gates,
             generationVersion: claimed.generationVersion,
             generationSource,
@@ -260,6 +259,7 @@ export class RpgQueueService implements OnApplicationBootstrap {
           $setOnInsert: {
             userId: claimed.userId,
             taskId: claimed.taskId,
+            maxHp,
             currentHp: maxHp,
             status: 'active',
           },
@@ -308,7 +308,6 @@ export class RpgQueueService implements OnApplicationBootstrap {
               monsterName: proc.monsterName,
               monsterType: proc.monsterType,
               flavorText: proc.flavorText,
-              maxHp,
               gates,
               generationVersion: claimed.generationVersion,
               generationSource: 'procedural',
@@ -318,6 +317,7 @@ export class RpgQueueService implements OnApplicationBootstrap {
             $setOnInsert: {
               userId: claimed.userId,
               taskId: claimed.taskId,
+              maxHp,
               currentHp: maxHp,
               status: 'active',
             },
@@ -367,7 +367,6 @@ export class RpgQueueService implements OnApplicationBootstrap {
     existing.monsterName = proc.monsterName;
     existing.monsterType = proc.monsterType;
     existing.flavorText = proc.flavorText;
-    existing.maxHp = proc.maxHp;
     existing.gates = proc.gates;
     existing.validatedEntity = proc as unknown as Record<string, unknown>;
     return existing.save();

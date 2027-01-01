@@ -34,6 +34,9 @@ A verificação da fase mostrou peças prontas e testadas isoladamente, mas não
 - **O Modo Foco fala com o combate por REST**, em fila (uma ação de cada vez). O socket `/combat` só traz o que o
   servidor decide sozinho: dano, crítico e interrupção.
 - **Fim de pomodoro não derrota o inimigo.** Só a tarefa real concluída derrota (ouvinte de `task.completed`).
+  Correção de 31/12/2026: o tempo de foco e o crítico também derrotavam, porque a vida (95 a 460) acabava nos primeiros
+  minutos. Agora eles deixam o inimigo com pelo menos 1 de vida, a vida máxima dura os pomodoros planejados
+  (`computeMaxHp`) e, ao começar um foco numa tarefa ainda aberta, um inimigo caído se levanta com a vida cheia.
 - **Tempo creditado por tick tem teto** (`MAX_TICK_SECONDS`): app fechado não vira dano.
 - **Pausar não é falta.** Perde Sanidade só quem registra interrupção ou quebra o combo.
 - **O servidor decide o Recuo ao Acampamento** (ouve `game.reward_granted` e confere após drenar Sanidade); a tela só
