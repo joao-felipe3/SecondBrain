@@ -6,7 +6,7 @@ import { GameLedgerService } from '../gamification/services/game-ledger.service'
 import { LifeAreasService } from '../life-areas/life-areas.service';
 import { NOTE_LIMITS } from '../notes/note.schema';
 import { NotesService } from '../notes/notes.service';
-import type { ProjectRecord } from '../projects/domain/project.types';
+import type { ProjectPatch, ProjectRecord } from '../projects/domain/project.types';
 import { ensureRoutineProject } from '../projects/domain/routine-project';
 import { ProjectRepository } from '../projects/repositories/project.repository';
 import { DayPlanService } from '../projects/services/planning/day-plan.service';
@@ -39,6 +39,15 @@ const MINUTE_MS = 60_000;
 const EDITOR = 'claude';
 /** A cor com que o app abre um projeto novo. */
 const PROJECT_COLOR = '#D2B48C';
+const PROJECT_STATE: Record<string, string> = {
+  active: 'em andamento',
+  pending: 'pendente',
+  'in-progress': 'em andamento',
+  completed: 'concluído',
+  archived: 'arquivado',
+};
+/** Concluir pede o desfecho nas Crônicas, e arquivar tira as tarefas do mural: os dois são só no app. */
+const OPEN_STATES = { pendente: 'pending', 'em andamento': 'in-progress' } as const;
 
 export interface TaskSearch {
   text?: string;
@@ -71,6 +80,15 @@ export interface NewProject {
   deadline: string;
   area?: string;
 }
+/** O que não vier fica como está. `area: null` tira a área. */
+export interface ProjectChanges {
+  name?: string;
+  description?: string;
+  start?: string;
+  deadline?: string;
+  state?: keyof typeof OPEN_STATES;
+  area?: string | null;
+}
 export interface NewNote {
   title: string;
   body: string;
@@ -100,6 +118,20 @@ function noonOf(day: string): Date {
     throw new BadRequestException('Esse dia não existe.');
   }
   return noon;
+}
+
+/** Início e prazo de projeto são datas de calendário: o dia vem do texto, sem deslocar pelo fuso. */
+const calendarDay = (date: Date) => new Date(date).toISOString().slice(0, 10);
+
+function refuseBackwards(start: string, deadline: string): void {
+  if (noonOf(deadline) < noonOf(start)) {
+    throw new BadRequestException('O prazo vem antes do início.');
+  }
+}
+
+function refuseRepeated(projects: ProjectRecord[], name: string): void {
+  const same = projects.find((one) => plain(one.name) === plain(name));
+  if (same) throw new BadRequestException(`Já existe um projeto chamado "${same.name}".`);
 }
 
 /** O passo que continua com o mesmo texto continua marcado. */
@@ -220,7 +252,7 @@ export class AssistantService {
     const [projects, open] = await Promise.all([this.projects.find(), this.openTasks()]);
     return projects.map(({ id, name, status }) => ({
       nome: name,
-      situacao: status,
+      situacao: PROJECT_STATE[status] ?? status,
       tarefasAbertas: open.filter(({ project }) => String(project) === id).length,
     }));
   }
@@ -228,11 +260,8 @@ export class AssistantService {
   /** Nasce como o criado na Biblioteca: sem objetivo, etapas nem ondas, que a pessoa preenche no app. */
   async createProject(userId: string, { name, description, start, deadline, area }: NewProject) {
     const from = start ?? localDayKey(new Date(), await this.tzOf(userId));
-    if (noonOf(deadline) < noonOf(from)) {
-      throw new BadRequestException('O prazo vem antes do início.');
-    }
-    const same = (await this.projects.find()).find((one) => plain(one.name) === plain(name));
-    if (same) throw new BadRequestException(`Já existe um projeto chamado "${same.name}".`);
+    refuseBackwards(from, deadline);
+    refuseRepeated(await this.projects.find(), name);
     const chosen = area ? pick(await this.areas.list(userId), area, 'área') : null;
     const created = await this.projects.create({
       name,
@@ -245,6 +274,48 @@ export class AssistantService {
       ...(chosen ? { areaId: chosen.id } : {}),
     });
     return { criado: created.name, inicio: from, prazo: deadline, area: chosen?.name ?? null };
+  }
+
+  async updateProject(userId: string, current: string, changes: ProjectChanges) {
+    const { name, description, start, deadline, state, area } = changes;
+    const [projects, areas] = await Promise.all([this.projects.find(), this.areas.list(userId)]);
+    const project = pick(projects, current, 'projeto');
+    if (project.kind === 'routine') {
+      throw new BadRequestException('O Cotidiano é o projeto padrão das tarefas avulsas e não muda.');
+    }
+    if (name !== undefined) {
+      refuseRepeated(
+        projects.filter(({ id }) => id !== project.id),
+        name,
+      );
+    }
+    if (start || deadline) {
+      refuseBackwards(
+        start ?? calendarDay(project.startDate),
+        deadline ?? calendarDay(project.deadline),
+      );
+    }
+    const patch: ProjectPatch = {
+      ...(name !== undefined ? { name } : {}),
+      ...(description !== undefined ? { description } : {}),
+      ...(start ? { startDate: new Date(start) } : {}),
+      ...(deadline ? { deadline: new Date(deadline) } : {}),
+      ...(state ? { status: OPEN_STATES[state] } : {}),
+      ...(area !== undefined ? { areaId: area ? pick(areas, area, 'área').id : null } : {}),
+    };
+    if (!Object.keys(patch).length) throw new BadRequestException('Diga o que mudar.');
+    const saved = await this.projects.update(project.id, patch);
+    if (!saved) throw new NotFoundException('Este projeto não existe mais.');
+    return {
+      mudado: {
+        nome: saved.name,
+        descricao: saved.description,
+        inicio: calendarDay(saved.startDate),
+        prazo: calendarDay(saved.deadline),
+        situacao: PROJECT_STATE[saved.status] ?? saved.status,
+        area: areas.find(({ id }) => id === saved.areaId)?.name ?? null,
+      },
+    };
   }
 
   async readTask(userId: string, id: string) {
