@@ -50,7 +50,8 @@ public class NoticesService extends FirebaseMessagingService {
             tag,
             notice.optString("title"),
             notice.optString("body"),
-            url
+            url,
+            data
         )
             // um aviso que só troca o anterior da mesma `tag` não toca de novo
             .setOnlyAlertOnce(!notice.optBoolean("renotify") && !data.has("reminderKey"));

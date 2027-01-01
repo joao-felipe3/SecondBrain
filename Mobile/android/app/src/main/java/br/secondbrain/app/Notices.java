@@ -20,14 +20,35 @@ final class Notices {
 
     private Notices() {}
 
-    static NotificationCompat.Builder builder(Context context, String tag, String title, String body, String url) {
+    /** `data` é o que veio com o aviso, ou nulo. */
+    static NotificationCompat.Builder builder(
+        Context context,
+        String tag,
+        String title,
+        String body,
+        String url,
+        JSONObject data
+    ) {
+        JSONObject about = data == null ? new JSONObject() : data;
+        JSONObject timer = about.optJSONObject("timer");
+        boolean plain = about.optBoolean("plain");
+        NoticeLook look = NoticeLook.of(tag, timer == null ? "" : timer.optString("kind"), plain);
+        // no lembrete, o que importa é o nome da tarefa, que vem no texto
+        boolean named = !plain && !about.optString("reminderKey").isEmpty() && !body.isEmpty();
+        String heading = named ? body : title;
+        String detail = named ? title : body;
         NotificationChannel channel = new NotificationChannel(CHANNEL, "Avisos", NotificationManager.IMPORTANCE_HIGH);
         context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
         return new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notice)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setColor(look.subject.color)
+            .setSubText(look.subject.label.isEmpty() ? null : look.subject.label)
+            // a pulseira e o leitor de tela leem daqui
+            .setContentTitle(heading)
+            .setContentText(detail)
+            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(NoticeView.small(context, look, heading, detail))
+            .setCustomBigContentView(NoticeView.big(context, look, heading, detail))
             .setContentIntent(open(context, tag, "", url))
             .setAutoCancel(true);
     }

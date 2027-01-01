@@ -163,6 +163,7 @@ describe('PushService.sendTest', () => {
     const { service } = setup({ settings: { pushNotificationsEnabled: true, privateMode: true } });
     const discreet = { title: 'Vencimento', body: 'Um registro seu está para vencer.' };
     await service.sendPush('u', { title: 'Aluguel vence hoje', body: 'x', discreet }, NOON);
-    expect(JSON.parse(String(send.mock.calls[0][1]))).toEqual(discreet);
+    // `plain`: o desenho do aviso no celular também não conta o assunto
+    expect(JSON.parse(String(send.mock.calls[0][1]))).toEqual({ ...discreet, data: { plain: true } });
   });
 });

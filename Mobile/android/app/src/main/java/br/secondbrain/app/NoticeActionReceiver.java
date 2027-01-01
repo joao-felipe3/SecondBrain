@@ -126,7 +126,7 @@ public class NoticeActionReceiver extends BroadcastReceiver {
         String body = "Missão concluída. Sua nota ajusta a previsão de energia.";
         try {
             JSONObject data = new JSONObject().put("rpeKey", key).put("url", url);
-            NotificationCompat.Builder builder = Notices.builder(context, tag, title, body, url).setSilent(true);
+            NotificationCompat.Builder builder = Notices.builder(context, tag, title, body, url, data).setSilent(true);
             Notices.addButtons(context, builder, tag, data);
             NoticeWidget.show(context, tag, title, body, data);
             Notices.post(context, tag, builder);
@@ -143,6 +143,6 @@ public class NoticeActionReceiver extends BroadcastReceiver {
             ? "Sem contato com o servidor. Confira a internet e a VPN e toque de novo no botão."
             : "Toque para abrir o app.";
         String tag = "reminder-problem";
-        Notices.post(context, tag, Notices.builder(context, tag, title, body, url));
+        Notices.post(context, tag, Notices.builder(context, tag, title, body, url, null));
     }
 }

@@ -419,7 +419,8 @@ public class GuardianService extends Service {
             for (int i = 0; notices != null && i < notices.length(); i++) {
                 JSONObject notice = notices.getJSONObject(i);
                 String tag = "quota-" + notice.optString("category");
-                Notices.post(this, tag, Notices.builder(this, tag, notice.optString("title"), notice.optString("message"), null));
+                String title = notice.optString("title");
+                Notices.post(this, tag, Notices.builder(this, tag, title, notice.optString("message"), null, null));
             }
         } catch (JSONException notJson) {
             // a resposta sem corpo não traz aviso

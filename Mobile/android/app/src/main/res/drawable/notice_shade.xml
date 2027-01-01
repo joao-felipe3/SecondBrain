@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Escurece o lado do texto, para ele ser lido em cima de qualquer cena. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="0"
+        android:centerColor="#991C0D05"
+        android:endColor="#001C0D05"
+        android:startColor="#EB1C0D05" />
+</shape>

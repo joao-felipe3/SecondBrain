@@ -315,7 +315,12 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
       expect(last()).toEqual({ title: 'Prazo', body: '"Terapia" vence hoje.', tag: 't-1' });
       settingsData = { ...settingsData, privateMode: true };
       await service.sendPush('default-user', payload, at1400);
-      expect(last()).toEqual({ title: 'Prazo', body: '1 missão vence hoje.', tag: 't' });
+      expect(last()).toEqual({
+        title: 'Prazo',
+        body: '1 missão vence hoje.',
+        tag: 't',
+        data: { plain: true },
+      });
     });
   });
 
