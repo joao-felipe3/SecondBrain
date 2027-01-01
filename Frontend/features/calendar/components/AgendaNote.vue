@@ -24,7 +24,7 @@
 import { computed } from 'vue';
 import { DUE_KINDS } from '~/composables/utils/dueItems';
 import {
-  commitmentHours,
+  commitmentDetails,
   opensCard,
   type CalendarItem,
 } from '~/features/calendar/composables/calendarDays';
@@ -38,7 +38,7 @@ const PRIORITY_LABEL = { high: 'Prioridade alta', medium: 'Prioridade média', l
 
 const subtitle = computed(() => {
   const { item } = props;
-  if (item.commitment) return commitmentHours(item.commitment);
+  if (item.commitment) return commitmentDetails(item.commitment);
   if (item.due) return `Vencimento · ${DUE_KINDS[item.due.kind].title}`;
   if (item.kind === 'task' || item.kind === 'habit') {
     const kind = item.kind === 'habit' ? 'Hábito' : PRIORITY_LABEL[item.priority ?? 'low'];

@@ -10,6 +10,7 @@ import type { Connection } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
 import { AnchorNoticesService } from '@src/closed-app-notices/anchor-notices.service';
+import { CommitmentNoticesService } from '@src/closed-app-notices/commitment-notices.service';
 import { KitchenNoticesService } from '@src/closed-app-notices/kitchen-notices.service';
 import { RunningSessionsService } from '@src/closed-app-notices/running-sessions.service';
 import { IfThenRulesService } from '@src/monitoring/services/if-then-rules.service';
@@ -92,6 +93,128 @@ describe('Avisos com o app fechado', () => {
   /** Um toque num botão do aviso, sem sessão. */
   const tap = (action: string, key = lastData().actionKey) =>
     http.post('/notice-actions').send({ key, action });
+
+  describe('compromissos', () => {
+    const dentist = {
+      name: 'Dentista',
+      date: DAY,
+      startMinute: 14 * 60,
+      durationMinutes: 60,
+      place: 'Rua das Flores, 10',
+      noticeMinutes: 60,
+    };
+    const mark = async (body: object = {}) => {
+      clockAt('08:00');
+      const { body: saved } = await http
+        .post('/commitments')
+        .send({ ...dentist, ...body })
+        .expect(201);
+      return (saved as { id: string }).id;
+    };
+    const change = (id: string, body: object) => http.patch(`/commitments/${id}`).send(body).expect(200);
+    /** Chega a hora: confere quem avisar e entrega. */
+    const sweepAt = async (clock: string, day?: string) => {
+      clockAt(clock, day);
+      await app.get(CommitmentNoticesService).sweep();
+      await deliver();
+    };
+    beforeEach(inBrasilia);
+
+    it('avisa uma vez, na antecedência escolhida, com a hora e o lugar', async () => {
+      const id = await mark();
+      await sweepAt('12:59');
+      expect(send).not.toHaveBeenCalled();
+      await sweepAt('13:00');
+      await sweepAt('13:01');
+      expect(send).toHaveBeenCalledTimes(1);
+      const [userId, payload, , options] = send.mock.calls[0];
+      expect(userId).toBe(USER);
+      expect(payload).toMatchObject({
+        title: 'Dentista em 1 h',
+        body: '14:00 às 15:00 · Rua das Flores, 10',
+        tag: `commitment-${id}`,
+        data: { url: `/calendar?dia=${DAY}` },
+      });
+      expect(JSON.stringify(payload.discreet)).not.toMatch(/Dentista|Flores/);
+      expect(options).toEqual({ chosenTime: true, ttlSeconds: 70 * 60 });
+    });
+
+    it('sem aviso, apagado ou com o aviso tirado, não sai nada', async () => {
+      await mark({ noticeMinutes: null });
+      const erased = await mark();
+      await http.delete(`/commitments/${erased}`).expect(200);
+      const muted = await mark();
+      await change(muted, { noticeMinutes: null });
+      await sweepAt('13:00');
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('com a hora mudada, avisa de novo na hora nova', async () => {
+      const id = await mark();
+      await sweepAt('13:00');
+      clockAt('13:05');
+      await change(id, { startMinute: 16 * 60 });
+      await sweepAt('14:59');
+      expect(send).toHaveBeenCalledTimes(1);
+      await sweepAt('15:00');
+      expect(titles()).toEqual(['Dentista em 1 h', 'Dentista em 1 h']);
+    });
+
+    it('mudou depois de entrar na fila: o aviso antigo não sai', async () => {
+      const id = await mark();
+      clockAt('13:00');
+      await app.get(CommitmentNoticesService).sweep();
+      await change(id, { startMinute: 18 * 60 });
+      await deliver();
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('com o servidor desligado na hora, diz quanto falta, e desiste depois que começou', async () => {
+      await mark();
+      await sweepAt('13:40');
+      expect(titles()).toEqual(['Dentista em 20 min']);
+      await mark({ name: 'Aula' });
+      await sweepAt('14:11');
+      expect(titles()).toHaveLength(1);
+    });
+
+    it('marcado com a hora do aviso já passada, não avisa na cara de quem marcou', async () => {
+      const id = await mark();
+      clockAt('13:30');
+      await change(id, { note: 'Levar o exame' });
+      await sweepAt('13:31');
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('na véspera e na hora, também perto da meia-noite', async () => {
+      await mark({ name: 'Voo', date: '2026-12-30', startMinute: 15, noticeMinutes: 1440 });
+      await mark({ name: 'Ligação', date: DAY, startMinute: 23 * 60 + 50, noticeMinutes: 0 });
+      await sweepAt('23:50');
+      expect(titles()).toEqual(['Ligação agora']);
+      await sweepAt('00:15', '2026-12-29');
+      expect(titles().at(-1)).toBe('Voo amanhã às 00:15');
+    });
+
+    it('numa série, avisa em cada dia, menos no que foi apagado', async () => {
+      const id = await mark({ name: 'Terapia', repeat: { unit: 'week', every: 1 } });
+      await http.delete(`/commitments/${id}?on=2027-01-04&scope=one`).expect(200);
+      await sweepAt('13:00');
+      await sweepAt('13:00', '2027-01-04');
+      await sweepAt('13:00', '2027-01-11');
+      expect(send.mock.calls.map(([, { data }]) => data.url)).toEqual([
+        `/calendar?dia=${DAY}`,
+        '/calendar?dia=2027-01-11',
+      ]);
+    });
+
+    it('sem conseguir falar com o serviço de avisos, tenta de novo', async () => {
+      await mark();
+      send.mockResolvedValueOnce({ sent: 0, deferred: false, reason: 'unreachable' });
+      await sweepAt('13:00');
+      await sweepAt('13:02');
+      expect(titles()).toEqual(['Dentista em 1 h', 'Dentista em 58 min']);
+    });
+  });
 
   describe('fim do foco e da pausa', () => {
     const focus = { kind: 'focus', secondsLeft: 1500, next: { kind: 'short-break', seconds: 300 } };

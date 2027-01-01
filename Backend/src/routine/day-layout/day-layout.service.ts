@@ -29,6 +29,16 @@ export class DayLayoutService {
     };
   }
 
+  /** Os dias a partir de `from` em que alguma missão já tem lugar. */
+  async daysFrom(userId: string, from: string): Promise<string[]> {
+    const days = await this.model.distinct('day', {
+      userId: String(userId),
+      day: { $gte: String(from) },
+      'placements.0': { $exists: true },
+    });
+    return days.map(String);
+  }
+
   async save(userId: string, dto: SaveDayLayoutDto): Promise<{ day: string }> {
     const { day, placements, resumeAt = null } = dto;
     await this.model
