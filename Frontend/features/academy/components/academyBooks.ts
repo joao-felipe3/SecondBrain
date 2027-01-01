@@ -136,29 +136,6 @@ export const ROOM_STACKS: readonly Lying[][] = [
   ],
 ];
 
-/** Prateleira única do celular: tomos lado a lado, todos na mesma tábua. */
-export function phoneSlots(count: number, base: number, height: number): BookSlot[] {
-  const sizes = [1, 0.9, 0.95, 0.86, 0.93];
-  const widths = [38, 34, 35, 32, 34];
-  let x = 18;
-  return Array.from({ length: count }, (_, i) => {
-    const w = widths[i % widths.length]!;
-    const slot = {
-      x,
-      x0: 0,
-      y0: base,
-      x1: 1,
-      y1: base,
-      w,
-      h: height * sizes[i % sizes.length]!,
-      side: i === 0 ? 7 : 0,
-      top: true,
-    };
-    x += w + 2;
-    return slot;
-  });
-}
-
 export function shelfY(slot: BookSlot, x: number): number {
   return slot.y0 + ((slot.y1 - slot.y0) * (x - slot.x0)) / (slot.x1 - slot.x0);
 }

@@ -1,30 +1,40 @@
 <template>
-  <main class="academy-page" :class="{ 'is-mobile': isPhone }">
-    <h1 class="academy-sr">Academia dos Sábios</h1>
-
+  <RoomWait v-if="isPhone === null" desktop="academy/academia-salao" phone="academy-room" />
+  <main v-else class="academy-page" :class="{ 'is-mobile': isPhone }">
     <div class="academy-stage">
-      <div class="academy-scenery">
-        <img class="academy-art" :src="ART" alt="" decoding="async" />
-      </div>
+      <PhoneAcademyTop
+        v-if="isPhone"
+        :tracks="tracks"
+        :active-id="activeTrack?.id ?? null"
+        :due-counts="dueCounts"
+        :loading="loading"
+        @select="selectTrack"
+        @create="openCreate"
+      />
+      <template v-else>
+        <h1 class="academy-sr">Academia dos Sábios</h1>
+        <div class="academy-scenery">
+          <img class="academy-art" :src="ART" alt="" decoding="async" />
+        </div>
 
-      <div class="academy-shelves">
-        <AcademyShelf
-          :tracks="tracks"
-          :active-id="activeTrack?.id ?? null"
-          :due-counts="dueCounts"
-          :strip="Boolean(isPhone)"
-          @select="selectTrack"
-        />
-        <button
-          type="button"
-          class="pt-btn academy-new-track"
-          aria-label="Nova trilha"
-          @click="openCreate"
-        >
-          {{ isPhone ? '+' : '+ Nova trilha' }}
-        </button>
-        <p v-if="loading" class="academy-shelf-note" role="status">Carregando trilhas…</p>
-      </div>
+        <div class="academy-shelves">
+          <AcademyShelf
+            :tracks="tracks"
+            :active-id="activeTrack?.id ?? null"
+            :due-counts="dueCounts"
+            @select="selectTrack"
+          />
+          <button
+            type="button"
+            class="pt-btn academy-new-track"
+            aria-label="Nova trilha"
+            @click="openCreate"
+          >
+            + Nova trilha
+          </button>
+          <p v-if="loading" class="academy-shelf-note" role="status">Carregando trilhas…</p>
+        </div>
+      </template>
 
       <AcademyRoadmapPanel
         v-if="activeTrack"
@@ -64,23 +74,21 @@
         @practice-changed="loadDueCounts"
       />
 
-      <section v-else class="vel academy-first">
+      <section v-else-if="!loading" class="academy-first" :class="{ vel: !isPhone }">
         <div class="vel-head"><h2>Escolha um tema para dominar</h2></div>
         <p class="vel-empty">
           Cada trilha tem seu próprio tutor, chaves de privacidade, pré-requisitos, links, resumos e
           conversa.
         </p>
         <div class="vel-acts">
-          <button type="button" class="pt-btn is-primary" @click="openCreate">
+          <button type="button" :class="isPhone ? 'ph-btn' : 'pt-btn is-primary'" @click="openCreate">
             Criar primeira trilha
           </button>
         </div>
       </section>
     </div>
 
-    <NuxtLink to="/city" class="academy-back">
-      {{ isPhone ? 'Mapa' : 'Mapa de Athenodora' }}
-    </NuxtLink>
+    <NuxtLink v-if="!isPhone" to="/city" class="academy-back">Mapa de Athenodora</NuxtLink>
 
     <p v-if="error" class="academy-alert" role="alert">{{ error }}</p>
 
@@ -97,6 +105,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import RoomWait from '~/components/phone/RoomWait.vue';
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
@@ -113,6 +122,7 @@ import { useAcademy } from '../composables/useAcademy';
 import AcademyRoadmapPanel from './AcademyRoadmapPanel.vue';
 import AcademyShelf from './AcademyShelf.vue';
 import AcademyTrackForm from './AcademyTrackForm.vue';
+import PhoneAcademyTop from './PhoneAcademyTop.vue';
 
 interface ProjectOptionRaw {
   _id?: string;

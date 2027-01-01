@@ -1,0 +1,405 @@
+.academy-index {
+  --gap: 9px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 744px;
+  min-height: 0;
+  margin: 0 auto;
+  /* embaixo sobra lugar para o medalhão da barra, que passa da borda dela */
+  padding: 13px 12px 17px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  color: #3a2412;
+  font-family: var(--font-guild-body);
+}
+
+.academy-index::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- o cartão da trilha ---------- */
+.trail-card {
+  position: relative;
+  flex: none;
+  padding: 11px 13px 12px;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background:
+    linear-gradient(#fff8e6cc, #f6e7c4cc),
+    url(/imagens/phone/cotton.webp) center / 256px;
+  box-shadow:
+    0 0 0 3px #3a1d0b,
+    0 0 0 4px #c9974877,
+    0 6px 12px #000a;
+}
+
+.trail-seal {
+  position: absolute;
+  top: -5px;
+  right: 12px;
+  width: 46px;
+  height: 58px;
+}
+
+.trail-seal text {
+  fill: #fff3cd;
+  font: 400 13px var(--font-guild-title);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.trail-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 0;
+  padding-right: 58px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+.trail-sub {
+  margin: 2px 0 0;
+  padding-right: 58px;
+  color: #6d4c2c;
+  font-size: 0.76rem;
+}
+
+.trail-path {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  margin: 4px auto 3px;
+}
+
+.trail-path svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.trail-path path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.path-todo {
+  stroke: #a67e48;
+  stroke-width: 2.4;
+  stroke-dasharray: 2 5;
+}
+
+.path-done {
+  stroke: #3f7f4c;
+  stroke-width: 3.4;
+}
+
+.trail-path circle {
+  fill: #fff7e2;
+  stroke: #8a5f2c;
+  stroke-width: 1.6;
+}
+
+.trail-path text {
+  fill: #6b3a12;
+  font: 600 10px var(--font-guild-body);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.trail-path .is-done circle {
+  fill: #4b8a55;
+  stroke: #1f4428;
+}
+
+.trail-path .path-tick {
+  stroke: #fff6dc;
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+}
+
+.trail-path .is-now circle {
+  fill: #b5301c;
+  stroke: #e5b65c;
+  stroke-width: 2.4;
+}
+
+.trail-path .is-now .path-halo {
+  fill: #e0552f33;
+  stroke: none;
+}
+
+.trail-path .is-now text {
+  fill: #fff0cf;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trail-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 7px 7px 11px;
+  border: 1.25px solid #b9482f88;
+  border-radius: 9px;
+  background: #f6dcc0aa;
+}
+
+.trail-now p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #8a3a20;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.trail-now strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: #3a2412;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+.trail-go {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid #e5b65c;
+  border-radius: 10px;
+  background: linear-gradient(#9a3524, #631b11);
+  box-shadow:
+    inset 0 0 0 2px #5a160d,
+    inset 0 0 0 3px #e5b65c88,
+    0 3px 0 #3d0f08;
+  color: #fdeec6;
+  font: 700 0.86rem var(--font-guild-body);
+}
+
+.trail-go svg {
+  width: 15px;
+  height: 15px;
+  fill: currentcolor;
+}
+
+.trail-go:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px #5a160d,
+    inset 0 0 0 3px #e5b65c88;
+}
+
+.trail-go:disabled {
+  opacity: 0.6;
+}
+
+.trail-go.is-plain {
+  border-color: #a67e48;
+  background: #fff8e6;
+  box-shadow: 0 3px 0 #c9a566;
+  color: #6b1a10;
+}
+
+.trail-blank {
+  margin: 12px 0;
+  font-size: 0.88rem;
+}
+
+.trail-start {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ---------- o índice ---------- */
+.index-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: #ffe9bd;
+  font: 400 0.98rem/1.1 var(--font-guild-title);
+  text-shadow: 0 2px 5px #000;
+}
+
+/* um ramo de latão de cada lado */
+.index-heading::before,
+.index-heading::after {
+  content: '';
+  width: 54px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='16'%3E%3Cg fill='none' stroke='%23e0b566' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M2 8H38'/%3E%3Cpath d='M14 8q2-6 8-6q-2 6-8 6M24 8q2 6 8 6q-2-6-8-6M34 8q2-6 8-6q-2 6-8 6'/%3E%3Ccircle cx='48' cy='8' r='2.5' fill='%23e0b566'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.index-heading::before {
+  transform: scaleX(-1);
+}
+
+.index-grid {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(52px, 1fr);
+  gap: calc(var(--gap) - 1px) 9px;
+  max-height: 340px;
+}
+
+.index-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 3px 6px 3px 12px;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background:
+    linear-gradient(#fff6e0cc, #f1deb4cc),
+    url(/imagens/phone/cotton.webp) center / 256px;
+  box-shadow: 0 3px 6px #0009;
+  text-align: left;
+}
+
+.index-tile:active {
+  transform: translateY(2px);
+}
+
+.tile-text {
+  min-width: 0;
+}
+
+.tile-title,
+.tile-status {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-title {
+  font-size: 0.87rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tile-status {
+  color: #6d4c2c;
+  font-size: 0.73rem;
+  line-height: 1.3;
+}
+
+.is-hot .tile-status {
+  color: #9a2413;
+  font-weight: 600;
+}
+
+.tile-count {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 40% 30%, #d8452f, #8d1a10);
+  box-shadow:
+    0 0 0 1.5px #3a0d05,
+    0 2px 4px #0008;
+  color: #fff0cf;
+  font: 700 0.76rem/23px var(--font-guild-body);
+  text-align: center;
+}
+
+.trail-path:focus-visible,
+.trail-go:focus-visible,
+.index-tile:focus-visible {
+  outline: 3px solid #ffb84a;
+  outline-offset: 1px;
+  border-radius: 10px;
+}
+
+@media (max-height: 780px) {
+  .academy-index {
+    --gap: 7px;
+    --medal: 36px;
+    padding: 11px 12px 16px;
+  }
+
+  .index-grid {
+    grid-auto-rows: minmax(47px, 1fr);
+  }
+
+  .trail-card {
+    padding: 8px 12px 9px;
+  }
+}
+
+/* aparelhos estreitos: as duas palavras de "Ajustar trilha" ainda cabem */
+@media (max-width: 380px) {
+  .index-tile {
+    gap: 11px;
+    padding: 3px 3px 3px 10px;
+  }
+
+  .tile-title {
+    font-size: 0.82rem;
+  }
+
+  .tile-status {
+    font-size: 0.7rem;
+  }
+}
+
+/* tablet em pé: sobra altura, e os cartões crescem */
+@media (min-width: 600px) and (min-height: 781px) {
+  .academy-index {
+    --gap: 14px;
+    --medal: 62px;
+  }
+
+  .index-grid {
+    max-height: 430px;
+  }
+
+  .index-tile {
+    gap: 18px;
+    padding-left: 18px;
+  }
+
+  .tile-title {
+    font-size: 1.02rem;
+  }
+
+  .tile-status {
+    font-size: 0.86rem;
+  }
+}
+
+/* celular deitado: quase não há altura */
+@media (min-width: 600px) and (max-height: 780px) {
+  .index-grid {
+    flex-grow: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

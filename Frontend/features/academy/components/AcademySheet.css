@@ -8,7 +8,6 @@
   background: rgb(26 10 3 / 66%);
 }
 .is-mobile .academy-veil {
-  bottom: var(--phone-bar, 0px);
   /* sem a linha definida, a altura em % da folha vira a do conteúdo e nada rola */
   grid-template-rows: minmax(0, 1fr);
 }
