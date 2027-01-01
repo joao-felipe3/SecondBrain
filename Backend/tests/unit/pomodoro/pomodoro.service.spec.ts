@@ -45,7 +45,7 @@ describe('sanitizeSession', () => {
 
   it('should reject an unknown kind', () => {
     expect(() => sanitizeSession(focus({ kind: 'nap' }))).toThrow('Tipo de sessão inválido.');
-    expect(() => sanitizeSession({} as any)).toThrow(BadRequestException);
+    expect(() => sanitizeSession({})).toThrow(BadRequestException);
   });
 
   it('should require whole seconds in range for both times', () => {

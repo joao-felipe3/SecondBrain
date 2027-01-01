@@ -22,7 +22,7 @@ describe('gameStatus', () => {
     [{ gamificationEnabled: false }, 'disabled'],
     [{ gamificationEnabled: false, gamificationPaused: true }, 'disabled'],
   ])('%j → %s', (settings, expected) => {
-    expect(gameStatus(settings as any)).toBe(expected);
+    expect(gameStatus(settings)).toBe(expected);
   });
 });
 

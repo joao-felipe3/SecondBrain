@@ -104,7 +104,7 @@ describe('TasksController', () => {
 
   describe('createBulk', () => {
     it('should throw BadRequestException when tasks is empty or missing', async () => {
-      await expect(controller.createBulk({ tasks: [] } as any)).rejects.toThrow(BadRequestException);
+      await expect(controller.createBulk({ tasks: [] })).rejects.toThrow(BadRequestException);
       await expect(controller.createBulk({} as any)).rejects.toThrow(BadRequestException);
     });
 
@@ -327,10 +327,10 @@ describe('TasksController', () => {
       expect(await controller.findOne('t1')).toEqual({ id: 't1' });
 
       tasksService.update.mockResolvedValueOnce(null);
-      await expect(controller.update('t1', {} as any)).rejects.toThrow(NotFoundException);
+      await expect(controller.update('t1', {})).rejects.toThrow(NotFoundException);
 
       tasksService.update.mockResolvedValueOnce({ id: 't1' });
-      expect(await controller.update('t1', {} as any)).toEqual({ id: 't1' });
+      expect(await controller.update('t1', {})).toEqual({ id: 't1' });
 
       tasksService.remove.mockResolvedValueOnce(false);
       await expect(controller.remove('t1')).rejects.toThrow(NotFoundException);

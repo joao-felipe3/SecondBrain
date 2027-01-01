@@ -1,4 +1,7 @@
-import { normalizeYoutubeChannel, normalizeYoutubeChannels } from '@src/monitoring/rules/youtube-channel.util';
+import {
+  normalizeYoutubeChannel,
+  normalizeYoutubeChannels,
+} from '@src/monitoring/rules/youtube-channel.util';
 import { cleanLockSources } from '@src/gamification/rules/lock-source-input.util';
 
 describe('canais do YouTube cadastrados (RF23–RF24)', () => {
@@ -9,11 +12,7 @@ describe('canais do YouTube cadastrados (RF23–RF24)', () => {
   });
 
   it('não aceita páginas de vídeo, domínios externos nem identificadores ambíguos', () => {
-    for (const value of [
-      'https://www.youtube.com/watch?v=abc',
-      'https://example.com/@channel',
-      '@x',
-    ]) {
+    for (const value of ['https://www.youtube.com/watch?v=abc', 'https://example.com/@channel', '@x']) {
       expect(() => normalizeYoutubeChannel(value)).toThrow();
     }
   });

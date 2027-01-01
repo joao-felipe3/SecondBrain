@@ -66,7 +66,7 @@ describe('CPMService', () => {
       mockDependencyModel.create.mockRejectedValue(new Error('DB Error'));
 
       await expect(
-        service.addDependency({ taskId: 't2', dependsOnTaskId: 't1', projectId } as any),
+        service.addDependency({ taskId: 't2', dependsOnTaskId: 't1', projectId }),
       ).rejects.toThrow(InternalServerErrorException);
     });
 
