@@ -68,6 +68,16 @@ def academy_detail(left, top, width, height, out_width):
 # a mesa dos sábios (globo, luminária, busto e mapa) e o livro do púlpito, no topo das páginas da trilha
 CROPS['academy-room'] = academy_detail(1772, 790, 802, 338, 1080)
 CROPS['academy-book'] = academy_detail(1985, 930, 575, 205, 1000)
+# o topo de cada ferramenta: o objeto dela fica à direita, longe do título (`PhoneAcademyPage.vue`)
+for name, x, y, width in (
+    ('map', 1618, 757, 824),  # o mapa da parede: Roteiro
+    ('books', 337, 1133, 541),  # a pilha de livros: Materiais
+    ('sage', 1674, 824, 644),  # o busto: Tutor
+    ('scrolls', 1217, 1072, 515),  # os pergaminhos: Cartões
+    ('quill', 595, 1042, 541),  # a pena e o tinteiro: Quizzes
+    ('window', 663, 309, 889),  # a rosácea: Progresso
+):
+    CROPS[f'academy-{name}'] = academy_detail(x, y, width, width * 92 / 393, 786)
 
 # os medalhões da trilha numa tira só, na ordem de `PhoneAcademyMedal.vue`: centro e lado
 ACADEMY_MEDALS = (

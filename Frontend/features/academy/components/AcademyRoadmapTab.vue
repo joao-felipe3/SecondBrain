@@ -210,7 +210,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { ref } from 'vue';
 import {
   MODULE_KIND_LABELS,
   MODULE_STATUS_LABELS,
@@ -218,10 +218,10 @@ import {
   formatStudyDuration,
   type AddStudyModulePayload,
   type PrerequisiteStatus,
-  type StudyModuleKind,
   type StudyModuleStatus,
   type StudyTrack,
 } from '../academy.types';
+import { movedModuleIds, useModuleDraft } from '../composables/useAcademyDrafts';
 
 const PREREQ_KEYS: readonly PrerequisiteStatus[] = ['needs-warmup', 'known', 'skipped'];
 
@@ -249,35 +249,17 @@ const openId = ref(
     props.track.modules.find((mod) => mod.status !== 'completed')
   )?.id ?? '',
 );
-const newMod = reactive({
-  title: '',
-  summary: '',
-  kind: 'core' as StudyModuleKind,
-  estimatedMinutes: 45,
-});
+const { draft: newMod, take } = useModuleDraft();
 
 function submitModule() {
-  if (!newMod.title.trim()) return;
-  emit('add-module', {
-    title: newMod.title.trim(),
-    summary: newMod.summary.trim() || undefined,
-    kind: newMod.kind,
-    estimatedMinutes: Math.max(15, Math.min(360, Number(newMod.estimatedMinutes) || 45)),
-  });
-  newMod.title = '';
-  newMod.summary = '';
-  newMod.kind = 'core';
-  newMod.estimatedMinutes = 45;
+  const payload = take();
+  if (!payload) return;
+  emit('add-module', payload);
   showAddForm.value = false;
 }
 
 function moveModule(index: number, delta: -1 | 1) {
-  const target = index + delta;
-  if (target < 0 || target >= props.track.modules.length) return;
-  const ids = props.track.modules.map((m) => m.id);
-  const [moved] = ids.splice(index, 1);
-  if (!moved) return;
-  ids.splice(target, 0, moved);
-  emit('reorder-modules', ids);
+  const ids = movedModuleIds(props.track.modules, index, delta);
+  if (ids) emit('reorder-modules', ids);
 }
 </script>

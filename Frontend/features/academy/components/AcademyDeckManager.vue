@@ -21,7 +21,7 @@
           type="button"
           class="academy-btn primary"
           :disabled="generating || !genModuleId"
-          @click="emit('generate', genModuleId, clampCount(genCount))"
+          @click="emit('generate', genModuleId, withinSize(genCount, CARD_BATCH))"
         >
           {{ generating ? 'Gerando…' : '✨ Gerar flashcards do módulo' }}
         </button>
@@ -124,6 +124,7 @@
 import { computed, reactive, ref } from 'vue';
 import type { StudyTrack } from '../academy.types';
 import { FLASHCARD_SOURCE_LABELS, formatNextDueLabel, type Flashcard } from '../academy-practice.types';
+import { CARD_BATCH, withinSize } from '../composables/useAcademyDesks';
 
 const props = defineProps<{
   track: StudyTrack;
@@ -140,7 +141,7 @@ const emit = defineEmits<{
 }>();
 
 const selectedModuleId = ref('');
-const genCount = ref(8);
+const genCount = ref<number>(CARD_BATCH.usual);
 const showManualForm = ref(false);
 const editingId = ref<string | null>(null);
 
@@ -158,10 +159,6 @@ const filteredCards = computed(() => {
   if (!selectedModuleId.value) return props.cards;
   return props.cards.filter((card) => card.moduleId === selectedModuleId.value);
 });
-
-function clampCount(val: number): number {
-  return Math.max(4, Math.min(12, Math.round(Number(val) || 8)));
-}
 
 function submitManual() {
   if (!draft.front.trim() || !draft.back.trim()) return;

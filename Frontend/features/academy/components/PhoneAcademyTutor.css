@@ -1,0 +1,187 @@
+.thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 11px;
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 86%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.bubble.is-mine {
+  align-self: flex-end;
+  border-radius: 12px 12px 3px;
+  background: linear-gradient(#8f3322, #6d2014);
+  box-shadow: 0 2px 5px #46280a55;
+  color: #fdeec6;
+}
+
+.answer {
+  --medal: 34px;
+  display: flex;
+  gap: 13px;
+  padding-left: 5px;
+}
+
+.answer .medal {
+  margin-top: 5px;
+}
+
+.answer .bubble {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  border: 1.25px solid #c9a46a;
+  border-radius: 3px 12px 12px;
+  background: #fffaf0;
+  box-shadow: 0 2px 5px #46280a2e;
+}
+
+.source {
+  margin-top: 5px;
+  font-size: 0.7rem;
+}
+
+.links {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px !important;
+}
+
+.links a {
+  display: block;
+  padding: 5px 0;
+  color: #7a2416;
+  font-weight: 600;
+}
+
+.is-thinking {
+  color: #6d4c2c;
+  font-style: italic;
+}
+
+.is-thinking i {
+  animation: thinking 1.2s infinite;
+}
+
+.is-thinking i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.is-thinking i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes thinking {
+  0%,
+  60%,
+  100% {
+    opacity: 0.2;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-thinking i {
+    animation: none;
+  }
+}
+
+.chips {
+  display: grid;
+  gap: 7px;
+}
+
+.chips.is-follow {
+  padding-left: 52px;
+}
+
+.chips button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1.25px solid #b9813f;
+  border-radius: 22px;
+  background: #fbeccb;
+  color: #7a2416;
+  font: 500 0.8rem/1.25 var(--font-guild-body);
+  text-align: left;
+}
+
+/* ---------- a bandeja de madeira ---------- */
+.compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 -14px -24px;
+  padding: 10px 12px 24px;
+  border-top: 1.5px solid #c99748;
+  background:
+    linear-gradient(#ffdca01f, #00000059),
+    url(/imagens/phone/plank.webp) center / 260px;
+}
+
+.compose .lf-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 132px;
+  padding: 10px 13px;
+  border-radius: 12px;
+}
+
+.web,
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.web {
+  border: 1.5px solid #c99748;
+  background: #2c170a;
+  color: #cdb083;
+}
+
+.web.is-on {
+  background: radial-gradient(circle at 40% 30%, #4f9c6b, #235a38);
+  box-shadow: 0 0 9px #7fd79c88;
+  color: #fff;
+}
+
+.web:disabled {
+  opacity: 0.45;
+}
+
+.send {
+  background: radial-gradient(circle at 40% 30%, #d8452f, #8d1a10);
+  box-shadow:
+    0 0 0 2px #e5b65c,
+    0 3px 5px #000a;
+  color: #fff0cf;
+}
+
+.send:disabled {
+  filter: saturate(0.45) brightness(0.8);
+}
+
+@media (max-height: 780px) {
+  .compose {
+    margin-bottom: -21px;
+    padding-bottom: 21px;
+  }
+}

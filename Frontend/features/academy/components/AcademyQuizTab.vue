@@ -19,7 +19,7 @@
         Adicione ou gere pelo menos um módulo no Roadmap para criar um quiz.
       </div>
 
-      <form v-else class="academy-quiz-controls" @submit.prevent="onGenerate">
+      <form v-else class="academy-quiz-controls" @submit.prevent="generate">
         <select v-model="selectedModuleId" class="academy-status-select" aria-label="Módulo do quiz">
           <option v-for="(mod, idx) in track.modules" :key="mod.id" :value="mod.id">
             {{ idx + 1 }}. {{ mod.title }}
@@ -68,7 +68,7 @@
           </span>
         </header>
 
-        <form @submit.prevent="onSubmit">
+        <form @submit.prevent="submit">
           <ol class="academy-question-list">
             <li v-for="(q, idx) in currentQuiz.questions" :key="q.id" class="academy-question-card">
               <AcademyQuizQuestion
@@ -98,7 +98,7 @@
         :module="track.modules.find((mod) => mod.id === currentQuiz!.moduleId)"
         :submitting="submittingQuiz"
         :error="error"
-        @submit="onSubmit"
+        @submit="submit"
         @close="practicing = false"
       />
     </Teleport>
@@ -128,7 +128,7 @@
               type="button"
               class="academy-icon-btn danger"
               aria-label="Excluir quiz"
-              @click="onDeleteQuiz(item.id)"
+              @click="discard(item.id)"
             >
               ✕
             </button>
@@ -140,10 +140,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { StudyTrack } from '../academy.types';
-import type { QuizDraft, QuizResult, StudyQuiz } from '../academy-practice.types';
-import { useAcademyPractice } from '../composables/useAcademyPractice';
+import { useQuizDesk } from '../composables/useAcademyDesks';
 import AcademyPracticeMode from './AcademyPracticeMode.vue';
 import AcademyQuizQuestion from './AcademyQuizQuestion.vue';
 
@@ -162,73 +160,19 @@ const {
   submittingQuiz,
   notice,
   error,
-  loadQuizzes,
-  generateQuiz,
-  submitQuiz,
   openQuiz,
-  removeQuiz,
-} = useAcademyPractice();
-
-const selectedModuleId = ref(props.track.modules[0]?.id ?? '');
-const questionCount = ref(5);
-const includeCode = ref(false);
-const draftAnswers = reactive<Record<string, QuizDraft>>({});
-const practicing = ref(false);
-
-const isGraded = computed(() => currentQuiz.value?.status === 'graded');
-
-function syncDrafts(quiz: StudyQuiz | null) {
-  for (const key of Object.keys(draftAnswers)) delete draftAnswers[key];
-  if (!quiz) return;
-  for (const q of quiz.questions) {
-    const saved = quiz.answers.find((ans) => ans.questionId === q.id);
-    draftAnswers[q.id] = {
-      choiceIndex: saved?.choiceIndex ?? null,
-      text: saved?.text ?? '',
-    };
-  }
-}
-
-watch(currentQuiz, (quiz) => syncDrafts(quiz));
-watch(
-  () => props.track.id,
-  () => {
-    selectedModuleId.value = props.track.modules[0]?.id ?? '';
-    currentQuiz.value = null;
-    practicing.value = false;
-    void loadQuizzes(props.track.id);
-  },
+  selectedModuleId,
+  questionCount,
+  includeCode,
+  draftAnswers,
+  practicing,
+  isGraded,
+  resultFor,
+  generate,
+  submit,
+  discard,
+} = useQuizDesk(
+  () => props.track,
+  () => emit('practice-changed'),
 );
-onMounted(() => void loadQuizzes(props.track.id));
-
-function resultFor(questionId: string): QuizResult | undefined {
-  return currentQuiz.value?.results.find((item) => item.questionId === questionId);
-}
-
-async function onGenerate() {
-  if (!selectedModuleId.value) return;
-  const count = Math.max(3, Math.min(8, Math.round(Number(questionCount.value) || 5)));
-  const res = await generateQuiz(props.track.id, {
-    moduleId: selectedModuleId.value,
-    count,
-    includeCode: includeCode.value,
-  });
-  if (res) emit('practice-changed');
-}
-
-async function onSubmit() {
-  if (!currentQuiz.value) return;
-  const answers = currentQuiz.value.questions.map((q) => ({
-    questionId: q.id,
-    choiceIndex: draftAnswers[q.id]?.choiceIndex ?? null,
-    text: draftAnswers[q.id]?.text ?? '',
-  }));
-  const res = await submitQuiz(props.track.id, currentQuiz.value.id, { answers });
-  if (res) emit('practice-changed');
-}
-
-async function onDeleteQuiz(quizId: string) {
-  const res = await removeQuiz(props.track.id, quizId);
-  if (res) emit('practice-changed');
-}
 </script>
