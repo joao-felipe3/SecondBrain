@@ -27,13 +27,14 @@ export function campCast(
   speakers: Speaker[],
   bonds: { name: string; level: number }[],
   current?: Speaker,
+  seats = CAMP_SEATS,
 ): StoryPersonId[] {
   const close = [...bonds].sort((a, b) => b.level - a.level).map((bond) => BOND_PERSON[bond.name]);
   const all = [...new Set([...speakers.map(personOf), ...close])].filter(
     (id): id is StoryPersonId => !!id,
   );
-  const cast = all.slice(0, CAMP_SEATS);
+  const cast = all.slice(0, seats);
   const talking = personOf(current);
-  if (talking && !cast.includes(talking)) cast[CAMP_SEATS - 1] = talking;
+  if (talking && !cast.includes(talking)) cast[seats - 1] = talking;
   return cast;
 }

@@ -98,6 +98,7 @@ export const EXPORTED: Record<string, string> = {
   jogoGolpes: 'critical_strike_logs',
   jogoReinos: 'realm_lore',
   aventura: 'adventure_states',
+  aventuraPersonagemQuerido: 'partner_characters',
   configuracoes: 'settings',
   mudancasDoApp: 'app_changes',
 };
