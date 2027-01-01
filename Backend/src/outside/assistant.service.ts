@@ -22,6 +22,7 @@ import { TasksService } from '../tasks/tasks.service';
 
 export const ASSISTANT_LIMITS = {
   taskName: 140,
+  projectName: 140,
   description: 2000,
   checklistItems: 50,
   checklistItem: 300,
@@ -36,6 +37,8 @@ export const ASSISTANT_LIMITS = {
 
 const MINUTE_MS = 60_000;
 const EDITOR = 'claude';
+/** A cor com que o app abre um projeto novo. */
+const PROJECT_COLOR = '#D2B48C';
 
 export interface TaskSearch {
   text?: string;
@@ -59,6 +62,14 @@ export interface TaskChanges {
   project?: string;
   priority?: number;
   checklist?: (string | { item: string; done?: boolean })[];
+}
+export interface NewProject {
+  name: string;
+  description?: string;
+  /** AAAA-MM-DD. Sem ele, hoje. */
+  start?: string;
+  deadline: string;
+  area?: string;
 }
 export interface NewNote {
   title: string;
@@ -212,6 +223,28 @@ export class AssistantService {
       situacao: status,
       tarefasAbertas: open.filter(({ project }) => String(project) === id).length,
     }));
+  }
+
+  /** Nasce como o criado na Biblioteca: sem objetivo, etapas nem ondas, que a pessoa preenche no app. */
+  async createProject(userId: string, { name, description, start, deadline, area }: NewProject) {
+    const from = start ?? localDayKey(new Date(), await this.tzOf(userId));
+    if (noonOf(deadline) < noonOf(from)) {
+      throw new BadRequestException('O prazo vem antes do início.');
+    }
+    const same = (await this.projects.find()).find((one) => plain(one.name) === plain(name));
+    if (same) throw new BadRequestException(`Já existe um projeto chamado "${same.name}".`);
+    const chosen = area ? pick(await this.areas.list(userId), area, 'área') : null;
+    const created = await this.projects.create({
+      name,
+      description: description ?? '',
+      color: PROJECT_COLOR,
+      startDate: new Date(from),
+      deadline: new Date(deadline),
+      plannedHours: 0,
+      status: 'pending',
+      ...(chosen ? { areaId: chosen.id } : {}),
+    });
+    return { criado: created.name, inicio: from, prazo: deadline, area: chosen?.name ?? null };
   }
 
   async readTask(userId: string, id: string) {

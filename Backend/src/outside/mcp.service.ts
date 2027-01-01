@@ -65,6 +65,7 @@ export class McpService {
     );
     this.addTasks(server, userId);
     this.addTaskChanges(server, userId);
+    this.addNewProject(server, userId);
     this.addDump(server, userId);
     this.addNewNote(server, userId);
     if (readNotes) this.addNoteReading(server, userId);
@@ -193,6 +194,36 @@ export class McpService {
         annotations: CHANGE,
       },
       ({ id }) => this.reply(() => this.assistant.deleteTask(id)),
+    );
+  }
+
+  private addNewProject(server: McpServer, userId: string): void {
+    server.registerTool(
+      'criar_projeto',
+      {
+        title: 'Criar projeto',
+        description:
+          'Cria um projeto vazio, só quando a pessoa pedir. As tarefas entram nele pelo campo `projeto` de ' +
+          '`criar_tarefa` e `editar_tarefa`. Todo projeto tem prazo: se a pessoa não disse, pergunte.',
+        inputSchema: z.object({
+          nome: z.string().trim().min(1).max(LIMIT.projectName),
+          descricao: z.string().max(LIMIT.description).optional(),
+          inicio: day.optional().describe('Sem data, hoje'),
+          prazo: day,
+          area: z.string().max(60).optional().describe('Nome de uma área da vida que já existe'),
+        }),
+        annotations: CREATE,
+      },
+      ({ nome, descricao, inicio, prazo, area }) =>
+        this.reply(() =>
+          this.assistant.createProject(userId, {
+            name: nome,
+            description: descricao,
+            start: inicio,
+            deadline: prazo,
+            area,
+          }),
+        ),
     );
   }
 

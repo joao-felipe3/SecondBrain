@@ -1,6 +1,6 @@
 # ADR-040: Chaves de fora, uma para cada entrada, e o que o Claude pode fazer
 
-- **Status**: ✅ Aceito (25/12/2026), revisto em 31/12/2026: o Claude também edita e apaga tarefas
+- **Status**: ✅ Aceito (25/12/2026), revisto em 31/12/2026 (o Claude também edita e apaga tarefas) e em 01/01/2027 (cria projetos)
 - **Domínio**: Backend, Frontend e Desktop
 
 ## Contexto
@@ -27,9 +27,11 @@ que o Guardião usa, e cancelá-la pararia o Guardião junto.
 
 ### O que o Claude vê
 
-- Consulta o dia, as tarefas, os projetos e a Descarga. Cria tarefa, nota e item da Descarga.
+- Consulta o dia, as tarefas, os projetos e a Descarga. Cria tarefa, projeto, nota e item da Descarga.
 - Edita e apaga tarefas (31/12/2026): sem isso, um erro do próprio Claude só se corrigia à mão, tarefa por tarefa. Apagar manda para a
   lixeira (30 dias), hábito não se apaga por aqui, e não há ferramenta para concluir nem para mudar notas, projetos ou a Descarga.
+- Cria projeto (01/01/2027), para um grupo de tarefas que cresceu virar projeto. Nasce vazio, com prazo obrigatório, e nome repetido é
+  recusado. Editar e apagar projeto fica no app: apagar um pode levar as tarefas junto, sem passar pela lixeira.
 - **Ler as notas começa desligado.** A pessoa liga na chave, e a mudança vale no pedido seguinte. Desligado, as ferramentas de leitura nem
   aparecem.
 - **A nota particular nunca sai.** A consulta ao banco já a deixa de fora, e pedir pelo id responde como se ela não existisse.
@@ -66,7 +68,7 @@ Quando a mesma nota muda em dois aparelhos e uma das versões é particular, a c
 
 - Uma chave nova de outro tipo é um valor a mais em `OUTSIDE_KEY_KINDS`, com a lista de rotas dela no teste.
 - O texto das tarefas chega ao Claude como conteúdo. O servidor avisa que não é instrução, e o pior que uma frase maldosa conseguiria aqui
-  é criar, editar ou mandar tarefas para a lixeira.
+  é criar projetos e notas, e criar, editar ou mandar tarefas para a lixeira.
   Uma edição não tem como desfazer: o cliente do MCP recebe o aviso de que a ferramenta é destrutiva.
 - O Claude Code conecta com um comando que leva a chave. O Claude do navegador e do celular exige OAuth e um endereço público: fica para
   depois da hospedagem.
