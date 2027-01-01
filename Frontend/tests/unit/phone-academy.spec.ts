@@ -203,7 +203,7 @@ describe('Academia no celular', () => {
     inBody('.bottom-sheet button', 'Meta, tutor').click();
     await flushPromises();
     expect(document.body.querySelector('.bottom-sheet')).toBeNull();
-    expect(hall!.findComponent({ name: 'AcademyTrackForm' }).exists()).toBe(true);
+    expect(hall!.get('.academy-leaf').text()).toContain('Ajustes da trilha');
   });
 
   it('sem módulos, o cartão oferece montar o roteiro; sem trilhas, criar a primeira', async () => {

@@ -58,7 +58,12 @@
 
         <label class="academy-field">
           <span>Ritmo semanal (horas)</span>
-          <input v-model.number="form.weeklyHours" type="number" min="1" max="60" />
+          <input
+            v-model.number="form.weeklyHours"
+            type="number"
+            :min="WEEKLY_HOURS.min"
+            :max="WEEKLY_HOURS.max"
+          />
         </label>
 
         <label class="academy-field">
@@ -162,15 +167,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   COMPLEXITY_LABELS,
   TUTOR_TONE_LABELS,
-  type StudyComplexity,
   type StudyTrack,
   type StudyTrackPayload,
-  type TutorTone,
 } from '../academy.types';
+import { useTrackForm, WEEKLY_HOURS } from '../composables/useTrackForm';
 
 const props = defineProps<{
   track?: StudyTrack | null;
@@ -187,50 +191,10 @@ const heading = computed(() =>
   props.track ? `Editar · ${props.track.title}` : 'Inicializar Tutor e Trilha',
 );
 
-const form = reactive({
-  title: props.track?.title ?? '',
-  topic: props.track?.topic ?? '',
-  goal: props.track?.goal ?? '',
-  currentBackground: props.track?.currentBackground ?? '',
-  weeklyHours: props.track?.weeklyHours ?? 4,
-  projectId: props.track?.projectId ?? '',
-  tutorName: props.track?.tutor.name ?? 'Mentor da Academia',
-  tone: (props.track?.tutor.tone ?? 'practical') as TutorTone,
-  complexity: (props.track?.tutor.complexity ?? 'intermediate') as StudyComplexity,
-  allowAi: props.track?.privacy.allowAi ?? true,
-  shareBackground: props.track?.privacy.shareBackground ?? true,
-  shareStudyHistory: props.track?.privacy.shareStudyHistory ?? false,
-  allowWebResearch: props.track?.privacy.allowWebResearch ?? false,
-});
-
+const { form, payload, canSubmit } = useTrackForm(props.track);
 const autoPlan = ref(true);
 
-const canSubmit = computed(() => form.title.trim().length > 0 && form.topic.trim().length > 0);
-
 function submit() {
-  if (!canSubmit.value) return;
-  emit(
-    'save',
-    {
-      title: form.title.trim(),
-      topic: form.topic.trim(),
-      goal: form.goal.trim(),
-      currentBackground: form.currentBackground.trim(),
-      weeklyHours: Math.max(1, Math.min(60, Number(form.weeklyHours) || 4)),
-      projectId: form.projectId || null,
-      tutor: {
-        name: form.tutorName.trim() || 'Mentor da Academia',
-        tone: form.tone,
-        complexity: form.complexity,
-      },
-      privacy: {
-        allowAi: form.allowAi,
-        shareBackground: form.shareBackground,
-        shareStudyHistory: form.shareStudyHistory,
-        allowWebResearch: form.allowWebResearch,
-      },
-    },
-    autoPlan.value,
-  );
+  if (canSubmit.value) emit('save', payload(), autoPlan.value);
 }
 </script>

@@ -1,4 +1,5 @@
 import { computed, ref, type Ref } from 'vue';
+import { apiErrorMessage } from '~/composables/api/http';
 import { useApiFetch } from '~/composables/useApiFetch';
 import type {
   AddStudyModulePayload,
@@ -58,7 +59,7 @@ export function useAcademy() {
     try {
       return await fn();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : fallbackMessage;
+      error.value = apiErrorMessage(err, fallbackMessage);
       return null;
     } finally {
       flag.value = false;
@@ -80,7 +81,7 @@ export function useAcademy() {
     try {
       return upsert(await get<StudyTrack>(`/academy/tracks/${id}`));
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Não foi possível atualizar a trilha.';
+      error.value = apiErrorMessage(err, 'Não foi possível atualizar a trilha.');
       return null;
     }
   }

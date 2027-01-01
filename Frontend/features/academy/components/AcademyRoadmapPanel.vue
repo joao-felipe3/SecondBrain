@@ -107,7 +107,7 @@
         @start-deep="$emit('start-deep')"
         @resume-deep="$emit('resume-deep')"
         @refresh-track="$emit('refresh-track')"
-        @open-settings="$emit('edit')"
+        @open-settings="$emit('edit', 'privacy')"
       />
       <PhoneAcademySummary
         v-else-if="activeTab === 'summary'"
@@ -275,6 +275,7 @@ import AcademySummaryTab from './AcademySummaryTab.vue';
 import AcademyTutorChatTab from './AcademyTutorChatTab.vue';
 import PhoneAcademyAdjust from './PhoneAcademyAdjust.vue';
 import PhoneAcademyCards from './PhoneAcademyCards.vue';
+import type { TrackFormSection } from './PhoneAcademyForm.vue';
 import PhoneAcademyIndex from './PhoneAcademyIndex.vue';
 import PhoneAcademyProgress from './PhoneAcademyProgress.vue';
 import PhoneAcademyQuiz from './PhoneAcademyQuiz.vue';
@@ -302,7 +303,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   plan: [];
-  edit: [];
+  edit: [section?: TrackFormSection];
   remove: [];
   'add-module': [payload: AddStudyModulePayload];
   'update-module': [moduleId: string, status: StudyModuleStatus];

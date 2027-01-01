@@ -467,7 +467,7 @@ html.is-phone {
 }
 
 /* com uma janela aberta, a barra e o painel de foco saem da frente (as do Vuetify já cobrem tudo) */
-html.is-phone:has([aria-modal='true']:not(.v-overlay *))
+html.is-phone:has([aria-modal='true']:not(.v-overlay, .v-overlay *))
   :is(.phone-nav, .sentinel-pill, .gentle-card, .pw-root) {
   visibility: hidden;
 }
