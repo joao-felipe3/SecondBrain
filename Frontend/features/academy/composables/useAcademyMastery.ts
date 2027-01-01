@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
-import { assertCanSave, saveFile } from '~/composables/utils/downloadExport';
+import { assertCanSave, exportErrorMessage, saveFile } from '~/composables/utils/downloadExport';
 import type {
   MarkdownExportPayload,
   ProficiencyAssessment,
@@ -32,7 +32,7 @@ export function useAcademyMastery() {
     try {
       return await fn();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : fallbackMessage;
+      error.value = exportErrorMessage(err, fallbackMessage);
       return null;
     } finally {
       flag.value = false;
