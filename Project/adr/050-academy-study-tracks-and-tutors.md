@@ -102,3 +102,14 @@ O domínio de estudos precisa crescer de forma incremental (5 fatias) sem acopla
 - O mesmo tempo não paga duas vezes: se um pomodoro já contou o intervalo, o estudo não rende; e a sugestão de progresso
   que nasceu de um estudo premiado só registra o tempo.
 - Não entra no combate nem na evidência de Bloco Maker da árvore de habilidades.
+
+## Revisão da separação entre trilha e projeto (01/01/2027, ainda sem código)
+
+A seção 2.1 separou trilha e projeto para a Academia nascer sem depender das regras de entrega da Guilda. No uso, os dois
+ficaram parecendo entidades sem relação: o vínculo existe só do lado da trilha, e o tempo de estudo é registrado em dois lugares.
+
+- **Muda:** num projeto de estudo, a trilha nasce do plano, e progresso e tempo passam a ser um só (itens 26 a 31 da Fase 18
+  em [REQUISITOS.md](../REQUISITOS.md)).
+- **Continua:** as coleções separadas, o vínculo opcional e a trilha que existe sem projeto.
+- **Falta decidir:** se módulo e tarefa convivem ligados ou se o módulo ocupa o lugar da tarefa. Esta seção será completada
+  quando isso for fechado.

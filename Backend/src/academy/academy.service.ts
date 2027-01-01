@@ -212,11 +212,20 @@ export class AcademyService {
     return { deleted: true, id: trackId };
   }
 
-  async addModule(userId: string, trackId: string, dto: AddStudyModuleDto): Promise<StudyTrackResponse> {
+  addModule(userId: string, trackId: string, dto: AddStudyModuleDto): Promise<StudyTrackResponse> {
+    return this.addModules(userId, trackId, [dto]);
+  }
+
+  /** Os capítulos de um livro entram juntos, na ordem dada, depois dos que já existem. */
+  async addModules(
+    userId: string,
+    trackId: string,
+    dtos: AddStudyModuleDto[],
+  ): Promise<StudyTrackResponse> {
     const doc = await this.findOwned(userId, trackId);
-    const nextModule: StudyModuleData = {
+    const added = dtos.map((dto, index): StudyModuleData => ({
       id: makeAcademyId('mod'),
-      order: doc.modules.length,
+      order: doc.modules.length + index,
       title: dto.title.trim(),
       summary: dto.summary?.trim() ?? '',
       kind: dto.kind ?? 'core',
@@ -226,8 +235,8 @@ export class AcademyService {
       resources: [],
       summaries: [],
       completedAt: null,
-    };
-    doc.modules = this.toModuleSubdocs([...doc.modules, nextModule]);
+    }));
+    doc.modules = this.toModuleSubdocs([...doc.modules, ...added]);
     await doc.save();
     return this.toResponse(doc);
   }

@@ -1,7 +1,7 @@
 # Fase 18: checklist da Academia dos Sábios
 
 **Domínio:** Agentes Tutores e Aprendizado Acelerado (`Backend/src/academy/`, `Frontend/features/academy/`, rota `/academy`).
-Os números entre parênteses correspondem aos 15 itens da Fase 18 em [REQUISITOS.md](REQUISITOS.md). Arquitetura registrada na [ADR-050](adr/050-academy-study-tracks-and-tutors.md).
+Os números entre parênteses correspondem aos 31 itens da Fase 18 em [REQUISITOS.md](REQUISITOS.md). Arquitetura registrada na [ADR-050](adr/050-academy-study-tracks-and-tutors.md).
 
 ## Decisões fechadas antes do código
 
@@ -43,4 +43,45 @@ Os números entre parênteses correspondem aos 15 itens da Fase 18 em [REQUISITO
 
 - [x] Painel de Progresso do Aprendizado (`AcademyProgressTab.vue` + `AcademyMasteryService`) com proficiência por módulo/trilha, diagnóstico opcional pela IA (`academy.proficiency`, respeitando `shareStudyHistory`) e conexão direta à `SkillTreeService` da Fase 10 respeitando o modo sem jogo (`useGameOn`) (13).
 - [x] Exportação completa em Markdown por trilha (`GET /academy/tracks/:id/export/markdown`) e de toda a Academia (`GET /academy/export/markdown`), incluindo roadmaps, notas rápidas, resumos, pesquisa, flashcards, quizzes, sessões e logs de tutoria (15 — parte 2).
-- [ ] QA completo desktop e mobile (`360px+`) de todos os 15 itens.
+- [ ] QA completo desktop e mobile (`360px+`) dos itens 1 a 15.
+
+## Segunda etapa: estudar a partir do que eu escrevo e dentro do projeto (itens 16 a 31)
+
+Requisitos, regras e dúvidas em aberto em [REQUISITOS.md](REQUISITOS.md), na Fase 18.
+
+### Fatia 6: estudo pelo Claude
+
+- [x] Ferramentas no MCP: `listar_trilhas`, `ver_trilha`, `criar_trilha`, `adicionar_modulos`, `editar_modulo`, `guardar_resumo`, `criar_flashcards` e `editar_flashcard` (25).
+- [x] Privacidade: trilha com a IA desligada não aparece; anotações só com a leitura de notas ligada na chave; situação dos módulos só com o histórico liberado na trilha (25).
+- [ ] QA: pelo Claude Code, criar a trilha de um livro, gerar cartões de uma nota e revisá-los no celular (25).
+
+### Fatia 7: o projeto de estudo
+
+- [ ] Fechar as dúvidas em aberto dos itens 26 a 31 em [REQUISITOS.md](REQUISITOS.md).
+- [ ] Reconhecer o projeto de estudo pelo tipo de trabalho ou pela meta, com confirmação (26).
+- [ ] Criar a trilha a partir do plano, também em projeto que já existe (27).
+- [ ] Concluir e reabrir módulo e tarefa juntos, com recompensa uma vez só (28).
+- [ ] Sessões, horas e ritmo num registro só, sem contar duas vezes (29).
+
+### Fatia 8: a nota entra na Academia
+
+- [ ] Ligar nota a trilha e módulo, e a chave "Usar as minhas notas" por trilha (16).
+- [ ] Flashcards a partir de uma nota ou trecho, com prévia e origem (17).
+- [ ] Trilha de livro pelo sumário ou pelas tarefas de um projeto (19).
+- [ ] Estudo dentro da página do projeto, e a tarefa abrindo o modo de estudo (30).
+
+### Fatia 9: entender e lembrar
+
+- [ ] Modelo de nota de leitura, com a versão de post-it (21).
+- [ ] Recitar de memória e comparar com as notas (22).
+
+### Fatia 10: revisar e manter o ritmo
+
+- [ ] Revisão espaçada das notas e fila única com os cartões (23).
+- [ ] Ritmo realista do livro (24).
+
+### Fatia 11: a sessão completa
+
+- [ ] Resumo e quiz com as notas como fonte principal (18).
+- [ ] Sessão de leitura em etapas (20).
+- [ ] Projeto de estudo pelo Claude, com a trilha ligada (31).

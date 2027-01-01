@@ -24,18 +24,35 @@ interface Rpc {
 
 const READING = ['ler_nota', 'procurar_notas'];
 const ALWAYS = [
+  'adicionar_modulos',
   'apagar_tarefa',
+  'criar_flashcards',
   'criar_nota',
   'criar_projeto',
   'criar_tarefa',
+  'criar_trilha',
+  'editar_flashcard',
+  'editar_modulo',
   'editar_projeto',
   'editar_tarefa',
   'guardar_na_descarga',
+  'guardar_resumo',
   'listar_projetos',
+  'listar_trilhas',
   'procurar_tarefas',
   'ver_descarga',
   'ver_dia',
   'ver_tarefa',
+  'ver_trilha',
+];
+const CLEANED = [
+  'outside_keys',
+  'notes',
+  'brain_dump_items',
+  'tasks',
+  'projects',
+  'study_tracks',
+  'study_flashcards',
 ];
 
 describe('Acesso de fora', () => {
@@ -68,7 +85,7 @@ describe('Acesso de fora', () => {
   });
   beforeEach(async () => {
     process.env.AUTH_REQUIRED = 'false';
-    for (const name of ['outside_keys', 'notes', 'brain_dump_items', 'tasks', 'projects']) {
+    for (const name of CLEANED) {
       await conn.collection(name).deleteMany({});
     }
   });
@@ -337,6 +354,113 @@ describe('Acesso de fora', () => {
       area: null,
     });
     expect(await conn.collection('projects').countDocuments()).toBe(3);
+  });
+
+  interface Track {
+    id: string;
+    modulos: { id: string; titulo: string; flashcards: number }[];
+  }
+  const newTrack = async (token: string) =>
+    (
+      await data<{ criada: Track }>(token, 'criar_trilha', {
+        nome: 'Livro do mês',
+        tema: 'Filosofia',
+        horasPorSemana: 7,
+        modulos: [
+          { titulo: 'Capítulo 1', minutos: 120, objetivos: ['Entender'] },
+          { titulo: 'Capítulo 2' },
+        ],
+      })
+    ).criada;
+
+  it('cria a trilha de um livro, com resumo e flashcards que entram na revisão da Academia', async () => {
+    const { token } = await newKey('claude');
+    await data(token, 'criar_projeto', { nome: 'Livro do mês', prazo: '2099-01-31' });
+    const { id: trilha, modulos } = await newTrack(token);
+    expect(modulos.map(({ titulo }) => titulo)).toEqual(['Capítulo 1', 'Capítulo 2']);
+    const modulo = modulos[0].id;
+    expect((await call(token, 'criar_trilha', { nome: 'LIVRO DO MES', tema: 'x' })).failed).toBe(true);
+
+    const cartoes = [
+      { frente: 'O que é a premissa?', verso: 'O ponto de partida.' },
+      { frente: 'o que é a premissa', verso: 'Repetida.' },
+    ];
+    const made = await data<{ criados: { id: string }[]; repetidos: number }>(
+      token,
+      'criar_flashcards',
+      {
+        trilha,
+        modulo,
+        cartoes,
+      },
+    );
+    expect(made).toMatchObject({ criados: [{ frente: 'O que é a premissa?' }], repetidos: 1 });
+    expect(await data(token, 'criar_flashcards', { trilha, cartoes })).toMatchObject({
+      criados: [],
+      repetidos: 2,
+    });
+    const { id } = made.criados[0];
+    await data(token, 'editar_flashcard', { trilha, id, verso: 'De onde o argumento parte.' });
+    await data(token, 'guardar_resumo', { trilha, modulo, texto: 'Primeiro', pontos: ['Um'] });
+    await data(token, 'guardar_resumo', { trilha, modulo, texto: 'Segundo' });
+    await data(token, 'editar_modulo', { trilha, modulo, minutos: 90 });
+    await data(token, 'adicionar_modulos', { trilha, modulos: [{ titulo: 'Capítulo 3' }] });
+
+    expect(await data(token, 'ver_trilha', { trilha, modulo })).toMatchObject({
+      titulo: 'Capítulo 1',
+      minutos: 90,
+      objetivos: ['Entender'],
+      resumos: [{ nivel: 'pratico', texto: 'Segundo' }],
+      flashcards: [{ id, frente: 'O que é a premissa?', verso: 'De onde o argumento parte.' }],
+    });
+    const seen = await data<Track>(token, 'ver_trilha', { trilha });
+    expect(seen.modulos.map(({ flashcards }) => flashcards)).toEqual([1, 0, 0]);
+    const queue = (await http.get(`/academy/tracks/${trilha}/review/queue`).expect(200)).body as {
+      cards: { id: string }[];
+    };
+    expect(queue.cards.map((card) => card.id)).toEqual([id]);
+
+    const many = Array.from({ length: 48 }, (_, n) => ({ titulo: `Extra ${n}` }));
+    expect((await call(token, 'adicionar_modulos', { trilha, modulos: many })).text).toContain('47');
+    for (const [name, args] of [
+      ['criar_flashcards', { trilha, modulo: 'mod-nenhum', cartoes }],
+      ['guardar_resumo', { trilha, modulo: 'mod-nenhum', texto: 'x' }],
+      ['editar_modulo', { trilha, modulo }],
+      ['editar_flashcard', { trilha, id }],
+      ['criar_trilha', { nome: 'Outra', tema: 'x', projeto: 'Não existe' }],
+    ] as const) {
+      expect({ name, ...(await call(token, name, args)) }).toMatchObject({ failed: true });
+    }
+    expect(await conn.collection('study_tracks').countDocuments()).toBe(1);
+  });
+
+  it('o estudo respeita a trilha sem IA, e as anotações só saem com a leitura de notas ligada', async () => {
+    const { token, id: key } = await newKey('claude');
+    const { id: trilha, modulos } = await newTrack(token);
+    const modulo = modulos[0].id;
+    await http
+      .patch(`/academy/tracks/${trilha}/modules/${modulo}/notes`)
+      .send({ notes: 'Minha anotação' })
+      .expect(200);
+    const see = async () => (await call(token, 'ver_trilha', { trilha, modulo })).text;
+    expect(await see()).not.toContain('anotação');
+    // o histórico de estudo começa sem sair
+    expect(await see()).not.toContain('situacao');
+    await http.patch(`/auth/keys/${key}`).send({ readNotes: true }).expect(200);
+    expect(await see()).toContain('Minha anotação');
+
+    await http
+      .patch(`/academy/tracks/${trilha}`)
+      .send({ privacy: { allowAi: false } })
+      .expect(200);
+    expect(await data(token, 'listar_trilhas')).toEqual([]);
+    for (const [name, args] of [
+      ['ver_trilha', { trilha }],
+      ['criar_flashcards', { trilha, cartoes: [{ frente: 'a', verso: 'b' }] }],
+      ['guardar_resumo', { trilha, modulo, texto: 'x' }],
+    ] as const) {
+      expect({ name, ...(await call(token, name, args)) }).toMatchObject({ failed: true });
+    }
   });
 
   it('o que não é pedido do protocolo é recusado, e não há canal de avisos', async () => {

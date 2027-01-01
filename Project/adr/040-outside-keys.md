@@ -1,6 +1,6 @@
 # ADR-040: Chaves de fora, uma para cada entrada, e o que o Claude pode fazer
 
-- **Status**: ✅ Aceito (25/12/2026), revisto em 31/12/2026 (o Claude também edita e apaga tarefas) e em 01/01/2027 (cria e edita projetos)
+- **Status**: ✅ Aceito (25/12/2026), revisto em 31/12/2026 (o Claude também edita e apaga tarefas) e em 01/01/2027 (cria e edita projetos, e escreve na Academia)
 - **Domínio**: Backend, Frontend e Desktop
 
 ## Contexto
@@ -35,6 +35,9 @@ que o Guardião usa, e cancelá-la pararia o Guardião junto.
 - Edita projeto (01/01/2027): nome, descrição, início, prazo, área e a situação, só entre pendente e em andamento. Concluir pede o
   desfecho nas Crônicas e arquivar tira as tarefas do mural, então os dois ficam no app. Apagar também: pode levar as tarefas junto, sem
   passar pela lixeira. O Cotidiano não muda por aqui.
+- Escreve na Academia (01/01/2027, Fase 18, item 25): cria trilhas e módulos, guarda resumos, e cria e corrige flashcards, para o que a
+  pessoa anota virar revisão. Apagar, revisar e concluir ficam no app. Valem as chaves da trilha: com a IA desligada ela não existe para o
+  Claude, e a situação dos módulos só sai com o histórico liberado. As anotações do módulo são notas e seguem a regra abaixo.
 - **Ler as notas começa desligado.** A pessoa liga na chave, e a mudança vale no pedido seguinte. Desligado, as ferramentas de leitura nem
   aparecem.
 - **A nota particular nunca sai.** A consulta ao banco já a deixa de fora, e pedir pelo id responde como se ela não existisse.
@@ -63,7 +66,8 @@ Quando a mesma nota muda em dois aparelhos e uma das versões é particular, a c
 ## Onde no código
 
 - `Backend/src/shared/auth/`: `outside-keys.service.ts`, `outside-key.decorator.ts` (`@OutsideKeyRoute()`) e `session.guard.ts`.
-- `Backend/src/outside/`: `capture.controller.ts`, `mcp.service.ts` (as ferramentas) e `assistant.service.ts` (o que elas fazem).
+- `Backend/src/outside/`: `capture.controller.ts`, `mcp.service.ts` e `study-tools.ts` (as ferramentas), `assistant.service.ts` e
+  `study-assistant.service.ts` (o que elas fazem).
 - `Frontend/features/session/components/OutsideKeys.vue`.
 - `Desktop/src-tauri/src/capture.rs` e `Desktop/ui/capture.html`.
 

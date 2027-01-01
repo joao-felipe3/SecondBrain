@@ -48,6 +48,6 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
     AcademyFocusService,
     AcademyMasteryService,
   ],
-  exports: [AcademyService],
+  exports: [AcademyService, AcademyFlashcardsService],
 })
 export class AcademyModule {}
