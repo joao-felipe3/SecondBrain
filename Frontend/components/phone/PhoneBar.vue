@@ -221,6 +221,7 @@ const moreGroups = computed<Array<{ title: string; items: MoreItem[] }>>(() => [
         ? [{ icon: 'pencil' as const, label: 'Anotação rápida', run: () => brainDump.toggleOpen(true) }]
         : []),
       { icon: 'note', label: 'Nova nota', run: newNote },
+      { icon: 'notes', label: 'Notas', run: openNotes },
     ],
   },
   {
@@ -228,7 +229,6 @@ const moreGroups = computed<Array<{ title: string; items: MoreItem[] }>>(() => [
     items: [
       { icon: 'day', label: 'Meu dia', to: '/day' },
       { icon: 'projects', label: 'Projetos', to: '/projects' },
-      { icon: 'notes', label: 'Notas', run: openNotes },
       { icon: 'chronicles', label: 'Crônicas', to: '/chronicles' },
       { icon: 'evolution', label: 'Evolução', to: '/evolution' },
       ...(gameOn.value ? [{ icon: 'shop' as const, label: 'Taverna', to: '/shop' }] : []),
