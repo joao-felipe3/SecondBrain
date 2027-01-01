@@ -12,7 +12,7 @@
 
           <section v-for="group in moreGroups" :key="group.title" class="more-group">
             <h3 class="more-group-title">{{ group.title }}</h3>
-            <div class="more-grid">
+            <div class="more-grid" :class="{ 'in-four': group.items.length === 4 }">
               <component
                 :is="item.to ? NuxtLink : 'button'"
                 v-for="item in group.items"
@@ -236,7 +236,14 @@ const moreGroups = computed<Array<{ title: string; items: MoreItem[] }>>(() => [
   },
   {
     title: 'Cidade',
-    items: [{ icon: 'map', label: 'Mapa de Athenodora', to: '/city' }],
+    items: [
+      { icon: 'map', label: 'Mapa', to: '/city' },
+      { icon: 'gate', label: 'Portão', to: '/city/gate' },
+      { icon: 'academy', label: 'Academia', to: '/academy' },
+      { icon: 'training', label: 'Treino', to: '/training' },
+      { icon: 'market', label: 'Mercado', to: '/market' },
+      { icon: 'home', label: 'Casa', to: '/home' },
+    ],
   },
   {
     title: 'Personagem & Guilda',

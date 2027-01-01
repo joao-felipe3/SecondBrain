@@ -502,7 +502,7 @@ html.is-phone
 
 /* a regra acima achatava os quadros do "Mais" que são botões */
 html.is-phone .more-sheet[role='dialog'] .more-grid .more-tile {
-  min-height: 74px;
+  min-height: 62px;
 }
 
 html.is-phone [role='dialog'] input[type='range'] {

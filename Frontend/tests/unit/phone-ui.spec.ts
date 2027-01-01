@@ -145,12 +145,19 @@ describe('PhoneBar', () => {
       'Crônicas',
       'Evolução',
       'Taverna',
-      'Mapa de Athenodora',
+      'Mapa',
+      'Portão',
+      'Academia',
+      'Treino',
+      'Mercado',
+      'Casa',
       'Herói',
       'Revisão',
       'Ajustes',
     ]);
-    expect(bar.find('.more-tile[href="/city"]').exists()).toBe(true);
+    for (const place of ['/city', '/city/gate', '/academy', '/training', '/market', '/home']) {
+      expect(bar.find(`.more-tile[href="${place}"]`).exists(), place).toBe(true);
+    }
     await bar.findAll('.more-tile')[0]!.trigger('click');
     expect(useSearchPalette().isOpen.value).toBe(true);
     expect(item('Mais').attributes('aria-expanded')).toBe('false');
