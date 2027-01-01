@@ -28,6 +28,7 @@ const ALWAYS = [
   'criar_nota',
   'criar_projeto',
   'criar_tarefa',
+  'editar_projeto',
   'editar_tarefa',
   'guardar_na_descarga',
   'listar_projetos',
@@ -284,6 +285,58 @@ describe('Acesso de fora', () => {
     }
     // o Cotidiano e o livro
     expect(await conn.collection('projects').countDocuments()).toBe(2);
+  });
+
+  it('edita o projeto sem mexer no que não foi pedido, e não conclui nem muda o Cotidiano', async () => {
+    const { token } = await newKey('claude');
+    await data(token, 'criar_tarefa', { nome: 'Avulsa' });
+    const dates = { inicio: '2027-01-01', prazo: '2027-01-31' };
+    await data(token, 'criar_projeto', { nome: 'Livro do mês', descricao: 'Reler', ...dates });
+    await data(token, 'criar_projeto', { nome: 'Viagem', ...dates });
+    const edit = (args: object) => call(token, 'editar_projeto', { projeto: 'livro do mes', ...args });
+    const edited = async (args: object) =>
+      (await data<{ mudado: object }>(token, 'editar_projeto', { projeto: 'livro do mes', ...args }))
+        .mudado;
+
+    const same = { nome: 'Livro do mês', descricao: 'Reler', ...dates };
+    expect(await edited({ situacao: 'em andamento' })).toEqual({
+      ...same,
+      situacao: 'em andamento',
+      area: null,
+    });
+    expect(await conn.collection('projects').findOne({ name: 'Livro do mês' })).toMatchObject({
+      status: 'in-progress',
+      startDate: new Date('2027-01-01'),
+      deadline: new Date('2027-01-31'),
+    });
+    const changed = { ...same, prazo: '2027-02-10', situacao: 'em andamento' };
+    const withArea = await edited({ prazo: '2027-02-10', area: 'casa' });
+    expect(withArea).toMatchObject(changed);
+    expect(withArea).not.toMatchObject({ area: null });
+    expect(await edited({ area: null })).toEqual({ ...changed, area: null });
+    expect(await data(token, 'listar_projetos')).toContainEqual(
+      expect.objectContaining({ nome: 'Livro do mês', situacao: 'em andamento' }),
+    );
+
+    for (const wrong of [
+      {},
+      { nome: 'VIAGEM' },
+      { prazo: '2026-12-01' },
+      { inicio: '2027-03-01' },
+      { prazo: '2027-02-31' },
+      { situacao: 'concluído' },
+      { area: 'não existe' },
+      { projeto: 'Não existe', nome: 'x' },
+      { projeto: 'Cotidiano', nome: 'Outro' },
+    ]) {
+      expect({ wrong, ...(await edit(wrong)) }).toMatchObject({ failed: true });
+    }
+    expect(await edited({ nome: 'Livro de janeiro' })).toEqual({
+      ...changed,
+      nome: 'Livro de janeiro',
+      area: null,
+    });
+    expect(await conn.collection('projects').countDocuments()).toBe(3);
   });
 
   it('o que não é pedido do protocolo é recusado, e não há canal de avisos', async () => {
