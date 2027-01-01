@@ -29,6 +29,15 @@ Chegam pelo Firebase ([ADR-044](../Project/adr/044-android-notices.md)). Para is
 Ative em **Configurações → Avisos → Avisar também com o app fechado**. Se o app do Chrome também estiver inscrito, o aviso
 chega duas vezes: desligue lá.
 
+## Mandar para a Descarga
+
+- **De outro app:** Compartilhar → **Guardar na Descarga**, com um texto ou um link. Você continua onde estava.
+- **Por voz:** segure o ícone do SecondBrain e toque em **Ditar**. O atalho pode ser arrastado para a tela inicial.
+- **Dentro do app:** o microfone ao lado do campo da Descarga põe o texto no campo, para conferir antes.
+
+Sem internet, o texto espera no celular e vai sozinho quando a conexão volta. Se o login tiver vencido, vai depois que você
+entrar de novo no app.
+
 ## Guardião
 
 Em **Configurações → Vigília → Guardião neste celular**: dê as duas permissões e ligue ([ADR-045](../Project/adr/045-guardian-on-android.md)).

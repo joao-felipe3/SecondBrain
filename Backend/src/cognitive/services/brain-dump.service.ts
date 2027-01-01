@@ -7,9 +7,16 @@ import { BrainDumpChangedEvent, DomainEventBus, DomainEvents } from '../../share
 import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { ConvertBrainDumpDto, CreateBrainDumpDto } from '../dto/cognitive.dto';
-import { BrainDumpItem, type BrainDumpStatus } from '../schemas/brain-dump-item.schema';
+import { BRAIN_DUMP_MAX, BrainDumpItem, type BrainDumpStatus } from '../schemas/brain-dump-item.schema';
 
 const DUPLICATE_KEY = 11000;
+const TASK_NAME_MAX = 140;
+
+/** A primeira linha dá o nome (num link compartilhado, é o título da página); o texto inteiro fica na descrição. */
+function taskTextOf(text: string): { name: string; description?: string } {
+  const name = text.split('\n', 1)[0].trim().slice(0, TASK_NAME_MAX);
+  return name === text ? { name } : { name, description: text };
+}
 
 @Injectable()
 export class BrainDumpService {
@@ -58,7 +65,7 @@ export class BrainDumpService {
     const captured = dto.capturedAt ? new Date(dto.capturedAt).getTime() : NaN;
     const entry = {
       userId,
-      text: text.slice(0, 500),
+      text: text.slice(0, BRAIN_DUMP_MAX),
       source: dto.source ?? 'manual',
       status: 'inbox' as const,
       convertedToType: null,
@@ -129,8 +136,7 @@ export class BrainDumpService {
       const project = await this.projectFor(dto.projectId?.trim());
       const createdTask = await this.tasks.create({
         userId,
-        name: existing.text.slice(0, 140),
-        description: existing.text.length > 140 ? existing.text : undefined,
+        ...taskTextOf(existing.text),
         deadline:
           dto.deadline === null
             ? null

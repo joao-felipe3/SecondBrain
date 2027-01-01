@@ -1668,13 +1668,13 @@
 
 ### Gestão pessoal e entradas externas
 
-| #   | Requisito                                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 8   | **Áreas da vida**: lista curta (saúde, casa, carreira…) que agrupa projetos, hábitos e notas                                                                                     | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 9   | **Registro com vencimento**: um só cadastro para documentos, contas, assinaturas, casa e carro, com tipo, vencimento, repetição e antecedência do aviso. Sem controle financeiro | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 10  | **Hábito por meta semanal**: "3 vezes por semana" em qualquer dia, sem marcar falha nos dias livres                                                                              | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 11  | **Revisão semanal completa**: esvaziar a Caixa de Descarga e escolher até três prioridades da semana, que ficam à vista no plano de cada dia                                     | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 13  | **Entrada externa na Descarga**: compartilhar do celular, atalho no Windows e voz, por uma chave que só cria itens na Caixa                                                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                             | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 8   | **Áreas da vida**: lista curta (saúde, casa, carreira…) que agrupa projetos, hábitos e notas                                                                                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | **Registro com vencimento**: um só cadastro para documentos, contas, assinaturas, casa e carro, com tipo, vencimento, repetição e antecedência do aviso. Sem controle financeiro      | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 10  | **Hábito por meta semanal**: "3 vezes por semana" em qualquer dia, sem marcar falha nos dias livres                                                                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 11  | **Revisão semanal completa**: esvaziar a Caixa de Descarga e escolher até três prioridades da semana, que ficam à vista no plano de cada dia                                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 13  | **Entrada externa na Descarga**: compartilhar do celular, atalho no Windows e voz, direto para a Caixa. No Windows, por uma chave que só cria itens; no app Android, pela sessão dele | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 > O item 12, Google Agenda só para leitura, saiu em 25/12/2026: ele não é usado, e os compromissos são cadastrados no app (item 3).
 

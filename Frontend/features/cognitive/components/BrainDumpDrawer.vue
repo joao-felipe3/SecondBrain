@@ -37,10 +37,22 @@
           v-model="draft"
           type="text"
           class="bd-input"
-          maxlength="500"
-          placeholder="Descarregue um pensamento em 1 linha…"
+          maxlength="2000"
+          placeholder="Um pensamento…"
           aria-label="Novo pensamento"
         />
+        <button
+          v-if="voiceSupported"
+          type="button"
+          class="bd-mic"
+          :class="{ 'is-listening': listening }"
+          :aria-label="listening ? 'Parar o ditado' : 'Ditar'"
+          :aria-pressed="listening"
+          :title="listening ? 'Parar o ditado' : 'Ditar'"
+          @click="toggleVoice"
+        >
+          <span aria-hidden="true">{{ listening ? '⏹️' : '🎙️' }}</span>
+        </button>
         <button type="submit" class="bd-add" :disabled="!draft.trim()">Capturar</button>
       </form>
 
@@ -67,6 +79,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useDictation } from '~/composables/ui/useDictation';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useMonitoring } from '~/composables/useMonitoring';
@@ -80,6 +93,10 @@ const { isOpen, isEnabled, waiting, counts, refresh, capture, toggleOpen } = use
 const monitoring = useMonitoring();
 const monitoringEnabled = computed(() => monitoring.isEnabled.value);
 const draft = ref('');
+/** O ditado entra no campo, para conferir antes de capturar. */
+const { listening, voiceSupported, toggleVoice } = useDictation((text) => {
+  draft.value = draft.value.trim() ? `${draft.value.trimEnd()} ${text}` : text;
+});
 const roomDraft = useRoomDraft();
 const roomPaused = ref(false);
 
