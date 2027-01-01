@@ -26,6 +26,7 @@ const READING = ['ler_nota', 'procurar_notas'];
 const ALWAYS = [
   'apagar_tarefa',
   'criar_nota',
+  'criar_projeto',
   'criar_tarefa',
   'editar_tarefa',
   'guardar_na_descarga',
@@ -237,6 +238,52 @@ describe('Acesso de fora', () => {
     expect(await conn.collection('tasks').countDocuments()).toBe(0);
     expect(JSON.stringify((await http.get('/task-archive').expect(200)).body)).toContain(id);
     expect((await call(token, 'ver_tarefa', { id })).failed).toBe(true);
+  });
+
+  it('cria um projeto e leva para ele uma tarefa que já existe', async () => {
+    const { token } = await newKey('claude');
+    await data(token, 'criar_tarefa', { nome: 'Capítulo 1', prazo: '2027-01-05', checklist: ['Ler'] });
+    const {
+      tarefas: [{ id }],
+    } = await data<{ tarefas: { id: string }[] }>(token, 'procurar_tarefas', {});
+
+    const book = { nome: 'Livro do mês', inicio: '2027-01-01', prazo: '2027-01-31' };
+    expect(await data(token, 'criar_projeto', { ...book, area: 'casa' })).toMatchObject({
+      criado: 'Livro do mês',
+      inicio: '2027-01-01',
+      prazo: '2027-01-31',
+    });
+    const saved = await conn.collection('projects').findOne({ name: 'Livro do mês' });
+    expect(saved).toMatchObject({
+      kind: 'goal',
+      status: 'pending',
+      startDate: new Date('2027-01-01'),
+      deadline: new Date('2027-01-31'),
+      areaId: expect.any(String) as string,
+    });
+
+    await data(token, 'editar_tarefa', { id, projeto: 'livro do mes' });
+    expect(await data(token, 'ver_tarefa', { id })).toMatchObject({
+      projeto: 'Livro do mês',
+      prazo: '2027-01-05',
+      checklist: [{ item: 'Ler', done: false }],
+    });
+
+    const repeated = await call(token, 'criar_projeto', { ...book, nome: 'LIVRO DO MES' });
+    expect(repeated).toMatchObject({
+      failed: true,
+      text: expect.stringContaining('Já existe') as string,
+    });
+    for (const wrong of [
+      { nome: 'Sem prazo' },
+      { nome: 'Ao contrário', inicio: '2027-02-01', prazo: '2027-01-01' },
+      { nome: 'Dia errado', prazo: '2027-02-31' },
+      { nome: 'Área errada', prazo: '2099-01-01', area: 'não existe' },
+    ]) {
+      expect((await call(token, 'criar_projeto', wrong)).failed).toBe(true);
+    }
+    // o Cotidiano e o livro
+    expect(await conn.collection('projects').countDocuments()).toBe(2);
   });
 
   it('o que não é pedido do protocolo é recusado, e não há canal de avisos', async () => {
