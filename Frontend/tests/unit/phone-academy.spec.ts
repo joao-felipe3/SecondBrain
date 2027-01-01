@@ -196,13 +196,13 @@ describe('Academia no celular', () => {
   it('"Ajustar trilha" guarda o que ficava no menu do tutor', async () => {
     await open([trackOf(MODULES)]);
     await hall!.get('[data-tool="adjust"]').trigger('click');
-    expect(inBody('.adjust-sheet', 'Mentor da Academia')).toBeTruthy();
-    expect(inBody('.adjust-sheet button', 'Replanejar o roteiro')).toBeTruthy();
-    expect(inBody('.adjust-sheet button', 'Excluir trilha')).toBeTruthy();
+    expect(inBody('.bottom-sheet', 'Mentor da Academia')).toBeTruthy();
+    expect(inBody('.bottom-sheet button', 'Replanejar o roteiro')).toBeTruthy();
+    expect(inBody('.bottom-sheet button', 'Excluir trilha')).toBeTruthy();
 
-    inBody('.adjust-sheet button', 'Meta, tutor').click();
+    inBody('.bottom-sheet button', 'Meta, tutor').click();
     await flushPromises();
-    expect(document.body.querySelector('.adjust-sheet')).toBeNull();
+    expect(document.body.querySelector('.bottom-sheet')).toBeNull();
     expect(hall!.findComponent({ name: 'AcademyTrackForm' }).exists()).toBe(true);
   });
 

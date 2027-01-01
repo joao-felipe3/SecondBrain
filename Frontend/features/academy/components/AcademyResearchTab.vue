@@ -206,16 +206,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   RESOURCE_KIND_LABELS,
   formatUsd,
   type AddStudyResourcePayload,
   type DeepResearchStatus,
   type StudyModule,
-  type StudyResourceKind,
   type StudyTrack,
 } from '../academy.types';
+import { useLinkDraft, webAllowedIn } from '../composables/useAcademyDrafts';
 
 const props = defineProps<{
   track: StudyTrack;
@@ -238,27 +238,15 @@ const emit = defineEmits<{
   'open-settings': [];
 }>();
 
-const webAllowed = computed(() => props.track.privacy.allowAi && props.track.privacy.allowWebResearch);
+const webAllowed = computed(() => webAllowedIn(props.track));
 const showAddLink = ref(false);
-const manual = reactive({
-  title: '',
-  url: '',
-  kind: 'article' as StudyResourceKind,
-  note: '',
-});
+const { draft: manual, take } = useLinkDraft();
 
 function submitLink() {
-  if (!props.selectedModule || !manual.title.trim() || !manual.url.trim()) return;
-  emit('add-resource', props.selectedModule.id, {
-    title: manual.title.trim(),
-    url: manual.url.trim(),
-    kind: manual.kind,
-    note: manual.note.trim() || undefined,
-  });
-  manual.title = '';
-  manual.url = '';
-  manual.kind = 'article';
-  manual.note = '';
+  if (!props.selectedModule) return;
+  const payload = take();
+  if (!payload) return;
+  emit('add-resource', props.selectedModule.id, payload);
   showAddLink.value = false;
 }
 </script>

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudyTrack } from '~/features/academy/academy.types';
+import { formatLastReview } from '~/features/academy/academy-practice.types';
 import AcademyFlashcardsTab from '~/features/academy/components/AcademyFlashcardsTab.vue';
 import AcademyQuizTab from '~/features/academy/components/AcademyQuizTab.vue';
 
@@ -270,5 +271,17 @@ describe('Academia — Prática (Fatia 3)', () => {
     } finally {
       wrapper.unmount();
     }
+  });
+});
+
+describe('a última revisão de um cartão', () => {
+  it.each([
+    [null, 'cartão novo'],
+    [0, 'revisto hoje'],
+    [1, 'revisto ontem'],
+    [3, 'revisto há 3 dias'],
+  ])('%s dia(s) atrás', (days, text) => {
+    const at = days === null ? null : new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    expect(formatLastReview(at)).toBe(text);
   });
 });

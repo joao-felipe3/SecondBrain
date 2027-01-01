@@ -1,23 +1,15 @@
 import { ref, type Ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { assertCanSave, saveFile } from '~/composables/utils/downloadExport';
 import type {
   MarkdownExportPayload,
   ProficiencyAssessment,
   TrackProgress,
 } from '../academy-mastery.types';
 
-function triggerMarkdownDownload(filename: string, markdown: string) {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
-  const blob = new Blob([`\uFEFF${markdown}`], { type: 'text/markdown;charset=utf-8' });
-  const href = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = href;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(href);
-}
+/** Salva no aparelho: o app Android não baixa arquivos por link, e `saveFile` usa o que ele tem para isso. */
+const saveMarkdown = (file: MarkdownExportPayload) =>
+  saveFile(file.filename, `\uFEFF${file.markdown}`, 'text/markdown');
 
 export function useAcademyMastery() {
   const { get, post } = useApiFetch();
@@ -68,8 +60,9 @@ export function useAcademyMastery() {
   function exportTrackMarkdown(trackId: string) {
     notice.value = null;
     return runAction(exporting, 'Não foi possível exportar a trilha em Markdown.', async () => {
+      assertCanSave();
       const res = await get<MarkdownExportPayload>(`/academy/tracks/${trackId}/export/markdown`);
-      triggerMarkdownDownload(res.filename, res.markdown);
+      await saveMarkdown(res);
       notice.value = `Arquivo ${res.filename} exportado em Markdown.`;
       return res;
     });
@@ -78,8 +71,9 @@ export function useAcademyMastery() {
   function exportAllMarkdown() {
     notice.value = null;
     return runAction(exporting, 'Não foi possível exportar toda a Academia.', async () => {
+      assertCanSave();
       const res = await get<MarkdownExportPayload>('/academy/export/markdown');
-      triggerMarkdownDownload(res.filename, res.markdown);
+      await saveMarkdown(res);
       notice.value = `Exportação completa salva em ${res.filename} (${res.trackCount} trilha(s)).`;
       return res;
     });

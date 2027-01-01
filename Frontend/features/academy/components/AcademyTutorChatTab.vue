@@ -121,7 +121,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
 import {
   CHAT_BASIS_LABELS,
   TUTOR_TONE_LABELS,
@@ -129,6 +128,7 @@ import {
   type StudyTrack,
   type TutorMessage,
 } from '../academy.types';
+import { useTutorQuestion, type TutorQuestion } from '../composables/useAcademyDrafts';
 
 const props = defineProps<{
   track: StudyTrack;
@@ -140,47 +140,21 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  ask: [payload: { question: string; moduleId: string | null; useWeb: boolean }];
+  ask: [payload: TutorQuestion];
   clear: [];
 }>();
 
-const chatModuleId = ref(props.selectedModule?.id ?? '');
-const draft = ref('');
-const useWeb = ref(false);
-
-const webAllowed = computed(() => props.track.privacy.allowAi && props.track.privacy.allowWebResearch);
-
-watch(
-  () => props.selectedModule?.id,
-  (nextId) => {
-    if (nextId && !chatModuleId.value) chatModuleId.value = nextId;
-  },
+const {
+  moduleId: chatModuleId,
+  draft,
+  useWeb,
+  webAllowed,
+  starters: starterPrompts,
+  send: sendQuestion,
+  submit: submitQuestion,
+} = useTutorQuestion(
+  () => props.track,
+  () => props.selectedModule,
+  (payload) => emit('ask', payload),
 );
-
-watch(webAllowed, (allowed) => {
-  if (!allowed) useWeb.value = false;
-});
-
-const starterPrompts = computed(() => [
-  `Por onde devo começar em ${props.track.topic}?`,
-  'Qual erro mais comum trava quem estuda este tema?',
-  'Pode me propor um exemplo prático bem curto?',
-]);
-
-function sendQuestion(text: string) {
-  const clean = text.trim();
-  if (!clean) return;
-  emit('ask', {
-    question: clean,
-    moduleId: chatModuleId.value || null,
-    useWeb: webAllowed.value && useWeb.value,
-  });
-}
-
-function submitQuestion() {
-  if (!draft.value.trim()) return;
-  const text = draft.value;
-  draft.value = '';
-  sendQuestion(text);
-}
 </script>

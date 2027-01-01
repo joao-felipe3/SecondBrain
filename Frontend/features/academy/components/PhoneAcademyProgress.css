@@ -1,0 +1,124 @@
+.overall {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding-left: 4px;
+}
+
+.overall strong {
+  color: #6b3a12;
+  font: 400 1.24rem var(--font-guild-title);
+}
+
+.ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  margin: 4px 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(#fff8e6 59%, transparent 60%), conic-gradient(#b33a24 calc(var(--p) * 1%), #dcc294 0);
+  box-shadow:
+    0 0 0 2px #c99748,
+    0 0 0 3.5px #3a1d0b,
+    0 3px 7px 3px #0003;
+  color: #7a2416;
+  font: 400 1.4rem var(--font-guild-title);
+}
+
+.diagnosis h4 {
+  margin: 8px 0 4px;
+  color: #6b3a12;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.diagnosis .lf-small {
+  margin-top: 6px;
+}
+
+.stats {
+  --medal: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.stats > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 5px 5px 5px 11px;
+  border: 1.25px solid #c49a55;
+  border-radius: 10px;
+  background: #fffaf0aa;
+  color: #6d4c2c;
+  font-size: 0.71rem;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.stats span {
+  min-width: 0;
+}
+
+.stats strong {
+  display: block;
+  color: #3a2412;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.bars button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-content: center;
+  gap: 3px 9px;
+  width: 100%;
+  min-height: 40px !important;
+  color: #3a2412;
+  font: 500 0.79rem/1.25 var(--font-guild-body);
+  text-align: left;
+}
+
+.bars span {
+  overflow-wrap: anywhere;
+}
+
+.bars b {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: end;
+  font-size: 0.8rem;
+  line-height: 1;
+  text-align: right;
+}
+
+.bars i {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #dcc294;
+}
+
+.bars u {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #b33a24;
+}
+
+.bars p {
+  padding: 2px 0 7px;
+}
+
+@media (max-height: 780px) {
+  .ring {
+    width: 66px;
+    height: 66px;
+    font-size: 1.14rem;
+  }
+}
