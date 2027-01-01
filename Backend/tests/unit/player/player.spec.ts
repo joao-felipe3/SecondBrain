@@ -59,10 +59,10 @@ describe('sanitizeEquipped', () => {
   });
 
   it('should ignore unknown slots and reject bad item ids', () => {
-    expect(sanitizeEquipped({ coroa: 'x' } as any)).toEqual({ set: {}, unset: {} });
+    expect(sanitizeEquipped({ coroa: 'x' })).toEqual({ set: {}, unset: {} });
     expect(() => sanitizeEquipped({ arma: 'Espada Grande' })).toThrow(BadRequestException);
     expect(() => sanitizeEquipped({ arma: 'a'.repeat(41) })).toThrow('slot "arma"');
-    expect(() => sanitizeEquipped({ arma: 7 } as any)).toThrow(BadRequestException);
+    expect(() => sanitizeEquipped({ arma: 7 })).toThrow(BadRequestException);
   });
 });
 

@@ -245,7 +245,7 @@ export class RelationshipsService {
       .sort({ isPrimaryPartner: -1, createdAt: 1 })
       .lean()
       .exec();
-    return docs.map((d) => this.decryptPersonDoc(dek, d as unknown as RelationshipPerson));
+    return docs.map((d) => this.decryptPersonDoc(dek, d));
   }
 
   async createPerson(
@@ -590,7 +590,7 @@ export class RelationshipsService {
 
     const docs = await this.noteModel.find(query).sort({ createdAt: -1 }).lean().exec();
     const today = await this.vault.today(uid);
-    let list = docs.map((d) => this.decryptNoteDoc(dek, d as unknown as RelationshipNote, today));
+    let list = docs.map((d) => this.decryptNoteDoc(dek, d, today));
 
     if (filters.category && filters.category !== 'all') {
       list = list.filter((n) => n.category === filters.category);
@@ -732,7 +732,7 @@ export class RelationshipsService {
     if (filters.kind && filters.kind !== 'all') query.kind = { $eq: filters.kind };
 
     const docs = await this.threadModel.find(query).sort({ remindAt: 1, createdAt: -1 }).lean().exec();
-    return docs.map((d) => this.decryptThreadDoc(dek, d as unknown as RelationshipThread));
+    return docs.map((d) => this.decryptThreadDoc(dek, d));
   }
 
   async createThread(

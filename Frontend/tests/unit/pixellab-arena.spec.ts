@@ -126,7 +126,7 @@ describe('Prova do PixelLab no /hero-lab', () => {
     const seen: string[] = [];
     for (let ms = 0; ms < 7000; ms += 100) {
       await vi.advanceTimersByTimeAsync(100);
-      const action = lab.findAllComponents(ActionSpritePlayer)[1]!.props('action');
+      const action = lab.findAllComponents(ActionSpritePlayer)[1]!.props('action')!;
       if (seen.at(-1) !== action) seen.push(action);
     }
     expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('manifestUrl')).toContain(sheet);

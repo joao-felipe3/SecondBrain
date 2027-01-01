@@ -233,7 +233,7 @@ export class RelationshipCareGiftsService {
     if (kind) query.kind = { $eq: kind };
 
     const docs = await this.careModel.find(query).sort({ createdAt: -1 }).lean().exec();
-    const items = docs.map((d) => this.decryptCare(dek, d as unknown as RelationshipCareItem));
+    const items = docs.map((d) => this.decryptCare(dek, d));
 
     const seen = new Set<string>();
     const pastHelpfulIdeas: string[] = [];
@@ -408,7 +408,7 @@ export class RelationshipCareGiftsService {
       .lean()
       .exec();
     const today = await this.vault.today(uid);
-    const dates = docs.map((d) => this.decryptDate(dek, d as unknown as RelationshipDate, today));
+    const dates = docs.map((d) => this.decryptDate(dek, d, today));
     for (const [i, doc] of docs.entries()) {
       if (!needsMoreRemindDays(doc.remindDays, dates[i], today)) continue;
       const remindDays = computeRemindDays(dates[i], today);
@@ -521,9 +521,7 @@ export class RelationshipCareGiftsService {
       .lean()
       .exec();
     const today = await this.vault.today(uid);
-    const all = sortGiftIdeas(
-      docs.map((d) => this.decryptGift(dek, d as unknown as RelationshipGift, today)),
-    );
+    const all = sortGiftIdeas(docs.map((d) => this.decryptGift(dek, d, today)));
 
     return {
       ideas: all.filter((g) => g.status !== 'given'),

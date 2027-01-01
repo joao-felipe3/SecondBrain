@@ -269,7 +269,9 @@ export class SourceLockService {
       throw new BadRequestException('A trava precisa da gamificação ligada: é com moedas que se abre.');
     }
     if (!(await this.lockedSources(userId)).length) {
-      throw new BadRequestException('Crie primeiro uma recompensa que abra um site, app ou canal do YouTube.');
+      throw new BadRequestException(
+        'Crie primeiro uma recompensa que abra um site, app ou canal do YouTube.',
+      );
     }
   }
 

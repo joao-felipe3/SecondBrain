@@ -143,7 +143,7 @@ describe('TasksWriteService', () => {
     it('deve rejeitar checklist vazio se autoGenerateChecklist for false', async () => {
       const dto = { name: 'Micro Task Test', checklist: [], autoGenerateChecklist: false };
 
-      await expect(service.createMicroTask(dto as never)).rejects.toThrow(BadRequestException);
+      await expect(service.createMicroTask(dto)).rejects.toThrow(BadRequestException);
     });
   });
 

@@ -145,7 +145,7 @@ describe('TasksRecurringService', () => {
   describe('updateRecurringRule', () => {
     it('deve rejeitar ID invalido', async () => {
       await expect(
-        service.updateRecurringRule('invalid-id', { frequency: 'daily', interval: 1 } as any),
+        service.updateRecurringRule('invalid-id', { frequency: 'daily', interval: 1 }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -162,7 +162,7 @@ describe('TasksRecurringService', () => {
 
     it('deve lancar NotFoundException se tarefa nao for encontrada', async () => {
       await expect(
-        service.updateRecurringRule(validParentId, { frequency: 'daily', interval: 1 } as any),
+        service.updateRecurringRule(validParentId, { frequency: 'daily', interval: 1 }),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -232,7 +232,7 @@ describe('TasksRecurringService', () => {
         uninitializedService.createRecurringTemplate({
           name: 'T',
           recurringRule: { frequency: 'daily', interval: 1 },
-        } as any),
+        }),
       ).rejects.toThrow('TasksRecurringService não está inicializado com tasksWriteService');
     });
   });

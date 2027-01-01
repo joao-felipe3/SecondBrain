@@ -11,7 +11,7 @@ describe('DependencyInferenceUtils', () => {
   describe('inferHeuristicPhases', () => {
     it('should return empty array if less than 2 tasks', () => {
       expect(inferHeuristicPhases([])).toEqual([]);
-      expect(inferHeuristicPhases([{ id: 't1', name: 'Task 1' }] as any)).toEqual([]);
+      expect(inferHeuristicPhases([{ id: 't1', name: 'Task 1' }])).toEqual([]);
     });
 
     it('should infer heuristic phase dependencies for multi-phase tasks', () => {

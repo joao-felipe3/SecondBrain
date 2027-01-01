@@ -184,7 +184,7 @@ describe('WaveAndRiskController', () => {
       await expect(controller.getWaves(validProjId)).rejects.toBe(err);
 
       mockWaveService.updateWaveStatus.mockRejectedValueOnce(err);
-      await expect(controller.updateWave(validProjId, 'w1', {} as any)).rejects.toBe(err);
+      await expect(controller.updateWave(validProjId, 'w1', {})).rejects.toBe(err);
 
       mockWaveService.advanceToNextWave.mockRejectedValueOnce(err);
       await expect(controller.advanceWave(validProjId)).rejects.toBe(err);
@@ -205,7 +205,7 @@ describe('WaveAndRiskController', () => {
       await expect(controller.createRisk(validProjId, {} as any)).rejects.toBe(err);
 
       mockRiskService.updateRisk.mockRejectedValueOnce(err);
-      await expect(controller.updateRisk(validProjId, 'r1', {} as any)).rejects.toBe(err);
+      await expect(controller.updateRisk(validProjId, 'r1', {})).rejects.toBe(err);
 
       mockRiskService.deleteRisk.mockRejectedValueOnce(err);
       await expect(controller.deleteRisk(validProjId, 'r1')).rejects.toBe(err);
