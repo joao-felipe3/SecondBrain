@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue';
+import { apiErrorMessage } from '~/composables/api/http';
 import { useApiFetch } from '~/composables/useApiFetch';
 import type {
   Flashcard,
@@ -45,7 +46,7 @@ export function useAcademyPractice() {
     try {
       return await fn();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : fallbackMessage;
+      error.value = apiErrorMessage(err, fallbackMessage);
       return null;
     } finally {
       flag.value = false;
@@ -180,7 +181,7 @@ export function useAcademyPractice() {
     try {
       currentQuiz.value = await get<StudyQuiz>(`/academy/tracks/${trackId}/quizzes/${quizId}`);
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Não foi possível abrir o quiz.';
+      error.value = apiErrorMessage(err, 'Não foi possível abrir o quiz.');
     }
   }
 

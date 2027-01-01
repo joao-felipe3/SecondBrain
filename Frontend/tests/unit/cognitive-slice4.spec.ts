@@ -133,6 +133,51 @@ describe('Fase 12 Fatia 4: BrainDumpDrawer, WoopCard e FreshStartModal', () => {
     expect(w.find('.bd-task').exists()).toBe(false);
   });
 
+  it('o ditado do app entra no campo, junto do que já estava escrito, sem capturar sozinho', async () => {
+    setActivePinia(createPinia());
+    apiMocks.get.mockResolvedValue({ items: [], counts: { inbox: 0, parkingLot: 0, converted: 0 } });
+    const without = await openDrawer();
+    expect(without.find('.bd-mic').exists()).toBe(false);
+    without.unmount();
+
+    const listen = vi.fn().mockResolvedValue({ text: 'comprar pilhas' });
+    vi.stubGlobal('Capacitor', { Plugins: { Voice: { listen } } });
+    try {
+      const w = await openDrawer();
+      await w.find('.bd-input').setValue('Mercado:');
+      await w.find('.bd-mic').trigger('click');
+      await flushPromises();
+      expect((w.find('.bd-input').element as HTMLInputElement).value).toBe('Mercado: comprar pilhas');
+      // desistir do ditado não muda nada
+      listen.mockResolvedValue({ text: '' });
+      await w.find('.bd-mic').trigger('click');
+      await flushPromises();
+      expect((w.find('.bd-input').element as HTMLInputElement).value).toBe('Mercado: comprar pilhas');
+      expect(apiMocks.post).not.toHaveBeenCalled();
+      w.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('o link compartilhado abre com um toque, e o trecho longo começa recolhido', async () => {
+    setActivePinia(createPinia());
+    const link = { ...thought('bd8'), text: 'Um artigo\nhttps://exemplo.com/a?b=1.' };
+    const long = { ...thought('bd9'), text: 'palavra '.repeat(60) };
+    apiMocks.get.mockResolvedValue({ items: [link, long], counts: { ...oneInbox, inbox: 2 } });
+    const w = await openDrawer();
+    const [first, second] = w.findAll('.bd-item');
+    expect(first!.find('a').attributes()).toMatchObject({
+      href: 'https://exemplo.com/a?b=1',
+      rel: 'noopener noreferrer',
+    });
+    expect(first!.find('.thought-more').exists()).toBe(false);
+    expect(second!.find('.is-folded').exists()).toBe(true);
+    await second!.find('.thought-more').trigger('click');
+    expect(second!.find('.is-folded').exists()).toBe(false);
+    w.unmount();
+  });
+
   it('Virar Tarefa manda o prazo e o projeto escolhidos, e só oferece projetos abertos', async () => {
     setActivePinia(createPinia());
     useProjectStore().projects = [

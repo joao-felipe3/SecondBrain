@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GuardianPlugin.class);
         registerPlugin(HealthPlugin.class);
         registerPlugin(FilesPlugin.class);
+        registerPlugin(VoicePlugin.class);
         if (savedInstanceState == null) {
             tapped = path(getIntent());
             dismiss(getIntent());
@@ -82,12 +83,15 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         inFront = true;
         NoticeWidget.used(this);
+        CaptureSender.schedule(this);
     }
 
     @Override
     public void onPause() {
         super.onPause();
         inFront = false;
+        // se a pessoa acabou de entrar, o que esperava por isso já pode ir
+        CaptureSender.schedule(this);
     }
 
     /** Só um caminho do próprio app, nunca outro endereço. */

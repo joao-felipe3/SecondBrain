@@ -7,12 +7,15 @@ export type BrainDumpSource = 'manual' | 'focus-intrusion';
 export type BrainDumpStatus = 'inbox' | 'converted' | 'archived';
 export type BrainDumpTargetType = 'task' | 'note' | 'parking-lot';
 
+/** Cabe um trecho compartilhado de outro app. O mesmo número está no app Android (`CaptureRules`). */
+export const BRAIN_DUMP_MAX = 2000;
+
 @Schema({ collection: 'brain_dump_items', timestamps: true })
 export class BrainDumpItem {
   @Prop({ type: String, required: true, default: DEFAULT_USER_ID, index: true })
   userId!: string;
 
-  @Prop({ type: String, required: true, trim: true, maxlength: 500 })
+  @Prop({ type: String, required: true, trim: true, maxlength: BRAIN_DUMP_MAX })
   text!: string;
 
   @Prop({ type: String, enum: ['manual', 'focus-intrusion'], default: 'manual' })

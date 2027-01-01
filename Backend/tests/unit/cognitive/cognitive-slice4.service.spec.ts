@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { Types } from 'mongoose';
 import { BrainDumpService } from '@src/cognitive/services/brain-dump.service';
 import {
   FreshStartService,
@@ -49,6 +50,26 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
       const service = new BrainDumpService(dumpModel, tasks, notes, projects, events);
       return { service, tasks, notes, projects, events };
     }
+
+    it('a primeira linha vira o nome da tarefa, e o texto inteiro fica na descrição', async () => {
+      const { service, tasks } = makeDumpHarness();
+      const shared = 'Um artigo\nhttps://exemplo.com/a';
+      const long = 'a'.repeat(1500);
+      const ids = [];
+      for (const text of [shared, long, 'Comprar pilhas']) {
+        ids.push(String((await service.create('u1', { text }))._id));
+      }
+      // o dublê do banco usa ids curtos, que o serviço recusa
+      jest.spyOn(Types.ObjectId, 'isValid').mockReturnValue(true);
+      for (const id of ids) await service.convert('u1', id, { target: 'task' });
+      jest.restoreAllMocks();
+      const made = tasks.create.mock.calls.map(([draft]: [any]) => [draft.name, draft.description]);
+      expect(made).toEqual([
+        ['Um artigo', shared],
+        ['a'.repeat(140), long],
+        ['Comprar pilhas', undefined],
+      ]);
+    });
 
     it('recusa captura vazia e converte para tarefa, nota e parking-lot', async () => {
       const { service, tasks, notes, projects } = makeDumpHarness();

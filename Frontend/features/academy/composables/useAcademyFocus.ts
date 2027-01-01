@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue';
+import { apiErrorMessage } from '~/composables/api/http';
 import { useApiFetch } from '~/composables/useApiFetch';
 import type {
   CopingIntervention,
@@ -33,7 +34,7 @@ export function useAcademyFocus() {
     try {
       return await fn();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : fallbackMessage;
+      error.value = apiErrorMessage(err, fallbackMessage);
       return null;
     } finally {
       flag.value = false;

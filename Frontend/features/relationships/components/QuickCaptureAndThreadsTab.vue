@@ -247,7 +247,7 @@ import {
   type ThreadStatus,
 } from '../relationships.types';
 import { useAfterSave } from '../composables/useAfterSave';
-import { useDictation } from '../composables/useDictation';
+import { useDictation } from '~/composables/ui/useDictation';
 
 const props = defineProps<{
   personId: string;

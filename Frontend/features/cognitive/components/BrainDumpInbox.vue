@@ -11,11 +11,11 @@
 
     <ul v-else class="bd-list">
       <li v-for="thought in waiting" :key="thought.id" class="bd-item">
-        <p class="bd-text">{{ thought.text }}</p>
+        <ThoughtText class="bd-text" :text="thought.text" />
         <small class="bd-waiting">Guardado neste aparelho, à espera da conexão</small>
       </li>
       <li v-for="item in items" :key="item._id" class="bd-item">
-        <p class="bd-text">{{ item.text }}</p>
+        <ThoughtText class="bd-text" :text="item.text" />
         <form
           v-if="turning === item._id"
           class="bd-task"
@@ -76,6 +76,7 @@
 import { computed, nextTick, ref, useId } from 'vue';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { addDays, dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
+import ThoughtText from '~/features/cognitive/components/ThoughtText.vue';
 import { useProjectStore } from '~/stores/project';
 
 defineProps<{ paper?: boolean }>();

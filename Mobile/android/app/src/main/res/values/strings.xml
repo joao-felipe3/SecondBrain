@@ -6,4 +6,7 @@
     <string name="custom_url_scheme">br.secondbrain.app</string>
     <string name="guardian_browser_description">Lê só o endereço na barra do Chrome, para o Guardião do SecondBrain mostrar a sua intenção nos sites que você escolheu evitar. O endereço não sai do celular.</string>
     <string name="widget_description">O último aviso que pede resposta, com os botões dele.</string>
+    <string name="share_label">Guardar na Descarga</string>
+    <string name="shortcut_dictate">Ditar</string>
+    <string name="shortcut_dictate_long">Ditar para a Descarga</string>
 </resources>

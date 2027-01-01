@@ -39,8 +39,8 @@
           :min="QUIZ_SIZE.min"
           :max="QUIZ_SIZE.max"
         />
-        <label class="switch">
-          Com código
+        <label class="lf-switch is-boxed">
+          <span>Com código</span>
           <input v-model="includeCode" type="checkbox" role="switch" />
         </label>
       </div>
@@ -200,56 +200,6 @@ const toneOf = (quiz: StudyQuiz) => {
 .new-quiz {
   display: grid;
   gap: 11px;
-}
-
-.switch {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 46px;
-  padding: 0 11px 0 12px;
-  border: 1.25px solid #a67e48;
-  border-radius: 10px;
-  background: #fffaf0aa;
-  font-size: 0.83rem;
-}
-
-.switch input {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 25px;
-  margin: 0;
-  border-radius: 13px;
-  appearance: none;
-  background: #c9ad7b;
-  box-shadow: inset 0 1px 3px #0005;
-}
-
-.switch input::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: #fff8e6;
-  box-shadow: 0 1px 3px #0006;
-  transition: transform 0.15s ease;
-}
-
-.switch input:checked {
-  background: #3f8457;
-}
-
-.switch input:checked::after {
-  transform: translateX(19px);
-}
-
-.switch:focus-within {
-  outline: 3px solid #b0451f;
 }
 
 .tries {

@@ -35,6 +35,20 @@ Assim o app muda junto com o servidor, sem instalar outro APK, e o login continu
 
 O Web Push **não existe** no WebView do Android. Até os avisos nativos, quem avisa continua sendo o app instalado pelo Chrome.
 
+### Entrada na Descarga (01/01/2027)
+
+O item 13 da Fase 17B pedia uma chave que só cria itens na Caixa, como a do atalho do Windows
+([ADR-040](040-outside-keys.md)). No app Android ela não é usada: o app já tem a sessão da pessoa, e uma chave a mais
+seria outra coisa para criar, colar e renovar.
+
+- `CaptureActivity` recebe o "Compartilhar" e o atalho "Ditar". Não tem tela: grava na fila do aparelho, avisa e devolve a pessoa ao
+  que ela fazia.
+- `CaptureSender` (um `JobService`) envia com o cookie do app, só para o servidor guardado e sem seguir redirecionamento. O Android
+  espera a internet e tenta de novo. O `clientId` não deixa o mesmo texto entrar duas vezes.
+- Nada sai da fila sem o servidor aceitar. Com a sessão vencida, o envio espera a pessoa entrar.
+- Quem ouve o ditado é o serviço de voz do Android, que costuma ser o do Google. O app não pede o microfone e recebe só o texto.
+- A Descarga passou de 500 para 2.000 caracteres, para caber um trecho. O número se repete em `CaptureRules.java`.
+
 ## Onde no código
 
 - `Mobile/www/`: a tela do endereço (`address.js` tem a regra, testada em `Mobile/address.test.js`).

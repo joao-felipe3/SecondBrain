@@ -87,6 +87,20 @@
   font-size: 0.8rem;
   cursor: pointer;
 }
+.bd-mic {
+  flex: none;
+  min-width: 36px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: transparent;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.bd-mic.is-listening {
+  border-color: #ffd88a;
+  background: rgba(212, 175, 55, 0.25);
+}
 .bd-tabs {
   display: flex;
   gap: 0.4rem;
@@ -226,6 +240,7 @@ html.is-phone .bd-panel {
 
 html.is-phone .bd-close,
 html.is-phone .bd-add,
+html.is-phone .bd-mic,
 html.is-phone .bd-tab,
 html.is-phone .bd-btn,
 html.is-phone .bd-input {
@@ -233,6 +248,7 @@ html.is-phone .bd-input {
 }
 
 html.is-phone .bd-close,
+html.is-phone .bd-mic,
 html.is-phone .bd-btn--del {
   min-width: 44px;
 }

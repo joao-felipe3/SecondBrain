@@ -1,11 +1,13 @@
 <!-- Um número pequeno ajustado no dedo, sem abrir o teclado: questões, cartões, minutos. -->
 <template>
-  <div class="count" role="group" :aria-label="label">
-    <span>{{ label }}</span>
+  <div class="count" :class="{ 'is-bare': bare }" role="group" :aria-label="label">
+    <span v-if="!bare">{{ label }}</span>
     <button type="button" aria-label="Diminuir" :disabled="modelValue <= min" @click="set(-step)">
       −
     </button>
-    <output>{{ modelValue }}{{ unit }}</output>
+    <output
+      >{{ modelValue }}<small>{{ unit }}</small></output
+    >
     <button type="button" aria-label="Aumentar" :disabled="modelValue >= max" @click="set(step)">
       +
     </button>
@@ -21,6 +23,8 @@ const props = withDefaults(
     max: number;
     step?: number;
     unit?: string;
+    /** o nome já está escrito fora, e os botões vão para as pontas */
+    bare?: boolean;
   }>(),
   { step: 1, unit: '' },
 );
@@ -49,6 +53,11 @@ function set(delta: number) {
   flex: 1;
 }
 
+.count.is-bare {
+  justify-content: space-between;
+  padding: 0 3px;
+}
+
 .count button {
   width: 38px;
   min-height: 44px;
@@ -65,5 +74,11 @@ function set(delta: number) {
   font-size: 0.96rem;
   font-weight: 700;
   text-align: center;
+}
+
+.is-bare small {
+  color: #6d4c2c;
+  font-size: 0.74rem;
+  font-weight: 500;
 }
 </style>
