@@ -146,7 +146,7 @@ async function answer(path, key, action, url) {
     {
       body: 'Toque para abrir o app.',
       tag: 'reminder-problem',
-      icon: '/icons/icon-192.png',
+      icon: '/icons/notice-192.png',
       data: { url },
     },
   );
@@ -186,7 +186,7 @@ async function show(payload) {
   await self.registration.showNotification(payload.title, {
     body: payload.body,
     tag: payload.tag || 'secondbrain',
-    icon: '/icons/icon-192.png',
+    icon: '/icons/notice-192.png',
     data,
     // sem isto, um aviso novo só trocaria em silêncio o texto do anterior da mesma `tag`
     renotify: Boolean(payload.renotify) || isReminder,

@@ -212,7 +212,10 @@ export class PushService {
     }
 
     const { discreet, ...open } = payload;
-    const message = settings.privateMode ? { ...open, ...discreet } : open;
+    // `plain`: o desenho do aviso no celular também não conta o assunto
+    const message = settings.privateMode
+      ? { ...open, ...discreet, data: { ...open.data, plain: true } }
+      : open;
     const bodyFor = (endpoint: string) =>
       JSON.stringify(
         endpoint === onDevice?.endpoint

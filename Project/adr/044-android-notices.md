@@ -44,3 +44,14 @@ hora do próprio Android.
 mesmas regras da pergunta dentro do app, devolve uma chave de uso único que só serve para a nota (`POST
 /reminders/effort`). O app cria então um segundo aviso, sem som e sem o nome da tarefa (o aparelho não sabe do modo
 privado). A notificação leva três botões (3, 6 e 9 na escala de 1 a 10) e o widget, cinco (de 2 em 2).
+
+## Visual das notificações (01/01/2027)
+
+- **Fechado**, o aviso mostra o texto e o foguinho numa pose que combina com o assunto. **Aberto**, mostra uma cena do widget
+  com o foguinho grande e o título na Irish Grover. A moldura, o cabeçalho e os botões continuam do Android
+  (`DecoratedCustomViewStyle`).
+- O celular escolhe a cor e a pose pela `tag` do aviso (`NoticeLook.java`). Um aviso novo no servidor aparece com a pose
+  neutra até ganhar a sua ali.
+- **O desenho não conta o que o texto esconde.** No modo privado, o servidor manda `data.plain`, e o aviso fica sem assunto e
+  com a pose neutra. Os lembretes de relacionamentos e o das medidas são sempre assim.
+- As poses são recortes das que o widget já usa. No navegador muda só o ícone, que é o foguinho.
