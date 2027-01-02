@@ -331,6 +331,15 @@ export class AssistantService {
     };
   }
 
+  /** O projeto pelo nome e as tarefas dele, para ligar o estudo ao que já existe. Hábito não é capítulo. */
+  async projectWithTasks(name: string) {
+    const project = await this.projectNamed(name);
+    const tasks = (await this.tasks.find({ projectId: project.id })).filter(
+      (task) => !isSeriesTemplate(task) && !task.parentRecurringId,
+    );
+    return { project, tasks: tasks.map((task) => ({ id: task.id, name: task.name })) };
+  }
+
   /** Recusa antes de criar qualquer coisa: o dia que não existe só apareceria no meio do caminho. */
   checkDays(days: (string | undefined)[]): void {
     for (const day of days) if (day) noonOf(day);

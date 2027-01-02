@@ -8,7 +8,7 @@ A arte das salas foi pintada para telas deitadas. No celular cada sala mostra s�
 
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageEnhance, ImageOps
 
 import phone_chronicles
 
@@ -41,6 +41,10 @@ CROPS = {
     'house-kitchen': ('Cozinha-expandido', 30 / 3840, 1080 / 2161, 1560 / 3840, 1560 / 627, 1000),
     # as caixas de fruta e a barraca, sem o toldo: o topo do Mercado (`PhoneMarketHome.vue`)
     'market-stall': ('Mercado-expandido', 0.0, 1003 / 2161, 1092 / 3840, 1092 / 446, 1000),
+    # o canto da poltrona na biblioteca, com a estante e o baú: a entrada do Quarto (`PhoneRoomGate.vue`) e, mais de perto,
+    # o topo dele (`PhoneRoomHome.vue`), até ter uma sala pintada
+    'room-door': ('Projects-expandido', 0.0, 411 / 1440, 828 / 2560, 828 / 853, 1000),
+    'room-corner': ('Projects-expandido', 0.0, 733 / 1440, 1043 / 2560, 1043 / 442, 1000),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
 
@@ -132,13 +136,26 @@ MARKET_MEDALS = (
     ('Mercado-expandido', 3324, 684, 288),  # a placa da casa: Cardápio
 )
 
+# os medalhões do Quarto, na ordem de `PhoneRoomMedal.vue`; o último número clareia as artes mais escuras
+ROOM_MEDALS = (
+    ('Day-expandido', 1223, 1271, 322, 1.25),  # a carta e a pena: Assuntos
+    ('Projects-expandido', 2152, 875, 291, 1.25),  # as anotações na mesa: a página da pessoa
+    ('Evolution-expandido', 3290, 1455, 360, 1.25),  # as flores: Cuidado
+    ('Shop-expandido', 3157, 844, 284),  # o baú: Presentes
+    ('Shop-expandido', 2484, 967, 398),  # o alaúde: Encontros
+    ('Day-expandido', 2276, 1403, 247),  # o livro: Diário
+)
+
 
 def medal_strip(name, medals) -> Path:
     strip = Image.new('RGB', (MEDAL_SIDE * len(medals), MEDAL_SIDE))
-    for index, (art, left, top, side) in enumerate(medals):
+    for index, (art, left, top, side, *light) in enumerate(medals):
         image = Image.open(ART / f'{art}.webp').convert('RGB')
         box = tuple(round(v) for v in (left, top, left + side, top + side))
-        strip.paste(image.crop(box).resize((MEDAL_SIDE, MEDAL_SIDE), Image.LANCZOS), (index * MEDAL_SIDE, 0))
+        medal = image.crop(box).resize((MEDAL_SIDE, MEDAL_SIDE), Image.LANCZOS)
+        if light:
+            medal = ImageEnhance.Brightness(medal).enhance(light[0])
+        strip.paste(medal, (index * MEDAL_SIDE, 0))
     target = OUT / f'{name}.webp'
     strip.save(target, quality=80, method=6)
     return target
@@ -182,6 +199,16 @@ MARKET_TOPS = {
     'cook': ('Mercado-expandido', 2328, 1536, 1248, False),
 }
 
+# o topo de cada lugar do Quarto
+ROOM_TOPS = {
+    'letters': ('Day-expandido', 560, 1290, 1080, False),
+    'person': ('Projects-expandido', 1700, 868, 800, False),
+    'care': ('Evolution-expandido', 2620, 1500, 1160, False),
+    'gifts': ('Shop-expandido', 2560, 850, 960, False),
+    'dates': ('Shop-expandido', 1900, 1000, 1000, False),
+    'journal': ('Day-expandido', 1560, 1400, 1080, False),
+}
+
 
 def page_top(room: str, name: str, spec) -> Path:
     art, x, y, width, mirror = spec
@@ -212,9 +239,11 @@ def main() -> None:
         medal_strip('training-medals', TRAINING_MEDALS),
         medal_strip('house-medals', HOUSE_MEDALS),
         medal_strip('market-medals', MARKET_MEDALS),
+        medal_strip('room-medals', ROOM_MEDALS),
         *(page_top('training', name, spec) for name, spec in TRAINING_TOPS.items()),
         *(page_top('house', name, spec) for name, spec in HOUSE_TOPS.items()),
         *(page_top('market', name, spec) for name, spec in MARKET_TOPS.items()),
+        *(page_top('room', name, spec) for name, spec in ROOM_TOPS.items()),
     ):
         print(f'{target.stem}: {target.stat().st_size // 1024} KB')
 

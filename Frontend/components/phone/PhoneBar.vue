@@ -201,7 +201,8 @@ const LEFT = [
 ] as const;
 
 const route = useRoute();
-const here = computed(() => guildPathOf(route.path));
+// o Quarto fica fora das listas de salas de propósito, mas a barra continua nele
+const here = computed(() => guildPathOf(route.path.replace(/^\/home\/room\/?$/i, '/home')));
 const { isMuted, toggleMute } = useGuildAudio();
 const { isIdle, isRunning, display } = usePomodoro();
 const focusPanel = useFocusPanel();

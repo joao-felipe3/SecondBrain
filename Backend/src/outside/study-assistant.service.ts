@@ -99,6 +99,13 @@ export interface NewSummary {
 
 type Module = StudyTrackResponse['modules'][number];
 
+const privacyView = (privacy: StudyTrackResponse['privacy']) => ({
+  usarIA: privacy.allowAi,
+  mostrarBaseAtual: privacy.shareBackground,
+  mostrarHistorico: privacy.shareStudyHistory,
+  pesquisarNaWeb: privacy.allowWebResearch,
+});
+
 const moduleDto = ({ title, summary, minutes, objectives }: NewModule) => ({
   title,
   summary,
@@ -233,12 +240,7 @@ export class StudyAssistantService {
         ...created,
         tarefas: tasks,
         trilha: track && (await this.read(userId, track.id, undefined, false)),
-        privacidade: {
-          usarIA: privacy.allowAi,
-          mostrarBaseAtual: privacy.shareBackground,
-          mostrarHistorico: privacy.shareStudyHistory,
-          pesquisarNaWeb: privacy.allowWebResearch,
-        },
+        privacidade: privacyView(privacy),
       };
     } catch (error) {
       if (!(error instanceof HttpException)) this.logger.error('Projeto de estudo incompleto', error);
@@ -249,6 +251,66 @@ export class StudyAssistantService {
         aviso:
           `O projeto foi criado, com ${tasks} de ${study.chapters.length} tarefas, mas a trilha não. ` +
           'Não crie o projeto de novo: a pessoa pode criar a trilha na Visão Geral dele, no app.',
+      };
+    }
+  }
+
+  /**
+   * O estudo num projeto que já existe: o capítulo com o nome de uma tarefa do projeto fica com ela, os outros viram
+   * tarefa, e só os capítulos viram módulo. Se algo falha no meio, chamar de novo continua de onde parou, sem repetir.
+   */
+  async connectStudy(userId: string, projectName: string, study: NewStudy) {
+    const { project, tasks } = await this.assistant.projectWithTasks(projectName);
+    if (project.kind === 'routine') {
+      throw new BadRequestException(
+        'O Cotidiano guarda as tarefas avulsas e não vira projeto de estudo.',
+      );
+    }
+    const names = study.chapters.map(({ name }) => plain(name));
+    const twice = study.chapters.find(({ name }, index) => names.indexOf(plain(name)) !== index);
+    if (twice) throw new BadRequestException(`O capítulo "${twice.name}" está repetido.`);
+    this.assistant.checkDays(study.chapters.map(({ day }) => day));
+    const before = await this.studyProjects.view(userId, project.id);
+    if (before.track && (before.track.totalModules || !before.privacy.allowAi)) {
+      throw new BadRequestException(
+        'Este projeto já tem uma trilha. Crie as tarefas dos capítulos novos: a pessoa as leva para a trilha no app.',
+      );
+    }
+
+    const known = new Set(tasks.map(({ name }) => plain(name)));
+    const missing = study.chapters.filter(({ name }) => !known.has(plain(name)));
+    let made = 0;
+    try {
+      // uma por vez: a ordem de criação é a ordem dos capítulos
+      for (const chapter of missing) {
+        await this.assistant.createTask(userId, { ...chapter, project: project.name });
+        made += 1;
+      }
+      const now = await this.assistant.projectWithTasks(project.name);
+      const isChapter = ({ name }: { name: string }) => names.includes(plain(name));
+      const { track, privacy } = await this.studyProjects.start(
+        userId,
+        project.id,
+        { weeklyHours: study.weeklyHours, currentBackground: study.background },
+        now.tasks.filter(isChapter).map(({ id }) => id),
+      );
+      return {
+        projeto: project.name,
+        tarefasCriadas: made,
+        tarefasAproveitadas: study.chapters.length - missing.length,
+        tarefasForaDaTrilha: now.tasks.filter((task) => !isChapter(task)).map(({ name }) => name),
+        trilha: track && (await this.read(userId, track.id, undefined, false)),
+        privacidade: privacyView(privacy),
+      };
+    } catch (error) {
+      if (!(error instanceof HttpException)) this.logger.error('Estudo ligado pela metade', error);
+      return {
+        projeto: project.name,
+        tarefasCriadas: made,
+        trilha: null,
+        aviso:
+          `Foram criadas ${made} de ${missing.length} tarefas, e a trilha não ficou pronta. ` +
+          'Chame de novo com os mesmos capítulos: o que já foi criado é aproveitado.',
       };
     }
   }

@@ -1,0 +1,220 @@
+.gate {
+  --scene-h: 530px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--phone-bar, 0px));
+  /* embaixo sobra lugar para o medalhão da barra, que passa da borda dela */
+  padding: 130px 18px 20px;
+  background: #1d0f07;
+  font-family: var(--font-guild-body);
+}
+
+.gate-scene {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--scene-h);
+  background: url(/imagens/phone/room-door.webp) 24% 50% / cover;
+}
+
+.gate-scene::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(transparent, #1d0f07);
+}
+
+.top-back:focus-visible {
+  outline: 3px solid #ffd98a;
+}
+
+/* ---------- a capa de couro ---------- */
+.cover {
+  position: relative;
+  display: grid;
+  gap: 11px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 44px 20px 16px 34px;
+  border-radius: 12px 18px 18px 12px;
+  background:
+    linear-gradient(90deg, #3c160d 0 16px, #25100a 16px 18px, transparent 18px),
+    radial-gradient(120% 90% at 55% 30%, #8a3a26, #5d2015 75%);
+  box-shadow:
+    0 0 0 2px #2a0f08,
+    0 12px 30px #000a,
+    inset 0 0 0 5px #6d2a1b,
+    inset 0 0 0 6.5px #d2a04e99;
+  color: #f0d2a4;
+  text-align: center;
+}
+
+.cover h1 {
+  margin: 0;
+  color: #ffe2a0;
+  font: 400 1.4rem/1.2 var(--font-guild-title);
+  text-shadow: 0 2px 3px #0008;
+}
+
+.cover p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+
+.cover-lock {
+  position: absolute;
+  top: -38px;
+  left: 50%;
+  width: 64px;
+  margin-left: -25px;
+  fill: #2a0f08;
+}
+
+.cover-lock path {
+  stroke-width: 2.2;
+}
+
+.cover-lock .lock-rim,
+.cover-lock .lock-arch {
+  fill: none;
+  stroke: #3a1d0b;
+  stroke-width: 11;
+}
+
+.cover-lock .lock-arch {
+  stroke: #c9a05a;
+  stroke-width: 7;
+}
+
+.lock-body {
+  fill: #c8923f;
+  stroke: #3a1d0b;
+}
+
+.cover-lock .lock-line {
+  fill: none;
+  stroke: #f0cf86;
+  stroke-width: 1.5;
+}
+
+.cover-form {
+  display: grid;
+  gap: 11px;
+}
+
+.cover .cover-pill {
+  justify-self: center;
+  padding: 4px 13px;
+  border-radius: 99px;
+  background: #f3dfb4;
+  color: #6b3a12;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cover .cover-note {
+  font-size: 0.76rem;
+}
+
+.cover .cover-error {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #f6d6c4;
+  color: #6d1a0e;
+  font-size: 0.8rem;
+}
+
+.cover .cover-code {
+  padding: 13px 6px;
+  border: 1.5px dashed #a67e48;
+  border-radius: 10px;
+  background: #fff6e2;
+  color: #3a2412;
+  font:
+    700 1.06rem/1.5 ui-monospace,
+    'Roboto Mono',
+    monospace;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.cover-go,
+.cover-plain {
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font: 700 0.95rem var(--font-guild-body);
+}
+
+.cover-go {
+  border: 1px solid #e5b65c;
+  background: linear-gradient(#a93b28, #6b1e13);
+  box-shadow:
+    inset 0 0 0 2px #5a160d,
+    inset 0 0 0 3px #e5b65c88,
+    0 3px 0 #2a0f08;
+  color: #fdeec6;
+}
+
+.cover-go:disabled {
+  color: #fdeec6a6;
+}
+
+.cover-plain {
+  border: 1.5px solid #d2a04e;
+  background: #3c160d88;
+  color: #ffe2a0;
+  font-weight: 600;
+}
+
+.cover-link {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #f6d79c;
+  font: 600 0.86rem var(--font-guild-body);
+}
+
+:is(.cover-go, .cover-plain, .cover-link):focus-visible {
+  outline: 3px solid #ffd98a;
+  outline-offset: 2px;
+}
+
+.gate-sheet {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
+.gate-code {
+  letter-spacing: 0.06em;
+}
+
+@media (max-height: 780px) {
+  .gate {
+    --scene-h: 390px;
+    padding-top: 100px;
+  }
+
+  .cover,
+  .cover-form {
+    gap: 9px;
+  }
+
+  .cover {
+    padding: 40px 18px 12px 32px;
+  }
+}
+
+@media (max-height: 500px) {
+  .gate {
+    padding-top: 64px;
+  }
+}
