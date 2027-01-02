@@ -15,7 +15,18 @@ export class DueTodayHabitDto {
   deadline!: Date | null;
 }
 
+export class HabitDayDto {
+  @ApiProperty({ example: '2026-05-29' })
+  day!: string;
+
+  @ApiProperty({ enum: ['done', 'skipped', 'missed', 'pending'], example: 'done' })
+  status!: 'done' | 'skipped' | 'missed' | 'pending';
+}
+
 export class HabitSummaryDto {
+  @ApiProperty({ type: [HabitDayDto], description: 'Últimas 4 semanas, só os dias em que houve algo' })
+  days!: HabitDayDto[];
+
   @ApiProperty({ description: 'Id da série', example: '66b1f2c4d8f3a2e9c4f1a111' })
   id!: string;
 
