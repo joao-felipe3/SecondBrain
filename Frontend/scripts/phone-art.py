@@ -155,11 +155,21 @@ TRAINING_TOPS = {
 }
 
 
-def training_top(name: str) -> Path:
-    art, x, y, width, mirror = TRAINING_TOPS[name]
+# o topo de cada página da Casa, todos da Cozinha pintada
+HOUSE_TOPS = {
+    'plan': ('Cozinha-expandido', 408, 787, 816, False),
+    'intake': ('Cozinha-expandido', 1152, 1325, 1056, False),
+    'recipes': ('Cozinha-expandido', 240, 1219, 1296, False),
+    'review': ('Cozinha-expandido', 1416, 1140, 1600, False),
+    'profile': ('Cozinha-expandido', 1992, 763, 1200, False),
+}
+
+
+def page_top(room: str, name: str, spec) -> Path:
+    art, x, y, width, mirror = spec
     box = (x, y, x + width, y + round(width * 0.24))
     image = Image.open(ART / f'{art}.webp').convert('RGB').crop(box)
-    target = OUT / f'training-{name}.webp'
+    target = OUT / f'{room}-{name}.webp'
     image = ImageOps.mirror(image) if mirror else image
     image.resize((1000, 240), Image.LANCZOS).save(target, quality=76, method=6)
     return target
@@ -183,7 +193,8 @@ def main() -> None:
         academy_medals(),
         medal_strip('training-medals', TRAINING_MEDALS),
         medal_strip('house-medals', HOUSE_MEDALS),
-        *map(training_top, TRAINING_TOPS),
+        *(page_top('training', name, spec) for name, spec in TRAINING_TOPS.items()),
+        *(page_top('house', name, spec) for name, spec in HOUSE_TOPS.items()),
     ):
         print(f'{target.stem}: {target.stat().st_size // 1024} KB')
 

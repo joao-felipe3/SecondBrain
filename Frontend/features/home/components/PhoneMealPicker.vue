@@ -1,6 +1,9 @@
 <!-- Escolher o prato de uma refeição: as receitas que cabem no horário primeiro, todas ao buscar, ou só um nome. -->
 <template>
-  <PhoneAcademyBottom :title="`${slotData.label} de hoje`" @close="$emit('close')">
+  <PhoneAcademyBottom
+    :title="`${slotData.label} de ${dayShort(slotData.date, today).toLowerCase()}`"
+    @close="$emit('close')"
+  >
     <p class="lf-small meal-sub">{{ place }}</p>
     <p v-if="error" class="lf-notice is-error" role="alert">{{ error }}</p>
 
@@ -29,7 +32,7 @@
       <ul class="picks">
         <li v-for="recipe in shown" :key="recipe.id">
           <button type="button" :disabled="busy" @click="pick(recipe)">
-            <PhoneHouseMedal name="book" />
+            <PhoneMealPlate tone="planned" :food="foodOf(recipe.title) ?? 'lunch'" />
             <span>
               <strong>{{ recipe.title }}</strong>
               <small>{{ recipeLine(recipe) }}</small>
@@ -50,10 +53,11 @@
       }}
     </p>
 
-    <div v-if="!typed && !all && shown.length < recipes.length" class="meal-links">
-      <button type="button" @click="all = true">
+    <div v-if="!typed" class="meal-links">
+      <button v-if="!all && shown.length < recipes.length" type="button" @click="all = true">
         {{ recipes.length === 1 ? 'Ver a receita guardada' : `Ver as ${recipes.length} receitas` }}
       </button>
+      <button type="button" :disabled="busy" @click="$emit('settings')">Hora, lugar e Plano B</button>
     </div>
   </PhoneAcademyBottom>
 </template>
@@ -62,17 +66,22 @@
 import { computed, ref } from 'vue';
 import PhoneAcademyBottom from '~/features/academy/components/PhoneAcademyBottom.vue';
 import type { HealthProfile, MealPlanSlot, NutritionRecipe } from '../kitchen.types';
-import { clashes, fittingRecipes, placeText, recipeLine } from '../phoneKitchen';
-import PhoneHouseMedal from './PhoneHouseMedal.vue';
+import { clashes, dayShort, fittingRecipes, foodOf, placeText, recipeLine } from '../phoneKitchen';
+import PhoneMealPlate from './PhoneMealPlate.vue';
 
 const props = defineProps<{
   slotData: MealPlanSlot;
+  today: string;
   recipes: NutritionRecipe[];
   profile: HealthProfile | null;
   error: string | null;
   busy: boolean;
 }>();
-const emit = defineEmits<{ close: []; pick: [meal: { recipeId: string | null; mealTitle: string }] }>();
+const emit = defineEmits<{
+  close: [];
+  pick: [meal: { recipeId: string | null; mealTitle: string }];
+  settings: [];
+}>();
 
 const SHOWN = 4;
 const query = ref('');
