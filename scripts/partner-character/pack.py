@@ -9,8 +9,8 @@ lado, pés na linha 120, olhando para a esquerda). Com `--accessory Nome`, entra
 transparente e no mesmo tamanho das outras.
 
 As poses da cartógrafa são opcionais: `draw.webp` (desenhando no caderno, em laço), `gather.webp` (colhe e termina de pé),
-`sit.webp` (sentada perto do fogo, em laço) e `ending.png` (16:9, os dois voltando para casa). O acessório pode ter as
-mesmas.
+`sit.webp` (sentada perto do fogo, em laço), `walk.webp` (andando para a esquerda, em laço, com o pé apoiado recuando uns
+3,5 px por quadro) e `ending.png` (16:9, os dois voltando para casa). O acessório pode ter as mesmas.
 
 `--face` é o centro e o meio lado do rosto na pintura. Pasta e arquivo ficam FORA do git: o repositório é público, e a arte retrata alguém de verdade.
 """
@@ -29,7 +29,7 @@ from PIL import Image
 FRAME = 128
 GROUND = 120
 LIMIT = 400_000  # o mesmo do servidor (partner-character.schema.ts)
-FPS = {"idle": 6, "gesture": 8, "draw": 5, "gather": 7, "sit": 2}
+FPS = {"idle": 6, "gesture": 8, "draw": 5, "gather": 7, "sit": 2, "walk": 8}
 NEEDED = ("idle", "gesture")
 
 

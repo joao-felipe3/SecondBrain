@@ -21,6 +21,7 @@ export interface PartnerAccessory {
   draw?: string;
   gather?: string;
   sit?: string;
+  walk?: string;
   ending?: string;
 }
 
@@ -35,10 +36,11 @@ export interface PartnerArt {
   idle: PartnerSheet;
   gesture: PartnerSheet;
   anchor: { x: number; y: number; width: number; height: number };
-  /** da cartógrafa, todos opcionais: desenhar no caderno, colher, sentar perto do fogo e a volta para casa */
+  /** da cartógrafa, todos opcionais: desenhar no caderno, colher, sentar perto do fogo, andar e a volta para casa */
   draw?: PartnerSheet;
   gather?: PartnerSheet;
   sit?: PartnerSheet;
+  walk?: PartnerSheet;
   ending?: string;
   accessory?: PartnerAccessory;
 }

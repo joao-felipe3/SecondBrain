@@ -74,7 +74,7 @@ describe('Personagem querido na campanha', () => {
 
   it('guarda as poses da cartógrafa e a cena do fim, e recusa o que não é WebP', async () => {
     const pose = { sheet: webp('pose'), frames: 10, fps: 5 };
-    const full = art({ draw: pose, gather: pose, sit: pose, ending: webp('fim') });
+    const full = art({ draw: pose, gather: pose, sit: pose, walk: pose, ending: webp('fim') });
     await put({ name: 'Lia', art: full }).expect(200);
     expect((await read()).art).toEqual(full);
     await put({ name: 'Lia', art: art({ ending: 'https://exemplo.com/a.webp' }) }).expect(400);

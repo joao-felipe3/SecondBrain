@@ -23,6 +23,7 @@ export interface PartnerAccessory {
   draw?: string;
   gather?: string;
   sit?: string;
+  walk?: string;
   ending?: string;
 }
 
@@ -32,10 +33,11 @@ export interface PartnerArt {
   portrait: string;
   idle: PartnerSheet;
   gesture: PartnerSheet;
-  /** da cartógrafa, todos opcionais: no caderno, colhendo, sentada perto do fogo e a volta para casa */
+  /** da cartógrafa, todos opcionais: no caderno, colhendo, sentada perto do fogo, andando e a volta para casa */
   draw?: PartnerSheet;
   gather?: PartnerSheet;
   sit?: PartnerSheet;
+  walk?: PartnerSheet;
   ending?: string;
   anchor: { x: number; y: number; width: number; height: number };
   accessory?: PartnerAccessory;
@@ -169,7 +171,7 @@ async function call(options?: Parameters<typeof apiRequest>[1]) {
 const manifest = computed((): SpriteManifest | undefined => {
   const art = partner.value?.art;
   const worn = partner.value?.wearing ? art?.accessory : undefined;
-  const extra = (pose: 'draw' | 'gather' | 'sit', loop: boolean) =>
+  const extra = (pose: 'draw' | 'gather' | 'sit' | 'walk', loop: boolean) =>
     art?.[pose] && { [pose]: { ...art[pose], loop, over: worn?.[pose] } };
   return (
     art && {
@@ -184,6 +186,7 @@ const manifest = computed((): SpriteManifest | undefined => {
         ...extra('draw', true),
         ...extra('gather', false),
         ...extra('sit', true),
+        ...extra('walk', true),
       },
     }
   );
