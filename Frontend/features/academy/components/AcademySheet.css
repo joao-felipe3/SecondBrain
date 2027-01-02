@@ -32,7 +32,7 @@
   color: #3a1b08;
   font-family: Georgia, serif;
 }
-.sheet-head {
+.academy-sheet-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -40,17 +40,17 @@
   padding-bottom: 8px;
   border-bottom: 2.5px solid #9c3a22;
 }
-.sheet-head h2 {
+.academy-sheet-head h2 {
   margin: 0;
   font-size: 1.6rem;
 }
-.sheet-head p {
+.academy-sheet-head p {
   margin: 2px 0 0;
   color: #6d4a2a;
   font-size: 0.85rem;
   font-style: italic;
 }
-.sheet-close {
+.academy-sheet-close {
   position: absolute;
   top: -20px;
   right: -20px;
@@ -66,7 +66,7 @@
     serif;
   cursor: pointer;
 }
-.sheet-body {
+.academy-sheet-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -75,16 +75,16 @@
 }
 
 /* ---------- o conteúdo das abas, em tinta sobre pergaminho ---------- */
-.sheet-body :is(h3, h4, strong, legend, label, summary) {
+.academy-sheet-body :is(h3, h4, strong, legend, label, summary) {
   color: #3a1b08;
 }
-.sheet-body h3 {
+.academy-sheet-body h3 {
   color: #8c2b1a;
 }
-.sheet-body :is(p, li, small, dt, dd, span, div) {
+.academy-sheet-body :is(p, li, small, dt, dd, span, div) {
   color: inherit;
 }
-.sheet-body
+.academy-sheet-body
   :is(
     .academy-section-sub,
     .academy-empty-inline,
@@ -94,10 +94,10 @@
   ) {
   color: #6d4a2a;
 }
-.sheet-body a {
+.academy-sheet-body a {
   color: #8c2b1a;
 }
-.sheet-body
+.academy-sheet-body
   :is(
     .academy-section,
     .academy-summary-card,
@@ -114,7 +114,7 @@
   background: none;
   box-shadow: none;
 }
-.sheet-body
+.academy-sheet-body
   :is(
     .academy-resource-card,
     .academy-deck-card,
@@ -136,85 +136,85 @@
   box-shadow: none;
   color: #3a1b08;
 }
-.sheet-body :is(.academy-chat-bubble.is-user, .academy-analogy-box, .academy-check-question) {
+.academy-sheet-body :is(.academy-chat-bubble.is-user, .academy-analogy-box, .academy-check-question) {
   border-left: 3px solid #c98a2e;
   padding-left: 12px;
 }
-.sheet-body .academy-flashcard-face {
+.academy-sheet-body .academy-flashcard-face {
   border: 2px solid #2a1109;
   background: #fff6dc;
   color: #3a1b08;
 }
-.sheet-body .academy-flashcard-face :is(p, span, strong) {
+.academy-sheet-body .academy-flashcard-face :is(p, span, strong) {
   color: #3a1b08;
 }
-.sheet-body :is(input[type='text'], input[type='url'], input[type='number'], select, textarea) {
+.academy-sheet-body :is(input[type='text'], input[type='url'], input[type='number'], select, textarea) {
   border: 1.5px solid #9b6a2e;
   border-radius: 5px;
   background: #fff6dc;
   color: #3a1b08;
 }
-.sheet-body :is(.academy-btn, .academy-icon-btn) {
+.academy-sheet-body :is(.academy-btn, .academy-icon-btn) {
   border: 1.8px solid #2a1109;
   border-radius: 5px;
   background: linear-gradient(#f3d384 48%, #d6a447 48%);
   box-shadow: 0 2px 0 #6e4516;
   color: #3b1805;
 }
-.sheet-body .academy-btn.primary {
+.academy-sheet-body .academy-btn.primary {
   background: linear-gradient(#a83b25 48%, #8c2b1a 48%);
   box-shadow: 0 2px 0 #3d0f07;
   color: #ffe9bd;
 }
-.sheet-body .academy-btn.danger,
-.sheet-body .academy-icon-btn.danger {
+.academy-sheet-body .academy-btn.danger,
+.academy-sheet-body .academy-icon-btn.danger {
   background: #fbefce;
   color: #8c2b1a;
 }
-.sheet-body :is(.academy-chip, .academy-tab-btn) {
+.academy-sheet-body :is(.academy-chip, .academy-tab-btn) {
   border: 1.8px solid #9b6a2e;
   border-radius: 4px;
   background: none;
   color: #6d4a2a;
 }
-.sheet-body :is(.academy-chip.is-active, .academy-tab-btn.is-active) {
+.academy-sheet-body :is(.academy-chip.is-active, .academy-tab-btn.is-active) {
   border-color: #2a1109;
   background: #8c2b1a;
   color: #ffe9bd;
 }
-.sheet-body
+.academy-sheet-body
   :is(.academy-badge, .academy-count-pill, .academy-score-pill, .academy-kind-tag, .academy-duration) {
   border: 1.5px solid #9b6a2e;
   background: none;
   color: #6d4a2a;
 }
-.sheet-body .academy-progress-bar {
+.academy-sheet-body .academy-progress-bar {
   border: 1.5px solid #2a1109;
   background: #ead7ac;
 }
 
 /* roteiro: pré-requisitos à esquerda, o caminho à direita */
-.sheet-body .academy-road {
+.academy-sheet-body .academy-road {
   display: grid;
   grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
   gap: 0 28px;
   align-items: start;
 }
-.sheet-body .academy-road > .academy-notice {
+.academy-sheet-body .academy-road > .academy-notice {
   grid-column: 1 / -1;
 }
-.sheet-body .academy-road .academy-section {
+.academy-sheet-body .academy-road .academy-section {
   padding: 0;
 }
-.sheet-body .academy-road .academy-section:first-of-type {
+.academy-sheet-body .academy-road .academy-section:first-of-type {
   padding-right: 22px;
   border-right: 2px dashed #b08a55;
 }
-.sheet-body .academy-road .academy-prereq-item {
+.academy-sheet-body .academy-road .academy-prereq-item {
   display: grid;
   gap: 6px;
 }
-.sheet-body .academy-road button.academy-module-heading {
+.academy-sheet-body .academy-road button.academy-module-heading {
   display: flex;
   flex: 1;
   align-items: center;
@@ -227,62 +227,62 @@
   text-align: left;
   cursor: pointer;
 }
-.sheet-body .academy-module-heading strong {
+.academy-sheet-body .academy-module-heading strong {
   flex: 1;
 }
-.sheet-body .academy-step-num {
+.academy-sheet-body .academy-step-num {
   border: 2px solid #2a1109;
   border-radius: 47% 53% 50% 46%;
   background: #f6e6bd;
   color: #5a3516;
 }
-.sheet-body .is-completed .academy-step-num {
+.academy-sheet-body .is-completed .academy-step-num {
   background: #5f8a45;
   color: #fff3cf;
 }
-.sheet-body .is-in_progress .academy-step-num {
+.academy-sheet-body .is-in_progress .academy-step-num {
   background: #c03a24;
   color: #ffe9bd;
 }
-.sheet-body .academy-module-card.is-in_progress {
+.academy-sheet-body .academy-module-card.is-in_progress {
   border: 2px solid #9c3a22;
   border-radius: 6px;
   background: #c9542f1c;
 }
-.sheet-body .academy-module-open .academy-module-meta {
+.academy-sheet-body .academy-module-open .academy-module-meta {
   justify-content: flex-start;
 }
-.sheet-body .academy-road .academy-duration {
+.academy-sheet-body .academy-road .academy-duration {
   border: 0;
   white-space: nowrap;
   font-style: italic;
 }
-.sheet-body :is(.academy-notice, .academy-deep-report) {
+.academy-sheet-body :is(.academy-notice, .academy-deep-report) {
   border: 0;
   border-left: 3px solid #c98a2e;
   border-radius: 0;
   background: #c98a2e1a;
   color: #3a1b08;
 }
-.sheet-body .academy-cost-warn {
+.academy-sheet-body .academy-cost-warn {
   color: #8c2b1a;
 }
-.sheet-body * {
+.academy-sheet-body * {
   box-sizing: border-box;
   min-width: 0;
 }
-.sheet-body {
+.academy-sheet-body {
   overflow-x: hidden;
 }
-.sheet-body select,
-.sheet-body textarea {
+.academy-sheet-body select,
+.academy-sheet-body textarea {
   width: 100%;
   max-width: 100%;
 }
-.sheet-body button.academy-inline-link {
+.academy-sheet-body button.academy-inline-link {
   color: #8c2b1a;
 }
-.sheet-body .academy-stats-strip {
+.academy-sheet-body .academy-stats-strip {
   border: 0;
   border-bottom: 1.5px solid #d3b683;
   border-radius: 0;
@@ -290,6 +290,6 @@
 }
 
 /* as notas da revisão têm fundo escuro: a tinta do pergaminho sumia nelas */
-.sheet-body .academy-grade-btn :is(strong, small) {
+.academy-sheet-body .academy-grade-btn :is(strong, small) {
   color: #fff6e0;
 }

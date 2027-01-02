@@ -1,17 +1,28 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { AcademyFlashcardsService } from '../academy/academy-flashcards.service';
+import { AcademyProjectService } from '../academy/academy-project.service';
 import type { StudySummaryDepth } from '../academy/academy-study.rules';
 import { MAX_TRACK_MODULES } from '../academy/academy.rules';
 import { AcademyService, type StudyTrackResponse } from '../academy/academy.service';
 import { ProjectRepository } from '../projects/repositories/project.repository';
+import type { PaceForecast } from '../projects/services/strategy/utils/pace.util';
+import { AssistantService, type NewProject } from './assistant.service';
 import { pick, plain } from './names.util';
 
 export const STUDY_LIMITS = {
   trackName: 140,
   topic: 180,
   goal: 400,
+  background: 600,
   /** Por vez. */
   modules: 50,
+  chapterName: 140,
   moduleTitle: 160,
   moduleSummary: 400,
   minMinutes: 15,
@@ -37,6 +48,14 @@ export type DepthName = keyof typeof DEPTHS;
 export const DEPTH_NAMES = Object.keys(DEPTHS) as [DepthName, ...DepthName[]];
 const depthName = (depth: StudySummaryDepth) => DEPTH_NAMES.find((name) => DEPTHS[name] === depth);
 
+const PACE_STATE: Record<PaceForecast['status'], string> = {
+  on_track: 'no prazo',
+  tight: 'apertado',
+  late: 'atrasado',
+  no_plan: 'sem previsão',
+};
+const dayOf = (iso: string | null) => iso?.slice(0, 10) ?? null;
+
 const MODULE_STATE = {
   pending: 'por fazer',
   in_progress: 'em andamento',
@@ -56,6 +75,19 @@ export interface NewTrack {
   weeklyHours?: number;
   project?: string;
   modules: NewModule[];
+}
+/** Cada capítulo vira uma tarefa do projeto e o módulo ligado a ela. */
+export interface NewChapter {
+  name: string;
+  minutes?: number;
+  /** AAAA-MM-DD. */
+  day?: string;
+  checklist?: string[];
+}
+export interface NewStudy {
+  weeklyHours?: number;
+  background?: string;
+  chapters: NewChapter[];
 }
 export interface NewSummary {
   depth: DepthName;
@@ -80,8 +112,12 @@ const moduleDto = ({ title, summary, minutes, objectives }: NewModule) => ({
  */
 @Injectable()
 export class StudyAssistantService {
+  private readonly logger = new Logger(StudyAssistantService.name);
+
   constructor(
     private readonly academy: AcademyService,
+    private readonly studyProjects: AcademyProjectService,
+    private readonly assistant: AssistantService,
     private readonly flashcards: AcademyFlashcardsService,
     private readonly projects: ProjectRepository,
   ) {}
@@ -92,6 +128,22 @@ export class StudyAssistantService {
       ...this.trackView(track, names),
       modulos: track.modules.length,
     }));
+  }
+
+  /** A trilha de cada projeto, para a lista de projetos. Com mais de uma, vale a que acompanha as tarefas. */
+  async byProject(userId: string): Promise<Map<string, object>> {
+    const found = new Map<string, StudyTrackResponse>();
+    for (const track of await this.open(userId)) {
+      if (!track.projectId) continue;
+      const known = found.get(track.projectId);
+      if (!known || (!this.follows(known) && this.follows(track))) found.set(track.projectId, track);
+    }
+    return new Map(
+      [...found].map(([id, track]) => [
+        id,
+        { id: track.id, nome: track.title, modulos: track.modules.length },
+      ]),
+    );
   }
 
   /** As anotações do módulo são notas: só vão se a chave puder ler notas. */
@@ -108,11 +160,13 @@ export class StudyAssistantService {
       resumo: mod.summary,
       objetivos: mod.objectives,
       minutos: mod.estimatedMinutes,
+      ...(mod.link?.taskId ? { tarefa: mod.link.taskId } : {}),
       ...(track.privacy.shareStudyHistory ? { situacao: MODULE_STATE[mod.status] } : {}),
     });
     if (!moduleId) {
       return {
         ...this.trackView(track, names),
+        ...(await this.projectView(userId, track)),
         modulos: track.modules.map((mod) => ({
           ...view(mod),
           resumos: mod.summaries.length,
@@ -150,6 +204,50 @@ export class StudyAssistantService {
     });
     if (modules.length) await this.academy.addModules(userId, created.id, modules.map(moduleDto));
     return { criada: await this.read(userId, created.id, undefined, false) };
+  }
+
+  /**
+   * O projeto de estudo inteiro (item 31): o projeto, uma tarefa por capítulo e a trilha ligada a elas. O que dá para
+   * recusar é recusado antes de criar; se algo falha depois, a resposta diz até onde foi, em vez de parecer que nada foi feito.
+   */
+  async createStudyProject(userId: string, project: NewProject, study: NewStudy) {
+    const same = (await this.open(userId)).find((track) => plain(track.title) === plain(project.name));
+    if (same) throw new BadRequestException(`Já existe uma trilha chamada "${same.title}".`);
+    this.assistant.checkDays(study.chapters.map(({ day }) => day));
+    const created = await this.assistant.createProject(userId, project);
+    let tasks = 0;
+    try {
+      // uma por vez: a ordem de criação é a ordem dos capítulos
+      for (const chapter of study.chapters) {
+        await this.assistant.createTask(userId, { ...chapter, project: created.criado });
+        tasks += 1;
+      }
+      const { track, privacy } = await this.studyProjects.start(userId, created.id, {
+        weeklyHours: study.weeklyHours,
+        currentBackground: study.background,
+      });
+      return {
+        ...created,
+        tarefas: tasks,
+        trilha: track && (await this.read(userId, track.id, undefined, false)),
+        privacidade: {
+          usarIA: privacy.allowAi,
+          mostrarBaseAtual: privacy.shareBackground,
+          mostrarHistorico: privacy.shareStudyHistory,
+          pesquisarNaWeb: privacy.allowWebResearch,
+        },
+      };
+    } catch (error) {
+      if (!(error instanceof HttpException)) this.logger.error('Projeto de estudo incompleto', error);
+      return {
+        ...created,
+        tarefas: tasks,
+        trilha: null,
+        aviso:
+          `O projeto foi criado, com ${tasks} de ${study.chapters.length} tarefas, mas a trilha não. ` +
+          'Não crie o projeto de novo: a pessoa pode criar a trilha na Visão Geral dele, no app.',
+      };
+    }
   }
 
   async addModules(userId: string, trackId: string, modules: NewModule[]) {
@@ -218,6 +316,29 @@ export class StudyAssistantService {
     }
     const { id, front, back } = await this.flashcards.updateCard(userId, track.id, cardId, changes);
     return { mudado: { id, frente: front, verso: back } };
+  }
+
+  private follows(track: StudyTrackResponse): boolean {
+    return track.modules.some((mod) => mod.link);
+  }
+
+  /** Prazo e previsão do projeto ligado, e o que o plano dele tem e a trilha ainda não. */
+  private async projectView(userId: string, track: StudyTrackResponse) {
+    if (!track.projectId) return {};
+    const { project, connected, forecast, pending } = await this.studyProjects.trackView(
+      userId,
+      track.id,
+    );
+    if (!project) return {};
+    return {
+      doProjeto: {
+        prazo: dayOf(forecast?.deadline ?? null),
+        terminaEm: dayOf(forecast?.finishAtActualPace ?? forecast?.finishAtPlannedPace ?? null),
+        situacao: PACE_STATE[forecast?.status ?? 'no_plan'],
+        modulosAcompanhamTarefas: connected,
+        mudancasForaDaTrilha: pending,
+      },
+    };
   }
 
   private async open(userId: string): Promise<StudyTrackResponse[]> {

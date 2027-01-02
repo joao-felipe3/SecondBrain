@@ -4,7 +4,7 @@ import { CurrentUser } from '../shared/user/current-user.decorator';
 import { StartStudyProjectDto, SyncStudyProjectDto } from './academy.dto';
 import { AcademyProjectService } from './academy-project.service';
 
-/** O projeto de estudo (Fase 18, itens 26 a 29). */
+/** O projeto de estudo (Fase 18, itens 26 a 30). */
 @ApiTags('academy')
 @Controller('academy')
 export class AcademyProjectController {
@@ -52,6 +52,12 @@ export class AcademyProjectController {
   @ApiOperation({ summary: 'Dizer que o projeto não é de estudo' })
   decline(@CurrentUser() userId: string, @Param('projectId') projectId: string) {
     return this.study.decline(userId, projectId);
+  }
+
+  @Get('task-links')
+  @ApiOperation({ summary: 'Os módulos ligados a tarefas e pacotes, para a tarefa abrir o estudo' })
+  taskLinks(@CurrentUser() userId: string) {
+    return this.study.taskLinks(userId);
   }
 
   @Get('tracks/:id/project')

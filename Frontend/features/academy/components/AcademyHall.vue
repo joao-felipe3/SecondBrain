@@ -41,6 +41,7 @@
         :key="activeTrack.id"
         :track="activeTrack"
         :linked-project-name="linkedProjectName"
+        :opening="opening?.trackId === activeTrack.id ? opening : null"
         :track-project="trackProject"
         :saving="saving"
         :planning="planning"
@@ -54,6 +55,8 @@
         :summary-notice="summaryNotice"
         :deep-research-status="deepResearchStatus"
         :messages="messages"
+        :error="error"
+        @opened="opening = null"
         @plan="onGeneratePlan"
         @edit="openEdit"
         @remove="onRemoveTrack"
@@ -134,13 +137,17 @@ import type {
 } from '../academy.types';
 import { useAcademy } from '../composables/useAcademy';
 import { useTrackProject } from '../composables/useStudyProject';
-import AcademyRoadmapPanel from './AcademyRoadmapPanel.vue';
+import AcademyRoadmapPanel, { type TrackOpening } from './AcademyRoadmapPanel.vue';
+import type { WorkspaceTab } from './academyTabs';
 import AcademyShelf from './AcademyShelf.vue';
 import AcademyTrackForm from './AcademyTrackForm.vue';
 import PhoneAcademyForm, { type TrackFormSection } from './PhoneAcademyForm.vue';
 import PhoneAcademyTop from './PhoneAcademyTop.vue';
 
-const props = withDefaults(defineProps<{ firstTrackId?: string }>(), { firstTrackId: '' });
+const props = withDefaults(
+  defineProps<{ firstTrackId?: string; firstModuleId?: string; firstTool?: WorkspaceTab }>(),
+  { firstTrackId: '', firstModuleId: '', firstTool: undefined },
+);
 
 interface ProjectOptionRaw {
   _id?: string;
@@ -190,6 +197,12 @@ const {
   clearMessages,
 } = useAcademy();
 if (props.firstTrackId) activeTrackId.value = props.firstTrackId;
+/** o que abrir assim que a trilha pedida carregar; só vale uma vez */
+const opening = shallowRef<TrackOpening | null>(
+  props.firstTrackId && (props.firstModuleId || props.firstTool)
+    ? { trackId: props.firstTrackId, moduleId: props.firstModuleId, tool: props.firstTool }
+    : null,
+);
 const { trackProject, reload: reloadTrackProject } = useTrackProject(activeTrack);
 
 const ART = '/imagens/academy/academia-salao.webp';

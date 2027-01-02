@@ -63,6 +63,8 @@ export interface NewTask {
   project?: string;
   priority?: number;
   checklist?: string[];
+  /** Estimativa. Sem ela, um pomodoro. */
+  minutes?: number;
 }
 /** O que não vier fica como está. `day: null` tira o prazo, e `checklist: []` tira a lista. */
 export interface TaskChanges {
@@ -118,6 +120,13 @@ function noonOf(day: string): Date {
   }
   return noon;
 }
+
+/** As três estimativas em volta do tempo dito, para o esperado dar exatamente ele. */
+const pertOf = (minutes: number) => ({
+  pertOptimisticMinutes: Math.round(minutes * 0.75),
+  pertMostLikelyMinutes: minutes,
+  pertPessimisticMinutes: 2 * minutes - Math.round(minutes * 0.75),
+});
 
 /** Início e prazo de projeto são datas de calendário: o dia vem do texto, sem deslocar pelo fuso. */
 const calendarDay = (date: Date) => new Date(date).toISOString().slice(0, 10);
@@ -231,12 +240,14 @@ export class AssistantService {
     };
   }
 
-  async projectList() {
+  /** `tracks`: a trilha da Academia de cada projeto, pelo id dele. */
+  async projectList(tracks: ReadonlyMap<string, object> = new Map()) {
     const [projects, open] = await Promise.all([this.projects.find(), this.openTasks()]);
     return projects.map(({ id, name, status }) => ({
       nome: name,
       situacao: PROJECT_STATE[status] ?? status,
       tarefasAbertas: open.filter(({ project }) => String(project) === id).length,
+      ...(tracks.has(id) ? { trilha: tracks.get(id) } : {}),
     }));
   }
 
@@ -256,7 +267,13 @@ export class AssistantService {
       status: 'pending',
       ...(chosen ? { areaId: chosen.id } : {}),
     });
-    return { criado: created.name, inicio: from, prazo: deadline, area: chosen?.name ?? null };
+    return {
+      id: created.id,
+      criado: created.name,
+      inicio: from,
+      prazo: deadline,
+      area: chosen?.name ?? null,
+    };
   }
 
   async updateProject(userId: string, current: string, changes: ProjectChanges) {
@@ -314,7 +331,15 @@ export class AssistantService {
     };
   }
 
-  async createTask(userId: string, { name, description, day, project, priority, checklist }: NewTask) {
+  /** Recusa antes de criar qualquer coisa: o dia que não existe só apareceria no meio do caminho. */
+  checkDays(days: (string | undefined)[]): void {
+    for (const day of days) if (day) noonOf(day);
+  }
+
+  async createTask(
+    userId: string,
+    { name, description, day, project, priority, checklist, minutes }: NewTask,
+  ) {
     const tz = await this.tzOf(userId);
     const deadline = day ? this.deadlineOf(day, tz) : null;
     const home = project ? await this.projectNamed(project) : await ensureRoutineProject(this.projects);
@@ -326,7 +351,8 @@ export class AssistantService {
       project: home.id,
       priority: priority ?? 2,
       difficult: 2,
-      pomodorosPlanned: 1,
+      pomodorosPlanned: minutes ? Math.max(1, Math.round(minutes / 25)) : 1,
+      ...(minutes ? pertOf(minutes) : {}),
       kind: 'quest',
       status: 'todo',
       recurrency: 'no-recurrence',

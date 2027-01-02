@@ -6,7 +6,8 @@
   <section v-if="text" class="project-study-panel" aria-label="Estudo na Academia">
     <template v-if="track?.connected">
       <p class="project-study-text">
-        {{ text }}
+        <NuxtLink :to="trackPath" class="project-study-link">Trilha na Academia</NuxtLink>:
+        {{ track.completedModules }} de {{ track.totalModules }} módulos.
         <template v-if="track.next">
           Próximo: <strong>{{ track.next.title }}</strong
           >.
@@ -16,9 +17,37 @@
         {{ pendingText }}
         <button type="button" class="project-study-link" @click="dialogOpen = true">Conferir</button>
       </p>
+      <div class="project-study-tiles">
+        <NuxtLink :to="`${trackPath}&abrir=cartoes`"
+          >Cartões
+          <strong>{{ track.dueCards ? `${track.dueCards} a revisar` : 'em dia' }}</strong></NuxtLink
+        >
+        <NuxtLink :to="`${trackPath}&abrir=quizzes`"
+          >Quizzes <strong>{{ quizText }}</strong></NuxtLink
+        >
+        <button
+          type="button"
+          :disabled="!track.notes.length"
+          :aria-expanded="notesOpen"
+          @click="notesOpen = !notesOpen"
+        >
+          Anotações <strong>{{ notesText }}</strong>
+        </button>
+      </div>
+      <ul v-if="notesOpen && track.notes.length" class="project-study-notes">
+        <li v-for="note in track.notes" :key="note.moduleId">
+          <NuxtLink :to="studyRoute(track.id, note.moduleId)">
+            <strong>{{ note.title }}</strong> {{ note.excerpt }}
+          </NuxtLink>
+        </li>
+      </ul>
       <div class="project-study-acts">
-        <NuxtLink :to="`/academy?trilha=${track.id}`" class="project-study-btn"
-          >Estudar na Academia</NuxtLink
+        <NuxtLink
+          v-if="track.next"
+          :to="studyRoute(track.id, track.next.id)"
+          class="project-study-btn"
+          :aria-label="`Estudar agora: ${track.next.title}`"
+          >Estudar agora</NuxtLink
         >
         <button type="button" class="project-study-link" :disabled="busy" @click="askRelease">
           Soltar a trilha
@@ -66,6 +95,7 @@ import { askConfirm } from '~/composables/ui/useConfirm';
 import { notify } from '~/composables/ui/useNotice';
 import { projectDataVersion } from '~/features/projects/composables/useStudySession';
 import type { StartStudyProjectPayload } from '../academy.types';
+import { studyRoute } from '../composables/useStudyLinks';
 import { useStudyProject } from '../composables/useStudyProject';
 import StudyProjectDialog from './StudyProjectDialog.vue';
 
@@ -76,6 +106,7 @@ const { study, busy, error, load, start, sync, release, decline, bringBack } = u
   toRef(props, 'projectId'),
 );
 const dialogOpen = ref(false);
+const notesOpen = ref(false);
 
 const track = computed(() => study.value?.track ?? null);
 /** já disse que não quer: fica só a porta, sem pergunta */
@@ -85,15 +116,24 @@ const text = computed(() => {
   const view = study.value;
   if (!view || view.state === 'none') return '';
   const current = view.track;
-  if (current?.connected) {
-    return `Trilha na Academia: ${current.completedModules} de ${current.totalModules} módulos.`;
-  }
   if (current) {
     return `A trilha “${current.title}” aponta para este projeto, mas ainda não acompanha as tarefas.`;
   }
   return view.state === 'suggested'
     ? 'Parece um projeto de estudo. Quer estudá-lo na Academia, com resumos, cartões e revisão?'
     : 'Este projeto de estudo ainda não tem trilha na Academia, com resumos, cartões e revisão.';
+});
+
+const trackPath = computed(() => `/academy?trilha=${track.value?.id}`);
+const quizText = computed(() => {
+  const { open = 0, lastScore = null } = track.value?.quizzes ?? {};
+  if (open) return `${open} por fazer`;
+  return lastScore === null ? 'nenhum ainda' : `último ${lastScore}%`;
+});
+const notesText = computed(() => {
+  const count = track.value?.notes.length ?? 0;
+  if (!count) return 'nenhuma';
+  return count === 1 ? '1 módulo' : `${count} módulos`;
 });
 
 const pendingText = computed(() => {
@@ -113,6 +153,7 @@ watch(
     if (id !== before?.[0]) {
       study.value = null;
       dialogOpen.value = false;
+      notesOpen.value = false;
     }
     if (active) void load();
   },
@@ -168,6 +209,53 @@ async function refuse() {
   line-height: 1.4;
 }
 
+.project-study-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.project-study-tiles > * {
+  min-width: 0;
+  padding: 0.3rem 0.35rem;
+  border: 1px solid rgba(110, 70, 30, 0.3);
+  border-radius: 6px;
+  background: rgba(214, 178, 110, 0.18);
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.project-study-tiles > :disabled {
+  cursor: default;
+}
+
+.project-study-tiles strong {
+  display: block;
+}
+
+.project-study-notes {
+  max-height: 9rem;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.project-study-notes a {
+  display: block;
+  padding: 0.35rem 0;
+  border-top: 1px dashed rgba(110, 70, 30, 0.25);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
 .project-study-acts {
   display: flex;
   flex-wrap: wrap;
@@ -214,6 +302,8 @@ async function refuse() {
 @media (pointer: coarse) {
   .project-study-btn,
   .project-study-link {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
   }
 

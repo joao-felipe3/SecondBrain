@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent } from 'vue';
 import type { StudyTrack } from '~/features/academy/academy.types';
 import AcademyHall from '~/features/academy/components/AcademyHall.vue';
 
@@ -20,6 +21,13 @@ const stubs = {
     props: ['to'],
   },
 };
+
+const StudyModeStub = defineComponent({
+  name: 'AcademyStudyMode',
+  props: { initialModuleId: { type: String, default: '' }, roomError: { type: String, default: null } },
+  emits: ['close', 'complete-module'],
+  template: '<div class="study-mode-stub" />',
+});
 
 function makeTrack(overrides: Partial<StudyTrack> = {}): StudyTrack {
   return {
@@ -225,6 +233,46 @@ describe('Academia dos Sábios (/academy)', () => {
     } finally {
       hall.unmount();
     }
+  });
+
+  it('abre no estudo do módulo ou na ferramenta que o projeto pediu, uma vez só', async () => {
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/academy/tracks') {
+        return Promise.resolve([makeTrack({ id: 'track-0', title: 'Outra' }), makeTrack()]);
+      }
+      if (url === '/academy/deep-research/status') return Promise.resolve(defaultDeepStatus);
+      if (url === '/academy/review/due-counts') return Promise.resolve({});
+      return Promise.resolve([]);
+    });
+    const visit = async (props: Record<string, string>) => {
+      const hall = mount(AcademyHall, {
+        props: { firstTrackId: 'track-1', ...props },
+        global: { stubs: { ...stubs, AcademyStudyMode: StudyModeStub } },
+      });
+      await flushPromises();
+      return hall;
+    };
+
+    const studying = await visit({ firstModuleId: 'mod-2' });
+    expect(studying.getComponent(StudyModeStub).props('initialModuleId')).toBe('mod-2');
+    // a tarefa com passo aberto não conclui, e quem está estudando vê o motivo
+    apiMock.patch.mockRejectedValue(new Error('recusado'));
+    studying.getComponent(StudyModeStub).vm.$emit('complete-module', 'mod-2');
+    await flushPromises();
+    expect(studying.getComponent(StudyModeStub).props('roomError')).toBeTruthy();
+    studying.getComponent(StudyModeStub).vm.$emit('close');
+    await flushPromises();
+    expect(studying.findComponent(StudyModeStub).exists()).toBe(false);
+    studying.unmount();
+
+    const quiz = await visit({ firstTool: 'quiz' });
+    expect(quiz.find('[aria-label="Fechar a folha"]').exists()).toBe(true);
+    quiz.unmount();
+
+    const gone = await visit({ firstModuleId: 'mod-9' }); // o módulo saiu da trilha
+    expect(gone.findComponent(StudyModeStub).exists()).toBe(false);
+    expect(gone.text()).toContain('Filosofia Grega');
+    gone.unmount();
   });
 
   it('cobre Curadoria web, Deep Research com orçamento, Resumos/Analogias e Chat com o Tutor (Fatia 2)', async () => {
