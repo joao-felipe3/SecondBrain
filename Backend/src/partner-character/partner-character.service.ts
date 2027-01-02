@@ -7,6 +7,7 @@ import { PartnerCharacter, type PartnerArt } from './partner-character.schema';
 export interface PartnerCharacterView {
   name: string;
   lines: string[];
+  story?: string[];
   wearing: boolean;
   art: PartnerArt;
 }
@@ -21,6 +22,7 @@ export class PartnerCharacterService {
       found && {
         name: found.name,
         lines: found.lines,
+        ...(found.story ? { story: found.story } : {}),
         wearing: !!found.wearing,
         art: found.art,
       }
@@ -44,6 +46,7 @@ export class PartnerCharacterService {
         $set: {
           name,
           ...(lines ? { lines } : {}),
+          ...(body.story ? { story: body.story.map((text) => text.trim()) } : {}),
           ...(body.wearing === undefined ? {} : { wearing: body.wearing }),
           ...(body.art ? { art: accessory ? { ...art, accessory: given(accessory) } : art } : {}),
         },

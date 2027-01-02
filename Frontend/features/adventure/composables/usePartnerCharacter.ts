@@ -46,6 +46,8 @@ export interface PartnerArt {
 export interface PartnerCharacter {
   name: string;
   lines: string[];
+  /** as conversas da campanha reescritas pela pessoa; em branco, vale a do app */
+  story?: string[];
   /** o acessório está posto */
   wearing?: boolean;
   art: PartnerArt;
@@ -200,8 +202,13 @@ export function usePartnerCharacter() {
     load: async () => {
       if (!loaded) await call().catch(() => undefined);
     },
-    save: (body: { name: string; lines?: string[]; wearing?: boolean; art?: PartnerArt }) =>
-      call({ method: 'PUT', body }),
+    save: (body: {
+      name: string;
+      lines?: string[];
+      story?: string[];
+      wearing?: boolean;
+      art?: PartnerArt;
+    }) => call({ method: 'PUT', body }),
     remove: () => call({ method: 'DELETE' }),
   };
 }

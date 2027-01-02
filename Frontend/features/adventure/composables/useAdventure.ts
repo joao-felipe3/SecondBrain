@@ -95,6 +95,8 @@ export interface AdventureView {
     ivo?: number;
   };
   lampLit: boolean;
+  /** quantas conversas com o personagem querido já foram ouvidas nesta campanha */
+  partnerTalks?: number;
   /** um por foco; sem nome enquanto a névoa cobre */
   stops: { focus: number; title: string | null }[];
   quest: { kind: QuestKind; taskId: string } | null;
@@ -193,6 +195,7 @@ export function useAdventure() {
     lightLamp: () => send(`lamp/${getUserId()}`),
     travel: () => send(`travel/${getUserId()}`),
     goTo: (placeId: string | null) => send(`place/${getUserId()}`, { placeId }),
+    hearPartner: (chapter: number) => send(`partner-talk/${getUserId()}`, { chapter }),
     brew: () => send(`potion/${getUserId()}/brew`),
     drink: () => send(`potion/${getUserId()}/drink`),
   };

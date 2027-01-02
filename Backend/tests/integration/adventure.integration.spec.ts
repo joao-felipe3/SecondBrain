@@ -269,6 +269,15 @@ describe('Aventura ligada de ponta a ponta', () => {
     expect(opened.stock).toBeGreaterThanOrEqual(1);
   });
 
+  it('guarda até onde a história do personagem querido foi contada, sem voltar atrás', async () => {
+    const hear = (chapter: unknown) => http.post(`/adventure/partner-talk/${USER}`).send({ chapter });
+    expect((await view()).partnerTalks).toBe(0);
+    expect((await hear(2).expect(201)).body.partnerTalks).toBe(2);
+    await hear(1).expect(201);
+    for (const wrong of [0, 6, 1.5, 'x']) await hear(wrong).expect(400);
+    expect((await view()).partnerTalks).toBe(2);
+  });
+
   it('recusa quest com tipo inválido', async () => {
     await http.post(`/adventure/quest/${USER}`).send({ kind: 'sleep', taskId: TASK }).expect(400);
   });

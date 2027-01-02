@@ -20,7 +20,12 @@ O dono do app quer alguém querido por perto na campanha: um retrato ao lado do 
    - No acampamento, espera sentada e levanta para falar. As falas alternam entre o lugar e as da pessoa (as do app, se ela não escreveu nenhuma). As do lugar não dependem de nenhuma escolha da história.
    - No mapa, deixa um recado em cada região terminada.
    - No último acampamento do Salão Vazio, depois da última fala, a cena dos dois voltando para casa entra no lugar do acampamento. É a mesma em qualquer final.
-7. **Fora do Quarto.** Isto é jogo, não registro da relação: não lê nem grava nada do Diário Trancado ([ADR-052](052-private-relationships-vault-and-care.md)).
+7. **Uma história própria, sem obrigação.** Uma conversa curta por região, cinco no total, sempre na mesma ordem.
+   - Fica disponível a partir do quarto foco da região, atrás de um botão que só aparece quando nada mais espera resposta. Pode ser deixada para depois: a que não foi ouvida espera, mesmo em outra região. As já ouvidas ficam no mapa.
+   - A campanha guarda só quantas foram ouvidas até o fim (`partnerTalks`), e recomeçar a aventura recomeça a história.
+   - O texto do app é geral. Quem quiser reescreve cada conversa em Configurações → Jogo; só o que foi reescrito vai para o servidor.
+8. **Comenta o que aconteceu, sem julgar.** Depois de uma decisão, ou no fim de uma região, a fala do acampamento dá lugar a uma sobre aquilo. Numa pausa pulada, ela só diz que a guilda cuidou. Nenhum comentário dá prêmio, cobra ou muda a história. As falas do lugar continuam valendo nos outros acampamentos.
+9. **Fora do Quarto.** Isto é jogo, não registro da relação: não lê nem grava nada do Diário Trancado ([ADR-052](052-private-relationships-vault-and-care.md)).
 
 ## 3. Consequências
 
@@ -32,7 +37,8 @@ O dono do app quer alguém querido por perto na campanha: um retrato ao lado do 
 
 - `Backend/src/partner-character/`
 - `Frontend/features/adventure/composables/usePartnerCharacter.ts`
-- `Frontend/features/adventure/components/PartnerOnTrail.vue` e `AdventureCamp.vue`
+- `Frontend/features/adventure/composables/partnerStory.ts` (as conversas e os comentários)
+- `Frontend/features/adventure/components/PartnerOnTrail.vue`, `PartnerTalk.vue` e `AdventureCamp.vue`
 - `Frontend/features/settings/components/PartnerCharacterSettings.vue`
 - `Frontend/features/hero/components/PartnerPortraits.vue`
 - `scripts/partner-character/pack.py`

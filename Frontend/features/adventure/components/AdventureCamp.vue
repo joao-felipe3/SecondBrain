@@ -4,7 +4,14 @@
     <header class="camp-head">
       <h3>{{ view.camp.scene?.title ?? 'Acampamento' }}</h3>
       <span>{{ region.name }} {{ Math.min(view.focusDone, view.length) }}/{{ view.length }}</span>
-      <button type="button" class="camp-btn camp-btn--quiet" @click="showMap = !showMap">
+      <button
+        type="button"
+        class="camp-btn camp-btn--quiet"
+        @click="
+          showMap = !showMap;
+          talk = null;
+        "
+      >
         {{ showMap ? 'Fechar mapa' : 'Mapa' }}
       </button>
       <button v-if="destiny" type="button" class="camp-btn" @click="showDestiny = true">
@@ -48,7 +55,7 @@
         :familiar="familiar"
         :unseen="unseen"
         :partner="partnerManifest"
-        :partner-talks="!!partnerLine"
+        :partner-talks="!!partnerLine || talk !== null"
       />
 
       <div class="camp-side">
@@ -62,6 +69,30 @@
                 <strong>{{ note.place }}:</strong> {{ note.text }}
               </li>
             </ul>
+          </section>
+          <section v-if="partner && talksHeard" class="camp-talks">
+            <PartnerTalk
+              v-if="talk !== null"
+              :key="talk"
+              :partner="partner"
+              :chapter="talk"
+              @done="talk = null"
+              @close="talk = null"
+            />
+            <template v-else>
+              <h4>Conversas com {{ partner.name }}</h4>
+              <div class="camp-choices">
+                <button
+                  v-for="n in talksHeard"
+                  :key="n"
+                  type="button"
+                  class="camp-btn camp-btn--quiet"
+                  @click="talk = n - 1"
+                >
+                  {{ PARTNER_CHAPTERS[n - 1]!.title }}
+                </button>
+              </div>
+            </template>
           </section>
           <AdventurePlaces />
         </div>
@@ -149,11 +180,26 @@
             </p>
           </div>
 
-          <div v-if="partner && partnerLine" class="camp-talk camp-partner">
+          <PartnerTalk
+            v-if="partner && partnerLine && talk !== null"
+            :partner="partner"
+            :chapter="talk"
+            @done="finishTalk"
+            @close="talk = null"
+          />
+          <div v-else-if="partner && partnerLine" class="camp-talk camp-partner">
             <PartnerImage class="camp-face" :partner="partner" part="portrait" />
             <div class="camp-say">
               <strong class="camp-name">{{ partner.name }}</strong>
               <p>{{ partnerLine }}</p>
+              <button
+                v-if="nextTalk !== null"
+                type="button"
+                class="camp-btn camp-btn--quiet camp-chat"
+                @click="talk = nextTalk"
+              >
+                Conversar com {{ partner.name }}
+              </button>
             </div>
           </div>
 
@@ -210,7 +256,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import CampScene from '~/features/adventure/components/CampScene.vue';
 import PartnerImage from '~/features/hero/components/PartnerImage.vue';
 import { campCast, CAMP_SEATS, personOf } from '~/features/adventure/composables/campCast';
@@ -220,6 +266,12 @@ import {
   partnerLineFor,
   usePartnerCharacter,
 } from '~/features/adventure/composables/usePartnerCharacter';
+import {
+  openChapters,
+  PARTNER_CHAPTERS,
+  partnerReaction,
+} from '~/features/adventure/composables/partnerStory';
+import PartnerTalk from '~/features/adventure/components/PartnerTalk.vue';
 import { familiarFor } from '~/features/adventure/composables/useForestStage';
 import AdventurePlaces from '~/features/adventure/components/AdventurePlaces.vue';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
@@ -251,7 +303,7 @@ const BRAM_MET_AT = 7;
 const STORY_WITH_BONDS = 12;
 const LAST_REGION: RegionId = 'salao';
 
-const { view, busy, heard, load, decide, lightLamp, brew, drink, travel } = useAdventure();
+const { view, busy, heard, load, decide, lightLamp, brew, drink, travel, hearPartner } = useAdventure();
 const { partner, manifest: partnerManifest, load: loadPartner } = usePartnerCharacter();
 const showMap = ref(false);
 const confirmSkip = ref(false);
@@ -389,8 +441,24 @@ const partnerLine = computed(() => {
   const camp = view.value?.camp;
   if (!partner.value || !camp || talking.value || view.value?.decision) return '';
   if (goingHome.value) return PARTNER_HOME_LINE;
-  return partnerLineFor(partner.value.lines, camp.focus, view.value?.region ?? 'forest');
+  return (
+    partnerReaction(view.value!, !!ending.value) ??
+    partnerLineFor(partner.value.lines, camp.focus, view.value?.region ?? 'forest')
+  );
 });
+
+/** a conversa aberta: a próxima, no acampamento, ou uma já ouvida, no mapa */
+const talk = ref<number | null>(null);
+const talksHeard = computed(() => Math.min(view.value?.partnerTalks ?? 0, PARTNER_CHAPTERS.length));
+const nextTalk = computed(() =>
+  view.value && talksHeard.value < openChapters(view.value) ? talksHeard.value : null,
+);
+// só conta como ouvida a que chegou ao fim; se o servidor não responder, ela continua à espera
+async function finishTalk() {
+  const heardNow = talk.value;
+  talk.value = null;
+  if (heardNow !== null) await hearPartner(heardNow + 1);
+}
 /** a campanha acabou e a história já falou tudo */
 const goingHome = computed(
   () =>
@@ -410,6 +478,8 @@ const mapNotes = computed(() => {
 });
 const speaker = computed(() => personOf(line.value?.who));
 const familiar = computed(() => familiarFor(view.value?.region ?? 'forest', view.value?.marks));
+
+watch(campKey, () => (talk.value = null));
 
 function go(to: number) {
   heard.value = { camp: campKey.value, line: to };
@@ -540,6 +610,13 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
   list-style: none;
   font-size: 0.9rem;
   line-height: 1.45;
+}
+.camp-talks h4 {
+  margin: 0.5rem 0 0.3rem;
+  font-size: 0.9rem;
+}
+.camp-chat {
+  margin-top: 0.4rem;
 }
 .camp-say {
   min-width: 0;

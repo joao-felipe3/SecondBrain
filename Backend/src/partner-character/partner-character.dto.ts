@@ -211,6 +211,17 @@ export class SavePartnerCharacterDto {
   })
   lines?: string[];
 
+  @ApiPropertyOptional({ type: [String], maxItems: PARTNER_LIMITS.chapters })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PARTNER_LIMITS.chapters)
+  @IsString({ each: true })
+  @MaxLength(PARTNER_LIMITS.chapter, {
+    each: true,
+    message: `Cada conversa tem no máximo ${PARTNER_LIMITS.chapter} letras.`,
+  })
+  story?: string[];
+
   @ApiPropertyOptional({ description: 'O acessório está posto' })
   @IsOptional()
   @IsBoolean()

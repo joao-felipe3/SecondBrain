@@ -183,6 +183,64 @@ describe('Personagem querido no acampamento', () => {
     expect(forest.find('.camp-home').exists()).toBe(false);
   });
 
+  it('comenta a decisão tomada sem pedir nenhum toque; pausa pulada não é cobrada', async () => {
+    request.mockResolvedValue({ partner });
+    const decided = (decider: 'bram' | null, marks: string[]) =>
+      camp({
+        decision: null,
+        marks,
+        camp: {
+          ...quiet.camp,
+          decision: 'voice',
+          outcome: { text: 'Pronto.', roll: null, success: true, decider, remembers: null },
+        },
+      });
+    const said = async (view: AdventureView) => {
+      resetAdventureState();
+      return (await open(view)).find('.camp-partner p').text();
+    };
+    expect(await said(decided(null, ['nara']))).toContain('Ela estava lá');
+    expect(await said(decided(null, ['sino']))).toContain('A vila dormiu');
+    expect(await said(decided('bram', ['nara']))).toContain('A guilda cuidou dessa');
+  });
+
+  it('a conversa é opcional, espera quem não ouviu e só conta quando chega ao fim', async () => {
+    const story = ['(Noite.)\nOi!\n\nVamos?'];
+    request.mockResolvedValue({ partner: { ...partner, story } });
+    const early = await open(camp({ ...quiet, focusDone: 3 }));
+    expect(button(early, 'Conversar')).toBeUndefined();
+
+    resetAdventureState();
+    const wrapper = await open(camp({ ...quiet, region: 'mines', focusDone: 1, nextRegion: 'swamp' }));
+    await button(wrapper, 'Conversar com Lia').trigger('click');
+    expect(wrapper.find('.talk').text()).toContain('A primeira folha');
+    expect(wrapper.find('.talk p.is-narration').text()).toBe('Noite.');
+    expect(button(wrapper, 'Seguir para')).toBeDefined(); // a campanha não espera por ela
+    await button(wrapper, 'Continuar').trigger('click');
+    await button(wrapper, 'Depois').trigger('click');
+    expect(http.post).not.toHaveBeenCalled();
+
+    await button(wrapper, 'Conversar com Lia').trigger('click');
+    await button(wrapper, 'Continuar').trigger('click');
+    await button(wrapper, 'Continuar').trigger('click');
+    http.post.mockResolvedValue(
+      camp({ ...quiet, region: 'mines', focusDone: 1, partnerTalks: 1, nextRegion: 'swamp' }),
+    );
+    await button(wrapper, 'Terminar conversa').trigger('click');
+    await flushPromises();
+    expect(http.post.mock.calls[0]![0]).toContain('/adventure/partner-talk/');
+    expect(http.post.mock.calls[0]![1]).toEqual({ chapter: 1 });
+    expect(button(wrapper, 'Conversar')).toBeUndefined(); // a das Minas ainda não chegou
+
+    // no mapa, a que já foi ouvida abre de novo sem contar outra vez
+    await button(wrapper, 'Mapa').trigger('click');
+    await button(wrapper, 'A primeira folha').trigger('click');
+    for (const label of ['Continuar', 'Continuar', 'Terminar'])
+      await button(wrapper, label).trigger('click');
+    expect(http.post).toHaveBeenCalledTimes(1);
+    expect(button(wrapper, 'A primeira folha')).toBeDefined();
+  });
+
   it('sem personagem, o acampamento é o de sempre', async () => {
     const wrapper = await open(camp(quiet));
     expect(wrapper.find('.camp-partner').exists()).toBe(false);
