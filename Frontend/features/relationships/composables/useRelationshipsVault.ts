@@ -226,9 +226,7 @@ export function useRelationshipsVault() {
     if (res) {
       notes.value = [res.note, ...notes.value];
       if (res.safetyNotice.triggered) safetyNotice.value = res.safetyNotice;
-      notice.value = res.note.inInbox
-        ? 'Capturado na caixa a organizar (com sugestão local de categoria).'
-        : 'Nota guardada e cifrada.';
+      notice.value = res.note.inInbox ? 'Guardado na caixa a organizar.' : 'Nota guardada e cifrada.';
     }
     return res;
   }

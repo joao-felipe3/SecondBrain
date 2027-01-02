@@ -1,5 +1,11 @@
 <template>
-  <main class="hero-house-page private-room" :class="{ 'is-open': vault.vaultToken.value }">
+  <PhoneRoom v-if="isPhone" :vault="vault" />
+  <main
+    v-else
+    v-show="isPhone === false"
+    class="hero-house-page private-room"
+    :class="{ 'is-open': vault.vaultToken.value }"
+  >
     <header class="hero-house-header">
       <div class="hero-house-title-wrap">
         <NuxtLink to="/home" class="kitchen-back-link">← Casa do Herói (Cozinha)</NuxtLink>
@@ -162,11 +168,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import '~/features/home/components/HeroHouse.css';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useRelationshipsVault } from '../composables/useRelationshipsVault';
+import PhoneRoom from './PhoneRoom.vue';
 import PrivateRoomTabsPanel, { type RoomTabId } from './PrivateRoomTabsPanel.vue';
 import VaultLockGate from './VaultLockGate.vue';
 import './PrivateRoom.css';
 
+const { isPhone } = usePhoneLayout();
 const activeTab = ref<RoomTabId>('capture');
 const partnerDraft = reactive({ displayName: '', nickname: '', supportStyle: '' });
 const vault = useRelationshipsVault();

@@ -50,7 +50,13 @@ export type LeafArt =
   | 'house-profile'
   | 'market-list'
   | 'market-pantry'
-  | 'market-cook';
+  | 'market-cook'
+  | 'room-letters'
+  | 'room-person'
+  | 'room-care'
+  | 'room-gifts'
+  | 'room-dates'
+  | 'room-journal';
 </script>
 
 <script setup lang="ts">
