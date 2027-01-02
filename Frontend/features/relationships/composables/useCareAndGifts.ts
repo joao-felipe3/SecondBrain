@@ -174,7 +174,7 @@ export function useCareAndGifts(deps: CareGiftsDeps) {
       await refreshGifts(personId);
       deps.notice.value =
         created.origin === 'she_asked'
-          ? 'Pedido dela salvo no topo do banco de presentes.'
+          ? 'Pedido salvo no topo do banco de presentes.'
           : 'Presente adicionado ao banco.';
     }
     return created;

@@ -290,7 +290,7 @@ describe('Quarto no celular', () => {
     await press('[data-place=gifts]');
     expect(text('.leaf-titles')).toContain('Presentes');
     await press('.seg button', 'Pesquisar');
-    expect(text('.room-place')).toContain('Pesquisa sob pedido');
+    expect(text('.academy-leaf')).toContain('Nada é enviado ainda');
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
     await flushPromises();
