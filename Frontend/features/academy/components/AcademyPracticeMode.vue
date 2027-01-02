@@ -77,6 +77,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { enterOwnFocusScreen, exitFocusMode } from '~/composables/ui/useFocusMode';
 import { useGameOn } from '~/composables/useGameSwitch';
+import { useNotes } from '~/composables/useNotes';
 import type { StudyModule } from '../academy.types';
 import type { QuizDraft, StudyQuiz } from '../academy-practice.types';
 import AcademyQuizQuestion from './AcademyQuizQuestion.vue';
@@ -112,8 +113,10 @@ const answeredCount = computed(
 // corrigido o quiz, o retorno é lido desde a primeira pergunta
 watch(graded, (done) => done && (index.value = 0));
 
+const { isOpen: notesOpen } = useNotes();
 function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return;
+  // com uma nota do módulo aberta por cima, o Esc é dela
+  if (event.key !== 'Escape' || notesOpen.value) return;
   event.preventDefault();
   if (showMaterial.value) showMaterial.value = false;
   else emit('close');

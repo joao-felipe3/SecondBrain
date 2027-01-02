@@ -45,6 +45,7 @@ function makeTrack(overrides: Partial<StudyTrack> = {}): StudyTrack {
       shareBackground: true,
       shareStudyHistory: false,
       allowWebResearch: false,
+      useMyNotes: false,
     },
     prerequisites: [
       {
@@ -174,6 +175,7 @@ describe('Academia dos Sábios (/academy)', () => {
             allowAi: true,
             shareStudyHistory: false,
             allowWebResearch: false,
+            useMyNotes: false,
           }),
         }),
       );
@@ -282,6 +284,7 @@ describe('Academia dos Sábios (/academy)', () => {
         shareBackground: true,
         shareStudyHistory: false,
         allowWebResearch: true,
+        useMyNotes: false,
       },
     });
     const afterCuration = makeTrack({
@@ -466,6 +469,35 @@ describe('Academia dos Sábios (/academy)', () => {
       });
       expect(hall.text()).toContain('princípio originário');
       expect(hall.text()).toContain('Compare Tales e Heráclito');
+    } finally {
+      hall.unmount();
+    }
+  });
+
+  it('o endereço pedido por uma nota abre a trilha no módulo, de novo se ele for pedido de novo', async () => {
+    const other = makeTrack({ id: 'track-2', title: 'Rust', modules: [] });
+    const filed = makeTrack({ id: 'track-3', title: 'Arquivada', modules: [] });
+    apiMock.get.mockImplementation(async (url: string) => {
+      if (url === '/academy/tracks') return [other, makeTrack()];
+      return url === '/academy/tracks/track-3' ? filed : [];
+    });
+    const target = { trackId: 'track-1', moduleId: 'mod-2' };
+    const hall = mount(AcademyHall, { props: { target }, global: { stubs } });
+    try {
+      await flushPromises();
+      const openModule = () => hall.get('.academy-sheet [aria-expanded="true"]').text();
+      expect(openModule()).toContain('Tales, Anaximandro');
+
+      await hall.get('[aria-label="Fechar a folha"]').trigger('click');
+      expect(hall.find('.academy-sheet').exists()).toBe(false);
+      await hall.setProps({ target: { ...target } });
+      await flushPromises();
+      expect(openModule()).toContain('Tales, Anaximandro');
+
+      // a arquivada não vem na lista: é buscada sozinha
+      await hall.setProps({ target: { trackId: 'track-3', moduleId: '' } });
+      await flushPromises();
+      expect(hall.get('.academy-desk').attributes('aria-label')).toBe('Trilha Arquivada');
     } finally {
       hall.unmount();
     }

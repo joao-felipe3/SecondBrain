@@ -32,6 +32,7 @@ import {
   type StudyResourceData,
   type StudySummaryData,
 } from './academy-study.rules';
+import { NotesService } from '../notes/notes.service';
 import { unitKey } from './academy-project.rules';
 import { StudyFlashcard, type StudyFlashcardDocument } from './study-flashcard.schema';
 import { StudyQuiz, type StudyQuizDocument } from './study-quiz.schema';
@@ -60,6 +61,16 @@ export interface StudyTrackResponse {
   updatedAt?: Date;
 }
 
+export interface StudyTrackOutline {
+  id: string;
+  title: string;
+  projectId: string | null;
+  status: StudyTrack['status'];
+  allowAi: boolean;
+  useMyNotes: boolean;
+  modules: Pick<StudyModuleData, 'id' | 'title' | 'status'>[];
+}
+
 @Injectable()
 export class AcademyService {
   constructor(
@@ -67,17 +78,19 @@ export class AcademyService {
     @InjectModel(StudyFlashcard.name) private readonly cards: Model<StudyFlashcardDocument>,
     @InjectModel(StudyQuiz.name) private readonly quizzes: Model<StudyQuizDocument>,
     @InjectModel(StudySession.name) private readonly sessions: Model<StudySessionDocument>,
+    private readonly notes: NotesService,
   ) {}
 
-  /** Módulos que têm cartão, quiz ou sessão, guardados fora da trilha. */
+  /** Módulos que têm cartão, quiz, sessão ou nota ligada, guardados fora da trilha. */
   async studiedModuleIds(userId: string, trackId: string): Promise<Set<string>> {
     const scope = { userId: { $eq: userId }, trackId: { $eq: trackId } };
     const found = await Promise.all([
       this.cards.distinct('moduleId', scope),
       this.quizzes.distinct('moduleId', scope),
       this.sessions.distinct('moduleId', scope),
+      this.notes.linkedIds(userId, 'module'),
     ]);
-    return new Set(found.flat().map(String));
+    return new Set(found.flatMap((ids) => [...ids]).map(String));
   }
 
   private plainModules(doc: StudyTrackDocument): StudyModuleData[] {
@@ -140,6 +153,26 @@ export class AcademyService {
     const filter = includeArchived ? { userId } : { userId, status: { $ne: 'archived' as const } };
     const docs = await this.tracks.find(filter).sort({ updatedAt: -1 });
     return docs.map((doc) => this.toResponse(doc));
+  }
+
+  /** Só os nomes, para ligar uma nota e guardar cartões: a trilha inteira traz resumos e pesquisa. */
+  async outline(userId: string): Promise<StudyTrackOutline[]> {
+    const docs = await this.tracks
+      .find({ userId: { $eq: userId } })
+      .select('title projectId status privacy modules.id modules.title modules.order modules.status')
+      .sort({ updatedAt: -1 })
+      .lean();
+    return docs.map(({ _id, title, projectId, status, privacy, modules }) => ({
+      id: String(_id),
+      title,
+      projectId: projectId ?? null,
+      status,
+      allowAi: privacy?.allowAi ?? DEFAULT_STUDY_PRIVACY.allowAi,
+      useMyNotes: privacy?.useMyNotes ?? DEFAULT_STUDY_PRIVACY.useMyNotes,
+      modules: [...(modules ?? [])]
+        .sort((a, b) => a.order - b.order)
+        .map((mod) => ({ id: mod.id, title: mod.title, status: mod.status })),
+    }));
   }
 
   async getById(userId: string, trackId: string): Promise<StudyTrackResponse> {
@@ -224,6 +257,7 @@ export class AcademyService {
         DEFAULT_STUDY_PRIVACY.shareStudyHistory,
       allowWebResearch:
         patch?.allowWebResearch ?? current?.allowWebResearch ?? DEFAULT_STUDY_PRIVACY.allowWebResearch,
+      useMyNotes: patch?.useMyNotes ?? current?.useMyNotes ?? DEFAULT_STUDY_PRIVACY.useMyNotes,
     };
   }
 

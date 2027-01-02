@@ -75,6 +75,7 @@
     <template v-if="isPhone && sheetOpen">
       <PhoneAcademyRoadmap
         v-if="activeTab === 'roadmap'"
+        :key="fromRoad"
         :track="track"
         :saving="saving"
         :planning="planning"
@@ -175,6 +176,8 @@
             :track="track"
             :saving="saving"
             :plan-notice="planNotice"
+            :key="fromRoad"
+            :first-open-id="fromRoad"
             :track-project="trackProject"
             @add-module="$emit('add-module', $event)"
             @update-module="(modId, status) => $emit('update-module', modId, status)"
@@ -321,6 +324,8 @@ const props = defineProps<{
   summaryNotice: string | null;
   deepResearchStatus: DeepResearchStatus | null;
   messages: TutorMessage[];
+  /** o módulo pedido de fora (uma nota ligada a ele); um objeto novo a cada pedido */
+  askedModule?: { id: string } | null;
   error?: string | null;
 }>();
 
@@ -388,7 +393,7 @@ const selectedModule = computed(
 const { isPhone } = usePhoneLayout();
 const sheetOpen = ref(false);
 const menuOpen = ref(false);
-/** no celular: o módulo do Roteiro de onde a pessoa saiu para o Resumo; voltar devolve a ela */
+/** o módulo com que o Roteiro abre: o pedido de fora ou, no celular, aquele de onde a pessoa saiu para o Resumo */
 const fromRoad = ref('');
 const deckView = ref<'review' | 'deck'>('review');
 /** Muda quando a folha fecha, para o velino (ou o índice do celular) reler o que foi alterado nela. */
@@ -412,6 +417,20 @@ function openTool(tab: WorkspaceTab) {
   selectTab(tab);
   openSheet();
 }
+
+watch(
+  () => props.askedModule,
+  (asked) => {
+    if (!asked || !props.track.modules.some(({ id }) => id === asked.id)) return;
+    // quem está estudando continua na sala de estudo, no módulo pedido
+    if (focusModeModuleId.value) return openFocusMode(asked.id);
+    selectedModuleId.value = asked.id;
+    selectTab('roadmap');
+    fromRoad.value = asked.id;
+    openSheet();
+  },
+  { immediate: true },
+);
 
 function fromMenu(action: 'edit' | 'plan' | 'remove') {
   menuOpen.value = false;

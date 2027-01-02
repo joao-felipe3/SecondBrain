@@ -4,6 +4,7 @@ import { isValidObjectId, type Model, type Types } from 'mongoose';
 import { generateValidated } from '../ai/guardrails/validated-generation';
 import { buildPrompt } from '../ai/registry/prompt-registry';
 import { GeminiService } from '../ai/services/core/gemini.service';
+import { NotesService } from '../notes/notes.service';
 import type { CreateFlashcardDto, UpdateFlashcardDto } from './academy-practice.dto';
 import {
   MAX_FLASHCARDS_PER_TRACK,
@@ -34,6 +35,7 @@ export interface FlashcardResponse {
   front: string;
   back: string;
   source: FlashcardSource;
+  noteId: string | null;
   dueAt: Date;
   srs: {
     easeFactor: number;
@@ -111,6 +113,7 @@ export class AcademyFlashcardsService {
     private readonly flashcards: Model<StudyFlashcardDocument>,
     private readonly academy: AcademyService,
     private readonly gemini: GeminiService,
+    private readonly notes: NotesService,
   ) {}
 
   private toCardResponse(doc: StudyFlashcardDocument): FlashcardResponse {
@@ -122,6 +125,7 @@ export class AcademyFlashcardsService {
       front: plain.front,
       back: plain.back,
       source: plain.source,
+      noteId: plain.noteId ?? null,
       dueAt: new Date(plain.dueAt),
       srs: {
         easeFactor: plain.srs.easeFactor,
@@ -167,6 +171,20 @@ export class AcademyFlashcardsService {
       .sort({ createdAt: -1 })
       .limit(MAX_FLASHCARDS_PER_TRACK);
     return docs.map((doc) => this.toCardResponse(doc));
+  }
+
+  /** Os cartões que podem sair do app. O que nasceu de uma nota segue a nota: a particular não chega à IA por ele. */
+  async sharedCards<T extends { noteId?: string | null }>(
+    userId: string,
+    cards: T[],
+    canReadNotes: boolean,
+  ): Promise<T[]> {
+    const noteIds = cards.flatMap(({ noteId }) => noteId ?? []);
+    if (!noteIds.length) return cards;
+    const open = canReadNotes
+      ? await this.notes.shareableIds(userId, [...new Set(noteIds)])
+      : new Set<string>();
+    return cards.filter(({ noteId }) => !noteId || open.has(noteId));
   }
 
   async computeStats(userId: string, trackId: string, now = new Date()): Promise<ReviewStats> {
@@ -275,7 +293,13 @@ export class AcademyFlashcardsService {
       .limit(300);
     const existingFronts = existingDocs.map((doc) => doc.front);
     const desired = Math.max(1, Math.min(12, Math.round(count)));
-    const drafted = await this.draftCards(track, mod, existingFronts, desired);
+    const shared = await this.sharedCards(userId, existingDocs, track.privacy.useMyNotes);
+    const drafted = await this.draftCards(
+      track,
+      mod,
+      shared.map((doc) => doc.front),
+      desired,
+    );
     const unique = dedupeCards(existingFronts, drafted.drafts, Math.min(desired, remaining));
 
     if (!unique.length) {
@@ -296,12 +320,13 @@ export class AcademyFlashcardsService {
     };
   }
 
-  /** Cartões já escritos, como os que o Claude faz das anotações (ADR-040). Pergunta que já existe na trilha não repete. */
+  /** Cartões já escritos, pelo Claude (ADR-040) ou a partir de uma nota. Pergunta que já existe na trilha não repete. */
   async addCards(
     userId: string,
     trackId: string,
     moduleId: string | null,
     drafts: FlashcardDraft[],
+    noteId: string | null = null,
     now = new Date(),
   ): Promise<{ cards: FlashcardResponse[]; skipped: number }> {
     const track = await this.academy.getById(userId, trackId);
@@ -321,7 +346,7 @@ export class AcademyFlashcardsService {
       );
     }
     const cards = unique.length
-      ? await this.insertCards(userId, track.id, moduleId, unique, 'ai', now)
+      ? await this.insertCards(userId, track.id, moduleId, unique, 'ai', now, noteId)
       : [];
     return { cards, skipped: drafts.length - cards.length };
   }
@@ -333,6 +358,7 @@ export class AcademyFlashcardsService {
     cards: FlashcardDraft[],
     source: FlashcardSource,
     now: Date,
+    noteId: string | null = null,
   ): Promise<FlashcardResponse[]> {
     const init = initialSrsState(now);
     const docs = await this.flashcards.insertMany(
@@ -342,7 +368,8 @@ export class AcademyFlashcardsService {
         moduleId,
         front: card.front,
         back: card.back,
-        source,
+        source: card.source ?? source,
+        noteId,
         dueAt: init.dueAt,
         srs: {
           easeFactor: init.easeFactor,

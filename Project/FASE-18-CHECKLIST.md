@@ -66,10 +66,11 @@ Requisitos, regras e dúvidas em aberto em [REQUISITOS.md](REQUISITOS.md), na Fa
 
 ### Fatia 8: a nota entra na Academia
 
-- [ ] Ligar nota a trilha e módulo, e a chave "Usar as minhas notas" por trilha (16).
-- [ ] Flashcards a partir de uma nota ou trecho, com prévia e origem (17).
+- [x] Ligar nota a trilha e módulo, e a chave "Usar as minhas notas" por trilha (16).
+- [x] Flashcards a partir de uma nota ou trecho, com prévia e origem (17).
 - [ ] Trilha de livro pelo sumário; pelas tarefas de um projeto, já feita na Fatia 7 (19).
 - [x] Estudo dentro da página do projeto, e a tarefa abrindo o modo de estudo (30).
+- [ ] QA no computador e no celular: ligar uma nota a um módulo, virar um trecho em cartões (à mão e com a IA) e revisá-los (16, 17).
 - [ ] QA no computador e no celular: abrir, pela página do projeto, o próximo módulo, os cartões, um quiz e uma anotação; estudar a partir da tarefa (30).
 
 ### Fatia 9: entender e lembrar

@@ -130,3 +130,20 @@ Fase 18 em [REQUISITOS.md](../REQUISITOS.md)).
 
 No código: `academy-project.rules.ts` (o que vira módulo e o que mudou), `academy-project.service.ts` (reconhecer, criar e manter) e
 `academy-project-progress.service.ts` (concluir, reabrir e contar o tempo).
+
+## As notas na Academia (02/01/2027)
+
+Itens 16 e 17 da Fase 18. Para a pessoa estudar a partir do que ela mesma escreveu, sem copiar texto de um lugar para outro:
+
+- **A ligação mora na nota**, como as outras ([ADR-039](039-notes.md)): `links` aceita `track` e `module`. O módulo só lista quem aponta
+  para ele. A nota abre a trilha em `/academy?trilha=` com `roteiro=`, no roteiro, e não no Modo de Estudo (`modulo=`). Módulo com nota ligada conta como estudado, e replanejar não o tira.
+- **Os nomes vêm de uma rota leve**, `GET /academy/outline`, porque a nota abre de qualquer sala e a trilha inteira traz resumos e pesquisa.
+- **O cartão é conferido antes de existir.** A prévia nasce no aparelho, sem IA, do que já está escrito como pergunta e resposta ou "termo:
+  definição". A rota de sugestão devolve cartões e não guarda nada; outra guarda os aceitos, com a nota de origem (`noteId`). O texto é do
+  cartão: mudar ou apagar a nota não mexe nele.
+- **A IA só lê com a chave `useMyNotes`**, que começa desligada em cada trilha, e nunca a nota particular. Quem confere é o servidor, pela
+  nota guardada.
+- **O cartão segue a nota de onde saiu.** O feito de uma nota particular, ou de uma trilha com a chave desligada, não vai nos pedidos à IA. Para
+  o Claude ([ADR-040](040-outside-keys.md)), ele só aparece se a chave de acesso puder ler notas.
+
+No código: `academy-notes.service.ts`, `NoteCards.vue`, `noteCards.ts` e `useStudyOutline.ts`.

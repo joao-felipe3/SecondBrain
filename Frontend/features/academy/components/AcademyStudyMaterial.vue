@@ -55,11 +55,14 @@
         </li>
       </ul>
     </div>
+
+    <LinkedNotes kind="module" :id="module.id" />
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import LinkedNotes from '~/features/notes/components/LinkedNotes.vue';
 import {
   SUMMARY_DEPTH_LABELS,
   formatStudyDuration,
@@ -79,3 +82,10 @@ const activeSummary = computed(() => {
   return list.find((item) => item.depth === selectedDepth.value) ?? list[0] ?? null;
 });
 </script>
+
+<style scoped>
+/* o painel do Modo Estudo é escuro: o título segue a cor do texto dele */
+.study-material .linked-notes {
+  color: inherit;
+}
+</style>

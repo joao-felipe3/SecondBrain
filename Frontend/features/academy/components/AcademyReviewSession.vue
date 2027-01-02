@@ -38,6 +38,9 @@
         </div>
       </div>
 
+      <!-- só com a resposta à vista: o nome da nota pode entregá-la -->
+      <AcademyCardOrigin v-if="revealed" :key="currentCard.id" :note-id="currentCard.noteId" />
+
       <div v-if="!revealed" class="academy-review-actions">
         <button type="button" class="academy-btn primary" @click="revealed = true">
           Mostrar resposta <kbd>Espaço</kbd>
@@ -64,6 +67,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue';
+import { useNotes } from '~/composables/useNotes';
 import {
   REVIEW_GRADES,
   REVIEW_GRADE_LABELS,
@@ -73,6 +77,7 @@ import {
   type ReviewGrade,
 } from '../academy-practice.types';
 import { useReviewSession } from '../composables/useAcademyDesks';
+import AcademyCardOrigin from './AcademyCardOrigin.vue';
 
 const props = defineProps<{
   queue: FlashcardWithPreview[];
@@ -91,7 +96,10 @@ const { sessionCards, revealed, currentCard, nextDueHint, rate } = useReviewSess
   (cardId, grade) => emit('review', cardId, grade),
 );
 
+const { isOpen: notesOpen } = useNotes();
 function onKeydown(event: KeyboardEvent) {
+  // a nota de origem está aberta por cima
+  if (notesOpen.value) return;
   const target = event.target as HTMLElement | null;
   if (target && /INPUT|TEXTAREA|SELECT/.test(target.tagName)) return;
   if (!currentCard.value) return;

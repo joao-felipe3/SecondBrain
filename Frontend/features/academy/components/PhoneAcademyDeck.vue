@@ -27,7 +27,10 @@
     <li v-for="card in shown" :key="card.id">
       <button type="button" class="lf-item deck-item" @click="$emit('edit', card)">
         <strong>{{ card.front }}</strong>
-        <span class="lf-small">{{ whereOf(card) }} · {{ backOn(card) }}</span>
+        <span class="lf-small"
+          >{{ whereOf(card) }} · {{ backOn(card)
+          }}<template v-if="noteOf(card)"> · 📝 {{ noteOf(card) }}</template></span
+        >
       </button>
       <Pencil :size="16" class="deck-pen" aria-hidden="true" />
     </li>
@@ -44,6 +47,8 @@
 <script setup lang="ts">
 import { Pencil } from 'lucide-vue-next';
 import { computed } from 'vue';
+import { useNotes } from '~/composables/useNotes';
+import { noteSummary } from '~/composables/utils/notes';
 import type { StudyTrack } from '../academy.types';
 import { formatNextDueLabel, type Flashcard, type ReviewStats } from '../academy-practice.types';
 import PhoneAcademyMedal from './PhoneAcademyMedal.vue';
@@ -69,6 +74,13 @@ const shownName = computed(() => {
 function whereOf(card: Flashcard): string {
   const index = indexOf(card.moduleId);
   return index < 0 ? 'Geral' : `Módulo ${index + 1}`;
+}
+const { notes, ensure } = useNotes();
+void ensure();
+/** A nota de onde o cartão saiu; tocar no cartão mostra como abri-la. */
+function noteOf({ noteId }: Flashcard): string {
+  const note = noteId && notes.value.find(({ id }) => id === noteId);
+  return note ? noteSummary(note).name : '';
 }
 function backOn(card: Flashcard): string {
   if (!card.srs.repetitions) return 'novo';

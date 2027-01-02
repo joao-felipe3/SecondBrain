@@ -21,6 +21,7 @@ export function useTrackForm(track?: StudyTrack | null) {
     shareBackground: track?.privacy.shareBackground ?? true,
     shareStudyHistory: track?.privacy.shareStudyHistory ?? false,
     allowWebResearch: track?.privacy.allowWebResearch ?? false,
+    useMyNotes: track?.privacy.useMyNotes ?? false,
   });
 
   function payload(): StudyTrackPayload {
@@ -42,6 +43,7 @@ export function useTrackForm(track?: StudyTrack | null) {
         shareBackground: form.shareBackground,
         shareStudyHistory: form.shareStudyHistory,
         allowWebResearch: form.allowWebResearch,
+        useMyNotes: form.useMyNotes,
       },
     };
   }

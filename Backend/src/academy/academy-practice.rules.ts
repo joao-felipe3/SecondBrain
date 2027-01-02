@@ -15,6 +15,7 @@ export type QuizVerdict = (typeof QUIZ_VERDICTS)[number];
 export interface FlashcardDraft {
   front: string;
   back: string;
+  source?: FlashcardSource;
 }
 
 export interface QuizQuestion {
@@ -60,6 +61,12 @@ export const MAX_FLASHCARDS_PER_TRACK = 300;
 export const MAX_FRONT_LENGTH = 300;
 export const MAX_BACK_LENGTH = 800;
 export const MAX_QUIZ_QUESTIONS = 8;
+/** O que cabe no pedido à IA. */
+export const MAX_NOTE_TEXT_FOR_AI = 6000;
+
+/** Um trecho curto não rende oito perguntas. */
+export const cardsForText = (text: string): number =>
+  Math.max(2, Math.min(8, Math.ceil(text.length / 200)));
 
 export function normalizeFront(text: string): string {
   return String(text ?? '')
@@ -90,7 +97,7 @@ export function dedupeCards(
     const key = normalizeFront(front);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    out.push({ front, back });
+    out.push({ front, back, ...(item.source ? { source: item.source } : {}) });
   }
 
   return out;

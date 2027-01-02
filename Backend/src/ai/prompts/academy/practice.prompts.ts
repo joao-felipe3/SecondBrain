@@ -12,6 +12,8 @@ export interface AcademyFlashcardsPromptInput {
   studyNotes: string[];
   existingFronts: string[];
   count: number;
+  /** As notas são da pessoa: os cartões saem só delas, sem completar com outro conhecimento. */
+  onlyFromNotes?: boolean;
 }
 
 export interface AcademyQuizPromptInput {
@@ -75,8 +77,13 @@ export function buildAcademyFlashcardsPrompt(input: AcademyFlashcardsPromptInput
     notesBlock,
     existingBlock,
     '',
-    `Crie exatamente ${input.count} flashcards de evocação ativa para este módulo.`,
+    input.onlyFromNotes
+      ? `Crie até ${input.count} flashcards de evocação ativa com o que está em <<<NOTAS>>>.`
+      : `Crie exatamente ${input.count} flashcards de evocação ativa para este módulo.`,
     'Regras:',
+    input.onlyFromNotes
+      ? '- As notas foram escritas pelo estudante: use só o que está nelas, sem acrescentar fatos, e faça menos cartões se elas disserem pouco.'
+      : '',
     '- Cada "front" é uma pergunta curta e direta (uma única ideia por cartão, até 300 caracteres).',
     '- Cada "back" é uma resposta objetiva, memorável e correta (até 800 caracteres).',
     '- Não repita nem parafraseie as perguntas listadas em <<<JA_EXISTEM>>>.',

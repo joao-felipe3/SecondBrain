@@ -44,6 +44,7 @@ function makeTrack(): StudyTrack {
       shareBackground: true,
       shareStudyHistory: true,
       allowWebResearch: false,
+      useMyNotes: false,
     },
     prerequisites: [],
     modules: [],

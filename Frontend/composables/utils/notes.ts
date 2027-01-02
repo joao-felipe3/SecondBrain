@@ -5,7 +5,7 @@ import { normalizeText } from './search';
 
 /** Para onde a nota aponta. A área fica em `areaId`, porque é uma só. */
 export interface NoteLink {
-  kind: 'project' | 'task' | 'note';
+  kind: 'project' | 'task' | 'note' | 'track' | 'module';
   id: string;
 }
 
@@ -190,7 +190,8 @@ export function readNote(body: string): NoteLine[] {
   return lines;
 }
 
-const plain = ({ spans }: NoteLine) =>
+/** A linha sem as marcas. */
+export const noteLineText = ({ spans }: NoteLine) =>
   spans
     .map(({ text }) => text)
     .join('')
@@ -201,15 +202,15 @@ const previewMark = ({ kind, done }: NoteLine) => {
   return kind === 'item' ? '• ' : '';
 };
 const preview = (line: NoteLine) =>
-  (line.kind === 'number' ? `${line.marker}. ` : previewMark(line)) + plain(line);
+  (line.kind === 'number' ? `${line.marker}. ` : previewMark(line)) + noteLineText(line);
 
 /** O que aparece na lista: sem título, vale a primeira linha escrita. */
 export function noteSummary({ title, body }: Pick<Note, 'title' | 'body'>) {
   const lines = readNote(body);
   const checks = lines.filter(({ kind }) => kind === 'check');
-  const texts = lines.filter((line) => plain(line));
+  const texts = lines.filter((line) => noteLineText(line));
   const first = title.trim() ? undefined : texts.shift();
-  const name = title.trim() || (first && plain(first)) || 'Nota vazia';
+  const name = title.trim() || (first && noteLineText(first)) || 'Nota vazia';
   return {
     name: name.length > 90 ? `${name.slice(0, 90).trimEnd()}…` : name,
     preview: texts.map(preview).join('\n').slice(0, 240),
@@ -259,7 +260,7 @@ const sameLink = (a: NoteLink, b: NoteLink) => a.kind === b.kind && a.id === b.i
 export const hasLink = ({ links = [] }: Pick<Note, 'links'>, link: NoteLink): boolean =>
   links.some((own) => sameLink(own, link));
 
-/** As notas que apontam para este projeto, tarefa ou nota. */
+/** As notas que apontam para isto. */
 export const notesLinkedTo = (notes: readonly Note[], link: NoteLink): Note[] =>
   notes.filter((note) => hasLink(note, link));
 
@@ -267,8 +268,8 @@ const TASK_NAME_MAX = 140;
 
 /** O trecho como tarefa: a primeira linha dá o nome e, se sobrar texto, ele vai inteiro para a descrição. */
 export function taskFromText(text: string): { name: string; description?: string } | null {
-  const lines = readNote(text).filter((line) => plain(line));
-  const first = lines[0] && plain(lines[0]);
+  const lines = readNote(text).filter((line) => noteLineText(line));
+  const first = lines[0] && noteLineText(lines[0]);
   if (!first) return null;
   if (lines.length === 1 && first.length <= TASK_NAME_MAX) return { name: first };
   const name = first.length > TASK_NAME_MAX ? `${first.slice(0, TASK_NAME_MAX - 1).trimEnd()}…` : first;

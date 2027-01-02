@@ -150,6 +150,8 @@
               <li v-for="obj in mod.objectives" :key="obj">{{ obj }}</li>
             </ul>
 
+            <LinkedNotes v-if="openId === mod.id" kind="module" :id="mod.id" />
+
             <div class="academy-module-meta">
               <button
                 type="button"
@@ -212,12 +214,14 @@
           </div>
         </li>
       </ol>
+      <LinkedNotes kind="track" :id="track.id" />
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import LinkedNotes from '~/features/notes/components/LinkedNotes.vue';
 import {
   MODULE_KIND_LABELS,
   MODULE_STATUS_LABELS,
@@ -240,6 +244,8 @@ const props = defineProps<{
   saving: boolean;
   planNotice: string | null;
   trackProject?: TrackProject | null;
+  /** o módulo que já começa aberto; vazio, o de agora */
+  firstOpenId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -255,10 +261,12 @@ const emit = defineEmits<{
 const showAddForm = ref(false);
 /** Um módulo aberto por vez; começa no que está em andamento. */
 const openId = ref(
-  (
-    props.track.modules.find((mod) => mod.status === 'in_progress') ??
-    props.track.modules.find((mod) => mod.status !== 'completed')
-  )?.id ?? '',
+  (props.firstOpenId ||
+    (
+      props.track.modules.find((mod) => mod.status === 'in_progress') ??
+      props.track.modules.find((mod) => mod.status !== 'completed')
+    )?.id) ??
+    '',
 );
 const { draft: newMod, take } = useModuleDraft();
 

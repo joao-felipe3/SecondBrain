@@ -44,6 +44,10 @@ export class StudyFlashcard {
   @Prop({ type: String, enum: FLASHCARD_SOURCES, required: true, default: 'manual' })
   source!: FlashcardSource;
 
+  /** A nota de onde o cartão saiu (item 17). O texto é dele: mudar a nota não muda o cartão. */
+  @Prop({ type: String, default: null })
+  noteId!: string | null;
+
   @Prop({ type: Date, required: true, index: true })
   dueAt!: Date;
 

@@ -176,6 +176,8 @@ export class StudyAssistantService {
       };
     }
     const mod = this.moduleOf(track, moduleId);
+    const own = cardsOf(mod);
+    const shown = await this.flashcards.sharedCards(userId, own, readNotes);
     return {
       trilha: track.title,
       ...view(mod),
@@ -186,7 +188,8 @@ export class StudyAssistantService {
         pontos: keyPoints,
         pergunta: checkQuestion,
       })),
-      flashcards: cardsOf(mod).map(({ id, front, back }) => ({ id, frente: front, verso: back })),
+      flashcards: shown.map(({ id, front, back }) => ({ id, frente: front, verso: back })),
+      ...(shown.length < own.length ? { flashcardsDeNotasNaoMostrados: own.length - shown.length } : {}),
       ...(readNotes ? { anotacoes: mod.quickNotes ?? '' } : {}),
     };
   }

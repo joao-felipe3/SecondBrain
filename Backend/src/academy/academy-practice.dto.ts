@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -22,6 +23,58 @@ export class GenerateFlashcardsDto {
   @Min(4)
   @Max(12)
   count?: number;
+}
+
+export class DraftNoteCardsDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  noteId!: string;
+
+  /** A nota ou o trecho escolhido, como está na tela. */
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50_000)
+  text!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  moduleId?: string | null;
+}
+
+export class NoteCardDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(300)
+  front!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(800)
+  back!: string;
+
+  @IsIn(['ai', 'manual'])
+  source!: 'ai' | 'manual';
+}
+
+export class SaveNoteCardsDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  noteId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  moduleId?: string | null;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => NoteCardDto)
+  cards!: NoteCardDto[];
 }
 
 export class CreateFlashcardDto {

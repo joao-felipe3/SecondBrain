@@ -37,6 +37,7 @@ function makeTrack(overrides: Partial<StudyTrack> = {}): StudyTrack {
       shareBackground: true,
       shareStudyHistory: false,
       allowWebResearch: false,
+      useMyNotes: false,
     },
     prerequisites: [
       {

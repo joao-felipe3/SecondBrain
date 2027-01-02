@@ -23,6 +23,7 @@ export interface StudyPrivacy {
   shareBackground: boolean;
   shareStudyHistory: boolean;
   allowWebResearch: boolean;
+  useMyNotes: boolean;
 }
 
 export interface StudyPrerequisite {
@@ -329,6 +330,7 @@ export const PRIVACY_LABELS: Record<keyof StudyPrivacy, string> = {
   shareBackground: 'Mostrar à IA a minha base atual',
   shareStudyHistory: 'Mostrar à IA os módulos concluídos',
   allowWebResearch: 'Pesquisar na web',
+  useMyNotes: 'Usar as minhas notas, menos as particulares',
 };
 
 /** O que o módulo ligado diz de si: concluir vale nos dois lados, e o tempo é um só. */

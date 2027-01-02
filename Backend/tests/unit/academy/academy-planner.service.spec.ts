@@ -74,6 +74,7 @@ describe('AcademyPlannerService', () => {
         shareBackground: false,
         shareStudyHistory: false,
         allowWebResearch: false,
+        useMyNotes: false,
       },
       modules: [
         {

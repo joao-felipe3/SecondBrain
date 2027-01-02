@@ -2,9 +2,9 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { trackChanges } from '../shared/live/change-feed';
 
 export const NOTE_LIMITS = { title: 200, body: 50_000, tags: 10, tag: 30, links: 20 } as const;
-export const NOTE_LINK_KINDS = ['project', 'task', 'note'] as const;
+export const NOTE_LINK_KINDS = ['project', 'task', 'note', 'track', 'module'] as const;
 
-/** Para onde a nota aponta (Fase 17B, item 16). A área fica em `areaId`, porque é uma só. */
+/** Para onde a nota aponta (Fase 17B, item 16; trilha e módulo, Fase 18, item 16). A área fica em `areaId`, porque é uma só. */
 export interface NoteLink {
   kind: (typeof NOTE_LINK_KINDS)[number];
   id: string;

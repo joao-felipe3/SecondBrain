@@ -42,6 +42,12 @@ export class AcademyController {
     return this.research.getDeepResearchStatus();
   }
 
+  @Get('outline')
+  @ApiOperation({ summary: 'Nomes das trilhas e dos módulos, para ligar notas' })
+  outline(@CurrentUser() userId: string) {
+    return this.academy.outline(userId);
+  }
+
   @Get('tracks')
   @ApiOperation({ summary: 'Listar trilhas de estudo da Academia dos Sábios' })
   listTracks(@CurrentUser() userId: string, @Query('includeArchived') includeArchived?: string) {
