@@ -74,6 +74,9 @@
               {{ proj.name }}
             </option>
           </select>
+          <small v-if="unlinks">
+            Os módulos deixam de acompanhar as tarefas do projeto de antes. Nada é apagado.
+          </small>
         </label>
       </div>
 
@@ -191,7 +194,7 @@ const heading = computed(() =>
   props.track ? `Editar · ${props.track.title}` : 'Inicializar Tutor e Trilha',
 );
 
-const { form, payload, canSubmit } = useTrackForm(props.track);
+const { form, payload, canSubmit, unlinks } = useTrackForm(props.track);
 const autoPlan = ref(true);
 
 function submit() {

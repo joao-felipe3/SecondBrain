@@ -17,6 +17,7 @@ export * from './note.events';
 export * from './intervention.events';
 export * from './study.events';
 export * from './health.events';
+export * from './project.events';
 export * from './domain-event-bus';
 export * from './on-domain-event.decorator';
 export * from './event-failures.service';

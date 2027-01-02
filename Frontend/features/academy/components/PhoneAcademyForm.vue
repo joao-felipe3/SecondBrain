@@ -77,6 +77,9 @@
             </button>
           </div>
         </div>
+        <p v-if="unlinks" class="lf-small" role="status">
+          Os módulos deixam de acompanhar as tarefas do projeto de antes. Nada é apagado.
+        </p>
         <label v-if="!track" class="lf-switch is-boxed">
           <span>Já montar o roteiro</span>
           <input v-model="autoPlan" type="checkbox" role="switch" />
@@ -269,7 +272,7 @@ const SHARES = [
   },
 ] as const;
 
-const { form, payload, changed, canSubmit } = useTrackForm(props.track);
+const { form, payload, changed, canSubmit, unlinks } = useTrackForm(props.track);
 const autoPlan = ref(true);
 const section = ref<TrackFormSection>(props.firstSection ?? 'track');
 const picking = ref(false);

@@ -8,7 +8,7 @@ A arte das salas foi pintada para telas deitadas. No celular cada sala mostra s�
 
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 import phone_chronicles
 
@@ -35,6 +35,8 @@ CROPS = {
     'tower-desk': ('Day-expandido', 232 / 800, 1358 / 2161, 336 / 800, 6.4, 1120),
     # a faixa que fecha a estante de Projetos: a poltrona, o tapete e a escrivaninha
     'library-strip': ('Projects-expandido', 0.0, 838 / 1440, 1.0, 786 / 160, 786),
+    # a arena no mapa de Athenodora: o topo do Campo de Treino, que ainda não tem uma sala pintada
+    'training-arena': ('city/athenodora-map', 715 / 2752, 500 / 1536, 750 / 2752, 1500 / 690, 1000),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
 
@@ -95,16 +97,44 @@ ACADEMY_MEDALS = (
 MEDAL_SIDE = 144
 
 
-def academy_medals() -> Path:
-    image = Image.open(ART / f'{ACADEMY}.webp').convert('RGB')
-    scale = image.width / 2576
-    strip = Image.new('RGB', (MEDAL_SIDE * len(ACADEMY_MEDALS), MEDAL_SIDE))
-    for index, (x, y, side) in enumerate(ACADEMY_MEDALS):
-        box = tuple(round(v * scale) for v in (x - side / 2, y - side / 2, x + side / 2, y + side / 2))
-        medal = image.crop(box).resize((MEDAL_SIDE, MEDAL_SIDE), Image.LANCZOS)
-        strip.paste(medal, (index * MEDAL_SIDE, 0))
-    target = OUT / 'academy-medals.webp'
+# os medalhões do Campo de Treino, na ordem de `PhoneTrainingMedal.vue`: arte, canto de cima e lado, em px da arte inteira
+TRAINING_MEDALS = (
+    ('city/athenodora-map', 952, 340, 105),  # o relógio da torre: Semana
+    ('Evolution-expandido', 3130, 1528, 400),  # as plantas crescendo: Evolução
+    ('Day-expandido', 2822, 1440, 422),  # o braseiro: Cardio
+    ('Evolution-expandido', 660, 1283, 238),  # a ampulheta: Ciclo
+    ('Day-expandido', 330, 1190, 354),  # a armadura: Exercícios
+    ('Evolution-expandido', 376, 1260, 322),  # as poções: Dor
+)
+
+
+def medal_strip(name, medals) -> Path:
+    strip = Image.new('RGB', (MEDAL_SIDE * len(medals), MEDAL_SIDE))
+    for index, (art, left, top, side) in enumerate(medals):
+        image = Image.open(ART / f'{art}.webp').convert('RGB')
+        box = tuple(round(v) for v in (left, top, left + side, top + side))
+        strip.paste(image.crop(box).resize((MEDAL_SIDE, MEDAL_SIDE), Image.LANCZOS), (index * MEDAL_SIDE, 0))
+    target = OUT / f'{name}.webp'
     strip.save(target, quality=80, method=6)
+    return target
+
+
+def academy_medals() -> Path:
+    scale = Image.open(ART / f'{ACADEMY}.webp').width / 2576
+    return medal_strip(
+        'academy-medals',
+        [
+            (ACADEMY, (x - side / 2) * scale, (y - side / 2) * scale, side * scale)
+            for x, y, side in ACADEMY_MEDALS
+        ],
+    )
+
+
+def training_arms() -> Path:
+    """A armadura do gabinete, espelhada: no topo da página do treino ela fica à direita, longe do título."""
+    image = Image.open(ART / 'Day-expandido.webp').convert('RGB').crop((300, 1175, 1260, 1405))
+    target = OUT / 'training-arms.webp'
+    ImageOps.mirror(image).resize((1000, 240), Image.LANCZOS).save(target, quality=76, method=6)
     return target
 
 
@@ -120,7 +150,13 @@ def main() -> None:
         target = OUT / f'{name}.webp'
         image.crop(box).resize((width, round(width / ratio)), Image.LANCZOS).save(target, quality=76, method=6)
         print(f'{name}: {target.stat().st_size // 1024} KB')
-    for target in (phone_chronicles.room(), phone_chronicles.cotton(), academy_medals()):
+    for target in (
+        phone_chronicles.room(),
+        phone_chronicles.cotton(),
+        academy_medals(),
+        medal_strip('training-medals', TRAINING_MEDALS),
+        training_arms(),
+    ):
         print(f'{target.stem}: {target.stat().st_size // 1024} KB')
 
 

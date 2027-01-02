@@ -43,6 +43,14 @@ export interface StudyPrerequisiteData {
   warmupModuleId: string | null;
 }
 
+/** A tarefa ou o pacote do projeto que um módulo acompanha, como estava quando foram ligados (Fase 18, item 28). */
+export interface ModuleLink {
+  taskId: string | null;
+  packageId: string | null;
+  title: string;
+  minutes: number;
+}
+
 export interface StudyModuleData {
   id: string;
   order: number;
@@ -56,6 +64,7 @@ export interface StudyModuleData {
   summaries: StudySummaryData[];
   quickNotes?: string;
   completedAt: Date | null;
+  link?: ModuleLink | null;
 }
 
 export interface StudyTrackSummary {
@@ -109,6 +118,17 @@ export function makeAcademyId(prefix: 'mod' | 'pre'): string {
   return `${prefix}-${randomUUID().slice(0, 10)}`;
 }
 
+/** O teto de módulos numa trilha: um plano grande tem dezenas de pacotes. */
+export const MAX_TRACK_MODULES = 120;
+/** Um módulo ligado traz a estimativa do projeto, que vai de um capítulo curto a um pacote de muitas horas. */
+export const MODULE_MINUTES = { min: 5, max: 6000 } as const;
+
+export function clampLinkedMinutes(value: number): number {
+  if (!Number.isFinite(value)) return 45;
+  return Math.max(MODULE_MINUTES.min, Math.min(MODULE_MINUTES.max, Math.round(value)));
+}
+
+/** O que a pessoa digita ou a IA propõe. */
 export function clampMinutes(value: number): number {
   if (!Number.isFinite(value)) return 45;
   return Math.max(15, Math.min(360, Math.round(value)));
@@ -136,7 +156,7 @@ export function reindexModules(modules: StudyModuleData[]): StudyModuleData[] {
   return modules.map((mod, index) => ({
     ...mod,
     order: index,
-    estimatedMinutes: clampMinutes(mod.estimatedMinutes),
+    estimatedMinutes: clampLinkedMinutes(mod.estimatedMinutes),
     objectives: cleanObjectives(mod.objectives),
     resources: mod.resources ?? [],
     summaries: mod.summaries ?? [],

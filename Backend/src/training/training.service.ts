@@ -640,8 +640,10 @@ export class TrainingService {
     const nextStatus = dto.status ?? cur.status;
     const nextTitle = dto.title !== undefined ? dto.title.trim() : cur.title;
 
+    // cópia simples: o `...s` de um subdocumento do Mongoose perde a data, e a ordenação quebrava
+    const { sessions } = micro.toObject<{ sessions: MicrocycleSessionData[] }>();
     micro.sessions = sortSessions(
-      micro.sessions.map((s, i) =>
+      sessions.map((s, i) =>
         i === idx
           ? {
               ...s,

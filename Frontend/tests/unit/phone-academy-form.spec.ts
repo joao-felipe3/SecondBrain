@@ -149,6 +149,18 @@ describe('ajustes da trilha no celular', () => {
     expect(isOpen()).toBe(false);
   });
 
+  it('trocar o projeto de uma trilha ligada às tarefas avisa que elas se soltam', async () => {
+    const modules = [{ id: 'm1', title: 'Livro I', link: { taskId: 't1', packageId: null } }];
+    await openHall([{ ...TRACK, modules } as unknown as StudyTrack]);
+    await hall.get('[data-tool="adjust"]').trigger('click');
+    await press('Meta, tutor e privacidade');
+    const warning = 'deixam de acompanhar as tarefas';
+    expect(form().text()).not.toContain(warning);
+    await press('Projeto: Clube de leitura. Trocar');
+    await press('Portfólio');
+    expect(form().text()).toContain(warning);
+  });
+
   it('mostra o que pode ir para a IA, e nada com ela desligada', async () => {
     await openEdit();
     await press('Privacidade');

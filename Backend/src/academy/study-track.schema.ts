@@ -4,6 +4,7 @@ import {
   DEFAULT_STUDY_PRIVACY,
   DEFAULT_TUTOR_CONFIG,
   MODULE_KINDS,
+  MODULE_MINUTES,
   MODULE_STATUSES,
   PREREQUISITE_STATUSES,
   ROADMAP_SOURCES,
@@ -166,6 +167,21 @@ export class StudyDeepResearchSubdoc {
 }
 
 @Schema({ _id: false })
+export class ModuleLinkSubdoc {
+  @Prop({ type: String, default: null })
+  taskId!: string | null;
+
+  @Prop({ type: String, default: null })
+  packageId!: string | null;
+
+  @Prop({ type: String, default: '', maxlength: 160 })
+  title!: string;
+
+  @Prop({ type: Number, default: 0 })
+  minutes!: number;
+}
+
+@Schema({ _id: false })
 export class StudyModuleSubdoc {
   @Prop({ type: String, required: true })
   id!: string;
@@ -182,7 +198,7 @@ export class StudyModuleSubdoc {
   @Prop({ type: String, enum: MODULE_KINDS, default: 'core' })
   kind!: StudyModuleKind;
 
-  @Prop({ type: Number, default: 45, min: 15, max: 360 })
+  @Prop({ type: Number, default: 45, ...MODULE_MINUTES })
   estimatedMinutes!: number;
 
   @Prop({ type: String, enum: MODULE_STATUSES, default: 'pending' })
@@ -202,6 +218,9 @@ export class StudyModuleSubdoc {
 
   @Prop({ type: Date, default: null })
   completedAt!: Date | null;
+
+  @Prop({ type: ModuleLinkSubdoc, default: null })
+  link?: ModuleLinkSubdoc | null;
 }
 
 @Schema({ collection: 'study_tracks', timestamps: true })
@@ -226,6 +245,10 @@ export class StudyTrack {
 
   @Prop({ type: String, default: null, index: true })
   projectId!: string | null;
+
+  /** O que a pessoa tirou da trilha e continua no projeto: não volta sozinho. */
+  @Prop({ type: [String], default: [] })
+  projectSkips!: string[];
 
   @Prop({ type: String, enum: TRACK_STATUSES, default: 'active', index: true })
   status!: TrackStatus;

@@ -38,6 +38,7 @@ function makeTrack(overrides: Partial<StudyTrackResponse> = {}): StudyTrackRespo
     currentBackground: 'Segredo privado do estudante',
     weeklyHours: 4,
     projectId: null,
+    projectSkips: [],
     status: 'active',
     tutor: { ...DEFAULT_TUTOR_CONFIG },
     privacy: { ...DEFAULT_STUDY_PRIVACY },

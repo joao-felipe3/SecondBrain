@@ -16,6 +16,7 @@ import {
 import { AcademyFlashcardsService } from './academy-flashcards.service';
 import { AcademyFocusService } from './academy-focus.service';
 import { AcademyPlannerService } from './academy-planner.service';
+import { AcademyProjectProgressService } from './academy-project-progress.service';
 import { AcademyQuizService } from './academy-quiz.service';
 import { AcademyResearchService } from './academy-research.service';
 import { AcademyService } from './academy.service';
@@ -32,6 +33,7 @@ export class AcademyController {
     private readonly flashcards: AcademyFlashcardsService,
     private readonly quizzes: AcademyQuizService,
     private readonly focus: AcademyFocusService,
+    private readonly projectProgress: AcademyProjectProgressService,
   ) {}
 
   @Get('deep-research/status')
@@ -113,14 +115,14 @@ export class AcademyController {
   }
 
   @Patch('tracks/:id/modules/:moduleId')
-  @ApiOperation({ summary: 'Atualizar título, tempo, objetivos ou status de um módulo' })
+  @ApiOperation({ summary: 'Atualizar um módulo; o status muda também a tarefa ligada a ele' })
   updateModule(
     @CurrentUser() userId: string,
     @Param('id') id: string,
     @Param('moduleId') moduleId: string,
     @Body() dto: UpdateStudyModuleDto,
   ) {
-    return this.academy.updateModule(userId, id, moduleId, dto);
+    return this.projectProgress.updateModule(userId, id, moduleId, dto);
   }
 
   @Delete('tracks/:id/modules/:moduleId')

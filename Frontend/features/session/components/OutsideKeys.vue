@@ -93,7 +93,7 @@ const KINDS: Record<Kind, { title: string; what: string }> = {
     title: 'Claude',
     what:
       'O Claude consulta e cria tarefas, projetos, notas e itens da Descarga, edita tarefas e projetos, e apaga ' +
-      'tarefas (que vão para a lixeira). O que ele consulta vai para a Anthropic, como numa conversa. Ler as notas começa desligado.',
+      'tarefas (que vão para a lixeira). Na Academia, cria trilhas, resumos e flashcards. O que ele consulta vai para a Anthropic, como numa conversa. Ler as notas começa desligado.',
   },
 };
 
