@@ -306,14 +306,9 @@ describe('Casa no celular', () => {
     await view.get("[data-tool='plan']").trigger('click');
     await flushPromises();
     expect(view.find('.training-hall').exists()).toBe(false);
-    expect(view.get('.house-back h1').text()).toBe('Cardápio');
-    expect(view.find('.kitchen-tabs').exists()).toBe(false);
+    expect(view.get('.academy-leaf').text()).toContain('Cardápio');
     api.get.mockClear();
-    const next = view
-      .findAll('button')
-      .find((b) => /Próxima semana|→|Próxima/.test(b.text() + b.attributes('aria-label')))!;
-    await next.trigger('click');
-    await flushPromises();
+    await press('Próxima semana');
     await press('Voltar à Casa');
     expect(api.get.mock.calls.map(([url]) => url)).toContain(
       '/nutrition/meal-plans/week?weekStart=2026-12-28',

@@ -124,7 +124,6 @@
 }
 
 .picks button {
-  --medal: 34px;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 12px;
@@ -137,10 +136,9 @@
   text-align: left;
 }
 
-.picks .medal {
-  box-shadow:
-    0 0 0 1.3px #3a1d0b,
-    0 0 0 3px #c99748;
+.picks .plate {
+  width: 40px;
+  height: 40px;
 }
 
 .picks strong {

@@ -8,7 +8,22 @@
       :room-reminder="hasRoomReminder"
       @open="openTool"
     />
-    <main v-show="isPhone === false || tool" class="hero-house-page" :class="{ 'is-room': isRoom }">
+    <template v-else-if="isPhone && tool">
+      <component
+        :is="PAGES[tool]"
+        :kitchen="kitchen"
+        :intake="intake"
+        :review="review"
+        @close="closeTool"
+      />
+      <PhoneHouseNote :sources="[review, intake, kitchen]" />
+    </template>
+    <main
+      v-if="!isPhone"
+      v-show="isPhone === false"
+      class="hero-house-page"
+      :class="{ 'is-room': isRoom }"
+    >
       <!-- No computador é a Cozinha pintada: o conteúdo vai no quadro e os objetos da sala trocam de aba -->
       <div class="kitchen-stage">
         <img
@@ -19,8 +34,7 @@
           decoding="async"
           draggable="false"
         />
-        <PhoneHouseBack v-if="isPhone && tool" :title="TOOL_TITLES[tool]" @close="closeTool" />
-        <header v-if="!isPhone" class="hero-house-header">
+        <header class="hero-house-header">
           <div class="hero-house-title-wrap">
             <NuxtLink to="/city" class="kitchen-back-link">← Athenodora</NuxtLink>
             <h1>🏠 Casa do Herói · Cozinha</h1>
@@ -48,7 +62,7 @@
           </div>
         </header>
 
-        <nav v-if="!isPhone" class="kitchen-tabs" role="tablist" aria-label="Seções da Cozinha">
+        <nav class="kitchen-tabs" role="tablist" aria-label="Seções da Cozinha">
           <button
             type="button"
             role="tab"
@@ -228,6 +242,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useColumnPages } from '~/composables/ui/useColumnPages';
 import { useApiFetch } from '~/composables/useApiFetch';
 import '~/features/training/components/TrainingGround.css';
@@ -239,8 +254,13 @@ import { todayMondayKey } from '../kitchen.types';
 import HealthProfilePanel from './HealthProfilePanel.vue';
 import HealthReviewPanel from './HealthReviewPanel.vue';
 import PhoneHouse from './PhoneHouse.vue';
-import PhoneHouseBack from './PhoneHouseBack.vue';
 import type { HouseTool } from './PhoneHouseHome.vue';
+import PhoneHouseIntake from './PhoneHouseIntake.vue';
+import PhoneHouseNote from './PhoneHouseNote.vue';
+import PhoneHousePlan from './PhoneHousePlan.vue';
+import PhoneHouseProfile from './PhoneHouseProfile.vue';
+import PhoneHouseRecipes from './PhoneHouseRecipes.vue';
+import PhoneHouseReview from './PhoneHouseReview.vue';
 import KitchenRecipesPanel from './KitchenRecipesPanel.vue';
 import NutritionIntakePanel from './NutritionIntakePanel.vue';
 import WeeklyMealPlanPanel from './WeeklyMealPlanPanel.vue';
@@ -254,15 +274,17 @@ const board = ref<HTMLElement | null>(null);
 const { page, count, turn, follow, roll } = useColumnPages(board);
 
 const activeTab = ref<HouseTool>('plan');
-/** no celular, a página aberta a partir da Casa */
-const tool = ref<HouseTool | null>(null);
-const TOOL_TITLES: Record<HouseTool, string> = {
-  plan: 'Cardápio',
-  recipes: 'Receitas',
-  profile: 'Perfil',
-  intake: 'O que comi',
-  review: 'Revisão',
-};
+const asked = useRoute()?.query?.tool;
+const PAGES = {
+  plan: PhoneHousePlan,
+  recipes: PhoneHouseRecipes,
+  profile: PhoneHouseProfile,
+  intake: PhoneHouseIntake,
+  review: PhoneHouseReview,
+} as const;
+const isTool = (name: unknown): name is HouseTool => typeof name === 'string' && name in PAGES;
+/** o Mercado abre a Casa já no Cardápio (`/home?tool=plan`) */
+const tool = ref<HouseTool | null>(isTool(asked) ? asked : null);
 const { get: apiGet } = useApiFetch();
 const roomPaused = ref(false);
 const hasRoomReminder = ref(false);
@@ -320,6 +342,7 @@ const {
   clearParsedDraft,
 } = intake;
 
+const review = useHealthReview();
 const {
   cycleSync,
   dayImpact,
@@ -333,7 +356,7 @@ const {
   addMeasurement,
   deleteMeasurement,
   markRestDayDone,
-} = useHealthReview();
+} = review;
 
 const activeNotice = computed(() => reviewNotice.value ?? intakeNotice.value ?? notice.value);
 const activeError = computed(() => reviewError.value ?? intakeError.value ?? error.value);
@@ -364,10 +387,6 @@ function clearNotes() {
 function openTool(next: HouseTool) {
   clearNotes();
   tool.value = next;
-  if (next === 'intake') openIntakeTab();
-  else if (next === 'review') openReviewTab();
-  else activeTab.value = next;
-  window.scrollTo?.(0, 0);
 }
 function closeTool() {
   clearNotes();

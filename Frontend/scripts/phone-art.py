@@ -39,6 +39,8 @@ CROPS = {
     'training-arena': ('city/athenodora-map', 715 / 2752, 500 / 1536, 750 / 2752, 1500 / 690, 1000),
     # a bancada da Cozinha, da janela ao livro de receitas: o topo da Casa (`PhoneHouseHome.vue`)
     'house-kitchen': ('Cozinha-expandido', 30 / 3840, 1080 / 2161, 1560 / 3840, 1560 / 627, 1000),
+    # as caixas de fruta e a barraca, sem o toldo: o topo do Mercado (`PhoneMarketHome.vue`)
+    'market-stall': ('Mercado-expandido', 0.0, 1003 / 2161, 1092 / 3840, 1092 / 446, 1000),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
 
@@ -121,6 +123,15 @@ HOUSE_MEDALS = (
     ('Cozinha-expandido', 3278, 1330, 460),  # o caldeirão no fogo: a refeição escolhida
 )
 
+# os medalhões do Mercado, na ordem de `PhoneMarketMedal.vue`
+MARKET_MEDALS = (
+    ('Mercado-expandido', 432, 1476, 600),  # a cesta cheia: a lista
+    ('Mercado-expandido', 672, 732, 348),  # os potes na prateleira: Despensa
+    ('Mercado-expandido', 2988, 1464, 492),  # o caldeirão no fogo: Cozinhar
+    ('Mercado-expandido', 2892, 684, 240),  # a lanterna acesa: Lembretes
+    ('Mercado-expandido', 3324, 684, 288),  # a placa da casa: Cardápio
+)
+
 
 def medal_strip(name, medals) -> Path:
     strip = Image.new('RGB', (MEDAL_SIDE * len(medals), MEDAL_SIDE))
@@ -155,11 +166,28 @@ TRAINING_TOPS = {
 }
 
 
-def training_top(name: str) -> Path:
-    art, x, y, width, mirror = TRAINING_TOPS[name]
+# o topo de cada página da Casa, todos da Cozinha pintada
+HOUSE_TOPS = {
+    'plan': ('Cozinha-expandido', 408, 787, 816, False),
+    'intake': ('Cozinha-expandido', 1152, 1325, 1056, False),
+    'recipes': ('Cozinha-expandido', 240, 1219, 1296, False),
+    'review': ('Cozinha-expandido', 1416, 1140, 1600, False),
+    'profile': ('Cozinha-expandido', 1992, 763, 1200, False),
+}
+
+# o topo de cada página do Mercado
+MARKET_TOPS = {
+    'list': ('Mercado-expandido', 0, 1152, 1092, False),
+    'pantry': ('Mercado-expandido', 0, 804, 1092, False),
+    'cook': ('Mercado-expandido', 2328, 1536, 1248, False),
+}
+
+
+def page_top(room: str, name: str, spec) -> Path:
+    art, x, y, width, mirror = spec
     box = (x, y, x + width, y + round(width * 0.24))
     image = Image.open(ART / f'{art}.webp').convert('RGB').crop(box)
-    target = OUT / f'training-{name}.webp'
+    target = OUT / f'{room}-{name}.webp'
     image = ImageOps.mirror(image) if mirror else image
     image.resize((1000, 240), Image.LANCZOS).save(target, quality=76, method=6)
     return target
@@ -183,7 +211,10 @@ def main() -> None:
         academy_medals(),
         medal_strip('training-medals', TRAINING_MEDALS),
         medal_strip('house-medals', HOUSE_MEDALS),
-        *map(training_top, TRAINING_TOPS),
+        medal_strip('market-medals', MARKET_MEDALS),
+        *(page_top('training', name, spec) for name, spec in TRAINING_TOPS.items()),
+        *(page_top('house', name, spec) for name, spec in HOUSE_TOPS.items()),
+        *(page_top('market', name, spec) for name, spec in MARKET_TOPS.items()),
     ):
         print(f'{target.stem}: {target.stat().st_size // 1024} KB')
 

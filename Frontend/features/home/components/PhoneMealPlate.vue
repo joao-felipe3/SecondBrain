@@ -3,7 +3,7 @@
   <svg
     viewBox="-33 -33 66 66"
     class="plate"
-    :class="[`is-${tone}`, { 'is-now': now }]"
+    :class="[`is-${tone}`, { 'is-now': now, 'has-bolt': bolt && tone === 'planned' }]"
     aria-hidden="true"
   >
     <template v-if="tone === 'empty'">
@@ -22,6 +22,10 @@
         d="M-9 -34q-4 -4 0 -8t0 -7M0 -36q-4 -4 0 -8t0 -7M9 -34q-4 -4 0 -8t0 -7"
         class="plate-steam"
       />
+      <g v-if="bolt && tone === 'planned'" transform="translate(21 20)" class="plate-seal">
+        <circle r="10.5" />
+        <path d="M1.5 -7L-4.5 1H0L-1.500 7L4.5 -1H0z" />
+      </g>
       <g v-if="tone !== 'planned'" transform="translate(21 20)" class="plate-seal">
         <circle r="10.5" />
         <path :d="tone === 'done' ? 'M-4.5 0l3.300 3.800L5 -4' : 'M-5 -2H4L1 -5M5 2H-4L-1 5'" />
@@ -44,11 +48,23 @@ const FOODS: Record<PlateFood, string> = {
     '<path d="M7 11C13 9 16 3 15-4L18-5C20 4 16 13 9 15z" fill="#f0c045"/><path d="M-3-5C-12-11-17-1-13 6C-10 13-5 12-2 10C2 12 7 12 9 4C11-5 4-10-3-5z" fill="#d8432a"/><path d="M-3-5C-3-9-1-12 2-13" fill="none"/><path d="M1-9C4-14 9-13 11-11C8-8 4-7 1-9z" fill="#5f9a4c"/><path d="M-10-1C-10-4-8-5-7-5" stroke="#fffb" stroke-width="2" fill="none"/>',
   // sopa de abóbora
   soup: '<circle r="15" fill="#d9822b"/><path d="M-10-3C-7-10 3-11 8-6" stroke="#f0b35c" stroke-width="2.5" fill="none"/><circle cx="-5" cy="2" r="3.5" fill="#f0a23c"/><circle cx="3" cy="7" r="2.6" fill="#fff2cf"/><path d="M3 1l6-2M0-5l4 3" stroke="#5f9a4c" stroke-width="3" fill="none"/>',
+  // macarrão com tomate
+  pasta:
+    '<path d="M-15 2C-15-9-6-13 1-12C10-11 16-5 14 3C12 11 3 13-4 12C-11 11-15 8-15 2z" fill="#f0c86a"/><path d="M-10 2C-8-6 2-9 8-3M-6 7C-4-2 5-4 10 3M-11-3C-5-10 4-11 9-7" fill="none" stroke="#b9822f" stroke-width="1.8"/><circle cx="1" cy="1" r="5" fill="#d8432a"/><path d="M0 0c2-5 5-5 7-4c-1 3-3 5-7 4z" fill="#5f9a4c"/>',
+  // pão, alface e tomate
+  sandwich:
+    '<path d="M-15-2C-15-10 15-10 15-2z" fill="#d99a4e"/><path d="M-16-1q4 4 8 0t8 0t8 0t8 0v4H-16z" fill="#5f9a4c"/><path d="M-14 4H14V7H-14z" fill="#d8432a"/><path d="M-15 7H15C15 12 11 13 8 13H-8C-11 13-15 12-15 7z" fill="#d99a4e"/>',
 };
 </script>
 
 <script setup lang="ts">
-defineProps<{ tone: PlateTone; food: PlateFood; now?: boolean }>();
+defineProps<{
+  tone: PlateTone;
+  food: PlateFood;
+  now?: boolean;
+  /** vale o Plano B: um raio no canto */
+  bolt?: boolean;
+}>();
 </script>
 
 <style scoped>
@@ -58,15 +74,15 @@ defineProps<{ tone: PlateTone; food: PlateFood; now?: boolean }>();
 }
 
 .plate-blank {
-  fill: #1d0f0766;
-  stroke: #b9935a;
+  fill: var(--plate-blank, #1d0f0766);
+  stroke: var(--plate-rim, #b9935a);
   stroke-width: 1.8;
   stroke-dasharray: 4.4 4.4;
 }
 
 .plate-plus {
   fill: none;
-  stroke: #e0c698;
+  stroke: var(--plate-plus, #e0c698);
   stroke-width: 2.6;
   stroke-linecap: round;
 }
@@ -100,6 +116,7 @@ defineProps<{ tone: PlateTone; food: PlateFood; now?: boolean }>();
 }
 
 .plate-steam {
+  display: var(--plate-steam, inline);
   fill: none;
   stroke: #fff3d6;
   stroke-width: 2;
@@ -119,6 +136,17 @@ defineProps<{ tone: PlateTone; food: PlateFood; now?: boolean }>();
   fill: #3f7f4c;
   stroke: #e5d08a;
   stroke-width: 1.7;
+}
+
+.has-bolt .plate-seal circle {
+  fill: #fff3d0;
+  stroke: #7a4a0c;
+}
+
+.has-bolt .plate-seal path {
+  fill: #d08a1e;
+  stroke: #7a4a0c;
+  stroke-width: 1;
 }
 
 .is-skipped .plate-seal circle {

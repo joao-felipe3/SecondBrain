@@ -42,7 +42,15 @@ export type LeafArt =
   | 'training-fire'
   | 'training-cycle'
   | 'training-arms'
-  | 'training-potions';
+  | 'training-potions'
+  | 'house-plan'
+  | 'house-intake'
+  | 'house-recipes'
+  | 'house-review'
+  | 'house-profile'
+  | 'market-list'
+  | 'market-pantry'
+  | 'market-cook';
 </script>
 
 <script setup lang="ts">

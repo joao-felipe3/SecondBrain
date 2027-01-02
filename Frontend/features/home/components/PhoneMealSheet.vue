@@ -5,7 +5,8 @@
 <template>
   <PhoneAcademyBottom :title="slotData.label" close-text="" @close="$emit('close')">
     <p class="lf-small meal-sub">
-      Hoje às {{ hourText(slotData.plannedMinute) }} · {{ placeText(slotData) }}
+      {{ dayShort(slotData.date, today) }} às {{ hourText(slotData.plannedMinute) }} ·
+      {{ placeText(slotData) }}
     </p>
     <p v-if="error" class="lf-notice is-error" role="alert">{{ error }}</p>
 
@@ -28,6 +29,7 @@
           <strong>{{ log?.title || mealOf(slotData) || 'Sem prato escolhido' }}</strong>
           <template v-if="tone === 'done'">Você já comeu.</template>
           <template v-else-if="tone === 'skipped'">Você mudou o plano, e está tudo bem.</template>
+          <template v-else-if="!mealOf(slotData)">Nada escolhido para esta hora.</template>
           <template v-else-if="recipe">{{ recipeLine(recipe) }}</template>
           <template v-else>{{ slotData.availableMinutes }} min para comer</template>
         </div>
@@ -45,9 +47,10 @@
         <p v-for="warning in slotData.warnings" :key="warning.code" class="lf-notice">
           {{ warning.message }}
         </p>
+        <p v-if="slotData.notes" class="lf-small">Nota: {{ slotData.notes }}</p>
       </template>
 
-      <template v-if="tone === 'planned' || log">
+      <template v-if="(tone === 'planned' && !future) || log">
         <p class="lf-small">Quanto comi</p>
         <div class="portions" role="group" aria-label="Quanto comi">
           <button
@@ -68,7 +71,7 @@
       </template>
 
       <template v-if="tone === 'planned'">
-        <div class="lf-row">
+        <div v-if="!future" class="lf-row">
           <button type="button" class="lf-go" :disabled="busy" @click="$emit('ate', portion)">
             <svg class="tick" viewBox="0 0 16 14" aria-hidden="true">
               <path d="M2 7.5L6 11.5L14 2" />
@@ -86,15 +89,30 @@
           >
             {{ slotData.activeChoice === 'planB' ? 'Voltar ao plano' : 'Usar Plano B' }}
           </button>
-          <button type="button" class="lf-plain is-wide" :disabled="busy" @click="$emit('other')">
+          <button
+            v-if="!future"
+            type="button"
+            class="lf-plain is-wide"
+            :disabled="busy"
+            @click="$emit('other')"
+          >
             Comi outra coisa
+          </button>
+          <button v-else type="button" class="lf-go" :disabled="busy" @click="$emit('change')">
+            Trocar o prato
           </button>
         </div>
         <div class="meal-links">
-          <button type="button" :disabled="busy" @click="$emit('status', 'skipped')">
-            Mudei o plano
+          <button v-if="future" type="button" :disabled="busy" @click="$emit('blank')">
+            Deixar sem prato
           </button>
-          <button type="button" :disabled="busy" @click="$emit('change')">Trocar o prato</button>
+          <template v-else>
+            <button type="button" :disabled="busy" @click="$emit('status', 'skipped')">
+              Mudei o plano
+            </button>
+            <button type="button" :disabled="busy" @click="$emit('change')">Trocar</button>
+          </template>
+          <button type="button" :disabled="busy" @click="$emit('settings')">Ajustes</button>
         </div>
       </template>
 
@@ -121,19 +139,22 @@
 import { computed, ref } from 'vue';
 import PhoneAcademyBottom from '~/features/academy/components/PhoneAcademyBottom.vue';
 import { hourText } from '~/features/training/phoneTraining';
-import type {
-  MealLogItem,
-  MealPlanSlot,
-  MealSlotStatus,
-  NutritionRecipe,
-  RecipeIngredient,
-} from '../kitchen.types';
-import { activeRecipe, mealOf, placeText, plateTone, recipeLine } from '../phoneKitchen';
+import type { MealLogItem, MealPlanSlot, MealSlotStatus, NutritionRecipe } from '../kitchen.types';
+import {
+  activeRecipe,
+  amount,
+  dayShort,
+  mealOf,
+  placeText,
+  plateTone,
+  recipeLine,
+} from '../phoneKitchen';
 import PhoneHouseMedal from './PhoneHouseMedal.vue';
 
 const props = defineProps<{
   /** "slot" é nome reservado do Vue */
   slotData: MealPlanSlot;
+  today: string;
   recipes: NutritionRecipe[];
   log: MealLogItem | null;
   error: string | null;
@@ -147,6 +168,8 @@ const emit = defineEmits<{
   other: [];
   change: [];
   undo: [];
+  blank: [];
+  settings: [];
   status: [status: MealSlotStatus];
 }>();
 
@@ -156,6 +179,8 @@ const PORTIONS = [
   { value: 1.5, label: 'Uma e meia', radius: 11.5 },
 ];
 
+/** de um dia que ainda vem: dá para mudar o prato, e não para registrar */
+const future = computed(() => props.slotData.date > props.today);
 const tone = computed(() => plateTone(props.slotData));
 const recipe = computed(() => activeRecipe(props.slotData, props.recipes));
 const reading = ref(false);
@@ -167,9 +192,6 @@ function choose(value: number) {
   if (!props.log) portion.value = value;
   else if (value !== props.log.portionMultiplier) emit('portion', value);
 }
-
-const amount = (item: RecipeIngredient) =>
-  `${item.quantity.toLocaleString('pt-BR')} ${item.unit}`.trim();
 </script>
 
 <style scoped src="./PhoneMeal.css"></style>

@@ -97,6 +97,12 @@ export class CreateCommitmentDto {
 
 export class UpdateCommitmentDto extends PartialType(CreateCommitmentDto) {}
 
+export class CommitmentIndexDto {
+  /** O dia de hoje no aparelho. */
+  @Matches(DAY_KEY, { message: DAY_MESSAGE })
+  today!: string;
+}
+
 export class CommitmentRangeDto {
   @Matches(DAY_KEY, { message: DAY_MESSAGE })
   from!: string;
