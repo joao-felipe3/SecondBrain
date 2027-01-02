@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- o que aparece ao segurar o ícone do app -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="dictate"
+        android:icon="@drawable/ic_dictate"
+        android:shortcutShortLabel="@string/shortcut_dictate"
+        android:shortcutLongLabel="@string/shortcut_dictate_long">
+        <intent
+            android:action="br.secondbrain.app.DICTATE"
+            android:targetPackage="br.secondbrain.app"
+            android:targetClass="br.secondbrain.app.CaptureActivity" />
+    </shortcut>
+</shortcuts>

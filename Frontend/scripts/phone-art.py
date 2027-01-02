@@ -76,6 +76,7 @@ for name, x, y, width in (
     ('scrolls', 1217, 1072, 515),  # os pergaminhos: Cartões
     ('quill', 595, 1042, 541),  # a pena e o tinteiro: Quizzes
     ('window', 663, 309, 889),  # a rosácea: Progresso
+    ('owl', 1744, 1113, 824),  # a coruja do púlpito: os ajustes da trilha
 ):
     CROPS[f'academy-{name}'] = academy_detail(x, y, width, width * 92 / 393, 786)
 

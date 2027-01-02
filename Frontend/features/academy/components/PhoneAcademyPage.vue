@@ -4,7 +4,7 @@
   do aparelho fecham.
 -->
 <template>
-  <div class="academy-leaf" role="dialog" :aria-label="title">
+  <div ref="leaf" class="academy-leaf" role="dialog" :aria-label="title">
     <header class="leaf-head" :style="{ '--art': `url(/imagens/phone/academy-${art}.webp)` }">
       <button ref="back" type="button" class="leaf-back" :aria-label="backLabel" @click="close">
         ‹
@@ -24,7 +24,7 @@
 
 <script lang="ts">
 /** os recortes do salão para o topo (scripts/phone-art.py) */
-export type LeafArt = 'book' | 'map' | 'books' | 'sage' | 'scrolls' | 'quill' | 'window';
+export type LeafArt = 'book' | 'map' | 'books' | 'sage' | 'scrolls' | 'quill' | 'window' | 'owl';
 </script>
 
 <script setup lang="ts">
@@ -37,6 +37,7 @@ withDefaults(defineProps<{ title: string; sub: string; art: LeafArt; backLabel?:
 const emit = defineEmits<{ close: [] }>();
 const close = () => emit('close');
 
+const leaf = ref<HTMLElement | null>(null);
 const back = ref<HTMLButtonElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
 defineExpose({
@@ -50,6 +51,9 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented) return;
   // uma janela por cima (folha de baixo, confirmação, sala de prática) trata o Esc dela
   if (document.querySelector("[aria-modal='true'], .v-overlay--active")) return;
+  // com duas páginas abertas (os ajustes sobre uma ferramenta), só a de cima fecha
+  if ([...document.querySelectorAll('.academy-leaf')].at(-1) !== leaf.value) return;
+  event.preventDefault();
   close();
 }
 

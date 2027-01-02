@@ -247,7 +247,7 @@ describe('Materiais no celular', () => {
     expect(button('Iniciar pesquisa profunda').disabled).toBe(true);
 
     await press('Ligar em Tutor e privacidade');
-    expect(hall.findComponent({ name: 'AcademyTrackForm' }).exists()).toBe(true);
+    expect(hall.get('.track-form').text()).toContain('Pesquisar na web');
   });
 
   it('guarda um link no módulo à vista', async () => {

@@ -10,7 +10,17 @@ import {
 } from '~/features/adventure/composables/useAdventure';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
+import {
+  PARTNER_LINES,
+  resetPartnerCharacter,
+} from '~/features/adventure/composables/usePartnerCharacter';
+
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const request = vi.hoisted(() => vi.fn());
+vi.mock('~/composables/api/http', async (original) => ({
+  ...(await original<typeof import('~/composables/api/http')>()),
+  apiRequest: request,
+}));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
 const option = (id: string, label: string, extra = {}) => ({
@@ -79,8 +89,47 @@ beforeEach(() => {
   setActivePinia(createPinia()); // o acampamento lê o familiar equipado
   resetAdventureState();
   resetCharacterState();
+  resetPartnerCharacter();
+  request.mockReset().mockResolvedValue({ partner: null });
   http.get.mockReset();
   http.post.mockReset();
+});
+
+describe('Personagem querido no acampamento', () => {
+  const sheet = { sheet: 'data:image/webp;base64,UklGRAAAA', frames: 5, fps: 6 };
+  const partner = {
+    name: 'Lia',
+    lines: [],
+    art: {
+      avatar: sheet.sheet,
+      face: sheet.sheet,
+      portrait: sheet.sheet,
+      idle: sheet,
+      gesture: sheet,
+      anchor: { x: 64, y: 120, width: 42, height: 84 },
+    },
+  };
+  const quiet = { decision: null, camp: { ...camp().camp!, scene: null } };
+
+  it('senta com o grupo e só fala quando nada espera resposta', async () => {
+    request.mockResolvedValue({ partner });
+    const wrapper = await open(camp());
+    expect(wrapper.findAll('.is-visitor')).toHaveLength(2); // Agda e Lia
+    expect(wrapper.find('.camp-partner').exists()).toBe(false); // a história ainda está falando
+    await button(wrapper, 'Pular conversa').trigger('click');
+    expect(wrapper.find('.camp-partner').exists()).toBe(false); // há uma escolha na tela
+
+    resetAdventureState();
+    const calm = await open(camp(quiet));
+    expect(calm.find('.camp-partner .camp-face img').attributes('src')).toBe(partner.art.portrait);
+    expect(calm.find('.camp-partner').text()).toContain('Lia');
+    expect(calm.find('.camp-partner').text()).toContain(PARTNER_LINES[2]);
+  });
+
+  it('sem personagem, o acampamento é o de sempre', async () => {
+    const wrapper = await open(camp(quiet));
+    expect(wrapper.find('.camp-partner').exists()).toBe(false);
+  });
 });
 
 describe('Acampamento da aventura', () => {

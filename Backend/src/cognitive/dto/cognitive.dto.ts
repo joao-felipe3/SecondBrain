@@ -9,10 +9,11 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { BRAIN_DUMP_MAX } from '../schemas/brain-dump-item.schema';
 
 export class CreateBrainDumpDto {
   @IsString()
-  @MaxLength(500)
+  @MaxLength(BRAIN_DUMP_MAX)
   text!: string;
 
   @IsOptional()

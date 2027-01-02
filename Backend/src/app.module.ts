@@ -29,6 +29,7 @@ import { AbsenceModule } from './absence/absence.module';
 import { DueItemsModule } from './due-items/due-items.module';
 import { LifeAreasModule } from './life-areas/life-areas.module';
 import { NotesModule } from './notes/notes.module';
+import { PartnerCharacterModule } from './partner-character/partner-character.module';
 import { OutsideModule } from './outside/outside.module';
 import { AcademyModule } from './academy/academy.module';
 import { NutritionModule } from './nutrition/nutrition.module';
@@ -155,6 +156,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     LifeAreasModule,
     DueItemsModule,
     NotesModule,
+    PartnerCharacterModule,
     OutsideModule,
     AcademyModule,
     NutritionModule,

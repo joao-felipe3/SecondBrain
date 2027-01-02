@@ -28,6 +28,19 @@
         <span v-if="tired" class="sign is-hurt">Cansado</span>
         <span v-if="gentle" class="sign" title="Neste modo a Vida não cai">modo Gentil</span>
       </p>
+      <button
+        v-if="partner"
+        type="button"
+        class="partner"
+        aria-haspopup="dialog"
+        @click="togetherOpen = true"
+      >
+        <PartnerImage class="partner-face" :partner="partner" part="face" />
+        <span
+          >com <strong>{{ partner.name }}</strong></span
+        >
+      </button>
+      <PartnerPortraits v-if="partner" v-model="togetherOpen" :partner="partner" />
       <div
         class="xp-bar"
         role="progressbar"
@@ -90,8 +103,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { usePartnerCharacter } from '~/features/adventure/composables/usePartnerCharacter';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import PartnerImage from '~/features/hero/components/PartnerImage.vue';
+import PartnerPortraits from '~/features/hero/components/PartnerPortraits.vue';
 import { currentCharacter } from '~/composables/useCharacter';
 import { WOUND_LABELS } from '~/composables/utils/character';
 import { VITAL_INFO, hudVitals, type VitalId } from '~/composables/utils/vitals';
@@ -115,6 +131,10 @@ const MOOD_LABEL: Record<HeroMood, string> = {
   neutro: 'Sereno',
   distracao: 'Disperso',
 };
+
+const { partner, load: loadPartner } = usePartnerCharacter();
+const togetherOpen = ref(false);
+onMounted(loadPartner);
 
 const player = usePlayerStore();
 const wellbeing = useWellbeingStore();
@@ -201,6 +221,34 @@ const freezesText = computed(() => {
 }
 .sign.is-hurt {
   color: hsl(5, 70%, 32%);
+}
+
+.partner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  margin: 0 0 0.45rem;
+  padding: 0.15rem 0.7rem 0.15rem 0.15rem;
+  overflow: hidden;
+  font: inherit;
+  font-size: 0.85rem;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--slip);
+  border: 1px solid hsl(38, 55%, 45%);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.partner:hover {
+  border-color: hsl(26, 55%, 26%);
+}
+.partner-face {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
 }
 
 .xp-bar {
@@ -321,7 +369,7 @@ const freezesText = computed(() => {
   color: var(--ink-soft);
 }
 
-:is(.bar, .shop-link):focus-visible {
+:is(.bar, .shop-link, .partner):focus-visible {
   outline: 2px solid hsl(38, 80%, 32%);
   outline-offset: 1px;
 }
@@ -371,6 +419,14 @@ html.is-phone .track {
 
 html.is-phone .purse {
   grid-column: 1 / -1;
+}
+
+html.is-phone .partner {
+  min-height: 44px;
+}
+html.is-phone .partner-face {
+  width: 38px;
+  height: 38px;
 }
 
 html.is-phone .shop-link {

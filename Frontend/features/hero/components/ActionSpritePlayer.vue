@@ -43,6 +43,8 @@ export interface SpriteActionSpec {
   frames: number;
   fps: number;
   loop: boolean;
+  /** folha com os mesmos quadros, desenhada por cima do corpo (um acessório posto) */
+  over?: string;
 }
 
 export interface SpriteManifest {
@@ -216,7 +218,7 @@ function frameStyle(spec: SpriteActionSpec): Record<string, string> {
   return {
     width: `${px}px`,
     height: `${px}px`,
-    backgroundImage: `url(${spec.sheet})`,
+    backgroundImage: spec.over ? `url(${spec.over}), url(${spec.sheet})` : `url(${spec.sheet})`,
     backgroundRepeat: 'no-repeat',
     backgroundSize: `${spec.frames * px}px ${px}px`,
     backgroundPosition: `${xOffset}px 0px`,

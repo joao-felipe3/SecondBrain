@@ -56,6 +56,7 @@
 | **ADR-050** | Academia dos Sábios — Trilhas de Estudo, Tutores e Pesquisa em Dois Níveis (Fase 18)            | Backend e Frontend                  |   ✅ Aceito    | [050-academy-study-tracks-and-tutors.md](050-academy-study-tracks-and-tutors.md)                                         |
 | **ADR-051** | Cozinha, Mercado, Registro Alimentar e Ciclos de Treino (Fase 19)                               | Backend e Frontend                  |   ✅ Aceito    | [051-nutrition-kitchen-market-and-training-cycles.md](051-nutrition-kitchen-market-and-training-cycles.md)               |
 | **ADR-052** | Quarto Privado, Diário Trancado e Relacionamentos (Fase 20)                                     | Backend e Frontend                  |   ✅ Aceito    | [052-private-relationships-vault-and-care.md](052-private-relationships-vault-and-care.md)                               |
+| **ADR-053** | Personagem querido na campanha (Fase 10, extensão)                                              | Backend e Frontend                  |   ✅ Aceito    | [053-beloved-campaign-character.md](053-beloved-campaign-character.md)                                                   |
 
 ---
 

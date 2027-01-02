@@ -135,6 +135,11 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Ler as notas começa desligado e tem um botão na chave. As particulares nunca saem.
   - **Ctrl+Alt+D no Windows:** abre uma linha em qualquer programa, e o texto vai para a Descarga, com ou sem internet na hora. Fica no
     Guardião, que precisa ser gerado de novo.
+- **Resto do 13, entrada pelo celular** (01/01/2027, [ADR-043](adr/043-android-app.md)). "Compartilhar → Guardar na Descarga" de qualquer app,
+  e "Ditar" ao segurar o ícone, sem abrir o SecondBrain. Sem internet, o texto espera no celular.
+  - Na Descarga, um microfone ao lado do campo (no app Android e nos navegadores que têm ditado).
+  - O link guardado abre com um toque, e o trecho longo começa recolhido. Cabem 2.000 caracteres.
+  - "Virar Tarefa" usa a primeira linha como nome e guarda o texto inteiro na descrição.
 - **12, Google Agenda:** saiu dos requisitos em 25/12/2026, porque ele não é usado. Os compromissos são cadastrados no app (item 3).
 - **14, importar do outro app:** saiu dos requisitos em 25/12/2026. O app era o ColorNote, e as notas de lá já não são usadas.
 - **Corrigido junto:** o projeto com descrição ou objetivos em branco não salvava, e o livro fechava sem avisar. O calendário mostrava o
@@ -217,11 +222,17 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Pedir uma nota: ele diz que não pode ler. Ligar a leitura e pedir de novo; uma nota particular não aparece
 - [ ] Com o Guardião novo e a chave de captura, apertar Ctrl+Alt+D em outro programa e achar o texto na Descarga
 - [ ] Cancelar uma das chaves: a outra e o Guardião continuam funcionando
+- [ ] Com o APK novo, compartilhar uma página do Chrome em "Guardar na Descarga": o Chrome continua aberto, e o título e o link estão na Descarga
+- [ ] O mesmo em modo avião: o item aparece na Descarga depois que a conexão volta, uma vez só
+- [ ] Segurar o ícone do app, tocar em "Ditar" e falar: o texto vai para a Descarga
+- [ ] O microfone ao lado do campo da Descarga põe o texto no campo, sem capturar sozinho
+- [ ] Tocar no link guardado: a página abre fora do app
+- [ ] Virar Tarefa com um link: o título é o nome, e o link está na descrição
 
 ## O que falta
 
 Ordem de 24/12/2026. O número entre parênteses é o do item. O item 5 (tarefa sem prazo e repetição comum), a
-Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 3 (6, 15 e parte do 18 e do 19), a Fatia 4 (3, 7 e 24), a Fatia 6 (11, 20, 21, 24 e 26), a Fatia 7 (8, 9, 10 e 26) e parte da Fatia 8 (25 e o atalho do 13) já estão feitos, e
+Fatia 1 (1), a Fatia 2 (22 e 23), a Fatia 3 (6, 15 e parte do 18 e do 19), a Fatia 4 (3, 7 e 24), a Fatia 6 (11, 20, 21, 24 e 26), a Fatia 7 (8, 9, 10 e 26) e parte da Fatia 8 (13 e 25) já estão feitos, e
 por isso não aparecem abaixo.
 
 **Regra da fase:** nada aqui dá XP nem pede preenchimento diário. Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
@@ -229,11 +240,10 @@ por isso não aparecem abaixo.
 
 ### O que já existe e será reaproveitado
 
-| O que            | Onde está                                                            | Para que serve aqui                                           |
-| ---------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Notas            | `Backend/src/notes` e `Frontend/composables/useNotes.ts`             | Ligações, etiquetas e trecho que vira tarefa (16, 17 e 18)    |
-| Memória          | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
-| Chave de captura | `Backend/src/outside/capture.controller.ts`                          | Compartilhar do celular e voz (13)                            |
+| O que   | Onde está                                                            | Para que serve aqui                                           |
+| ------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Notas   | `Backend/src/notes` e `Frontend/composables/useNotes.ts`             | Ligações, etiquetas e trecho que vira tarefa (16, 17 e 18)    |
+| Memória | `Backend/src/memory` ([ADR-035](adr/035-memory-of-what-was-done.md)) | Notas entram na busca por sentido, menos as particulares (19) |
 
 ### Fatia 5: notas ligadas ao resto
 
@@ -244,7 +254,7 @@ por isso não aparecem abaixo.
 
 ### Fatia 8: entradas de fora
 
-- [ ] Compartilhar do celular e voz, com a chave de captura que já existe (13). Depende da hospedagem.
+- [x] Compartilhar do celular e voz (13). Feito em 01/01/2027, pela sessão do app Android em vez da chave ([ADR-043](adr/043-android-app.md)). Pede o APK novo.
 - [ ] Conectar o Claude do navegador e do celular, que exige OAuth e endereço público. Depende da hospedagem (25).
 
 ### Fechamento

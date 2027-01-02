@@ -91,21 +91,34 @@
 
     <NuxtLink v-if="!isPhone" to="/city" class="academy-back">Mapa de Athenodora</NuxtLink>
 
-    <p v-if="error" class="academy-alert" role="alert">{{ error }}</p>
+    <!-- o formulário do celular mostra o aviso na própria página -->
+    <p v-if="error && !(isPhone && trackForm)" class="academy-alert" role="alert">{{ error }}</p>
 
-    <AcademyTrackForm
-      v-if="formOpen"
-      :track="editingTrack"
-      :projects="projectOptions"
-      :saving="saving"
-      @cancel="formOpen = false"
-      @save="onSaveTrack"
-    />
+    <template v-if="trackForm">
+      <PhoneAcademyForm
+        v-if="isPhone"
+        :track="trackForm.track"
+        :first-section="trackForm.section"
+        :projects="projectOptions"
+        :saving="saving"
+        :error="error"
+        @cancel="trackForm = null"
+        @save="onSaveTrack"
+      />
+      <AcademyTrackForm
+        v-else
+        :track="trackForm.track"
+        :projects="projectOptions"
+        :saving="saving"
+        @cancel="trackForm = null"
+        @save="onSaveTrack"
+      />
+    </template>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import RoomWait from '~/components/phone/RoomWait.vue';
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { useApiFetch } from '~/composables/useApiFetch';
@@ -124,6 +137,7 @@ import { useTrackProject } from '../composables/useStudyProject';
 import AcademyRoadmapPanel from './AcademyRoadmapPanel.vue';
 import AcademyShelf from './AcademyShelf.vue';
 import AcademyTrackForm from './AcademyTrackForm.vue';
+import PhoneAcademyForm, { type TrackFormSection } from './PhoneAcademyForm.vue';
 import PhoneAcademyTop from './PhoneAcademyTop.vue';
 
 const props = withDefaults(defineProps<{ firstTrackId?: string }>(), { firstTrackId: '' });
@@ -183,8 +197,8 @@ const { get } = useApiFetch();
 const { isPhone } = usePhoneLayout();
 const projectOptions = ref<Array<{ id: string; name: string }>>([]);
 const dueCounts = ref<Record<string, number>>({});
-const formOpen = ref(false);
-const editingTrack = ref<StudyTrack | null>(null);
+/** o formulário aberto: sem trilha, é uma nova */
+const trackForm = shallowRef<{ track: StudyTrack | null; section?: TrackFormSection } | null>(null);
 
 const linkedProjectName = computed(() => {
   const id = activeTrack.value?.projectId;
@@ -204,21 +218,20 @@ function selectTrack(id: string) {
 }
 
 function openCreate() {
-  editingTrack.value = null;
-  formOpen.value = true;
+  trackForm.value = { track: null };
 }
 
-function openEdit() {
-  if (!activeTrack.value) return;
-  editingTrack.value = activeTrack.value;
-  formOpen.value = true;
+function openEdit(section?: TrackFormSection) {
+  if (activeTrack.value) trackForm.value = { track: activeTrack.value, section };
 }
 
 async function onSaveTrack(payload: StudyTrackPayload, autoPlan: boolean) {
-  const result = editingTrack.value
-    ? await updateTrack(editingTrack.value.id, payload)
+  const opened = trackForm.value;
+  const result = opened?.track
+    ? await updateTrack(opened.track.id, payload)
     : await createTrack(payload, autoPlan);
-  if (result) formOpen.value = false;
+  // enquanto salvava, a pessoa pode ter saído e aberto outro formulário
+  if (result && trackForm.value === opened) trackForm.value = null;
 }
 
 async function onGeneratePlan() {

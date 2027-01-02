@@ -117,6 +117,8 @@ export const RESET_GROUPS = {
     'relationship_moments',
     'relationship_reflections',
     'relationship_agreements',
+    // retrata alguém de verdade: sai com o resto do que é dessa pessoa
+    'partner_characters',
   ],
   rotina: ['routine_blocks', 'commitments', 'absences', 'due_items', 'life_areas', 'if_then_rules'],
 } as const;
