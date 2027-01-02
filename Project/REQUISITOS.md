@@ -30,8 +30,8 @@
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 27/27       | 27/27      | 27/27    | 0/27       | 🟡 Falta QA |
 | Fase 17 - Polimento, Segurança e Mobile           | 38    | 28/28       | 35/35      | 33/33    | 38/38      | 🟢 100%     |
 | Fase 17A - A Cidade                               | 15    | 3/15        | 12/15      | 1/15     | 0/15       | 🟡 93%      |
-| Fase 17B - Organização Pessoal                    | 24    | 24/24       | 24/24      | 24/24    | 0/24       | 🟡 100%     |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 15/15       | 15/15      | 15/15    | 0/15       | 🟡 Falta QA |
+| Fase 17B - Organização Pessoal                    | 24    | 24/24       | 24/24      | 24/24    | 0/24       | 🟡 Falta QA |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 31    | 19/29       | 19/29      | 20/31    | 0/31       | 🟡 65%      |
 | Fase 19 - Treino e Alimentação                    | 36    | 36/36       | 36/36      | 36/36    | 0/36       | 🟡 Falta QA |
 | Fase 20 - Relacionamentos                         | 46    | 46/46       | 46/46      | 46/46    | 0/46       | 🟡 Falta QA |
 
@@ -1750,6 +1750,73 @@
 | 14  | **Modo de Estudo Minimalista (Foco Livre de Distrações)**: Interface dedicada de leitura/estudo que oculta o resto do sistema e exibe apenas o texto de estudo, o cronômetro (Pomodoro) e a caixa de notas rápidas            | Usabilidade   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 15  | **Privacidade e Funcionamento Local**: Permitir ao usuário exportar seu histórico de estudos e logs de tutoria em Markdown e escolher quais dados de pesquisa e biografia de estudos enviar para a IA                         | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
+### Estudar a partir do que eu escrevo (livros e notas)
+
+> **Origem (01/01/2027):** ao reler um livro com post-its, as notas nascem no app e param ali. A Academia já faz resumo, flashcard, quiz e
+> revisão espaçada, mas só a partir do que a IA escreve: nem as Notas nem as anotações rápidas do módulo entram. O método de base junta a
+> leitura analítica (Mortimer Adler) e o SQ3R (pesquisar, perguntar, ler, recitar e revisar).
+
+| #   | Requisito                                                                                                                                                                                                                                                                                     | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 16  | **Nota ligada ao estudo**: uma nota pode apontar para a trilha e o módulo (o capítulo), e o módulo mostra as notas dele, sem copiar texto de um lugar para outro. Usa a mesma ligação do item 16 da Fase 17B                                                                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 17  | **Flashcards das minhas notas**: de uma nota inteira ou de um trecho saem cartões para a fila de revisão. Antes de salvar, a prévia deixa aceitar, editar ou descartar cada um, e o cartão mostra de qual nota veio                                                                           | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 18  | **Resumo e quiz das minhas notas**: as notas do módulo viram a fonte principal do resumo e do quiz, e o que a IA acrescentou aparece separado do que a pessoa escreveu                                                                                                                        | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 19  | **Trilha de livro**: criar a trilha pelo sumário ou pelas tarefas de um projeto que já existe, um módulo por capítulo, sem digitar tudo de novo. Concluir a tarefa do capítulo e o módulo é uma ação só                                                                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 20  | **Sessão de leitura em etapas**: pré-leitura (com as perguntas que o capítulo deve responder), leitura analítica, recitação de memória e crítica, nessa ordem, com o tempo de ler separado do tempo de lembrar. A ordem é sugerida e pular não trava nada                                     | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | **Modelo de nota de leitura**: nota nova já com perguntas, ideia principal, premissas, evidências, saltos lógicos e aplicação, e a crítica por último, porque primeiro se entende o autor. Cada parte tem uma versão curta, do tamanho de um post-it, para copiar à mão                       | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 22  | **Recitar de memória**: o app esconde as notas, a pessoa escreve o que lembra e depois compara. O que faltou vira sugestão de cartão. Não dá nota nem tira nada do herói, e sem IA a comparação é lado a lado                                                                                 | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 23  | **Revisão espaçada das notas**: as notas de um capítulo voltam em 1 dia, 1 semana e 1 mês, junto com os cartões vencidos de todas as trilhas, numa fila só e com o tempo previsto                                                                                                             | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 24  | **Ritmo realista do livro**: com as horas por semana, os capítulos que faltam e o tempo medido nas sessões, mostrar quando a leitura termina e avisar cedo se uma meta não cabe, contando também o tempo das revisões                                                                         | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 25  | **Estudo pelo Claude (MCP)**: consultar e criar trilhas e módulos, guardar resumos e criar e corrigir flashcards na Academia. Trilha com a IA desligada não aparece, anotação só sai com a leitura de notas ligada na chave, e nota particular nunca sai ([ADR-040](adr/040-outside-keys.md)) | Funcional   |    ➖     |    ➖    |   ✅    | ⬜  |
+
+> **Regras dos itens 16 a 24:**
+>
+> - Nota particular nunca vira material de estudo com IA. Para as outras, cada trilha tem a chave "Usar as minhas notas", que começa
+>   desligada, como as demais do item 15.
+> - Sem IA, tudo continua possível à mão: ligar a nota, escrever o cartão, recitar e revisar.
+> - No celular, a nota e o cartão saem da mesma tela, sem rolagem longa.
+> - A gamificação não muda: recitar e revisar contam como estudo cronometrado, pela regra que já existe ([ADR-050](adr/050-academy-study-tracks-and-tutors.md)).
+>
+> **Ordem sugerida:** (1) item 25; (2) o projeto de estudo, itens 26 a 29 (abaixo); (3) itens 16, 17, 19 e 30; (4) itens 21 e 22; (5) itens
+> 23 e 24; (6) itens 18, 20 e 31.
+>
+> **Em aberto:**
+>
+> 1. Onde fica a fila única de revisão do item 23: em "Meu dia", na Academia ou nos dois.
+> 2. Se a revisão das notas segue os prazos fixos (1 dia, 1 semana, 1 mês) ou a resposta da pessoa, como nos cartões.
+> 3. Se a revisão manda aviso no celular ou só aparece no app.
+
+### Projeto de estudo: a Academia dentro do projeto
+
+> **Origem (01/01/2027):** projeto e Academia nasceram separados ([ADR-050](adr/050-academy-study-tracks-and-tutors.md)) e continuam parecendo
+> duas coisas. Hoje a trilha aponta para um projeto, mas o projeto não mostra a trilha, o planejamento não conhece a Academia e cada lado tem
+> o próprio registro de sessões. Quando o projeto é de estudo, os dois passam a ser vistas do mesmo plano.
+
+| #   | Requisito                                                                                                                                                                                                                                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 26  | **Reconhecer um projeto de estudo**: vale o tipo de trabalho "Estudo", que já existe no projeto. Sem ele, o planejamento percebe pela meta (ler um livro, passar numa prova, aprender um idioma) e pergunta. A pessoa confirma e pode desfazer depois, sem perder nada                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 27  | **Planejar já com a Academia**: num projeto de estudo, o plano pronto oferece a trilha ligada a ele, com um módulo por pacote ou capítulo e as mesmas estimativas. Os materiais do projeto entram na curadoria, e a base atual da pessoa é perguntada uma vez só. Vale também para projeto que já existe | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 28  | **Um progresso só**: módulo e tarefa (ou pacote) ficam ligados, e concluir ou reabrir um lado faz o mesmo no outro, com recompensa uma vez só. Se o plano mudar, o app mostra o que mudaria na trilha antes de mexer, e nunca apaga resumo, cartão nem anotação                                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 29  | **Um registro de tempo só**: a sessão da Academia conta nas horas e no ritmo do projeto, no pacote certo, e a sessão registrada à mão no projeto aparece na trilha. O mesmo tempo não conta duas vezes, e as revisões dos cartões também entram na previsão de término                                   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 30  | **Estudo dentro do projeto**: a página do projeto mostra o próximo módulo, os cartões para revisar, as notas e os quizzes, e a tarefa de estudo abre direto o modo de estudo do módulo. Na Academia, a trilha mostra o prazo e o ritmo do projeto                                                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 31  | **Projeto de estudo pelo Claude (MCP)**: criar o projeto já com a trilha ligada, e a consulta de um mostrar o outro                                                                                                                                                                                      | Funcional |    ➖     |    ➖    |   ⬜    | ⬜  |
+
+> **Regras dos itens 26 a 31:**
+>
+> - Trilha sem projeto e projeto sem trilha continuam valendo: nada vira obrigatório, e projeto que não é de estudo não muda em nada.
+> - A trilha criada pelo planejamento começa com as chaves de privacidade do item 15, e a pessoa as vê antes de confirmar.
+> - Apagar o projeto não apaga a trilha: ela volta a ser uma trilha solta.
+>
+> **Decidido em 01/01/2027:**
+>
+> 1. Cada capítulo é uma tarefa e um módulo ligados. A tarefa continua no mural e no "Meu dia".
+> 2. A pergunta é uma só: a pessoa vê a trilha que vai nascer (módulos, horas por semana e chaves de privacidade) e, ao confirmar, ela é criada.
+> 3. As sessões antigas, registradas à mão, ficam no projeto. A Academia soma o tempo delas ao mostrar a trilha, sem copiar.
+>
+> **Como ficou (itens 26 a 29):** a pergunta e a trilha ficam na Visão Geral do projeto. Com WBS, o módulo é o pacote, e conclui quando a última
+> tarefa dele conclui. A tarefa com passo aberto no checklist não conclui pela Academia, e a mensagem diz qual é. Hábitos, tarefas que se repetem
+> e as arquivadas não viram módulo. O item 19 já tem a parte das tarefas de um projeto; falta criar a trilha pelo sumário.
+
 ---
 
 ## 🏋️ Fase 19 - Treino e Alimentação
@@ -1977,6 +2044,8 @@ invisível da casa, o teste de linguagem do amor e o espaço compartilhado a doi
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01/01/2027 | Fase 18, itens 26 a 29 no código (falta QA): o projeto de estudo. O projeto reconhece que é de estudo, mostra a trilha antes de criá-la e a mantém igual ao plano; concluir, reabrir e estudar valem nos dois lados ([ADR-050](adr/050-academy-study-tracks-and-tutors.md)).                                                                                                                                                                                                                                                                                                                                                           |
+| 01/01/2027 | Fase 18 ganha os itens 16 a 31: estudar a partir das próprias notas e de livros (nota ligada ao módulo, flashcards das notas, recitação, revisão espaçada e ritmo do livro) e o projeto de estudo, com a Academia dentro dele. O item 25, estudo pelo Claude, está no código ([ADR-040](adr/040-outside-keys.md)).                                                                                                                                                                                                                                                                                                                     |
 | 01/01/2027 | AV61 (personagem querido na campanha), ver [ADR-053](adr/053-beloved-campaign-character.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 01/01/2027 | Fase 17B, itens 16 e 18 no código (falta QA): a nota aponta para projeto, tarefa e outra nota, cada um mostra as notas ligadas, e um trecho vira tarefa com 1 toque ([ADR-039](adr/039-notes.md)).                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 01/01/2027 | Fase 17B, item 3 no código (falta QA no celular): o compromisso ganhou aviso antes da hora, repetição (inclusive "toda primeira segunda" e "a cada 15 dias"), lugar e anotação.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

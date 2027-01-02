@@ -310,11 +310,11 @@ export class PomodoroService {
   /**
    * Grava o tempo sem cronômetro que a pessoa confirmou (ADR-024), pulando o que já estava registrado: o tempo conta
    * uma vez. Devolve o que entrou, para poder desfazer. Não publica `pomodoro.session_logged`, que encerraria o combate e a
-   * Aventura em andamento.
+   * Aventura em andamento. `rewarded`: o estudo na Academia já tem a recompensa dele, e este registro não rende outra.
    */
   async recordTracked(
     userId: string,
-    input: { taskId: string; startedAt: Date; endedAt: Date },
+    input: { taskId: string; startedAt: Date; endedAt: Date; rewarded?: boolean },
   ): Promise<{ seconds: number; sessionIds: string[] }> {
     const ranges = await this.freeRangesIn(userId, input.startedAt, input.endedAt);
     if (!ranges.length) return { seconds: 0, sessionIds: [] };
@@ -333,15 +333,17 @@ export class PomodoroService {
       }),
     );
     const total = saved.reduce((sum, session) => sum + session.actualSeconds, 0);
-    this.events?.publish(
-      DomainEvents.PomodoroSessionTracked,
-      new PomodoroSessionTrackedEvent(String(userId), {
-        id: String(saved[0]._id),
-        taskId: input.taskId,
-        seconds: total,
-        endedAt: input.endedAt,
-      }),
-    );
+    if (!input.rewarded) {
+      this.events?.publish(
+        DomainEvents.PomodoroSessionTracked,
+        new PomodoroSessionTrackedEvent(String(userId), {
+          id: String(saved[0]._id),
+          taskId: input.taskId,
+          seconds: total,
+          endedAt: input.endedAt,
+        }),
+      );
+    }
     return { seconds: total, sessionIds: saved.map((session) => String(session._id)) };
   }
 
@@ -372,6 +374,22 @@ export class PomodoroService {
       { $group: { _id: null, seconds: { $sum: '$actualSeconds' } } },
     ]);
     return Math.round((row?.seconds ?? 0) / 60);
+  }
+
+  /** Minutos registrados em cada tarefa, com ou sem cronômetro. Tarefa sem tempo não aparece. */
+  async minutesByTask(userId: string, taskIds: readonly string[]): Promise<Map<string, number>> {
+    if (!taskIds.length) return new Map();
+    const rows = await this.model.aggregate<{ _id: string; seconds: number }>([
+      {
+        $match: {
+          userId: String(userId),
+          taskId: { $in: [...taskIds] },
+          kind: { $in: ['focus', 'sprint', 'maker', TRACKED_KIND] },
+        },
+      },
+      { $group: { _id: '$taskId', seconds: { $sum: '$actualSeconds' } } },
+    ]);
+    return new Map(rows.map(({ _id, seconds }) => [_id, Math.round(seconds / 60)]));
   }
 
   /**

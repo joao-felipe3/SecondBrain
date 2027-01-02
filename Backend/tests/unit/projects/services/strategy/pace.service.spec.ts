@@ -67,6 +67,36 @@ describe('PaceService', () => {
     expect(Array.isArray(curve.points)).toBe(true);
   });
 
+  it('projeto de estudo sem WBS: cada tarefa conta, com as horas e as revisões da Academia', async () => {
+    const service = new PaceService(
+      projectsWith(projectId, { deadline: new Date(2027, 5, 30) }),
+      { find: () => lean([]) } as any,
+      { find: () => lean([]) } as any,
+      { find: () => lean([]) } as any,
+      {
+        findByProjectId: jest.fn().mockResolvedValue([
+          { id: 't1', name: 'Capítulo 1', isConcluded: true, pomodorosPlanned: 4 },
+          { id: 't2', name: 'Capítulo 2', isConcluded: false, pomodorosPlanned: 4 },
+        ]),
+      } as any,
+      { getDependencies: jest.fn().mockResolvedValue([]) } as any,
+    );
+    const now = new Date(2026, 10, 28);
+    expect((await service.getOverview(projectId, now)).forecast.status).toBe('no_plan');
+
+    service.useStudyLoads(async () => new Map([[projectId, { weeklyHours: 7, reviewWeekly: 1 }]]));
+    expect((await service.getOverview(projectId, now)).forecast).toMatchObject({
+      totalHours: 4,
+      remainingHours: 2,
+      weeklyPlanned: 7,
+      reviewWeekly: 1,
+    });
+
+    // sem a Academia, a previsão sai como a de qualquer projeto
+    service.useStudyLoads(() => Promise.reject(new Error('fora do ar')));
+    expect((await service.getOverview(projectId, now)).forecast.status).toBe('no_plan');
+  });
+
   it('vários projetos numa leva: cada um sai igual ao pedido sozinho, com uma consulta por coleção', async () => {
     const other = new Types.ObjectId().toHexString();
     const now = new Date(2026, 10, 28);

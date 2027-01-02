@@ -73,6 +73,24 @@ describe('pace.util', () => {
     expect(f.currentWave).toMatchObject({ waveNumber: 1, delayDays: 3 });
   });
 
+  it('as revisões dos cartões ocupam parte das horas da semana', () => {
+    const base = {
+      now,
+      deadline: weeksAhead(12),
+      weeklyPlanned: 7,
+      packages: [{ id: 'p', hours: 60 }],
+      tasks: [],
+      progress: [],
+      waves: [],
+    };
+    const alone = buildPaceForecast(base);
+    const withReviews = buildPaceForecast({ ...base, reviewWeekly: 1 });
+    expect(alone.reviewWeekly).toBe(0);
+    // 60h a 6h por semana = 10 semanas, e não 8,6
+    expect(withReviews).toMatchObject({ reviewWeekly: 1, slackWeeksPlanned: 2 });
+    expect(withReviews.requiredWeekly).toBe((alone.requiredWeekly ?? 0) + 1);
+  });
+
   it('sem histórico usa o plano; sem WBS não há previsão', () => {
     const base = { now, deadline: weeksAhead(20), weeklyPlanned: 7, tasks: [], progress: [], waves: [] };
     expect(buildPaceForecast({ ...base, packages: [{ id: 'p', hours: 70 }] }).status).toBe('on_track');

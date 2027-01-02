@@ -157,11 +157,11 @@ export class RTMValidationService {
   // Helpers
   // ===========================================================================
 
-  /** Sessões registradas à mão (contam como feito no equilíbrio da jornada). */
+  /** Sessões registradas à mão ou na Academia (contam como feito no equilíbrio da jornada). */
   private async fetchSessions(projectId: string): Promise<PackageSession[]> {
     if (!Types.ObjectId.isValid(projectId)) return [];
     const entries = await this.progressModel
-      .find({ projectId: new Types.ObjectId(projectId), source: 'manual' })
+      .find({ projectId: new Types.ObjectId(projectId), source: { $in: ['manual', 'academy'] } })
       .lean();
     return packageSessions(entries);
   }

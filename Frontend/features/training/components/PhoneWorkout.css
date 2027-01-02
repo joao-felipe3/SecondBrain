@@ -1,0 +1,272 @@
+.workout-clock {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  padding: 3px 10px;
+  border: 1.25px solid #c99748;
+  border-radius: 999px;
+  background: #2c170ad9;
+  color: #ffe9bd;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- o caminho dos exercícios ---------- */
+.pips {
+  display: flex;
+  flex: none;
+  margin: -4px -4px 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.pips::-webkit-scrollbar {
+  display: none;
+}
+
+.pips button {
+  position: relative;
+  display: grid;
+  flex: 1 0 40px;
+  place-items: center;
+  height: 42px;
+}
+
+/* o traço que liga cada exercício ao seguinte */
+.pips button:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  border-top: 2.4px dashed #b9935a;
+  transform: translateY(-50%);
+}
+
+.pips .is-done:not(:last-child)::after {
+  border-top: 3.2px solid #3f7f4c;
+}
+
+.pips i {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.6px solid #8a5f2c;
+  border-radius: 50%;
+  background: #fff7e2;
+  color: #6b3a12;
+  font: normal 600 0.7rem/1 var(--font-guild-body);
+}
+
+.pips .is-done i {
+  border-color: #1f4428;
+  background: #4b8a55;
+  color: #fff6dc;
+}
+
+.pips .is-now i {
+  width: 28px;
+  height: 28px;
+  border: 2.4px solid #e5b65c;
+  background: #b5301c;
+  box-shadow: 0 0 0 4px #e0552f30;
+  color: #fff0cf;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.pips .is-add i {
+  border-style: dashed;
+  color: #9a2413;
+  font-size: 0.95rem;
+}
+
+/* ---------- o exercício ---------- */
+.ex-title {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ex-title div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ex-title h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: #5a2412;
+  font: 400 1.4rem/1.14 var(--font-guild-title);
+  overflow-wrap: anywhere;
+}
+
+.ex-title p {
+  margin-top: 2px;
+  color: #6d4c2c;
+  font-size: 0.77rem;
+}
+
+.ex-title button {
+  flex: none;
+  width: 46px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 0.62rem;
+  letter-spacing: 1px;
+}
+
+.hint {
+  --medal: 44px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 15px;
+  padding: 7px 10px 7px 14px;
+  border: 1.25px solid #c49a55;
+  border-radius: 10px;
+  background: #efdcae99;
+}
+
+.hint-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  color: #3a2412;
+  font-size: 0.79rem;
+  line-height: 1.36;
+  text-align: left;
+}
+
+.hint-text strong {
+  display: block;
+  color: #7a2416;
+  font-size: 0.84rem;
+}
+
+.hint .lf-plain {
+  flex: none;
+  min-height: 42px;
+  padding: 0 11px;
+  font-size: 0.8rem;
+}
+
+.lf-go.is-next {
+  flex: none;
+}
+
+/* ---------- o descanso ---------- */
+.rest {
+  --glass: 104px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 14px;
+  border: 1.5px solid #c49a55;
+  border-radius: 12px;
+  background: radial-gradient(ellipse 50% 90% at 20% 50%, #ffdf9a88, transparent), #efdcae99;
+}
+
+.rest div {
+  flex: 1;
+}
+
+.rest p {
+  color: #6d4c2c;
+  font-size: 0.78rem;
+}
+
+.rest .rest-time {
+  color: #5a2412;
+  font: 400 2.9rem/1.06 var(--font-guild-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.rest .lf-row {
+  margin-top: 8px;
+}
+
+.rest .lf-plain {
+  min-height: 44px;
+  font-size: 0.82rem;
+}
+
+.left {
+  display: grid;
+  flex: none;
+  gap: 8px;
+}
+
+.left p {
+  color: #6b3a12;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.left small {
+  display: block;
+  color: #6d4c2c;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.left div {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.left button {
+  min-height: 46px;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background: #fffaf0;
+  box-shadow: 0 2px 0 #c9a566;
+  color: #3a2412;
+  font: 700 0.95rem var(--font-guild-body);
+  text-align: center;
+}
+
+.left [aria-pressed='true'] {
+  border-color: #e5b65c;
+  background: linear-gradient(#9a3524, #6d2014);
+  box-shadow: inset 0 0 0 2px #e5b65c66;
+  color: #fdeec6;
+}
+
+@media (max-height: 780px) {
+  .pips {
+    margin-top: -8px;
+  }
+
+  .ex-title h3 {
+    font-size: 1.24rem;
+  }
+
+  .hint {
+    --medal: 38px;
+    padding-block: 3px;
+  }
+
+  .rest {
+    --glass: 80px;
+    padding: 7px 13px 9px;
+  }
+
+  .left small {
+    display: none;
+  }
+
+  .rest .rest-time {
+    font-size: 2.4rem;
+  }
+}

@@ -102,3 +102,28 @@ O domínio de estudos precisa crescer de forma incremental (5 fatias) sem acopla
 - O mesmo tempo não paga duas vezes: se um pomodoro já contou o intervalo, o estudo não rende; e a sugestão de progresso
   que nasceu de um estudo premiado só registra o tempo.
 - Não entra no combate nem na evidência de Bloco Maker da árvore de habilidades.
+
+## Revisão da separação entre trilha e projeto (01/01/2027)
+
+A seção 2.1 separou trilha e projeto para a Academia nascer sem depender das regras de entrega da Guilda. No uso, os dois
+ficaram parecendo entidades sem relação: o vínculo existia só do lado da trilha, e o tempo de estudo era registrado em dois
+lugares. Num projeto de estudo, a trilha passa a nascer do plano, com um progresso e um registro de tempo só (itens 26 a 29 da
+Fase 18 em [REQUISITOS.md](../REQUISITOS.md)).
+
+- **Módulo e tarefa convivem ligados.** A tarefa segue no mural e no "Meu dia"; o módulo guarda resumos, cartões e anotações. A
+  ligação mora no módulo (`link`), com o nome e a estimativa de quando foram ligados: é por eles que se sabe o que mudou no
+  projeto, sem desfazer o nome que a pessoa trocou na Academia.
+- **Com WBS, o módulo é o pacote**, porque é dele que saem as estimativas. Ele conclui quando não sobra tarefa aberta.
+- **A Academia conhece os projetos, e não o contrário.** O projeto não guarda a trilha. A previsão recebe as horas e as revisões da
+  trilha por `PaceService.useStudyLoads`, que a Academia preenche ao subir.
+- **Nada muda sem ser visto.** A trilha acompanha conclusão e tempo sozinha; já tarefa nova, renomeada ou apagada aparece numa prévia,
+  e só vale o que estava nela (`fingerprint`). Módulo com estudo nunca sai: fica na trilha, solto.
+- **Concluir pela Academia segue as regras da tarefa** (checklist completo). Reabrir existe só por ali: a tarefa volta ao mural com o
+  que já rendeu, e concluir de novo não rende outra vez.
+- **O tempo entra uma vez.** A sessão da Academia vira tempo sem cronômetro na tarefa ligada, pulando o que um pomodoro já contou. Sem
+  tarefa aberta no módulo, entra direto nas horas do projeto (`source: 'academy'`). Nesses projetos não há mais sugestão de progresso a
+  confirmar; a trilha que só aponta para um projeto continua com ela.
+- **Continua:** as coleções separadas, o vínculo opcional e a trilha que existe sem projeto. Apagar o projeto solta a trilha.
+
+No código: `academy-project.rules.ts` (o que vira módulo e o que mudou), `academy-project.service.ts` (reconhecer, criar e manter) e
+`academy-project-progress.service.ts` (concluir, reabrir e contar o tempo).

@@ -55,7 +55,9 @@ export class StudyProgressService {
   ) {}
 
   async handle(userId: string, session: StudySessionSummary, now: Date = new Date()): Promise<void> {
-    if (!session.projectId || session.durationMinutes < MIN_SUGGESTION_MINUTES) return;
+    // no projeto de estudo a Academia já pôs o tempo na tarefa
+    if (!session.projectId || session.inProject) return;
+    if (session.durationMinutes < MIN_SUGGESTION_MINUTES) return;
     if (!(await this.suggestions.sourceOn(userId, 'study'))) return;
 
     const openTasks = await this.tasks.find({

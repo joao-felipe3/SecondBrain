@@ -5,7 +5,10 @@
 -->
 <template>
   <div ref="leaf" class="academy-leaf" role="dialog" :aria-label="title">
-    <header class="leaf-head" :style="{ '--art': `url(/imagens/phone/academy-${art}.webp)` }">
+    <header
+      class="leaf-head"
+      :style="{ '--art': `url(/imagens/phone/${art.includes('-') ? art : `academy-${art}`}.webp)` }"
+    >
       <button ref="back" type="button" class="leaf-back" :aria-label="backLabel" @click="close">
         ‹
       </button>
@@ -13,6 +16,7 @@
         <h2>{{ title }}</h2>
         <p>{{ sub }}</p>
       </div>
+      <slot name="head" />
     </header>
     <div class="leaf-paper">
       <div v-if="$slots.top" class="leaf-top"><slot name="top" /></div>
@@ -23,8 +27,9 @@
 </template>
 
 <script lang="ts">
-/** os recortes do salão para o topo (scripts/phone-art.py) */
-export type LeafArt = 'book' | 'map' | 'books' | 'sage' | 'scrolls' | 'quill' | 'window' | 'owl';
+/** os recortes para o topo (scripts/phone-art.py): os do salão e, com o nome inteiro, os de outra sala */
+export type LeafArt =
+  'book' | 'map' | 'books' | 'sage' | 'scrolls' | 'quill' | 'window' | 'owl' | 'training-arms';
 </script>
 
 <script setup lang="ts">

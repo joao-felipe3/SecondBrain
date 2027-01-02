@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -11,6 +11,7 @@ import type { GanttDataResponse } from './dto/gantt.dto';
 import type { PertDiagramDataResponse } from './dto/pert-diagram.dto';
 import { GanttService, PertDiagramService } from './services/visualization';
 import { ProjectStatsService } from './services/execution';
+import { DomainEventBus, DomainEvents, ProjectDeletedEvent } from '../shared/events';
 
 @Injectable()
 export class ProjectsService {
@@ -20,6 +21,7 @@ export class ProjectsService {
     private readonly ganttService: GanttService,
     private readonly pertDiagramService: PertDiagramService,
     private readonly projectStatsService: ProjectStatsService,
+    @Optional() private readonly events?: DomainEventBus,
   ) {}
 
   async getGanttData(
@@ -93,7 +95,15 @@ export class ProjectsService {
     if (!id || id === 'null' || id === 'undefined' || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
-    return this.projects.delete(id);
+    return this.deleteAndTell(id);
+  }
+
+  private async deleteAndTell(id: string, userId?: string): Promise<boolean> {
+    const deleted = await this.projects.delete(id);
+    if (deleted) {
+      this.events?.publish(DomainEvents.ProjectDeleted, new ProjectDeletedEvent(userId, id));
+    }
+    return deleted;
   }
 
   async removeWithOptions(
@@ -120,7 +130,7 @@ export class ProjectsService {
       await this.tasks.updateMany({ projectId: id }, { project: null });
     }
 
-    return { deleted: await this.projects.delete(id), tasksAffected };
+    return { deleted: await this.deleteAndTell(id, project.userId), tasksAffected };
   }
 
   async incrementHoursWorked(id: string, hours: number): Promise<ProjectRecord> {

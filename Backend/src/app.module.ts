@@ -71,7 +71,8 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
 
 @Module({
   imports: [
-    EventEmitterModule.forRoot(),
+    // um evento pode ter mais de 10 ouvintes (`task.completed` tem 11): acima do teto, a biblioteca acusa vazamento
+    EventEmitterModule.forRoot({ maxListeners: 30 }),
     ConfigModule.forRoot({
       isGlobal: true, // permite usar sem precisar importar em outros módulos
       ignoreEnvFile: process.env.NODE_ENV === 'test',

@@ -14,6 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  MAX_TRACK_MODULES,
   MODULE_KINDS,
   MODULE_STATUSES,
   PREREQUISITE_STATUSES,
@@ -161,6 +162,33 @@ export class UpdateStudyTrackDto {
   privacy?: StudyPrivacyDto;
 }
 
+/** O que falta saber para criar a trilha de um projeto de estudo: o resto vem do plano. */
+export class StartStudyProjectDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  currentBackground?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  weeklyHours?: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StudyPrivacyDto)
+  privacy?: StudyPrivacyDto;
+}
+
+export class SyncStudyProjectDto {
+  /** O que a pessoa viu (`sync.fingerprint`). */
+  @IsString()
+  @MaxLength(64)
+  fingerprint!: string;
+}
+
 export class GenerateRoadmapDto {
   @IsOptional()
   @IsBoolean()
@@ -234,7 +262,7 @@ export class UpdateStudyModuleDto {
 
 export class ReorderModulesDto {
   @IsArray()
-  @ArrayMaxSize(50)
+  @ArrayMaxSize(MAX_TRACK_MODULES)
   @IsString({ each: true })
   moduleIds!: string[];
 }

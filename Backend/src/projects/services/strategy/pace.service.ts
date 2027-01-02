@@ -35,6 +35,18 @@ export interface PaceOverview {
   curve: PaceCurve;
 }
 
+/** O que a Academia sabe de um projeto de estudo e a previsão usa (Fase 18, item 29). */
+export interface StudyLoad {
+  /** Horas por semana da trilha: valem quando o projeto não tem as dele. */
+  weeklyHours: number;
+  /** Horas por semana que as revisões dos cartões ocupam. */
+  reviewWeekly: number;
+}
+export type StudyLoadSource = (
+  projectIds: readonly string[],
+  now: Date,
+) => Promise<ReadonlyMap<string, StudyLoad>>;
+
 /** O que a previsão lê de um projeto. */
 interface PaceSources {
   nodes: WBSNodeDocument[];
@@ -42,6 +54,7 @@ interface PaceSources {
   progress: ProjectProgress[];
   tasks: TaskRecord[];
   dependencies: Array<Pick<TaskDependency, 'taskId' | 'dependsOnTaskId'>>;
+  study?: StudyLoad;
 }
 
 /** Separa as linhas por projeto. */
@@ -97,12 +110,28 @@ export class PaceService {
     private readonly cpmService: CPMService,
   ) {}
 
+  /** A Academia depende dos projetos, e não o contrário: é ela que se apresenta aqui. */
+  private studySource: StudyLoadSource | null = null;
+  useStudyLoads(source: StudyLoadSource): void {
+    this.studySource = source;
+  }
+
+  /** Sem a Academia, a previsão sai como a de qualquer projeto. */
+  private async studyLoads(ids: readonly string[], now: Date): Promise<ReadonlyMap<string, StudyLoad>> {
+    try {
+      return (await this.studySource?.(ids, now)) ?? new Map<string, StudyLoad>();
+    } catch (error) {
+      this.logger.warn(`Previsão sem o estudo da Academia: ${(error as Error)?.message}`);
+      return new Map();
+    }
+  }
+
   async getOverview(projectId: string, now = new Date()): Promise<PaceOverview> {
     if (!Types.ObjectId.isValid(projectId)) throw new NotFoundException('Projeto não encontrado');
     const project = await this.projects.findById(projectId);
     if (!project) throw new NotFoundException('Projeto não encontrado');
 
-    const [nodes, waves, progress, tasks, dependencies] = await Promise.all([
+    const [nodes, waves, progress, tasks, dependencies, loads] = await Promise.all([
       this.wbsNodeModel.find({ projectId: String(projectId) }).lean(),
       this.waveModel
         .find({ projectId: new Types.ObjectId(projectId) })
@@ -111,12 +140,14 @@ export class PaceService {
       this.progressModel.find({ projectId: new Types.ObjectId(projectId) }).lean(),
       this.tasksService.findByProjectId(projectId),
       this.cpmService.getDependencies(projectId),
+      this.studyLoads([projectId], now),
     ]);
-    return this.overviewOf(project, { nodes, waves, progress, tasks, dependencies }, now);
+    const study = loads.get(projectId);
+    return this.overviewOf(project, { nodes, waves, progress, tasks, dependencies, study }, now);
   }
 
   /**
-   * A previsão de vários projetos já lidos, na mesma ordem: cinco consultas ao todo, e não seis por projeto. Um projeto
+   * A previsão de vários projetos já lidos, na mesma ordem: poucas consultas ao todo, e não seis por projeto. Um projeto
    * com dado quebrado vem `null` e não esconde os outros.
    */
   async getOverviews(
@@ -126,7 +157,7 @@ export class PaceService {
     if (!projects.length) return [];
     const ids = projects.map(({ id }) => id);
     const objectIds = ids.map((id) => new Types.ObjectId(id));
-    const [nodes, waves, progress, tasks, dependencies] = await Promise.all([
+    const [nodes, waves, progress, tasks, dependencies, loads] = await Promise.all([
       this.wbsNodeModel.find({ projectId: { $in: ids } }).lean(),
       this.waveModel
         .find({ projectId: { $in: objectIds } })
@@ -135,6 +166,7 @@ export class PaceService {
       this.progressModel.find({ projectId: { $in: objectIds } }).lean(),
       this.tasksService.findByProjectIds(ids),
       this.cpmService.getDependenciesOf(ids),
+      this.studyLoads(ids, now),
     ]);
     const nodesOf = byProject(nodes, (n) => asText(n.projectId));
     const wavesOf = byProject(waves, (w) => asText(w.projectId));
@@ -152,6 +184,7 @@ export class PaceService {
             progress: progressOf(id),
             tasks: tasksOf(id),
             dependencies: dependenciesOf(id),
+            study: loads.get(id),
           },
           now,
         );
@@ -164,7 +197,7 @@ export class PaceService {
 
   private overviewOf(
     project: ProjectRecord,
-    { nodes, waves, progress, tasks, dependencies }: PaceSources,
+    { nodes, waves, progress, tasks, dependencies, study }: PaceSources,
     now: Date,
   ): PaceOverview {
     const waveOfTask = new Map<string, number>();
@@ -172,13 +205,15 @@ export class PaceService {
       for (const id of w.taskIds || []) waveOfTask.set(asText(id), w.waveNumber);
     }
 
+    // estudo sem WBS: cada tarefa (um capítulo, por exemplo) vale como o próprio pacote
+    const taskIsPackage = Boolean(study) && !nodes.length;
     const paceTasks: PaceTask[] = tasks.map((t) => {
       const id = String(t.id ?? '');
       const waveNumber = waveOfTask.get(id);
       return {
         id,
         name: t.name || 'Tarefa',
-        parentWbsNodeId: t.parentWbsNodeId ? String(t.parentWbsNodeId) : undefined,
+        parentWbsNodeId: taskIsPackage ? id : t.parentWbsNodeId ? String(t.parentWbsNodeId) : undefined,
         isConcluded: Boolean(t.isConcluded),
         hours: estimateTaskHours(t),
         ...(typeof t.priority === 'number' ? { priority: t.priority } : {}),
@@ -190,14 +225,16 @@ export class PaceService {
     const smart = (project as { smartObjective?: { deadline?: Date; weeklyHours?: number } })
       .smartObjective;
     const rawDeadline = smart?.deadline ?? (project as { deadline?: Date }).deadline;
-    const packages = wbsPackages(
-      (nodes as unknown as Array<Record<string, unknown>>).map((n) => ({
-        id: asText(n._id),
-        name: asText(n.name),
-        parentId: asText(n.parentId) || null,
-        estimatedHours: Number(n.estimatedHours) || 0,
-      })),
-    );
+    const packages = taskIsPackage
+      ? paceTasks.map(({ id, hours }) => ({ id, hours }))
+      : wbsPackages(
+          (nodes as unknown as Array<Record<string, unknown>>).map((n) => ({
+            id: asText(n._id),
+            name: asText(n.name),
+            parentId: asText(n.parentId) || null,
+            estimatedHours: Number(n.estimatedHours) || 0,
+          })),
+        ).map((p) => ({ id: p.id, hours: p.estimatedHours }));
 
     const progressEntries = progress.map((e) => ({
       date: new Date(e.date),
@@ -206,8 +243,9 @@ export class PaceService {
     const forecast = buildPaceForecast({
       now,
       deadline: rawDeadline ? new Date(rawDeadline) : null,
-      weeklyPlanned: Number(smart?.weeklyHours) || 0,
-      packages: packages.map((p) => ({ id: p.id, hours: p.estimatedHours })),
+      weeklyPlanned: Number(smart?.weeklyHours) || study?.weeklyHours || 0,
+      reviewWeekly: study?.reviewWeekly,
+      packages,
       tasks: paceTasks,
       progress: progressEntries,
       sessions: packageSessions(progress),

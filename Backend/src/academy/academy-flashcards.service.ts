@@ -287,15 +287,62 @@ export class AcademyFlashcardsService {
       };
     }
 
+    const cards = await this.insertCards(userId, track.id, mod.id, unique, drafted.source, now);
+    return {
+      cards,
+      addedCount: cards.length,
+      usedAi: drafted.usedAi,
+      ...(drafted.reason ? { fallbackReason: drafted.reason } : {}),
+    };
+  }
+
+  /** Cartões já escritos, como os que o Claude faz das anotações (ADR-040). Pergunta que já existe na trilha não repete. */
+  async addCards(
+    userId: string,
+    trackId: string,
+    moduleId: string | null,
+    drafts: FlashcardDraft[],
+    now = new Date(),
+  ): Promise<{ cards: FlashcardResponse[]; skipped: number }> {
+    const track = await this.academy.getById(userId, trackId);
+    if (moduleId && !track.modules.some((mod) => mod.id === moduleId)) {
+      throw new NotFoundException('Módulo não encontrado na trilha.');
+    }
+    const existing = await this.listCards(userId, track.id);
+    const remaining = MAX_FLASHCARDS_PER_TRACK - existing.length;
+    const unique = dedupeCards(
+      existing.map((card) => card.front),
+      drafts,
+      drafts.length,
+    );
+    if (unique.length > remaining) {
+      throw new BadRequestException(
+        `Cabem mais ${Math.max(0, remaining)} flashcards nesta trilha (o limite é ${MAX_FLASHCARDS_PER_TRACK}).`,
+      );
+    }
+    const cards = unique.length
+      ? await this.insertCards(userId, track.id, moduleId, unique, 'ai', now)
+      : [];
+    return { cards, skipped: drafts.length - cards.length };
+  }
+
+  private async insertCards(
+    userId: string,
+    trackId: string,
+    moduleId: string | null,
+    cards: FlashcardDraft[],
+    source: FlashcardSource,
+    now: Date,
+  ): Promise<FlashcardResponse[]> {
     const init = initialSrsState(now);
     const docs = await this.flashcards.insertMany(
-      unique.map((card) => ({
+      cards.map((card) => ({
         userId,
-        trackId: track.id,
-        moduleId: mod.id,
+        trackId,
+        moduleId,
         front: card.front,
         back: card.back,
-        source: drafted.source,
+        source,
         dueAt: init.dueAt,
         srs: {
           easeFactor: init.easeFactor,
@@ -307,13 +354,7 @@ export class AcademyFlashcardsService {
         },
       })),
     );
-
-    return {
-      cards: docs.map((doc) => this.toCardResponse(doc)),
-      addedCount: docs.length,
-      usedAi: drafted.usedAi,
-      ...(drafted.reason ? { fallbackReason: drafted.reason } : {}),
-    };
+    return docs.map((doc) => this.toCardResponse(doc));
   }
 
   async createCard(

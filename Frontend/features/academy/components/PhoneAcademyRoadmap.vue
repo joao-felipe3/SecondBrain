@@ -6,6 +6,7 @@
     <p v-if="planNotice" class="lf-notice" role="status">{{ planNotice }}</p>
 
     <template v-if="view === 'modules'">
+      <p v-if="trackProject" class="lf-notice"><AcademyProjectLine :info="trackProject" /></p>
       <div v-if="!track.modules.length" class="lf-blank">
         <PhoneAcademyMedal name="map" />
         <p>
@@ -47,6 +48,7 @@
 
             <div v-if="openId === mod.id" class="road-open">
               <p v-if="mod.summary" class="lf-small">{{ mod.summary }}</p>
+              <p v-if="mod.link" class="lf-small">{{ linkText(mod, trackProject) }}</p>
               <ul v-if="mod.objectives.length" class="lf-points">
                 <li v-for="objective in mod.objectives" :key="objective">{{ objective }}</li>
               </ul>
@@ -202,13 +204,16 @@ import {
   PREREQUISITE_STATUS_LABELS,
   currentModuleIndex,
   formatStudyDuration,
+  linkText,
   type AddStudyModulePayload,
   type PrerequisiteStatus,
   type StudyModule,
   type StudyModuleStatus,
   type StudyTrack,
+  type TrackProject,
 } from '../academy.types';
 import { MODULE_MINUTES, movedModuleIds, useModuleDraft } from '../composables/useAcademyDrafts';
+import AcademyProjectLine from './AcademyProjectLine.vue';
 import PhoneAcademyBottom from './PhoneAcademyBottom.vue';
 import PhoneAcademyCount from './PhoneAcademyCount.vue';
 import PhoneAcademyMedal from './PhoneAcademyMedal.vue';
@@ -222,6 +227,7 @@ const props = defineProps<{
   planNotice: string | null;
   /** o módulo que já começa aberto; vazio, o de agora */
   firstOpenId: string;
+  trackProject?: TrackProject | null;
 }>();
 const emit = defineEmits<{
   close: [];
@@ -287,7 +293,9 @@ function move(index: number, delta: -1 | 1) {
 async function removeModule(mod: StudyModule) {
   const ok = await askConfirm({
     title: 'Remover o módulo?',
-    message: `"${mod.title}" sai do roteiro com os links, os resumos e as notas dele. Não dá para desfazer.`,
+    message: `"${mod.title}" sai do roteiro com os links, os resumos e as notas dele. Não dá para desfazer.${
+      mod.link ? ' O que está no projeto continua lá.' : ''
+    }`,
     confirmText: 'Remover',
     danger: true,
   });

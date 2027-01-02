@@ -277,6 +277,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     CycleEventsListener,
   ],
   exports: [
+    ProjectMaterialsService,
     projectMongooseFeature,
     ProjectStoreModule,
     ProjectsService,

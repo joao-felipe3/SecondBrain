@@ -48,7 +48,13 @@ export function useTrackForm(track?: StudyTrack | null) {
 
   const start = JSON.stringify(payload());
   const changed = computed(() => JSON.stringify(payload()) !== start);
+  /** trocar o projeto solta os módulos das tarefas dele */
+  const unlinks = computed(
+    () =>
+      (form.projectId || null) !== (track?.projectId ?? null) &&
+      Boolean(track?.modules?.some((mod) => mod.link)),
+  );
   const canSubmit = computed(() => Boolean(form.title.trim() && form.topic.trim()));
 
-  return { form, payload, changed, canSubmit };
+  return { form, payload, changed, canSubmit, unlinks };
 }

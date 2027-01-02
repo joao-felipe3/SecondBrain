@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AcademyModule } from '../academy/academy.module';
 import { CognitiveModule } from '../cognitive/cognitive.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { LifeAreasModule } from '../life-areas/life-areas.module';
@@ -12,10 +13,12 @@ import { AssistantService } from './assistant.service';
 import { CaptureController } from './capture.controller';
 import { McpController } from './mcp.controller';
 import { McpService } from './mcp.service';
+import { StudyAssistantService } from './study-assistant.service';
 
 /** As entradas de fora do app (Fase 17B, Fatia 8, ADR-040). */
 @Module({
   imports: [
+    AcademyModule,
     CognitiveModule,
     GamificationModule,
     LifeAreasModule,
@@ -27,6 +30,6 @@ import { McpService } from './mcp.service';
     TasksModule,
   ],
   controllers: [CaptureController, McpController],
-  providers: [AssistantService, McpService],
+  providers: [AssistantService, McpService, StudyAssistantService],
 })
 export class OutsideModule {}

@@ -46,6 +46,19 @@ export class TaskCompletedEvent extends TaskEvent {
   }
 }
 
+/** `task.reopened`: uma tarefa concluída voltou a ficar aberta. O que ela já rendeu e as horas contadas ficam. */
+export class TaskReopenedEvent extends TaskEvent {
+  readonly task: TaskSnapshot;
+  readonly projectId?: string;
+
+  constructor(task: unknown, projectId?: string) {
+    const snapshot = taskSnapshotOf(task);
+    super(snapshot);
+    this.task = snapshot;
+    this.projectId = projectOf(snapshot, projectId);
+  }
+}
+
 /** `task.recurring_skipped`: uma ocorrência de hábito foi pulada; a sequência continua. */
 export class TaskRecurringSkippedEvent extends TaskEvent {
   readonly task: TaskSnapshot;
