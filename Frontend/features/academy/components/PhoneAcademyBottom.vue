@@ -12,7 +12,10 @@
       >
         <h2>{{ title }}</h2>
         <slot />
-        <button type="button" class="bottom-close" @click="$emit('close')">{{ closeText }}</button>
+        <!-- sem texto, quem usa a folha põe o próprio botão de cancelar -->
+        <button v-if="closeText" type="button" class="bottom-close" @click="$emit('close')">
+          {{ closeText }}
+        </button>
       </section>
     </div>
   </Teleport>
@@ -30,7 +33,11 @@ useBackButton(() => emit('close'));
 const sheet = ref<HTMLElement | null>(null);
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented) return;
-  if (!document.querySelector('.v-overlay--active')) emit('close');
+  if (document.querySelector('.v-overlay--active')) return;
+  // com uma folha sobre a outra, só a de cima fecha
+  if ([...document.querySelectorAll('.bottom-sheet')].at(-1) !== sheet.value) return;
+  event.preventDefault();
+  emit('close');
 }
 
 let before: Element | null = null;

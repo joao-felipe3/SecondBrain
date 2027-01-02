@@ -14,14 +14,14 @@
         :loading="loading"
         :busy="busy"
         @open="openTool"
-        @start="handleStartPlanned"
+        @start="startOnPhone"
         @free="handleStartFree"
         @resume="working = true"
         @rest-day="markRestDayDone"
       />
       <!-- o que deu certo vem antes: um carregamento que falhou depois de guardar o treino não pode parecer que ele se perdeu -->
       <button
-        v-if="!working && !tool && (activeNotice || activeError)"
+        v-if="!working && (activeNotice || activeError)"
         type="button"
         class="training-note"
         :class="{ 'is-error': !activeNotice }"
@@ -54,11 +54,18 @@
         @finish="finishOnPhone"
         @discard="discardOnPhone"
       />
+      <component
+        :is="PAGES[tool]"
+        v-if="tool"
+        :training="training"
+        :gym="gym"
+        @close="closeTool"
+        @start="startOnPhone"
+      />
     </template>
 
-    <!-- no celular, cada ferramenta abre numa página por cima; no computador as abas ficam todas aqui -->
-    <component :is="isPhone ? PhoneAcademyPage : 'main'" v-if="isPhone === false || tool" v-bind="frame">
-      <header v-if="!isPhone" class="hero-house-header">
+    <main v-else-if="isPhone === false" class="hero-house-page training-page">
+      <header class="hero-house-header">
         <div class="hero-house-title-wrap">
           <NuxtLink to="/city" class="kitchen-back-link">← Athenodora</NuxtLink>
           <h1>⚔️ Campo de Treino</h1>
@@ -78,7 +85,7 @@
       <div v-if="activeNotice" class="kitchen-banner is-notice" role="status">{{ activeNotice }}</div>
       <div v-if="activeError" class="kitchen-banner is-error" role="alert">{{ activeError }}</div>
 
-      <nav v-if="!isPhone" class="kitchen-tabs" role="tablist" aria-label="Seções do Campo de Treino">
+      <nav class="kitchen-tabs" role="tablist" aria-label="Seções do Campo de Treino">
         <button
           type="button"
           role="tab"
@@ -214,16 +221,16 @@
         @update-exercise="updateExercise"
         @delete-exercise="deleteExercise"
       />
-    </component>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import '~/features/home/components/HeroHouse.css';
 import '~/features/market/components/MarketView.css';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
-import PhoneAcademyPage from '~/features/academy/components/PhoneAcademyPage.vue';
+import { askConfirm } from '~/composables/ui/useConfirm';
 import { todayMondayKey } from '~/features/home/kitchen.types';
 import { useTraining } from '../composables/useTraining';
 import { useTrainingSession } from '../composables/useTrainingSession';
@@ -232,7 +239,13 @@ import ActiveWorkoutPanel from './ActiveWorkoutPanel.vue';
 import ExerciseCatalogPanel from './ExerciseCatalogPanel.vue';
 import MacrocyclePanel from './MacrocyclePanel.vue';
 import MicrocycleWeekPanel from './MicrocycleWeekPanel.vue';
+import PhoneTrainingCardio from './PhoneTrainingCardio.vue';
+import PhoneTrainingCatalog from './PhoneTrainingCatalog.vue';
+import PhoneTrainingCycle from './PhoneTrainingCycle.vue';
 import PhoneTrainingHome, { type TrainingTool } from './PhoneTrainingHome.vue';
+import PhoneTrainingPain from './PhoneTrainingPain.vue';
+import PhoneTrainingProgress from './PhoneTrainingProgress.vue';
+import PhoneTrainingWeek from './PhoneTrainingWeek.vue';
 import PhoneWorkout from './PhoneWorkout.vue';
 import TrainingDayImpactBanner from './TrainingDayImpactBanner.vue';
 import TrainingProgressPanel from './TrainingProgressPanel.vue';
@@ -242,6 +255,7 @@ const { isPhone } = usePhoneLayout();
 
 const activeTab = ref<'micro' | 'session' | 'progress' | 'macro' | 'catalog'>('micro');
 
+const training = useTraining();
 const {
   weekStart,
   exercises,
@@ -270,8 +284,9 @@ const {
   reserveSessionInRoutine,
   deleteSession,
   markRestDayDone,
-} = useTraining();
+} = training;
 
+const gym = useTrainingSession(() => loadAll(weekStart.value));
 const {
   activeDraft,
   suggestions,
@@ -304,17 +319,13 @@ const {
   readFit3CardioWindow,
   reportPain,
   deletePainLog,
-} = useTrainingSession(() => loadAll(weekStart.value));
+} = gym;
 
 const activeNotice = computed(() => sessionNotice.value ?? notice.value);
 const activeError = computed(() => sessionError.value ?? error.value);
 
 async function handleStartPlanned(session: MicrocycleSession) {
-  const ready = startFromPlannedSession(session, weekStart.value);
-  // no celular o treino abre na hora; a última marca chega em seguida, se houver internet
-  tool.value = null;
-  working.value = true;
-  await ready;
+  await startFromPlannedSession(session, weekStart.value);
   activeTab.value = 'session';
 }
 
@@ -323,35 +334,37 @@ async function handleStartPlanned(session: MicrocycleSession) {
 const working = ref(false);
 const tool = ref<TrainingTool | null>(null);
 
-const TOOLS = {
-  micro: { tab: 'micro', title: 'Semana', sub: 'Os treinos de cada dia' },
-  progress: { tab: 'progress', title: 'Evolução', sub: 'Volume e recordes' },
-  cardio: { tab: 'progress', title: 'Cardio', sub: 'Corrida, caminhada e Fit3' },
-  macro: { tab: 'macro', title: 'Ciclo', sub: 'As semanas de treino' },
-  catalog: { tab: 'catalog', title: 'Exercícios', sub: 'O seu catálogo' },
-  pain: { tab: 'progress', title: 'Dor', sub: 'Registro de desconforto' },
+const PAGES = {
+  micro: PhoneTrainingWeek,
+  progress: PhoneTrainingProgress,
+  cardio: PhoneTrainingCardio,
+  macro: PhoneTrainingCycle,
+  catalog: PhoneTrainingCatalog,
+  pain: PhoneTrainingPain,
 } as const;
 
-const frame = computed(() => {
-  if (!isPhone.value || !tool.value) return { class: 'hero-house-page training-page' };
-  const { title, sub } = TOOLS[tool.value];
-  return {
-    title,
-    sub,
-    art: 'training-arms',
-    backLabel: 'Voltar ao Campo de Treino',
-    class: 'training-tool',
-    onClose: closeTool,
-  };
-});
-
-async function openTool(next: TrainingTool) {
+function openTool(next: TrainingTool) {
   clearNotes();
   tool.value = next;
-  activeTab.value = TOOLS[next].tab;
-  await nextTick();
-  // cardio e dor ainda dividem o painel da Evolução: a página já abre na parte certa
-  document.querySelector(`.training-tool [data-section='${next}']`)?.scrollIntoView();
+}
+
+/** O treino abre na hora; a última marca chega em seguida, se houver internet. */
+async function startOnPhone(session: MicrocycleSession) {
+  const open = activeDraft.value;
+  const same = open?.microcycleSessionId === session.id;
+  if (open && !same) {
+    const sure = await askConfirm({
+      title: 'Trocar de treino?',
+      message: `"${open.title}" está em andamento, e as séries feitas nele se perdem.`,
+      confirmText: 'Trocar',
+      cancelText: 'Voltar',
+      danger: true,
+    });
+    if (!sure) return;
+  }
+  if (!same) void startFromPlannedSession(session, weekStart.value);
+  tool.value = null;
+  working.value = true;
 }
 
 function closeTool() {

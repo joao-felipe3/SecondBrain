@@ -223,7 +223,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { formatShortDate } from '~/features/home/kitchen.types';
+import { formatShortDate, todayDateKeyLocal } from '~/features/home/kitchen.types';
 import type { Fit3CardioSummary } from '../trainingSession.utils';
 import {
   CARDIO_ZONE_LABELS,
@@ -311,7 +311,7 @@ function submitCardio() {
   if (!cardioForm.modality.trim()) return;
   emit('log-cardio', {
     title: cardioForm.modality.trim(),
-    date: new Date().toISOString().slice(0, 10),
+    date: todayDateKeyLocal(),
     cardio: {
       modality: cardioForm.modality.trim(),
       durationMinutes: cardioForm.durationMinutes,
