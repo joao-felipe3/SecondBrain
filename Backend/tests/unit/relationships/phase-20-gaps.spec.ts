@@ -168,7 +168,12 @@ describe('Fase 20 — correções de 31/12/2026', () => {
       status: { unlocked: true },
     });
     const next = await vault.renewRecoveryCode(USER, token);
-    await expect(vault.unlockVault(USER, { recoveryCode: setup.recoveryCode })).rejects.toThrow();
+    // 403: com 401 o site trocaria a tela pela senha do aplicativo
+    const refused = { status: 403 };
+    await expect(vault.unlockVault(USER, { recoveryCode: setup.recoveryCode })).rejects.toMatchObject(
+      refused,
+    );
+    await expect(vault.unlockVault(USER, { passphrase: 'errada' })).rejects.toMatchObject(refused);
     await expect(vault.unlockVault(USER, next)).resolves.toBeTruthy();
     await expect(vault.renewRecoveryCode(USER, undefined)).rejects.toThrow(/trancado/i);
   });

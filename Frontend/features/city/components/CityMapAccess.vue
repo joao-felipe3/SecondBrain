@@ -28,7 +28,7 @@ const onMapPage = computed(() => pagePath.value === '/city');
 const onGatePage = computed(
   () =>
     ['/city/gate', '/academy'].includes(pagePath.value) ||
-    (isPhone.value === true && ['/training', '/home', '/market'].includes(pagePath.value)),
+    (isPhone.value === true && ['/training', '/home', '/home/room', '/market'].includes(pagePath.value)),
 );
 const visible = computed(() => !isFocusMode.value && !onMapPage.value);
 </script>
