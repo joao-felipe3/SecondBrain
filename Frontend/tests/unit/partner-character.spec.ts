@@ -1,13 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
 import {
   PARTNER_LINES,
+  PARTNER_MAP_NOTES,
+  PARTNER_REGION_LINES,
   partnerLineFor,
   readPartnerFile,
   resetPartnerCharacter,
   usePartnerCharacter,
 } from '~/features/adventure/composables/usePartnerCharacter';
+import { REGIONS, regionOf } from '~/features/adventure/composables/regions';
+import PartnerOnTrail from '~/features/adventure/components/PartnerOnTrail.vue';
 import PartnerPortraits from '~/features/hero/components/PartnerPortraits.vue';
 import PartnerCharacterSettings from '~/features/settings/components/PartnerCharacterSettings.vue';
 
@@ -46,10 +50,19 @@ beforeEach(() => {
 });
 
 describe('Personagem querido', () => {
-  it('a mesma pausa repete a mesma fala, e as falas da pessoa vêm antes das do app', () => {
-    expect(partnerLineFor([], 3)).toBe(PARTNER_LINES[3]);
-    expect(partnerLineFor([], PARTNER_LINES.length)).toBe(PARTNER_LINES[0]);
-    expect(partnerLineFor(['a', 'b'], 3)).toBe('b');
+  it('alterna uma fala do lugar com uma da pessoa, e a mesma pausa repete a mesma fala', () => {
+    expect(partnerLineFor([], 1, 'forest')).toBe(PARTNER_REGION_LINES.forest[0]);
+    expect(partnerLineFor(['a', 'b'], 3, 'mines')).toBe(PARTNER_REGION_LINES.mines[1]);
+    expect(partnerLineFor([], 2, 'forest')).toBe(PARTNER_LINES[1]);
+    expect(partnerLineFor(['a', 'b'], 2, 'forest')).toBe('b');
+    expect(partnerLineFor(['a', 'b'], 2, 'mines')).toBe('a');
+  });
+
+  it('tem falas e um recado de mapa para cada região', () => {
+    for (const id of Object.keys(REGIONS) as (keyof typeof REGIONS)[]) {
+      expect(PARTNER_REGION_LINES[id].length, regionOf(id).name).toBeGreaterThan(2);
+      expect(PARTNER_MAP_NOTES[id]).toBeTruthy();
+    }
   });
 
   it('pergunta uma vez só ao servidor; sem resposta, tenta de novo depois', async () => {
@@ -68,6 +81,42 @@ describe('Personagem querido', () => {
     expect(readPartnerFile(packed())).toEqual({ name: 'Lia', lines: undefined, art });
     for (const text of ['não é json', 'null', '{}', packed({ type: 'outro' }), packed({ art: {} })])
       expect(() => readPartnerFile(text)).toThrow('Este não é um arquivo de personagem.');
+  });
+});
+
+describe('A cartógrafa na trilha', () => {
+  const trail = async (extra: object) => {
+    vi.useFakeTimers();
+    http.request.mockResolvedValue({ partner: { ...lia, art: { ...art, ...extra } } });
+    const wrapper = mount(PartnerOnTrail, {
+      props: { zoom: 2, shift: 10, shiftMs: 900 },
+      global: { stubs: { ActionSpritePlayer: { props: ['action'], template: '<b>{{ action }}</b>' } } },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    const after = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      return wrapper.find('b').exists() ? wrapper.find('b').text() : null;
+    };
+    return { wrapper, after };
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it('chega depois de um tempo, desenha, vai embora e volta para colher', async () => {
+    const { wrapper, after } = await trail({ draw: sheet, gather: sheet });
+    expect(await after(19_000)).toBeNull();
+    expect(await after(1_500)).toBe('idle');
+    expect(wrapper.find('.partner-trail').attributes('style')).toContain('--shift: -20px');
+    expect(await after(4_000)).toBe('draw');
+    expect(await after(45_000)).toBeNull();
+    expect(await after(178_000)).toBe('idle');
+    expect(await after(2_000)).toBe('gather');
+    wrapper.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('com um arquivo antigo, sem as poses da trilha, não aparece', async () => {
+    const { after } = await trail({});
+    expect(await after(60_000)).toBeNull();
   });
 });
 

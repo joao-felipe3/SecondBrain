@@ -2,6 +2,8 @@
 // no site nem no repositório. Só faz companhia: não corre risco, não some por escolha nenhuma e não muda os finais.
 import { computed, ref } from 'vue';
 import { apiRequest } from '~/composables/api/http';
+import type { RegionId } from '~/features/adventure/composables/useAdventure';
+import { REGIONS } from '~/features/adventure/composables/regions';
 import type { SpriteManifest } from '~/features/hero/components/ActionSpritePlayer.vue';
 
 interface PartnerSheet {
@@ -18,6 +20,10 @@ export interface PartnerAccessory {
   portrait: string;
   idle: string;
   gesture: string;
+  draw?: string;
+  gather?: string;
+  sit?: string;
+  ending?: string;
 }
 
 export interface PartnerArt {
@@ -26,6 +32,11 @@ export interface PartnerArt {
   portrait: string;
   idle: PartnerSheet;
   gesture: PartnerSheet;
+  /** da cartógrafa, todos opcionais: no caderno, colhendo, sentada perto do fogo e a volta para casa */
+  draw?: PartnerSheet;
+  gather?: PartnerSheet;
+  sit?: PartnerSheet;
+  ending?: string;
   anchor: { x: number; y: number; width: number; height: number };
   accessory?: PartnerAccessory;
 }
@@ -66,10 +77,59 @@ export const PARTNER_LINES = [
   'Estava pensando em você agora há pouco.',
 ];
 
-/** A mesma pausa mostra sempre a mesma fala, mesmo depois de recarregar. */
-export function partnerLineFor(own: string[], camp: number): string {
+/** O que a cartógrafa repara em cada lugar. Vale para qualquer rumo da história: nada aqui depende de uma escolha. */
+export const PARTNER_REGION_LINES: Record<RegionId, string[]> = {
+  forest: [
+    'Desenhei a clareira enquanto você andava. Ficou torta, mas dá para reconhecer.',
+    'As ervas brilham mais perto das raízes. Marquei os lugares no mapa.',
+    'Dá para ouvir o rio daqui. Você ouviu?',
+    'Contei sete tipos de folha só nesta curva.',
+  ],
+  mines: [
+    'Estes cristais parecem um céu do avesso.',
+    'Sigo os trilhos no papel para a gente não se perder na volta.',
+    'Aqui embaixo o eco repete tudo. Falei boa noite para a pedra.',
+    'Desenhar no escuro é difícil. Ainda bem que tem lanterna.',
+  ],
+  swamp: [
+    'Anotei as tábuas firmes. Pisa onde eu desenhei.',
+    'Os sapos cantam em duas vozes. Fiquei um tempão ouvindo.',
+    'Tem flor aberta no meio da água. Foi direto para o caderno.',
+    'Minhas botas não concordam, mas eu achei este lugar bonito.',
+  ],
+  ruins: [
+    'Alguém desenhou um mapa destas ruínas antes de mim. O meu tem mais flores.',
+    'Estas pedras já foram a casa de alguém. Andei devagar.',
+    'Copiei uma inscrição da parede. Depois a gente descobre o que diz.',
+    'O sol entra pelo telhado quebrado e desenha no chão sozinho.',
+  ],
+  salao: [
+    'Um salão deste tamanho merece uma mesa cheia.',
+    'Falta pouca coisa em branco no mapa.',
+    'Medi o salão em passos. Perdi a conta e comecei de novo.',
+    'Guardei a última página do caderno para quando a gente voltar.',
+  ],
+};
+
+/** O recado que fica no mapa em cada região terminada. */
+export const PARTNER_MAP_NOTES: Record<RegionId, string> = {
+  forest: 'Foi aqui que o caderno começou.',
+  mines: 'Guardei um cristal pequeno. Está no bolso da capa.',
+  swamp: 'Passamos sem molhar o mapa. Quase.',
+  ruins: 'Deixei uma flor na entrada, para quem vier depois.',
+  salao: 'Fim do mapa. O resto do caminho a gente já conhece.',
+};
+
+/** Na volta para casa, igual em qualquer final. */
+export const PARTNER_HOME_LINE = 'O mapa acabou. Vamos para casa?';
+
+/** A mesma pausa mostra sempre a mesma fala: uma sobre o lugar, outra da pessoa (ou das gerais), em alternância. */
+export function partnerLineFor(own: string[], focus: number, region: RegionId): string {
+  const turn = Math.floor(focus / 2);
+  const about = PARTNER_REGION_LINES[region];
+  if (focus % 2) return about[turn % about.length]!;
   const lines = own.length ? own : PARTNER_LINES;
-  return lines[Math.abs(camp) % lines.length]!;
+  return lines[(turn + Object.keys(REGIONS).indexOf(region)) % lines.length]!;
 }
 
 /** Lê o arquivo escolhido; o servidor confere de novo cada imagem. */
@@ -86,13 +146,15 @@ export function readPartnerFile(text: string): PartnerFile {
   return { name, lines, art };
 }
 
+export type PartnerPicture = 'avatar' | 'face' | 'portrait' | 'ending';
+
 /** As camadas de uma imagem, de baixo para cima: a pessoa e, se estiver posto, o acessório. */
 export function partnerLayers(
   who: Pick<PartnerCharacter, 'art' | 'wearing'>,
-  part: 'avatar' | 'face' | 'portrait',
+  part: PartnerPicture,
 ): string[] {
   const { art, wearing } = who;
-  return wearing && art.accessory ? [art[part], art.accessory[part]] : [art[part]];
+  return [art[part], wearing && art.accessory?.[part]].filter((src) => !!src) as string[];
 }
 
 const partner = ref<PartnerCharacter | null>(null);
@@ -107,6 +169,8 @@ async function call(options?: Parameters<typeof apiRequest>[1]) {
 const manifest = computed((): SpriteManifest | undefined => {
   const art = partner.value?.art;
   const worn = partner.value?.wearing ? art?.accessory : undefined;
+  const extra = (pose: 'draw' | 'gather' | 'sit', loop: boolean) =>
+    art?.[pose] && { [pose]: { ...art[pose], loop, over: worn?.[pose] } };
   return (
     art && {
       version: 1,
@@ -117,6 +181,9 @@ const manifest = computed((): SpriteManifest | undefined => {
       actions: {
         idle: { ...art.idle, loop: true, over: worn?.idle },
         gesture: { ...art.gesture, loop: false, over: worn?.gesture },
+        ...extra('draw', true),
+        ...extra('gather', false),
+        ...extra('sit', true),
       },
     }
   );

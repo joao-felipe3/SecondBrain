@@ -18,6 +18,10 @@ export interface PartnerAccessory {
   portrait: string;
   idle: string;
   gesture: string;
+  draw?: string;
+  gather?: string;
+  sit?: string;
+  ending?: string;
 }
 
 /** As imagens vêm embutidas (`data:image/webp;base64,…`): nenhuma vira arquivo público do site. */
@@ -31,6 +35,11 @@ export interface PartnerArt {
   idle: PartnerSheet;
   gesture: PartnerSheet;
   anchor: { x: number; y: number; width: number; height: number };
+  /** da cartógrafa, todos opcionais: desenhar no caderno, colher, sentar perto do fogo e a volta para casa */
+  draw?: PartnerSheet;
+  gather?: PartnerSheet;
+  sit?: PartnerSheet;
+  ending?: string;
   accessory?: PartnerAccessory;
 }
 

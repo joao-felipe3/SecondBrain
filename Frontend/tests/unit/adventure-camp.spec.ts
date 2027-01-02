@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
 import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
@@ -11,7 +11,9 @@ import {
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
 import {
+  PARTNER_HOME_LINE,
   PARTNER_LINES,
+  PARTNER_MAP_NOTES,
   resetPartnerCharacter,
 } from '~/features/adventure/composables/usePartnerCharacter';
 
@@ -85,6 +87,8 @@ async function open(view: AdventureView) {
 const button = (wrapper: Awaited<ReturnType<typeof open>>, text: string) =>
   wrapper.findAll('button').find((b) => b.text().startsWith(text))!;
 
+// o acampamento relê o servidor até 5 s depois de abrir: um esquecido aberto mexeria no teste seguinte
+enableAutoUnmount(afterEach);
 beforeEach(() => {
   setActivePinia(createPinia()); // o acampamento lê o familiar equipado
   resetAdventureState();
@@ -123,7 +127,60 @@ describe('Personagem querido no acampamento', () => {
     const calm = await open(camp(quiet));
     expect(calm.find('.camp-partner .camp-face img').attributes('src')).toBe(partner.art.portrait);
     expect(calm.find('.camp-partner').text()).toContain('Lia');
-    expect(calm.find('.camp-partner').text()).toContain(PARTNER_LINES[2]);
+    expect(calm.find('.camp-partner').text()).toContain(PARTNER_LINES[1]);
+  });
+
+  it('deixa um recado no mapa por região terminada', async () => {
+    request.mockResolvedValue({ partner });
+    const wrapper = await open(camp({ ...quiet, region: 'swamp' }));
+    await button(wrapper, 'Mapa').trigger('click');
+    const notes = wrapper.findAll('.camp-notes li').map((note) => note.text());
+    expect(notes).toEqual([
+      `Floresta: ${PARTNER_MAP_NOTES.forest}`,
+      `Minas: ${PARTNER_MAP_NOTES.mines}`,
+    ]);
+
+    resetAdventureState();
+    const first = await open(camp(quiet));
+    await button(first, 'Mapa').trigger('click');
+    expect(first.find('.camp-notes').exists()).toBe(false);
+  });
+
+  it('no fim da campanha, os dois voltam para casa em qualquer final; no das outras regiões, não', async () => {
+    const withEnding = {
+      ...partner,
+      art: { ...partner.art, ending: 'data:image/webp;base64,UklGRfim' },
+    };
+    request.mockResolvedValue({ partner: withEnding });
+    const over = (region: AdventureView['region'], id: string) =>
+      camp({
+        ...quiet,
+        region,
+        focusDone: 8,
+        camp: { ...quiet.camp, focus: 8 },
+        ending: {
+          id,
+          relic: 'O elmo',
+          companions: [],
+          lines: [
+            { who: 'narrador', text: 'O elmo cai.' },
+            { who: 'agda', text: 'Acabou.' },
+          ],
+        },
+      });
+    for (const id of ['um', 'outro']) {
+      resetAdventureState();
+      const wrapper = await open(over('salao', id));
+      expect(wrapper.find('.camp-home').exists()).toBe(false); // a história fala primeiro
+      await button(wrapper, 'Pular conversa').trigger('click');
+      expect(wrapper.find('.camp-home img').attributes('src')).toBe(withEnding.art.ending);
+      expect(wrapper.find('.camp-scene').exists()).toBe(false);
+      expect(wrapper.find('.camp-partner').text()).toContain(PARTNER_HOME_LINE);
+    }
+    resetAdventureState();
+    const forest = await open(over('forest', 'um'));
+    await button(forest, 'Pular conversa').trigger('click');
+    expect(forest.find('.camp-home').exists()).toBe(false);
   });
 
   it('sem personagem, o acampamento é o de sempre', async () => {

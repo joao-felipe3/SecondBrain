@@ -6,8 +6,13 @@ Junta a arte do personagem querido da campanha num arquivo só, para enviar em C
 A pasta tem `avatar.png` (2:3, a pintura), `portrait.png` (96×96), `idle.webp` e `gesture.webp` (quadros de 128×128 lado a
 lado, pés na linha 120, olhando para a esquerda). Com `--accessory Nome`, entra também uma peça que se põe e tira:
 `accessory-avatar.png`, `accessory-portrait.png`, `accessory-idle.webp` e `accessory-gesture.webp`, só com a peça, em fundo
-transparente e no mesmo tamanho das outras. `--face` é o centro e o meio lado do rosto na pintura. Pasta e arquivo
-ficam FORA do git: o repositório é público, e a arte retrata alguém de verdade.
+transparente e no mesmo tamanho das outras.
+
+As poses da cartógrafa são opcionais: `draw.webp` (desenhando no caderno, em laço), `gather.webp` (colhe e termina de pé),
+`sit.webp` (sentada perto do fogo, em laço) e `ending.png` (16:9, os dois voltando para casa). O acessório pode ter as
+mesmas.
+
+`--face` é o centro e o meio lado do rosto na pintura. Pasta e arquivo ficam FORA do git: o repositório é público, e a arte retrata alguém de verdade.
 """
 from __future__ import annotations
 
@@ -24,7 +29,8 @@ from PIL import Image
 FRAME = 128
 GROUND = 120
 LIMIT = 400_000  # o mesmo do servidor (partner-character.schema.ts)
-FPS = {"idle": 6, "gesture": 8}
+FPS = {"idle": 6, "gesture": 8, "draw": 5, "gather": 7, "sit": 2}
+NEEDED = ("idle", "gesture")
 
 
 def embed(image: Image.Image, **options) -> str:
@@ -66,7 +72,11 @@ def main() -> int:
         "face": embed(face(avatar), quality=88),
         "portrait": embed(Image.open(args.folder / "portrait.png").convert("RGBA"), lossless=True),
     }
-    for action, fps in FPS.items():
+    poses = {pose: fps for pose, fps in FPS.items() if pose in NEEDED or (args.folder / f"{pose}.webp").exists()}
+    ending = args.folder / "ending.png"
+    if ending.exists():
+        art["ending"] = embed(Image.open(ending).convert("RGB"), lossless=True)
+    for action, fps in poses.items():
         sheet = Image.open(args.folder / f"{action}.webp").convert("RGBA")
         art[action] = {"sheet": embed(sheet, lossless=True), "frames": sheet.width // FRAME, "fps": fps}
         if action == "idle":
@@ -74,7 +84,10 @@ def main() -> int:
             art["anchor"] = {"x": FRAME // 2, "y": GROUND, "width": right - left, "height": GROUND - top}
     if args.accessory:
         pieces = {part: args.folder / f"accessory-{part}.png" for part in ("avatar", "portrait")}
-        pieces |= {part: args.folder / f"accessory-{part}.webp" for part in FPS}
+        pieces |= {part: args.folder / f"accessory-{part}.webp" for part in poses}
+        pieces = {part: path for part, path in pieces.items() if part in (*NEEDED, "avatar", "portrait") or path.exists()}
+        if (args.folder / "accessory-ending.png").exists():
+            pieces["ending"] = args.folder / "accessory-ending.png"
         images = {part: Image.open(path).convert("RGBA") for part, path in pieces.items()}
         if images["avatar"].size != avatar.size:
             sys.exit("erro: accessory-avatar.png precisa ter o tamanho de avatar.png")
@@ -82,7 +95,7 @@ def main() -> int:
             "name": args.accessory,
             "avatar": embed(images["avatar"], quality=88),
             "face": embed(face(images["avatar"]), quality=88),
-            **{part: embed(images[part], lossless=True) for part in ("portrait", *FPS)},
+            **{part: embed(images[part], lossless=True) for part in images if part != "avatar"},
         }
     data = {"type": "secondbrain-partner-character", "version": 1, "name": args.name, "art": art}
     out.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
