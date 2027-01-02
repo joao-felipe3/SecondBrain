@@ -69,8 +69,9 @@ Requisitos, regras e dúvidas em aberto em [REQUISITOS.md](REQUISITOS.md), na Fa
 - [x] Ligar nota a trilha e módulo, e a chave "Usar as minhas notas" por trilha (16).
 - [x] Flashcards a partir de uma nota ou trecho, com prévia e origem (17).
 - [ ] Trilha de livro pelo sumário; pelas tarefas de um projeto, já feita na Fatia 7 (19).
-- [ ] Estudo dentro da página do projeto, e a tarefa abrindo o modo de estudo (30).
+- [x] Estudo dentro da página do projeto, e a tarefa abrindo o modo de estudo (30).
 - [ ] QA no computador e no celular: ligar uma nota a um módulo, virar um trecho em cartões (à mão e com a IA) e revisá-los (16, 17).
+- [ ] QA no computador e no celular: abrir, pela página do projeto, o próximo módulo, os cartões, um quiz e uma anotação; estudar a partir da tarefa (30).
 
 ### Fatia 9: entender e lembrar
 
@@ -86,4 +87,5 @@ Requisitos, regras e dúvidas em aberto em [REQUISITOS.md](REQUISITOS.md), na Fa
 
 - [ ] Resumo e quiz com as notas como fonte principal (18).
 - [ ] Sessão de leitura em etapas (20).
-- [ ] Projeto de estudo pelo Claude, com a trilha ligada (31).
+- [x] Projeto de estudo pelo Claude, com a trilha ligada (31).
+- [ ] QA: pelo Claude Code, criar um projeto de estudo com capítulos e conferir a trilha no app (31).

@@ -67,7 +67,7 @@
     </div>
 
     <div class="study-messages">
-      <p v-if="error" class="academy-alert" role="alert">{{ error }}</p>
+      <p v-if="error || roomError" class="academy-alert" role="alert">{{ error || roomError }}</p>
       <p v-if="notice" class="academy-notice" role="status">{{ notice }}</p>
     </div>
 
@@ -185,6 +185,8 @@ const PRESETS = [
 const props = defineProps<{
   track: StudyTrack;
   initialModuleId: string;
+  /** o erro da sala, que o estudo cobre (ex.: a tarefa do módulo não pôde ser concluída) */
+  roomError?: string | null;
 }>();
 
 const emit = defineEmits<{

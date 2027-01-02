@@ -123,6 +123,9 @@ Fase 18 em [REQUISITOS.md](../REQUISITOS.md)).
 - **O tempo entra uma vez.** A sessão da Academia vira tempo sem cronômetro na tarefa ligada, pulando o que um pomodoro já contou. Sem
   tarefa aberta no módulo, entra direto nas horas do projeto (`source: 'academy'`). Nesses projetos não há mais sugestão de progresso a
   confirmar; a trilha que só aponta para um projeto continua com ela.
+- **Do projeto e da tarefa se chega ao estudo** (item 30). A Academia abre pelo endereço: `/academy?trilha=` com `modulo=` (Modo de
+  Estudo) ou `abrir=cartoes|quizzes`. As tarefas ligadas vêm de `GET /academy/task-links`, num pedido só para a lista inteira. O
+  "Iniciar foco" da tarefa não leva para lá, porque no Modo de Estudo o tempo só conta quando a sessão é registrada.
 - **Continua:** as coleções separadas, o vínculo opcional e a trilha que existe sem projeto. Apagar o projeto solta a trilha.
 
 No código: `academy-project.rules.ts` (o que vira módulo e o que mudou), `academy-project.service.ts` (reconhecer, criar e manter) e
@@ -133,7 +136,7 @@ No código: `academy-project.rules.ts` (o que vira módulo e o que mudou), `acad
 Itens 16 e 17 da Fase 18. Para a pessoa estudar a partir do que ela mesma escreveu, sem copiar texto de um lugar para outro:
 
 - **A ligação mora na nota**, como as outras ([ADR-039](039-notes.md)): `links` aceita `track` e `module`. O módulo só lista quem aponta
-  para ele. Módulo com nota ligada conta como estudado, e replanejar não o tira.
+  para ele. A nota abre a trilha em `/academy?trilha=` com `roteiro=`, no roteiro, e não no Modo de Estudo (`modulo=`). Módulo com nota ligada conta como estudado, e replanejar não o tira.
 - **Os nomes vêm de uma rota leve**, `GET /academy/outline`, porque a nota abre de qualquer sala e a trilha inteira traz resumos e pesquisa.
 - **O cartão é conferido antes de existir.** A prévia nasce no aparelho, sem IA, do que já está escrito como pergunta e resposta ou "termo:
   definição". A rota de sugestão devolve cartões e não guarda nada; outra guarda os aceitos, com a nota de origem (`noteId`). O texto é do

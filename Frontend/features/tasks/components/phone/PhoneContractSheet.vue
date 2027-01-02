@@ -56,6 +56,7 @@
             </button>
           </div>
           <TaskWaitingBox :task="task" />
+          <StudyTaskButton :task="task" class="ph-btn is-wood" />
           <button
             v-if="status === 'doing' && !isWaiting(task)"
             type="button"
@@ -113,6 +114,7 @@ import PhoneHeroButton from '~/components/phone/PhoneHeroButton.vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import PhoneSheet from '~/components/phone/PhoneSheet.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
+import StudyTaskButton from '~/features/academy/components/StudyTaskButton.vue';
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';

@@ -71,6 +71,6 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
     AcademyProjectProgressService,
     AcademyProjectListener,
   ],
-  exports: [AcademyService, AcademyFlashcardsService],
+  exports: [AcademyService, AcademyFlashcardsService, AcademyProjectService],
 })
 export class AcademyModule {}

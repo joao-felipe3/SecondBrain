@@ -72,6 +72,9 @@ const linked = (over: Partial<StudyProject> = {}) =>
       completedModules: 1,
       totalModules: 3,
       next: { id: 'm2', title: 'Capítulo 2' },
+      dueCards: 0,
+      quizzes: { total: 0, open: 0, lastScore: null },
+      notes: [],
     },
     sync: emptySync,
     ...over,
@@ -150,9 +153,44 @@ describe('o projeto de estudo na Visão Geral', () => {
     ]);
     expect(panel.find('.dialog').exists()).toBe(false);
     expect(panel.text()).toContain('1 de 3 módulos');
-    expect(panel.get('a').attributes('href')).toBe('/academy?trilha=t1');
+    expect(panel.get('.project-study-btn').attributes('href')).toBe('/academy?trilha=t1&modulo=m2');
     expect(panel.emitted('changed')).toHaveLength(1);
     expect(useNotices().notices.value.at(-1)?.text).toBe('Trilha criada na Academia.');
+  });
+
+  it('leva ao próximo módulo, aos cartões, aos quizzes e às anotações', async () => {
+    const track = linked().track!;
+    const panel = await open(
+      linked({
+        track: {
+          ...track,
+          dueCards: 4,
+          quizzes: { total: 2, open: 0, lastScore: 80 },
+          notes: [{ moduleId: 'm1', title: 'Capítulo 1', excerpt: 'A lei moral…' }],
+        },
+      }),
+    );
+    const tiles = panel.get('.project-study-tiles');
+    expect(tiles.text()).toContain('4 a revisar');
+    expect(tiles.text()).toContain('último 80%');
+    expect(tiles.findAll('a').map((link) => link.attributes('href'))).toEqual([
+      '/academy?trilha=t1&abrir=cartoes',
+      '/academy?trilha=t1&abrir=quizzes',
+    ]);
+
+    expect(panel.find('.project-study-notes').exists()).toBe(false);
+    await tiles.get('button').trigger('click');
+    const note = panel.get('.project-study-notes a');
+    expect(note.text()).toContain('A lei moral…');
+    expect(note.attributes('href')).toBe('/academy?trilha=t1&modulo=m1');
+  });
+
+  it('com tudo estudado e nada guardado, sobra a porta da trilha', async () => {
+    const panel = await open(linked({ track: { ...linked().track!, next: null } }));
+    expect(panel.find('.project-study-btn').exists()).toBe(false);
+    expect(panel.get('.project-study-tiles').text()).toContain('em dia');
+    expect(panel.get('.project-study-tiles button').attributes('disabled')).toBeDefined();
+    expect(panel.get('a.project-study-link').attributes('href')).toBe('/academy?trilha=t1');
   });
 
   it('quem disse que não quer fica só com a porta aberta', async () => {

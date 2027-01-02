@@ -163,6 +163,9 @@ export interface StudyProject {
     completedModules: number;
     totalModules: number;
     next: { id: string; title: string } | null;
+    dueCards: number;
+    quizzes: { total: number; open: number; lastScore: number | null };
+    notes: { moduleId: string; title: string; excerpt: string }[];
   } | null;
   sync: {
     add: ProjectUnit[];

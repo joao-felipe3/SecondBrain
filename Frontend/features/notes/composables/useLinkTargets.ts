@@ -64,7 +64,7 @@ export function useLinkTargets() {
     isOpen.value = false;
     if (kind === 'track' || kind === 'module') {
       const query =
-        kind === 'track' ? { trilha: id } : { trilha: study.trackOfModule(id)?.id ?? '', modulo: id };
+        kind === 'track' ? { trilha: id } : { trilha: study.trackOfModule(id)?.id ?? '', roteiro: id };
       // `force`: o mesmo módulo pode ser pedido de novo depois de fechado
       return void router.push({ path: '/academy', query, force: true });
     }

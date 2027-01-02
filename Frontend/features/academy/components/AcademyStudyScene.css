@@ -299,8 +299,9 @@
     font-size: 0.8rem;
   }
 
+  /* acima das três linhas de botões, para não cobrir o Sair */
   .study-messages {
-    bottom: 9rem;
+    bottom: 11rem;
   }
 
   .study-panel {

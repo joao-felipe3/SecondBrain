@@ -32,6 +32,10 @@ que o Guardião usa, e cancelá-la pararia o Guardião junto.
   lixeira (30 dias), hábito não se apaga por aqui, e não há ferramenta para concluir nem para mudar notas ou a Descarga.
 - Cria projeto (01/01/2027), para um grupo de tarefas que cresceu virar projeto. Nasce vazio, com prazo obrigatório, e nome repetido é
   recusado.
+- Cria projeto de estudo (01/01/2027, Fase 18, item 31): com os capítulos e as horas por semana, `criar_projeto` cria as tarefas e a
+  trilha ligada a elas, com as chaves de privacidade padrão, que voltam na resposta para a pessoa ver. O que dá para recusar é
+  recusado antes de criar. `listar_projetos` mostra a trilha e `ver_trilha` mostra o prazo e o ritmo do projeto, sempre pelas chaves da
+  trilha. Mudança feita depois no plano só entra na trilha pelo app, com a prévia.
 - Edita projeto (01/01/2027): nome, descrição, início, prazo, área e a situação, só entre pendente e em andamento. Concluir pede o
   desfecho nas Crônicas e arquivar tira as tarefas do mural, então os dois ficam no app. Apagar também: pode levar as tarefas junto, sem
   passar pela lixeira. O Cotidiano não muda por aqui.

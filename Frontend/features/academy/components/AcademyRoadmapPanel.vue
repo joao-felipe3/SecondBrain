@@ -153,7 +153,7 @@
 
     <div v-else-if="sheetOpen" class="academy-veil" @click.self="closeSheet" @keydown.esc="closeSheet">
       <article class="academy-sheet" role="dialog" aria-modal="true" :aria-label="currentTab.title">
-        <header class="sheet-head">
+        <header class="academy-sheet-head">
           <div>
             <h2>{{ currentTab.title }}</h2>
             <p>
@@ -161,11 +161,16 @@
               }}<template v-if="track.goal"> · {{ track.goal }}</template>
             </p>
           </div>
-          <button type="button" class="sheet-close" aria-label="Fechar a folha" @click="closeSheet">
+          <button
+            type="button"
+            class="academy-sheet-close"
+            aria-label="Fechar a folha"
+            @click="closeSheet"
+          >
             ✕
           </button>
         </header>
-        <div class="sheet-body">
+        <div class="academy-sheet-body">
           <AcademyRoadmapTab
             v-if="activeTab === 'roadmap'"
             :track="track"
@@ -247,6 +252,7 @@
       v-if="focusModeModuleId"
       :track="track"
       :initial-module-id="focusModeModuleId"
+      :room-error="error"
       @close="focusModeModuleId = null"
       @complete-module="(modId) => $emit('update-module', modId, 'completed')"
       @session-logged="$emit('refresh-track')"
@@ -254,8 +260,17 @@
   </section>
 </template>
 
+<script lang="ts">
+/** O que outra tela pediu para abrir nesta trilha. */
+export interface TrackOpening {
+  trackId: string;
+  moduleId?: string;
+  tool?: WorkspaceTab;
+}
+</script>
+
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import {
   currentModuleIndex,
@@ -296,6 +311,7 @@ const props = defineProps<{
   track: StudyTrack;
   linkedProjectName: string | null;
   trackProject: TrackProject | null;
+  opening?: TrackOpening | null;
   saving: boolean;
   planning: boolean;
   curating: boolean;
@@ -310,9 +326,11 @@ const props = defineProps<{
   messages: TutorMessage[];
   /** o módulo pedido de fora (uma nota ligada a ele); um objeto novo a cada pedido */
   askedModule?: { id: string } | null;
+  error?: string | null;
 }>();
 
 const emit = defineEmits<{
+  opened: [];
   plan: [];
   edit: [section?: TrackFormSection];
   remove: [];
@@ -429,6 +447,15 @@ function closeSheet() {
   sheetOpen.value = false;
   visit.value += 1;
 }
+
+onMounted(() => {
+  const { moduleId, tool } = props.opening ?? {};
+  if (!moduleId && !tool) return;
+  // o módulo pode ter saído da trilha: aí ela só abre
+  if (moduleId && props.track.modules.some(({ id }) => id === moduleId)) openFocusMode(moduleId);
+  else if (tool) openTool(tool);
+  emit('opened');
+});
 
 function studyModule(moduleId: string) {
   selectedModuleId.value = moduleId;

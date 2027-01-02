@@ -174,7 +174,7 @@ describe('na nota', () => {
     await w.find('.chip .go').trigger('click');
     expect(push).toHaveBeenCalledWith({
       path: '/academy',
-      query: { trilha: 'b', modulo: 'b-2' },
+      query: { trilha: 'b', roteiro: 'b-2' },
       force: true,
     });
   });

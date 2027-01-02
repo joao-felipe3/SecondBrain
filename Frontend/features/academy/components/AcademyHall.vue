@@ -41,6 +41,7 @@
         :key="activeTrack.id"
         :track="activeTrack"
         :linked-project-name="linkedProjectName"
+        :opening="opening?.trackId === activeTrack.id ? opening : null"
         :track-project="trackProject"
         :saving="saving"
         :planning="planning"
@@ -55,6 +56,8 @@
         :deep-research-status="deepResearchStatus"
         :messages="messages"
         :asked-module="askedModule"
+        :error="error"
+        @opened="opening = null"
         @plan="onGeneratePlan"
         @edit="openEdit"
         @remove="onRemoveTrack"
@@ -135,14 +138,23 @@ import type {
 } from '../academy.types';
 import { useAcademy } from '../composables/useAcademy';
 import { useTrackProject } from '../composables/useStudyProject';
-import AcademyRoadmapPanel from './AcademyRoadmapPanel.vue';
+import AcademyRoadmapPanel, { type TrackOpening } from './AcademyRoadmapPanel.vue';
+import type { WorkspaceTab } from './academyTabs';
 import AcademyShelf from './AcademyShelf.vue';
 import AcademyTrackForm from './AcademyTrackForm.vue';
 import PhoneAcademyForm, { type TrackFormSection } from './PhoneAcademyForm.vue';
 import PhoneAcademyTop from './PhoneAcademyTop.vue';
 
-/** A trilha e o módulo pedidos no endereço; um objeto novo a cada pedido. */
-const props = defineProps<{ target?: { trackId: string; moduleId: string } }>();
+const props = withDefaults(
+  defineProps<{
+    firstTrackId?: string;
+    firstModuleId?: string;
+    firstTool?: WorkspaceTab;
+    /** A trilha pedida no endereço, com o roteiro aberto num módulo; um objeto novo a cada pedido. */
+    target?: { trackId: string; moduleId: string };
+  }>(),
+  { firstTrackId: '', firstModuleId: '', firstTool: undefined, target: undefined },
+);
 
 interface ProjectOptionRaw {
   _id?: string;
@@ -191,6 +203,13 @@ const {
   askTutor,
   clearMessages,
 } = useAcademy();
+if (props.firstTrackId) activeTrackId.value = props.firstTrackId;
+/** o que abrir assim que a trilha pedida carregar; só vale uma vez */
+const opening = shallowRef<TrackOpening | null>(
+  props.firstTrackId && (props.firstModuleId || props.firstTool)
+    ? { trackId: props.firstTrackId, moduleId: props.firstModuleId, tool: props.firstTool }
+    : null,
+);
 const { trackProject, reload: reloadTrackProject } = useTrackProject(activeTrack);
 
 const ART = '/imagens/academy/academia-salao.webp';
@@ -223,7 +242,11 @@ async function showTarget() {
   activeTrackId.value = trackId;
   askedModule.value = moduleId ? { id: moduleId } : null;
 }
-watch(() => props.target, showTarget);
+watch(
+  () => props.target,
+  // com a lista a caminho, quem a carrega mostra o pedido depois
+  () => void (loading.value || showTarget()),
+);
 
 function selectTrack(id: string) {
   activeTrackId.value = id;

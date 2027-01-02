@@ -1,5 +1,5 @@
 /**
- * O projeto de estudo (Fase 18, itens 26 a 29): trilha e projeto com o mesmo progresso e o mesmo tempo. Sobe o `AppModule`
+ * O projeto de estudo (Fase 18, itens 26 a 30): trilha e projeto com o mesmo progresso e o mesmo tempo. Sobe o `AppModule`
  * inteiro contra um MongoDB em memória e usa só a API.
  */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
@@ -221,6 +221,47 @@ describe('Projeto de estudo', () => {
     const { track } = await start();
     await http.post(`/projects/${projectId}/sessions`).send({ hours: 1.5 }).expect(201);
     expect((await onTrack(track.id)).looseMinutes).toBe(90);
+  });
+
+  it('a página do projeto mostra cartões, quizzes e anotações, e a tarefa sabe qual módulo abrir', async () => {
+    const { track } = await start();
+    expect(track).toMatchObject({
+      dueCards: 0,
+      quizzes: { total: 0, open: 0, lastScore: null },
+      notes: [],
+    });
+    const [first] = (await trackNow(track.id)).modules;
+    await http
+      .post(`/academy/tracks/${track.id}/flashcards`)
+      .send({ moduleId: first.id, front: 'O que é a lei moral?', back: 'A que todos reconhecem.' })
+      .expect(201);
+    await http
+      .patch(`/academy/tracks/${track.id}/modules/${first.id}/notes`)
+      .send({ notes: `## Primeira **linha**\n- [ ] [longa](https://x.y) ${'longa '.repeat(40)}` })
+      .expect(200);
+    await http.post(`/academy/tracks/${track.id}/quizzes`).send({ moduleId: first.id }).expect(201);
+
+    const seen = (await view()).track;
+    expect(seen).toMatchObject({ dueCards: 1, quizzes: { total: 1, open: 1, lastScore: null } });
+    expect(seen.notes).toEqual([
+      {
+        moduleId: first.id,
+        title: 'Capítulo 1',
+        excerpt: expect.stringMatching(/^Primeira linha longa.*…$/),
+      },
+    ]);
+    expect(seen.notes[0].excerpt.length).toBeLessThanOrEqual(90);
+
+    const links = (await http.get('/academy/task-links').expect(200)).body;
+    expect(links).toHaveLength(3);
+    expect(links).toContainEqual({
+      trackId: track.id,
+      moduleId: first.id,
+      taskId: chapters[0],
+      packageId: null,
+    });
+    await http.delete(`/academy/projects/${projectId}/track`).expect(200);
+    expect((await http.get('/academy/task-links').expect(200)).body).toEqual([]);
   });
 
   it('mudou o plano: mostra antes, aplica só o que foi visto e não apaga estudo', async () => {

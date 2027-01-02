@@ -495,6 +495,73 @@ describe('Acesso de fora', () => {
     });
   });
 
+  it('cria o projeto de estudo com uma tarefa por capítulo e a trilha ligada, e um mostra o outro', async () => {
+    const { token } = await newKey('claude');
+    const capitulos = [
+      { nome: 'Capítulo 1', minutos: 120, prazo: '2099-01-10', checklist: ['Ler', 'Resumir'] },
+      { nome: 'Capítulo 2', minutos: 50 },
+    ];
+    const project = { nome: 'Livro do mês', prazo: '2099-01-31' };
+    const estudo = { horasPorSemana: 7, base: 'Já li a metade', capitulos };
+
+    // um dia que não existe é recusado antes de criar qualquer coisa
+    const wrong = { ...estudo, capitulos: [capitulos[1], { nome: 'x', prazo: '2099-02-31' }] };
+    expect((await call(token, 'criar_projeto', { ...project, estudo: wrong })).failed).toBe(true);
+    expect(await conn.collection('projects').countDocuments()).toBe(0);
+
+    type Linked = { id: string; projeto: string; modulos: { titulo: string; tarefa: string }[] };
+    const made = await data<{ tarefas: number; trilha: Linked; privacidade: object }>(
+      token,
+      'criar_projeto',
+      { ...project, estudo },
+    );
+    expect(made).toMatchObject({
+      criado: 'Livro do mês',
+      tarefas: 2,
+      trilha: {
+        nome: 'Livro do mês',
+        projeto: 'Livro do mês',
+        horasPorSemana: 7,
+        modulos: [
+          { titulo: 'Capítulo 1', minutos: 120 },
+          { titulo: 'Capítulo 2', minutos: 50 },
+        ],
+        doProjeto: { prazo: '2099-01-31', modulosAcompanhamTarefas: true, mudancasForaDaTrilha: 0 },
+      },
+      privacidade: { usarIA: true, mostrarHistorico: false, pesquisarNaWeb: false },
+    });
+    const { id: trilha, modulos } = made.trilha;
+    expect(await data(token, 'ver_tarefa', { id: modulos[0].tarefa })).toMatchObject({
+      nome: 'Capítulo 1',
+      projeto: 'Livro do mês',
+      prazo: '2099-01-10',
+      checklist: [
+        { item: 'Ler', done: false },
+        { item: 'Resumir', done: false },
+      ],
+    });
+    expect(await data(token, 'listar_projetos')).toContainEqual(
+      expect.objectContaining({
+        nome: 'Livro do mês',
+        tarefasAbertas: 2,
+        trilha: { id: trilha, nome: 'Livro do mês', modulos: 2 },
+      }),
+    );
+
+    // a tarefa nova aparece como mudança, e entra na trilha pelo app
+    await data(token, 'criar_tarefa', { nome: 'Capítulo 3', projeto: 'Livro do mês' });
+    expect(await data(token, 'ver_trilha', { trilha })).toMatchObject({
+      doProjeto: { mudancasForaDaTrilha: 1 },
+    });
+    expect((await call(token, 'criar_projeto', { ...project, estudo })).failed).toBe(true);
+
+    await http
+      .patch(`/academy/tracks/${trilha}`)
+      .send({ privacy: { allowAi: false } })
+      .expect(200);
+    expect((await call(token, 'listar_projetos')).text).not.toContain('trilha');
+  });
+
   it('o que não é pedido do protocolo é recusado, e não há canal de avisos', async () => {
     const { token } = await newKey('claude');
     const auth: [string, string] = ['Authorization', `Bearer ${token}`];

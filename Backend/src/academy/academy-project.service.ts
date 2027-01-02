@@ -46,6 +46,7 @@ import {
 } from './academy.rules';
 import { AcademyService, type StudyTrackResponse } from './academy.service';
 import { StudyFlashcard, type StudyFlashcardDocument } from './study-flashcard.schema';
+import { StudyQuiz, type StudyQuizDocument } from './study-quiz.schema';
 import { StudyTrack, type StudyTrackDocument } from './study-track.schema';
 
 export interface StudyProjectView {
@@ -61,12 +62,37 @@ export interface StudyProjectView {
     completedModules: number;
     totalModules: number;
     next: { id: string; title: string } | null;
+    /** Flashcards vencidos. */
+    dueCards: number;
+    quizzes: { total: number; open: number; lastScore: number | null };
+    /** As anotações dos módulos, só o começo de cada uma. */
+    notes: { moduleId: string; title: string; excerpt: string }[];
   } | null;
   /** O que mudaria na trilha; sem trilha, o que ela teria. */
   sync: SyncPlan & { count: number; fingerprint: string };
   /** As chaves com que a trilha nasce. */
   privacy: StudyPrivacy;
 }
+
+/** Onde estudar uma tarefa: o módulo dela, ou o do pacote em que ela está. */
+export interface StudyTaskLink {
+  trackId: string;
+  moduleId: string;
+  taskId: string | null;
+  packageId: string | null;
+}
+
+const EXCERPT = 90;
+/** O começo da anotação, sem as marcas do markdown. */
+const excerptOf = (text: string) => {
+  const line = text
+    .replace(/^[ \t]*(?:#{1,6}|>|[-*+]|\d+\.)[ \t]+(?:\[[ xX]\][ \t]+)?/gm, '')
+    .replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, '$1')
+    .replace(/\*\*|__|~~|`|\|/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return line.length > EXCERPT ? `${line.slice(0, EXCERPT - 1).trimEnd()}…` : line;
+};
 
 export interface TrackProjectView {
   project: { id: string; name: string } | null;
@@ -111,6 +137,7 @@ export class AcademyProjectService implements OnModuleInit {
     private readonly pomodoro: PomodoroService,
     @InjectModel(StudyTrack.name) private readonly tracks: Model<StudyTrackDocument>,
     @InjectModel(StudyFlashcard.name) private readonly cards: Model<StudyFlashcardDocument>,
+    @InjectModel(StudyQuiz.name) private readonly quizzes: Model<StudyQuizDocument>,
     @InjectModel('WBSNode') private readonly nodes: Model<WBSNodeDocument>,
     @InjectModel(ProjectProgress.name) private readonly progress: Model<ProjectProgressDocument>,
   ) {}
@@ -145,9 +172,65 @@ export class AcademyProjectService implements OnModuleInit {
         completedModules: track.summary.completedModules,
         totalModules: track.summary.totalModules,
         next: next ? { id: next.id, title: next.title } : null,
+        ...(await this.practiceOf(userId, track)),
       },
       sync: { ...plan, count: syncCount(plan), fingerprint: syncFingerprint(plan) },
       privacy: track?.privacy ?? DEFAULT_STUDY_PRIVACY,
+    };
+  }
+
+  /** As tarefas e os pacotes que têm módulo na Academia: a tarefa abre o estudo dele. */
+  async taskLinks(userId: string): Promise<StudyTaskLink[]> {
+    const tracks = await this.tracks
+      .find({
+        userId: { $eq: userId },
+        projectId: { $ne: null },
+        status: { $ne: 'archived' },
+        'modules.link': { $ne: null },
+      })
+      .select({ 'modules.id': 1, 'modules.link': 1 })
+      .sort({ updatedAt: -1 })
+      .lean();
+    return tracks.flatMap((track) =>
+      track.modules.flatMap(({ id, link }) =>
+        link
+          ? [
+              {
+                trackId: String(track._id),
+                moduleId: id,
+                taskId: link.taskId ?? null,
+                packageId: link.packageId ?? null,
+              },
+            ]
+          : [],
+      ),
+    );
+  }
+
+  private async practiceOf(userId: string, track: StudyTrackResponse, now = new Date()) {
+    const scope = { userId: { $eq: userId }, trackId: { $eq: track.id } };
+    const [dueCards, quizzes] = await Promise.all([
+      this.cards.countDocuments({ ...scope, dueAt: { $lte: now } }),
+      this.quizzes
+        .find(scope)
+        .select({ status: 1, scorePercent: 1 })
+        .sort({ gradedAt: -1, createdAt: -1 })
+        .lean(),
+    ]);
+    return {
+      dueCards,
+      quizzes: {
+        total: quizzes.length,
+        open: quizzes.filter(({ status }) => status === 'open').length,
+        lastScore: quizzes.find(({ status }) => status !== 'open')?.scorePercent ?? null,
+      },
+      notes: track.modules
+        .filter(({ quickNotes }) => quickNotes?.trim())
+        .map(({ id, title, quickNotes }) => ({
+          moduleId: id,
+          title,
+          excerpt: excerptOf(quickNotes ?? ''),
+        })),
     };
   }
 
