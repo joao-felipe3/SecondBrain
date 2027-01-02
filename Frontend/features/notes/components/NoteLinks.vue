@@ -100,11 +100,15 @@ const opener = ref<HTMLButtonElement | null>(null);
 // um hábito é uma tarefa nova por dia: a ligação ficaria presa no dia de hoje
 const linkableTasks = computed(() => taskStore.tasks.filter((task) => !isHabitTask(task)));
 const hits = computed(() => {
-  const taken = ({ kind, id }: SearchHit) =>
+  // a nota não aponta para compromisso nem vencimento
+  const linkable = (hit: SearchHit): hit is SearchHit & NoteLink =>
+    hit.kind !== 'commitment' && hit.kind !== 'due';
+  const taken = ({ kind, id }: NoteLink) =>
     id === props.noteId || hasLink({ links: model.value }, { kind, id });
   const { tasks, projects } = { tasks: linkableTasks.value, projects: projectStore.goalProjects };
   const enough = HITS + model.value.length + 1;
   return searchEntities(query.value, tasks, projects, enough, notes.value, tracks.value)
+    .filter(linkable)
     .filter((hit) => !taken(hit))
     .slice(0, HITS);
 });
@@ -120,7 +124,7 @@ async function stop() {
   await nextTick();
   opener.value?.focus();
 }
-function pick({ kind, id }: SearchHit) {
+function pick({ kind, id }: NoteLink) {
   model.value = [...model.value, { kind, id }];
   void stop();
 }

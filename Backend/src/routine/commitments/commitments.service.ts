@@ -4,7 +4,13 @@ import { isValidObjectId, Model } from 'mongoose';
 import { DayLayoutService } from '../day-layout/day-layout.service';
 import { RoutineService, toCommitment, type CommitmentView } from '../routine.service';
 import { addDays, isDayKey, sameWindow, type FreeWindow } from '../routine.util';
-import { dayOfMonth, daysOf, happensOn, type CommitmentRepeat } from './commitment-repeat.util';
+import {
+  dayOfMonth,
+  daysOf,
+  happensOn,
+  nearestDay,
+  type CommitmentRepeat,
+} from './commitment-repeat.util';
 import { Commitment } from './commitment.schema';
 import type {
   CommitmentRepeatDto,
@@ -50,6 +56,26 @@ export class CommitmentsService {
     this.day(to);
     if (to > addDays(from, MAX_RANGE_DAYS)) throw new BadRequestException('O período é longo demais.');
     return this.routine.commitmentsBetween(userId, from, to);
+  }
+
+  /** Um registro por compromisso, no dia mais próximo, para a busca do app. */
+  async index(userId: string, today: string) {
+    this.day(today);
+    const rows = await this.model
+      .find({ userId: String(userId) })
+      .lean()
+      .exec();
+    return rows
+      .map((row) => toCommitment(row))
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        place: item.place,
+        note: item.note,
+        startMinute: item.startMinute,
+        repeats: Boolean(item.repeat),
+        on: nearestDay(fieldsOf(item), today),
+      }));
   }
 
   async create(userId: string, dto: CreateCommitmentDto): Promise<CommitmentView> {
