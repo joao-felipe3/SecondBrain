@@ -19,6 +19,7 @@ import type {
   UpdateRecipeDto,
   UpsertHealthProfileDto,
 } from './nutrition.dto';
+import { compact } from '../shared/persistence/plain';
 import {
   cloneSlotsForWeek,
   defaultMealSlotsTemplate,
@@ -401,7 +402,8 @@ export class NutritionService {
 
     const merged = sanitizeRecipePayload({
       ...(existing as unknown as CreateRecipeDto),
-      ...dto,
+      // o DTO traz `undefined` no que o pedido não mandou: esses campos ficam como estavam
+      ...compact(dto),
       title: dto.title ?? String((existing as unknown as { title: string }).title),
     });
     const updated = await this.recipeModel

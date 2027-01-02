@@ -12,7 +12,7 @@ import {
   type WeeklyMicronutrientsSummary,
 } from '../kitchen.types';
 
-function mondayOf(dateKey: string): string {
+export function mondayOf(dateKey: string): string {
   const dow = new Date(`${dateKey}T12:00:00.000Z`).getUTCDay();
   return shiftDateKey(dateKey, dow === 0 ? -6 : 1 - dow);
 }

@@ -1,15 +1,17 @@
 // As regras da Casa no celular: a refeição da vez, o que cada prato da prateleira mostra e as receitas que cabem nela.
-import { hourText } from '~/features/training/phoneTraining';
-import type {
-  HealthProfile,
-  MealLocation,
-  MealPlanSlot,
-  NutritionRecipe,
-  WeeklyMealPlan,
+import { DAY_NAMES, hourText } from '~/features/training/phoneTraining';
+import {
+  shiftDateKey,
+  type HealthProfile,
+  type MealLocation,
+  type MealPlanSlot,
+  type NutritionRecipe,
+  type RecipeIngredient,
+  type WeeklyMealPlan,
 } from './kitchen.types';
 
 export type PlateTone = 'done' | 'skipped' | 'planned' | 'empty';
-export type PlateFood = 'eggs' | 'lunch' | 'snack' | 'soup';
+export type PlateFood = 'eggs' | 'lunch' | 'snack' | 'soup' | 'pasta' | 'sandwich';
 
 /** quanto tempo depois da hora a refeição continua sendo a da vez: com prato escolhido e sem */
 const LATE_MIN = 120;
@@ -44,7 +46,23 @@ export function plateTone(slot: MealPlanSlot): PlateTone {
   return mealOf(slot) ? 'planned' : 'empty';
 }
 
+/** o desenho pelo nome do prato; sem uma pista no nome, quem decide é a hora */
+const FOOD_WORDS: Array<[PlateFood, RegExp]> = [
+  ['soup', /sopa|caldo|creme de|canja/],
+  ['pasta', /macarr|massa|lasanha|nhoque|espaguete|talharim|penne/],
+  ['eggs', /\bovos?\b|omelete|crepioca/],
+  ['sandwich', /sandu|lanche natural|hamb|\bpao\b|paes|torrada|wrap|tapioca|misto/],
+  ['lunch', /arroz|feijao|frango|carne|peixe|bife|strogonoff|salada/],
+  ['snack', /fruta|maca\b|banana|iogurte|vitamina|castanha|granola/],
+];
+export function foodOf(title: string): PlateFood | null {
+  const text = title.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return FOOD_WORDS.find(([, words]) => words.test(text))?.[0] ?? null;
+}
+
 export function plateFood(slot: MealPlanSlot): PlateFood {
+  const named = foodOf(mealOf(slot));
+  if (named) return named;
   if (slot.plannedMinute < 630) return 'eggs';
   if (slot.plannedMinute < 900) return 'lunch';
   return slot.plannedMinute < 1080 ? 'snack' : 'soup';
@@ -69,6 +87,18 @@ const PLACES: Record<MealLocation, string> = {
   other: 'em outro lugar',
 };
 export const placeText = (slot: MealPlanSlot) => PLACES[slot.location];
+
+/** hoje, ontem, amanhã; mais longe, "Sábado 9" */
+export function dayShort(date: string, today: string): string {
+  if (date === today) return 'Hoje';
+  if (date === shiftDateKey(today, -1)) return 'Ontem';
+  if (date === shiftDateKey(today, 1)) return 'Amanhã';
+  const at = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+  return `${DAY_NAMES[at]} ${Number(date.slice(8))}`;
+}
+
+export const amount = (item: Pick<RecipeIngredient, 'quantity' | 'unit'>) =>
+  `${item.quantity.toLocaleString('pt-BR')} ${item.unit}`.trim();
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
