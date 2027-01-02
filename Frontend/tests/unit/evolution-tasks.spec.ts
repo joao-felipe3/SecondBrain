@@ -1,10 +1,13 @@
 // Aba Tarefas da tela Evolução (Fase 17, item 3): previsão contra o real e onde trava.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('~/composables/api/useApi', () => ({
   useApi: (path: string) => ({ get: () => get(path) }),
+  // a loja de tarefas o pede, mas o painel de hábitos só usa o `useApi`
+  useApiResource: () => ({}),
 }));
 
 import EvolutionRoom from '~/features/evolution/components/EvolutionRoom.vue';
@@ -115,7 +118,7 @@ describe('aba Tarefas', () => {
           : { data: null, error: new Error('fora do ar') },
       ),
     );
-    wrapper = mount(EvolutionRoom, { attachTo: document.body });
+    wrapper = mount(EvolutionRoom, { attachTo: document.body, global: { plugins: [createPinia()] } });
     await flushPromises();
     await button('Tarefas').trigger('click');
     await flushPromises();
@@ -125,6 +128,7 @@ describe('aba Tarefas', () => {
   it('lê a sua rota e mostra os dois gráficos ao lado das correções', () => {
     expect(get.mock.calls.flat()).toContain('/evolution/tasks?weeks=12');
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
+      'Estou mantendo meus hábitos?',
       'Estou prevendo melhor?',
       'Onde minhas tarefas travam?',
       'Onde eu mais erro a previsão?',
@@ -132,7 +136,7 @@ describe('aba Tarefas', () => {
       'Que tarefas estão fora da medida?',
     ]);
     // as correções não responderam: cada painel falha sozinho
-    expect(wrapper.findAll('.evo-retry')).toHaveLength(3);
+    expect(wrapper.findAll('.evo-retry')).toHaveLength(4);
     expect(wrapper.text()).toContain('até 20 de dezembro');
   });
 

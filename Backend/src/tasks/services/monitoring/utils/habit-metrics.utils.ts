@@ -161,3 +161,57 @@ export function habitMetrics(
     missedCount,
   };
 }
+
+export type HabitDayStatus = 'done' | 'skipped' | 'missed' | 'pending';
+
+export interface HabitDay {
+  day: string;
+  status: HabitDayStatus;
+}
+
+/** Quantos dias o painel da Evolução mostra: quatro semanas. */
+export const RECENT_DAYS = 28;
+
+/** No mesmo dia, vale o que mais diz: feita, depois pulada, depois perdida. */
+const DAY_WEIGHT: Record<HabitDayStatus, number> = { done: 3, skipped: 2, missed: 1, pending: 0 };
+
+/**
+ * O que aconteceu em cada um dos últimos dias, até hoje. Segue a regra de `habitMetrics`, inclusive as datas que
+ * passaram em branco. Na meta semanal só aparecem as feitas e as puladas: nenhum dia livre vira falha.
+ */
+export function recentDays(
+  series: TaskRecord[],
+  todayKey: string,
+  away: AbsentDays = NEVER_ABSENT,
+): HabitDay[] {
+  const occurrences = occurrencesOf(series);
+  const weekly = isWeeklyGoal(occurrences.at(-1)?.recurringRule);
+  const from = addDays(todayKey, 1 - RECENT_DAYS);
+  const days = new Map<string, HabitDayStatus>();
+  const mark = (day: string, status: HabitDayStatus) => {
+    const known = days.get(day);
+    if (day < from || day > todayKey) return;
+    if (!known || DAY_WEIGHT[status] > DAY_WEIGHT[known]) days.set(day, status);
+  };
+
+  let previous: TaskRecord | null = null;
+  for (const task of occurrences) {
+    if (!weekly && previous && task.recurringMissedBefore && task.recurringRule) {
+      const end = toDateKey(scheduledDateOf(task));
+      let date = calculateNextRecurringDate(scheduledDateOf(previous), task.recurringRule);
+      while (date && toDateKey(date) < end) {
+        if (!away.has(toDateKey(date))) mark(toDateKey(date), 'missed');
+        date = calculateNextRecurringDate(date, task.recurringRule);
+      }
+    }
+    previous = task;
+    const day = toDateKey(weekly ? scheduledDateOf(task) : (task.deadline ?? scheduledDateOf(task)));
+    if (task.recurringState === 'skipped') mark(day, 'skipped');
+    else if (task.isConcluded || task.recurringState === 'completed') mark(day, 'done');
+    else if (!weekly && !task.shelf && task.deadline) {
+      if (away.dueOn(day) < todayKey) mark(day, 'missed');
+      else if (day === todayKey) mark(day, 'pending');
+    }
+  }
+  return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, status]) => ({ day, status }));
+}

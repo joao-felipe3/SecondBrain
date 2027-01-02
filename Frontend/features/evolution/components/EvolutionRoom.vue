@@ -42,6 +42,7 @@
           <GuardianWeekPanels v-if="isEnabled" />
         </template>
         <template v-else-if="tab === 'tasks'">
+          <HabitsPanel />
           <TasksPanels :view="tasks.data.value" :state="tasks.state.value" @retry="tasks.load" />
           <BiasPanel />
           <FlowLevelingPanel />
@@ -82,6 +83,7 @@ import EvolutionStage from '~/features/evolution/components/EvolutionStage.vue';
 import EvolutionSwitch from '~/features/evolution/components/EvolutionSwitch.vue';
 import FlowPanel from '~/features/evolution/components/FlowPanel.vue';
 import FocusPanels from '~/features/evolution/components/FocusPanels.vue';
+import HabitsPanel from '~/features/evolution/components/HabitsPanel.vue';
 import HelpPanel from '~/features/evolution/components/HelpPanel.vue';
 import LearningPanel from '~/features/evolution/components/LearningPanel.vue';
 import MonthPager from '~/features/evolution/components/MonthPager.vue';

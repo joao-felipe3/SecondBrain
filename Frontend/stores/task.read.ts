@@ -23,6 +23,8 @@ export interface HabitSummary {
   missedCount: number;
   /** Só na meta semanal: a sequência e as falhas contam semanas. */
   week?: { done: number; goal: number };
+  /** As últimas quatro semanas, só os dias em que houve algo. */
+  days?: { day: string; status: 'done' | 'skipped' | 'missed' | 'pending' }[];
   lastCompletedDate: string | Date | null;
   deadline: string | Date | null;
 }
