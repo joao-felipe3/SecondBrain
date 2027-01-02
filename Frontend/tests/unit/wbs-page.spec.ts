@@ -482,6 +482,19 @@ describe('WBSPage: edição da árvore', () => {
     expect(w.text()).toContain('1 pacotes');
   });
 
+  it('excluir todos os pacotes mantém o botão de salvar, e salvar grava a WBS vazia', async () => {
+    const w = await mountPage({ editing: true });
+    tree$(w).vm.$emit('delete-node', 'a');
+    tree$(w).vm.$emit('delete-node', 'b');
+    await flushPromises();
+    expect(w.find('[data-testid="wbs-unsaved"]').exists()).toBe(true);
+    await button(w, 'Salvar Alterações')!.trigger('click');
+    await flushPromises();
+    expect(saved()).toHaveLength(1);
+    expect(lastSaved()).toEqual([]);
+    expect(w.text()).toContain('Gerar WBS com IA');
+  });
+
   it('adicionar filho cria um pacote de 20h um nível abaixo do pai', async () => {
     const w = await mountPage();
     tree$(w).vm.$emit('add-child', 'a');

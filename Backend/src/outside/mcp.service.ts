@@ -4,7 +4,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import { z } from 'zod';
 import type { OutsideAccess } from '../shared/auth/outside-keys.service';
 import { ASSISTANT_LIMITS as LIMIT, AssistantService } from './assistant.service';
-import { STUDY_LIMITS, StudyAssistantService } from './study-assistant.service';
+import { STUDY_LIMITS, StudyAssistantService, type NewStudy } from './study-assistant.service';
 import { addStudyTools } from './study-tools';
 import { CHANGE, CREATE, READ } from './tool-kinds';
 
@@ -41,6 +41,16 @@ const studyPlan = z.object({
     .max(STUDY_LIMITS.modules)
     .default([])
     .describe('Na ordem do sumário. Cada um vira uma tarefa do projeto e um módulo da trilha'),
+});
+const studyFrom = ({ horasPorSemana, base, capitulos }: z.infer<typeof studyPlan>): NewStudy => ({
+  weeklyHours: horasPorSemana,
+  background: base,
+  chapters: capitulos.map(({ nome, minutos, prazo, checklist }) => ({
+    name: nome,
+    minutes: minutos,
+    day: prazo,
+    checklist,
+  })),
 });
 /** Só o que o protocolo usa: a chave não precisa passar daqui. */
 const KEPT_HEADERS = ['accept', 'content-type', 'mcp-protocol-version', 'mcp-method', 'mcp-name'];
@@ -251,16 +261,7 @@ export class McpService {
         const project = { name: nome, description: descricao, start: inicio, deadline: prazo, area };
         return this.reply(() =>
           estudo
-            ? this.study.createStudyProject(userId, project, {
-                weeklyHours: estudo.horasPorSemana,
-                background: estudo.base,
-                chapters: estudo.capitulos.map((chapter) => ({
-                  name: chapter.nome,
-                  minutes: chapter.minutos,
-                  day: chapter.prazo,
-                  checklist: chapter.checklist,
-                })),
-              })
+            ? this.study.createStudyProject(userId, project, studyFrom(estudo))
             : this.assistant.createProject(userId, project),
         );
       },
@@ -268,6 +269,25 @@ export class McpService {
   }
 
   private addProjectChanges(server: McpServer, userId: string): void {
+    server.registerTool(
+      'ligar_estudo',
+      {
+        title: 'Ligar o estudo a um projeto',
+        description:
+          'Num projeto que já existe, cria as tarefas dos capítulos e a trilha da Academia ligada a elas, só quando a ' +
+          'pessoa pedir. Mande todos os capítulos, também os já feitos: o que tem o mesmo nome de uma tarefa do projeto ' +
+          'fica com ela, sem mudá-la. As outras tarefas ficam fora da trilha. Na volta, conte o que a trilha deixa a IA ' +
+          'ver (`privacidade`), que se muda no app.',
+        inputSchema: z.object({
+          projeto: z.string().trim().min(1).max(200).describe('Nome de um projeto que já existe'),
+          ...studyPlan.shape,
+          capitulos: studyPlan.shape.capitulos.unwrap().min(1),
+        }),
+        annotations: CREATE,
+      },
+      ({ projeto, ...estudo }) =>
+        this.reply(() => this.study.connectStudy(userId, projeto, studyFrom(estudo))),
+    );
     server.registerTool(
       'editar_projeto',
       {
