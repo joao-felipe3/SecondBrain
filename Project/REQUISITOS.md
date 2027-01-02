@@ -1822,7 +1822,8 @@
 > **Como ficou (itens 30 e 31):** a página do projeto leva ao próximo módulo, aos cartões, aos quizzes e às anotações, e a tarefa ligada a um
 > módulo ganha o botão "Estudar este módulo". O "Iniciar foco" da tarefa não muda. Pelo Claude, `criar_projeto` aceita os capítulos e as horas por
 > semana e cria a trilha junto, com as chaves de privacidade na resposta; `listar_projetos` mostra a trilha e `ver_trilha` mostra o projeto. Mudança
-> feita depois no plano entra na trilha pelo "Conferir", no app.
+> feita depois no plano entra na trilha pelo "Conferir", no app. Num projeto que já existe, `ligar_estudo` faz o mesmo: aproveita as tarefas com
+> nome de capítulo, cria as outras e deixa fora da trilha o que não é capítulo. Na EAP, excluir todos os pacotes agora pode ser salvo.
 
 ---
 

@@ -234,8 +234,16 @@ export class AcademyProjectService implements OnModuleInit {
     };
   }
 
-  /** Cria a trilha com um módulo para cada pacote ou tarefa. A trilha que já aponta para o projeto é aproveitada. */
-  async start(userId: string, projectId: string, dto: StartStudyProjectDto): Promise<StudyProjectView> {
+  /**
+   * Cria a trilha com um módulo para cada pacote ou tarefa. A trilha que já aponta para o projeto é aproveitada. Com
+   * `onlyTasks`, só essas tarefas viram módulo: o resto fica fora, como o que a pessoa tira da trilha, e pode voltar.
+   */
+  async start(
+    userId: string,
+    projectId: string,
+    dto: StartStudyProjectDto,
+    onlyTasks?: readonly string[],
+  ): Promise<StudyProjectView> {
     const project = await this.projectOf(projectId);
     if (project.kind === 'routine') {
       throw new BadRequestException(
@@ -253,6 +261,15 @@ export class AcademyProjectService implements OnModuleInit {
         projectId: project.id,
         privacy: dto.privacy,
       });
+    }
+    const track = onlyTasks && (await this.trackOf(userId, project.id));
+    if (track) {
+      const chosen = new Set(onlyTasks);
+      const rest = (await this.unitsOf(project.id)).filter(
+        ({ taskId }) => !taskId || !chosen.has(taskId),
+      );
+      const skips = rest.map(({ key }) => key);
+      await this.academy.saveModules(userId, track.id, track.modules, skips);
     }
     await this.applyNow(userId, project);
     await this.projects.update(project.id, { workType: 'study', studyDeclined: null });

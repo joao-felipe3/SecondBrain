@@ -27,7 +27,7 @@
         @resolve-budget="resolveDraftBudget"
       />
 
-      <div v-else-if="!hasWBS && !project?.smartObjective" class="empty-state">
+      <div v-else-if="showsEmpty && !project?.smartObjective" class="empty-state">
         <v-icon size="64" color="grey-lighten-1">mdi-file-tree-outline</v-icon>
         <h3 class="mt-2 mb-2 text-medium-emphasis">WBS — Estrutura Analítica</h3>
         <p class="text-body-2 text-medium-emphasis">
@@ -35,7 +35,7 @@
         </p>
       </div>
 
-      <div v-else-if="!hasWBS && project?.smartObjective" class="empty-state">
+      <div v-else-if="showsEmpty && project?.smartObjective" class="empty-state">
         <v-icon size="64" color="primary">mdi-file-tree-outline</v-icon>
         <h3 class="mt-2 mb-2">Gerar WBS com IA</h3>
         <p class="text-body-2 text-medium-emphasis mb-4">
@@ -352,6 +352,8 @@ const { research, researching, researchError, useResearch, runResearch } = usePl
 const savingWBS = ref(false);
 // edições da árvore que ainda não foram gravadas no servidor
 const dirty = ref(false);
+// quem excluiu o último pacote ainda precisa do botão que salva
+const showsEmpty = computed(() => !hasWBS.value && !(props.editing && dirty.value));
 // a WBS recém-gerada, ainda não gravada
 const draft = useWbsDraft(() => props.project?._id);
 // o agente que monta o plano inteiro (WBS, ondas, riscos) e só grava quando o usuário aprova
@@ -476,9 +478,9 @@ async function resolveDraftBudget(strategy: 'normalize' | 'reject') {
   if (!kept) notify('WBS rejeitada por excesso de budget. Ajuste o SMART e gere de novo.', 'info');
 }
 
-/** Devolve false quando a gravação falha (o aviso já é mostrado aqui) */
+/** Devolve false quando a gravação falha (o aviso já é mostrado aqui). Vazia, só se a pessoa excluiu os pacotes. */
 async function saveWBS(): Promise<boolean> {
-  if (!props.project?._id || wbsNodes.value.length === 0) return false;
+  if (!props.project?._id || (!wbsNodes.value.length && !dirty.value)) return false;
 
   savingWBS.value = true;
   try {
@@ -584,7 +586,7 @@ async function saveChanges() {
 }
 
 // o "Salvar" do livro grava a WBS pendente junto com os dados do projeto
-useBookSaver(async () => !dirty.value || !wbsNodes.value.length || saveWBS());
+useBookSaver(async () => !dirty.value || saveWBS());
 </script>
 
 <style scoped>

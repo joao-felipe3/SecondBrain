@@ -5,7 +5,6 @@ import {
   Injectable,
   NotFoundException,
   Optional,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -292,7 +291,8 @@ export class RelationshipVaultService {
     }
 
     if (!dek) {
-      throw new UnauthorizedException('Senha ou código de recuperação incorreto.');
+      // 403, e não 401: 401 é a sessão do aplicativo, e o site pediria a senha da Guilda no lugar
+      throw new ForbiddenException('Senha ou código de recuperação incorreto.');
     }
 
     const { token, expiresAt } = this.openSession(uid, dek, doc.autoLockMinutes ?? 10);
@@ -480,7 +480,7 @@ export class RelationshipVaultService {
     const pending = this.biometricChallenges.get(uid);
     this.biometricChallenges.delete(uid);
     if (!pending || pending.expiresAt < Date.now() || pending.challenge !== dto.challenge.trim()) {
-      throw new UnauthorizedException('Desafio biométrico expirado ou inválido. Tente novamente.');
+      throw new ForbiddenException('Desafio biométrico expirado ou inválido. Tente novamente.');
     }
 
     const doc = (await this.vaultModel
@@ -492,7 +492,7 @@ export class RelationshipVaultService {
     }
     const credentialId = dto.credentialId.trim();
     if (doc.biometricCredentialId !== credentialId) {
-      throw new UnauthorizedException('Credencial biométrica não reconhecida.');
+      throw new ForbiddenException('Credencial biométrica não reconhecida.');
     }
 
     const verification = verifyWebAuthnAssertion({
@@ -504,12 +504,12 @@ export class RelationshipVaultService {
       previousSignCount: doc.biometricSignCount ?? 0,
     });
     if (!verification.valid) {
-      throw new UnauthorizedException(verification.reason);
+      throw new ForbiddenException(verification.reason);
     }
 
     const dek = await unwrapDek(doc.biometricEnvelope, this.biometricWrappingSecret(uid, credentialId));
     if (!dek) {
-      throw new UnauthorizedException('Não foi possível destrancar com biometria. Use sua senha.');
+      throw new ForbiddenException('Não foi possível destrancar com biometria. Use sua senha.');
     }
     if (verification.signCount > (doc.biometricSignCount ?? 0)) {
       await this.vaultModel
