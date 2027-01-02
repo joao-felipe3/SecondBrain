@@ -118,7 +118,7 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue';
 
 // Tela em tela cheia, sem o layout padrão (navegação lateral e cabeçalho)
 definePageMeta({ layout: false });
-import { useRoute } from '#imports';
+import { useRoute, useRouter } from '#imports';
 import ProjectPanel from '~/features/projects/components/ProjectPanel.vue';
 import GrimoireBayShelf from '~/features/projects/components/GrimoireBayShelf.vue';
 import PhoneLibrary from '~/features/projects/components/PhoneLibrary.vue';
@@ -130,52 +130,14 @@ import BookModal from '~/features/projects/components/BookModal.vue';
 import LibraryLights from '~/features/projects/components/LibraryLights.vue';
 import LibraryProps from '~/features/projects/components/LibraryProps.vue';
 import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
+import { useApi } from '~/composables/api';
+import { useProjectStore } from '~/stores/project';
 import { useProjects } from '~/features/projects/composables/useProjects';
 import { useProjectModal } from '~/features/projects/composables/useProjectModal';
 import { useProjectDelete } from '~/features/projects/composables/useProjectDelete';
 import type { Project } from '~/models/Project';
 
 const { isPhone } = usePhoneLayout();
-
-onMounted(() => {
-  // Open project modal if URL contains projectId & focus
-  const route = useRoute();
-  const q = route.query;
-  const projectId = String(q.projectId || '');
-  const focus = String(q.focus || '');
-
-  // Map focus to slide index: project=0, objective=1, wbs=2
-  const focusMap: Record<string, number> = {
-    project: 0,
-    objective: 1,
-    wbs: 2,
-  };
-  const slideIndex = focusMap[focus] ?? 0;
-
-  if (projectId) {
-    const unwatch = watch(projects, async (newVal) => {
-      if (newVal && newVal.length) {
-        const p = newVal.find((pr) => String(pr._id ?? pr.id) === projectId);
-        if (p) {
-          try {
-            const mod = await import('~/composables/api');
-            const { useApi } = mod as typeof import('~/composables/api');
-            const api = useApi(`/projects/${projectId}`);
-            const { data, error } = await api.get<Project>();
-            if (!error && data) {
-              openModal(data, false, slideIndex);
-            } else {
-              openModal(p, false, slideIndex);
-            }
-          } catch (err) {
-            openModal(p, false, slideIndex);
-          }
-        }
-        unwatch();
-      }
-    });
-  }
-});
 
 // Composables
 const { projects, updateProject, removeProject, removeProjectById } = useProjects();
@@ -225,6 +187,30 @@ const viewerProject = computed<Project | null>(() => {
   const id = String(source._id ?? source.id ?? '');
   return projects.value.find((p: Project) => String(p._id ?? p.id ?? '') === id) ?? source;
 });
+
+// Um projeto pedido pelo endereço (busca, nota, tarefa), também com a Biblioteca já aberta
+const route = useRoute();
+const router = useRouter();
+const projectStore = useProjectStore();
+const SLIDE_OF_FOCUS: Record<string, number> = { project: 0, objective: 1, wbs: 2 };
+
+async function openFromLink() {
+  const { projectId, focus, ...query } = route.query;
+  if (!projectId) return;
+  const id = String(projectId);
+  await projectStore.loadProjects();
+  // o endereço volta ao normal: sem isto, pedir o mesmo projeto de novo não abriria nada
+  void router.replace({ query });
+  const known = projects.value.find((p) => String(p._id ?? p.id) === id);
+  if (!known) return;
+  const { data } = await useApi(`/projects/${id}`)
+    .get<Project>()
+    .catch(() => ({ data: null }));
+  isViewerOpen.value = false;
+  openModal(data ?? known, false, SLIDE_OF_FOCUS[String(focus ?? '')] ?? 0);
+}
+watch(() => route.query.projectId, openFromLink);
+onMounted(openFromLink);
 
 // Event handlers
 const onProjectHover = (project: Project | null) => {

@@ -245,6 +245,9 @@
           Nada pedindo atenção agora. É só seguir os próximos passos.
         </p>
 
+        <!-- no celular, elas ficam no índice do tomo -->
+        <LinkedNotes v-if="projectId && !isPhone" kind="project" :id="projectId" />
+
         <details v-if="hasGoals" class="cover-goals">
           <summary>🖋️ Objetivos que você escreveu (a IA usa no planejamento)</summary>
           <GoalsSection
@@ -278,6 +281,7 @@ import { WORK_TYPES, workTypeTitle } from '~/composables/utils/workType';
 import { areaName } from '~/composables/utils/lifeAreas';
 import { useLifeAreas } from '~/composables/useLifeAreas';
 import { getUserId } from '~/composables/utils/userId';
+import LinkedNotes from '~/features/notes/components/LinkedNotes.vue';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
 import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';

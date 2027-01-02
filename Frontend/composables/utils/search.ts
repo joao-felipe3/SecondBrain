@@ -17,6 +17,8 @@ export interface SearchHit {
   score: number;
 }
 
+export const KIND_ICON: Record<SearchKind, string> = { task: '📜', project: '📚', note: '📝' };
+
 export const SEARCH_LIMIT = 12;
 
 /** Minúsculas, sem acento e com espaços simples: a forma em que o texto é comparado. */

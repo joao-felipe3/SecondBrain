@@ -38,7 +38,7 @@
           @mousemove="active = index"
           @click="pick(hit)"
         >
-          <span class="hit-icon" aria-hidden="true">{{ HIT_ICON[hit.kind] }}</span>
+          <span class="hit-icon" aria-hidden="true">{{ KIND_ICON[hit.kind] }}</span>
           <span class="hit-text">
             <span class="hit-title">{{ hit.title }}</span>
             <span class="hit-sub">{{ hit.subtitle }}</span>
@@ -56,16 +56,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
-import {
-  SEARCH_LIMIT,
-  searchEntities,
-  type SearchHit,
-  type SearchKind,
-} from '~/composables/utils/search';
+import { KIND_ICON, SEARCH_LIMIT, searchEntities, type SearchHit } from '~/composables/utils/search';
 import { openNote, useNotes } from '~/composables/useNotes';
 import { closeSearch, handleSearchShortcut, useSearchPalette } from '~/composables/ui/useSearchPalette';
-
-const HIT_ICON: Record<SearchKind, string> = { task: '📜', project: '📚', note: '🪶' };
 
 const router = useRouter();
 const { notes, ensure: ensureNotes } = useNotes();

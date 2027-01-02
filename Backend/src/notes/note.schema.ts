@@ -1,7 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { trackChanges } from '../shared/live/change-feed';
 
-export const NOTE_LIMITS = { title: 200, body: 50_000, tags: 10, tag: 30 } as const;
+export const NOTE_LIMITS = { title: 200, body: 50_000, tags: 10, tag: 30, links: 20 } as const;
+export const NOTE_LINK_KINDS = ['project', 'task', 'note'] as const;
+
+/** Para onde a nota aponta (Fase 17B, item 16). A área fica em `areaId`, porque é uma só. */
+export interface NoteLink {
+  kind: (typeof NOTE_LINK_KINDS)[number];
+  id: string;
+}
 /** Por quanto tempo a nota apagada ainda pode voltar. */
 export const NOTE_TRASH_DAYS = 30;
 
@@ -31,7 +38,10 @@ export class Note {
   @Prop({ type: String, default: null })
   areaId!: string | null;
 
-  /** Só as que vieram da Descarga com projeto têm. */
+  @Prop({ type: [{ _id: false, kind: String, id: String }], default: [] })
+  links!: NoteLink[];
+
+  /** O primeiro projeto de `links`, para a memória da conversa. As notas de antes das ligações só têm este campo. */
   @Prop({ type: String, default: null })
   projectId!: string | null;
 

@@ -3,7 +3,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { DomainEventBus, DomainEvents, NoteChangedEvent } from '../shared/events';
-import { NOTE_LIMITS, Note } from './note.schema';
+import { NOTE_LIMITS, Note, type NoteLink } from './note.schema';
 import type { SaveNoteDto } from './notes.dto';
 
 export interface NoteView {
@@ -14,6 +14,7 @@ export interface NoteView {
   areaId: string | null;
   tags: string[];
   pinned: boolean;
+  links: NoteLink[];
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -114,6 +115,7 @@ export class NotesService {
         ...contentOf(dto),
         tags: cleanTags(dto.tags ?? []),
         pinned: dto.pinned ?? false,
+        ...linked(cleanLinks(dto.links ?? [], id)),
         editor: dto.editor,
         deletedAt: dto.deleted ? new Date() : null,
       });
@@ -127,10 +129,12 @@ export class NotesService {
   }
 
   private async change(stored: Note, dto: SaveNoteDto): Promise<SavedNote | null> {
+    const links = linksOf(stored);
     const next = {
       ...contentOf(dto),
       tags: dto.tags ? cleanTags(dto.tags) : (stored.tags ?? []),
       pinned: dto.pinned ?? stored.pinned ?? false,
+      ...linked(dto.links ? cleanLinks(dto.links, stored._id) : links),
     };
     const sameText = next.title === stored.title && next.body === stored.body;
     // a última gravação foi de outra aba, e quem escreveu agora ainda não a tinha visto
@@ -145,6 +149,7 @@ export class NotesService {
       next.areaId === stored.areaId &&
       next.pinned === Boolean(stored.pinned) &&
       next.tags.join('\n') === (stored.tags ?? []).join('\n') &&
+      next.links.map(linkKey).join() === links.map(linkKey).join() &&
       Boolean(dto.deleted) === Boolean(stored.deletedAt);
     if (same) return { note: toView(stored), other: null };
 
@@ -208,6 +213,7 @@ export const blank = (userId: string, at: Date): Omit<Note, '_id'> => ({
   body: '',
   isPrivate: false,
   areaId: null,
+  links: [],
   projectId: null,
   tags: [],
   pinned: false,
@@ -236,6 +242,26 @@ function cleanTags(tags: string[]): string[] {
   return [...byKey.values()];
 }
 
+const linkKey = ({ kind, id }: NoteLink) => `${kind}:${id}`;
+
+/** Sem repetidas nem a nota apontando para ela mesma. */
+function cleanLinks(links: NoteLink[], noteId: string): NoteLink[] {
+  const byKey = new Map(links.map(({ kind, id }) => [linkKey({ kind, id }), { kind, id }]));
+  byKey.delete(linkKey({ kind: 'note', id: noteId }));
+  return [...byKey.values()];
+}
+
+const linked = (links: NoteLink[]) => ({
+  links,
+  projectId: links.find(({ kind }) => kind === 'project')?.id ?? null,
+});
+
+/** As notas de antes das ligações, e as da Descarga, só têm o projeto. */
+function linksOf({ links, projectId }: Note): NoteLink[] {
+  if (links?.length) return links.map(({ kind, id }) => ({ kind, id }));
+  return projectId ? [{ kind: 'project', id: projectId }] : [];
+}
+
 /** Um relógio adiantado no aparelho não põe a nota no futuro. */
 const writtenAt = ({ at }: SaveNoteDto): Date => new Date(Math.min(Date.parse(at), Date.now()));
 
@@ -247,6 +273,7 @@ const toView = (note: Note): NoteView => ({
   areaId: note.areaId,
   tags: note.tags ?? [],
   pinned: note.pinned ?? false,
+  links: linksOf(note),
   version: note.version,
   createdAt: note.createdAt.toISOString(),
   updatedAt: note.updatedAt.toISOString(),
