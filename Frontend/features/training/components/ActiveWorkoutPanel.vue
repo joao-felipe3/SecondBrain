@@ -226,6 +226,7 @@ import {
   type WorkoutExerciseLog,
   type WorkoutSetLog,
 } from '../training.types';
+import { buildNextSet } from '../trainingSession.utils';
 import WorkoutExerciseCard from './WorkoutExerciseCard.vue';
 
 const props = defineProps<{
@@ -307,23 +308,10 @@ function toggleSetDone(exIdx: number, setIdx: number, restSeconds: number) {
 }
 
 function addSet(exIdx: number) {
-  const ex = props.draft?.exercises[exIdx];
-  if (!props.draft || !ex) return;
-  const prev = ex.sets[ex.sets.length - 1];
-  const nextSet: WorkoutSetLog = {
-    setNumber: ex.sets.length + 1,
-    reps: prev?.reps ?? 10,
-    weightKg: prev?.weightKg ?? 0,
-    rpe: null,
-    rir: null,
-    restSeconds: ex.restSeconds,
-    completed: false,
-    isWarmup: false,
-    notes: '',
-  };
+  if (!props.draft) return;
   emit('update-draft', {
     exercises: props.draft.exercises.map((item, i) =>
-      i === exIdx ? { ...item, sets: [...item.sets, nextSet] } : item,
+      i === exIdx ? { ...item, sets: [...item.sets, buildNextSet(item)] } : item,
     ),
   });
 }

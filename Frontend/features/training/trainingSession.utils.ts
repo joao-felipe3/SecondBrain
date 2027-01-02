@@ -1,6 +1,7 @@
 import { getCurrentInstance, onUnmounted, ref } from 'vue';
 import { newLocalId } from '~/composables/offline/outbox';
 import { phoneHealth, usePhoneHealth, usesMetric } from '~/composables/utils/phoneHealth';
+import { todayDateKeyLocal } from '~/features/home/kitchen.types';
 import type {
   ActiveWorkoutDraft,
   CardioZone,
@@ -135,7 +136,7 @@ export function buildPlannedDraft(session: MicrocycleSession, weekStart: string)
   return {
     clientId: newLocalId(),
     title: session.title,
-    date: todayDateKey(),
+    date: todayDateKeyLocal(),
     kind: session.kind,
     microcycleWeekStart: weekStart,
     microcycleSessionId: session.id,
@@ -162,7 +163,7 @@ export function buildFreestyleDraft(title: string, seedExercises: ExerciseItem[]
   return {
     clientId: newLocalId(),
     title,
-    date: todayDateKey(),
+    date: todayDateKeyLocal(),
     kind: 'hypertrophy',
     microcycleWeekStart: null,
     microcycleSessionId: null,
@@ -217,8 +218,20 @@ export function persistDraft(draft: ActiveWorkoutDraft | null): void {
   }
 }
 
-export function todayDateKey(): string {
-  return new Date().toISOString().slice(0, 10);
+/** A próxima série de um exercício, com a carga e as repetições da última. */
+export function buildNextSet(ex: WorkoutExerciseLog): WorkoutSetLog {
+  const prev = ex.sets[ex.sets.length - 1];
+  return {
+    setNumber: ex.sets.length + 1,
+    reps: prev?.reps ?? 10,
+    weightKg: prev?.weightKg ?? 0,
+    rpe: null,
+    rir: null,
+    restSeconds: ex.restSeconds,
+    completed: false,
+    isWarmup: false,
+    notes: '',
+  };
 }
 
 /** Cronômetro de descanso reutilizável para sessões de treino na academia. */
@@ -226,6 +239,8 @@ export function useTrainingRestTimer() {
   const restTotalSec = ref(0);
   const restRemainingSec = ref(0);
   let restTimer: ReturnType<typeof setInterval> | null = null;
+  // a hora em que o descanso acaba: com o celular bloqueado os segundos param de ser contados, e a hora não
+  let restEndsAt = 0;
 
   function clearRestTimer() {
     if (!restTimer) return;
@@ -238,19 +253,17 @@ export function useTrainingRestTimer() {
     const safe = Math.max(5, Math.min(600, Math.round(seconds)));
     restTotalSec.value = safe;
     restRemainingSec.value = safe;
+    restEndsAt = Date.now() + safe * 1000;
     restTimer = setInterval(() => {
-      if (restRemainingSec.value <= 1) {
-        restRemainingSec.value = 0;
-        clearRestTimer();
-      } else {
-        restRemainingSec.value -= 1;
-      }
+      restRemainingSec.value = Math.max(0, Math.round((restEndsAt - Date.now()) / 1000));
+      if (restRemainingSec.value === 0) clearRestTimer();
     }, 1000);
   }
 
   function addRestSeconds(delta: number) {
     const next = Math.max(0, restRemainingSec.value + delta);
     restRemainingSec.value = next;
+    restEndsAt = Date.now() + next * 1000;
     if (next > restTotalSec.value) restTotalSec.value = next;
     if (next === 0) clearRestTimer();
   }

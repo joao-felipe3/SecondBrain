@@ -1,5 +1,5 @@
 <template>
-  <div class="progress-section-card">
+  <div class="progress-section-card" data-section="pain">
     <h3>🩹 Registro seguro de dor ou desconforto (não diagnostica)</h3>
     <div
       v-if="lastPainGuidance"

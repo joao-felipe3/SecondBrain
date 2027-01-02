@@ -336,7 +336,9 @@ describe('Campo de Treino (Fase 19 Fatia 3)', () => {
     await training.deleteMacrocycle('macro1');
     expect(apiFetch.remove).toHaveBeenCalledWith('/training/macrocycles/macro1');
 
-    apiFetch.post.mockRejectedValueOnce(new Error('Erro na arena'));
+    apiFetch.post.mockRejectedValueOnce(
+      Object.assign(new Error('fetch failed'), { data: { message: 'Erro na arena' } }),
+    );
     const failed = await training.seedCatalog();
     expect(failed).toBeNull();
     expect(training.error.value).toBe('Erro na arena');
