@@ -37,6 +37,7 @@ const ALWAYS = [
   'editar_tarefa',
   'guardar_na_descarga',
   'guardar_resumo',
+  'ligar_estudo',
   'listar_projetos',
   'listar_trilhas',
   'procurar_tarefas',
@@ -560,6 +561,64 @@ describe('Acesso de fora', () => {
       .send({ privacy: { allowAi: false } })
       .expect(200);
     expect((await call(token, 'listar_projetos')).text).not.toContain('trilha');
+  });
+
+  it('liga o estudo a um projeto que já existe: aproveita as tarefas dos capítulos e deixa o resto fora', async () => {
+    const { token } = await newKey('claude');
+    const projeto = 'Livro do mês';
+    await data(token, 'criar_projeto', { nome: projeto, prazo: '2099-01-31' });
+    await data(token, 'criar_tarefa', { nome: 'Capítulo 1', projeto, prazo: '2099-01-02' });
+    await data(token, 'criar_tarefa', { nome: 'Montar o kit', projeto, prazo: '2099-01-05' });
+    // uma etapa antiga do plano não vira módulo
+    const project = await conn.collection('projects').findOne({ name: projeto });
+    await http
+      .post(`/projects/${String(project?._id)}/save-wbs`)
+      .send({ nodes: [{ name: 'Etapa antiga', level: 1, estimatedHours: 20 }] })
+      .expect(201);
+
+    const capitulos = [
+      { nome: 'capitulo 1' },
+      { nome: 'Capítulo 2', minutos: 120, prazo: '2099-01-10', checklist: ['Ler'] },
+      { nome: 'Capítulo 3', minutos: 90, prazo: '2099-01-12' },
+    ];
+    const tasks = () => conn.collection('tasks').countDocuments();
+    const before = await tasks();
+    const wrong = [
+      { projeto, capitulos: [capitulos[1], { nome: 'x', prazo: '2099-02-31' }] },
+      { projeto, capitulos: [capitulos[1], { nome: 'CAPITULO 2' }] },
+      { projeto, capitulos: [] },
+      { projeto: 'Não existe', capitulos },
+      { projeto: 'Cotidiano', capitulos },
+    ];
+    for (const args of wrong) expect((await call(token, 'ligar_estudo', args)).failed).toBe(true);
+    expect(await tasks()).toBe(before);
+
+    const made = await data<{ trilha: { id: string; modulos: { titulo: string }[] } }>(
+      token,
+      'ligar_estudo',
+      { projeto, horasPorSemana: 7, capitulos },
+    );
+    expect(made).toMatchObject({
+      tarefasCriadas: 2,
+      tarefasAproveitadas: 1,
+      tarefasForaDaTrilha: ['Montar o kit'],
+      trilha: {
+        projeto,
+        horasPorSemana: 7,
+        doProjeto: { modulosAcompanhamTarefas: true, mudancasForaDaTrilha: 0 },
+      },
+      privacidade: { usarIA: true },
+    });
+    expect(made.trilha.modulos).toMatchObject([
+      { titulo: 'Capítulo 1' },
+      { titulo: 'Capítulo 2', minutos: 120 },
+      { titulo: 'Capítulo 3', minutos: 90 },
+    ]);
+
+    // com a trilha pronta, ligar de novo é recusado sem criar nada
+    const after = await tasks();
+    expect((await call(token, 'ligar_estudo', { projeto, capitulos })).failed).toBe(true);
+    expect(await tasks()).toBe(after);
   });
 
   it('o que não é pedido do protocolo é recusado, e não há canal de avisos', async () => {

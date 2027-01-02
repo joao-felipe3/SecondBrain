@@ -88,4 +88,6 @@ Requisitos, regras e dúvidas em aberto em [REQUISITOS.md](REQUISITOS.md), na Fa
 - [ ] Resumo e quiz com as notas como fonte principal (18).
 - [ ] Sessão de leitura em etapas (20).
 - [x] Projeto de estudo pelo Claude, com a trilha ligada (31).
+- [x] Estudo ligado pelo Claude a um projeto que já existe (31).
 - [ ] QA: pelo Claude Code, criar um projeto de estudo com capítulos e conferir a trilha no app (31).
+- [ ] QA: ligar o estudo ao projeto "Cristianismo Puro e Simples" e conferir os módulos no app (31).
