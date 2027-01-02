@@ -1,0 +1,212 @@
+/* As peças que as seis páginas do Campo de Treino no celular dividem, sobre o papel da página (PhoneAcademyPaper.css). */
+
+/* ‹ nome › : a semana e o exercício do gráfico */
+.tp-nav {
+  display: grid;
+  flex: none;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background: #fffaf0aa;
+  box-shadow: 0 2px 4px #46280a22;
+  text-align: center;
+}
+.tp-nav > button {
+  height: 48px;
+  color: #9a2413;
+  font-size: 1.35rem;
+  text-align: center;
+}
+.tp-nav > button:disabled {
+  opacity: 0.35;
+}
+.tp-nav strong {
+  display: block;
+  overflow: hidden;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* uma linha de lista que abre a sua folha */
+.tp-rows li {
+  border-bottom: 1px solid #d3b27a88;
+}
+.tp-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 1px;
+  color: inherit;
+  text-align: left;
+}
+.tp-row strong {
+  display: block;
+  font-size: 0.87rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tp-row .tp-go {
+  color: #8a5f2c;
+  font-size: 1.15rem;
+}
+.tp-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #6b3a1e, #331708);
+  box-shadow:
+    0 0 0 1.6px #c99748,
+    0 0 0 2.8px #3a1d0b;
+  color: #ffe2a0;
+}
+
+/* escolhas que quebram a linha */
+.tp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.tp-chips button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #6b3a12;
+  font: 600 0.78rem var(--font-guild-body);
+  text-align: center;
+}
+.tp-chips.is-sliding {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0 -14px;
+  padding: 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tp-chips.is-sliding button {
+  flex: none;
+  border-radius: 99px;
+}
+.tp-chips em {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 500;
+}
+.tp-chips button[aria-pressed='true'],
+.tp-days button[aria-pressed='true'] {
+  border-color: #e5b65c;
+  background: linear-gradient(#9a3524, #6d2014);
+  color: #fdeec6;
+}
+@media (max-width: 380px) {
+  .tp-chips {
+    gap: 6px;
+  }
+  .tp-chips button {
+    padding: 0 8px;
+  }
+  .tp-chips.is-sliding button {
+    padding: 0 12px;
+  }
+}
+
+/* o convite para acrescentar algo */
+.tp-dash {
+  flex: none;
+  min-height: 44px;
+  border: 1.5px dashed #a67e48;
+  border-radius: 12px;
+  color: #7a2416;
+  font: 600 0.84rem var(--font-guild-body);
+  text-align: center;
+}
+
+/* uma dica com desenho à esquerda */
+.tp-tip {
+  display: flex;
+  flex: none;
+  gap: 11px;
+  align-items: center;
+  padding: 9px 11px;
+  border: 1.25px solid #c49a55;
+  border-radius: 10px;
+  background: #efdcae99;
+  font-size: 0.79rem;
+  line-height: 1.38;
+}
+.tp-tip > span,
+.tp-tip > div {
+  flex: 1;
+  min-width: 0;
+}
+.tp-tip > svg {
+  flex: none;
+}
+.tp-tip .lf-plain {
+  min-height: 44px;
+  padding: 0 11px;
+  box-shadow: none;
+  font-size: 0.78rem;
+}
+
+.tp-label {
+  margin-bottom: -6px !important;
+  color: #6d4c2c;
+  font-size: 0.77rem;
+  font-weight: 500;
+}
+.tp-under {
+  margin-top: -6px !important;
+}
+.tp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  --stepper: 62px;
+}
+.tp-trash {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin-right: -8px;
+  color: #8a5f2c;
+}
+.tp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tp-tags li {
+  padding: 3px 10px;
+  border: 1px solid #c9a46a;
+  border-radius: 99px;
+  background: #ead3a0aa;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.lf-go svg {
+  flex: none;
+}
+
+@media (max-height: 780px) {
+  .tp-nav > button {
+    height: 44px;
+  }
+
+  .tp-row {
+    padding: 2px 1px;
+  }
+}

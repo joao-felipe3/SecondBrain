@@ -24,19 +24,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import PhoneAcademyBottom from '~/features/academy/components/PhoneAcademyBottom.vue';
-import type { PickOption } from '../phoneTraining';
+import { plainText, type PickOption } from '../phoneTraining';
 
 const props = defineProps<{ title: string; options: PickOption[]; empty: string }>();
 defineEmits<{ close: []; pick: [option: PickOption] }>();
 
 const search = ref('');
-const plain = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 const shown = computed(() =>
-  props.options.filter((option) => plain(option.name).includes(plain(search.value.trim()))),
+  props.options.filter((option) => plainText(option.name).includes(plainText(search.value))),
 );
 </script>
 

@@ -279,7 +279,7 @@ export function useTrainingSession(onSynced?: () => Promise<unknown> | void) {
       });
       if (result.kept) {
         notice.value = 'Cardio guardado na fila offline — será enviado quando a conexão voltar.';
-        return null;
+        return payload;
       }
       workouts.value = [result.data, ...workouts.value];
       notice.value =
@@ -386,3 +386,5 @@ export function useTrainingSession(onSynced?: () => Promise<unknown> | void) {
     deleteWorkout,
   };
 }
+
+export type TrainingGym = ReturnType<typeof useTrainingSession>;

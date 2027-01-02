@@ -130,11 +130,24 @@ def academy_medals() -> Path:
     )
 
 
-def training_arms() -> Path:
-    """A armadura do gabinete, espelhada: no topo da página do treino ela fica à direita, longe do título."""
-    image = Image.open(ART / 'Day-expandido.webp').convert('RGB').crop((300, 1175, 1260, 1405))
-    target = OUT / 'training-arms.webp'
-    ImageOps.mirror(image).resize((1000, 240), Image.LANCZOS).save(target, quality=76, method=6)
+# o topo de cada página do Campo de Treino: (arte, x, y, largura, espelhar). O desenho fica à direita, longe do título.
+TRAINING_TOPS = {
+    'week': ('city/athenodora-map', 560, 318, 560, False),
+    'plants': ('Evolution-expandido', 2400, 1560, 1230, False),
+    'fire': ('Day-expandido', 2290, 1420, 1080, False),
+    'cycle': ('Evolution-expandido', 640, 1245, 1000, True),
+    'arms': ('Day-expandido', 300, 1175, 960, True),
+    'potions': ('Evolution-expandido', 370, 1265, 1000, True),
+}
+
+
+def training_top(name: str) -> Path:
+    art, x, y, width, mirror = TRAINING_TOPS[name]
+    box = (x, y, x + width, y + round(width * 0.24))
+    image = Image.open(ART / f'{art}.webp').convert('RGB').crop(box)
+    target = OUT / f'training-{name}.webp'
+    image = ImageOps.mirror(image) if mirror else image
+    image.resize((1000, 240), Image.LANCZOS).save(target, quality=76, method=6)
     return target
 
 
@@ -155,7 +168,7 @@ def main() -> None:
         phone_chronicles.cotton(),
         academy_medals(),
         medal_strip('training-medals', TRAINING_MEDALS),
-        training_arms(),
+        *map(training_top, TRAINING_TOPS),
     ):
         print(f'{target.stem}: {target.stat().st_size // 1024} KB')
 

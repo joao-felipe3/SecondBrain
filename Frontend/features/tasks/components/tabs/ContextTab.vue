@@ -16,6 +16,8 @@
     <!-- no celular, esta caixa fica logo na abertura do contrato -->
     <TaskWaitingBox v-if="task && !isPhone" :task="task" />
 
+    <LinkedNotes v-if="taskId && !isHabitTask(task)" kind="task" :id="taskId" />
+
     <section class="context-grid" aria-label="Resumo de contexto">
       <article class="info-card">
         <div class="card-eyebrow">🧭 Origem</div>
@@ -93,6 +95,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import LinkedNotes from '~/features/notes/components/LinkedNotes.vue';
 import TaskLinksPanel from '~/features/progress/components/TaskLinksPanel.vue';
 import LineageTab from '~/features/tasks/components/tabs/LineageTab.vue';
 import ValueContributionIndicator from '~/features/tasks/components/ui/ValueContributionIndicator.vue';
@@ -101,6 +104,7 @@ import { repeatLabel } from '~/composables/utils/repeat';
 import { isWaiting } from '~/composables/utils/waiting';
 import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import TaskWaitingBox from '~/features/tasks/components/panels/TaskWaitingBox.vue';
+import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import type { Project } from '~/models/Project';
 import type { TaskLike } from '~/models/Task';
 import { useTaskStore } from '~/stores/task';

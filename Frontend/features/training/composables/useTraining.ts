@@ -137,9 +137,24 @@ export function useTraining() {
         created,
         ...macrocycles.value.map((m) => (created.active ? { ...m, active: false } : m)),
       ];
-      notice.value = `Macrociclo "${created.title}" criado.`;
+      notice.value = `Ciclo "${created.title}" criado.`;
     }
     return created;
+  }
+
+  /** Volta a seguir um ciclo guardado: só um fica ativo por vez, e é dele que a semana tira o peso. */
+  async function activateMacrocycle(id: string) {
+    notice.value = null;
+    const updated = await run(busy, 'Não foi possível ativar este ciclo.', () =>
+      patch<MacrocycleItem>(`/training/macrocycles/${encodeURIComponent(id)}`, { active: true }),
+    );
+    if (updated) {
+      macrocycles.value = macrocycles.value.map((m) =>
+        m.id === updated.id ? updated : { ...m, active: false },
+      );
+      await loadWeek(weekStart.value);
+    }
+    return updated;
   }
 
   async function deleteMacrocycle(id: string) {
@@ -161,7 +176,7 @@ export function useTraining() {
     if (updated) {
       macrocycles.value = macrocycles.value.map((m) => (m.id === updated.id ? updated : m));
       await loadWeek(weekStart.value);
-      notice.value = 'Mesociclo adicionado com semanas e semana leve planejadas.';
+      notice.value = 'Bloco adicionado, com as semanas planejadas.';
     }
     return updated;
   }
@@ -303,6 +318,7 @@ export function useTraining() {
     updateExercise,
     deleteExercise,
     createMacrocycle,
+    activateMacrocycle,
     deleteMacrocycle,
     addMesocycle,
     updateMesocycleWeek,
@@ -315,3 +331,5 @@ export function useTraining() {
     markRestDayDone,
   };
 }
+
+export type Training = ReturnType<typeof useTraining>;

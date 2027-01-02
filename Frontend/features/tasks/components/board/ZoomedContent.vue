@@ -221,7 +221,7 @@ const isTypingTarget = (target: EventTarget | null) => {
 };
 
 const handleKeydown = (e: KeyboardEvent) => {
-  if (isTypingTarget(e.target)) return;
+  if (isTypingTarget(e.target) || document.querySelector('.v-overlay--active')) return;
   if (e.key === 'ArrowRight') {
     e.preventDefault();
     nextTab();

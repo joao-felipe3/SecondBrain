@@ -131,7 +131,9 @@ import {
   isHabitTask,
   type KanbanColumnStatus,
 } from '~/features/tasks/composables/kanbanRules';
+import { useNotes } from '~/composables/useNotes';
 import { playTask } from '~/composables/usePlayTask';
+import { notesLinkedTo } from '~/composables/utils/notes';
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { isWaiting } from '~/composables/utils/waiting';
 import type { LineageNavigation, TaskLike } from '~/models/Task';
@@ -172,6 +174,13 @@ const checklistCount = computed(() =>
   Array.isArray(props.task.checklist) ? props.task.checklist.length : 0,
 );
 
+const { notes, ensure: ensureNotes } = useNotes();
+void ensureNotes();
+const noteCount = computed(() => {
+  const id = String(props.task._id ?? props.task.id ?? '');
+  return id ? notesLinkedTo(notes.value, { kind: 'task', id }).length : 0;
+});
+
 const tabs = computed<ContractTab[]>(() => [
   { id: 'geral', label: 'Geral' },
   ...(helpOf(props.task) ? [{ id: 'start', label: 'Começar', component: StartHelpTab }] : []),
@@ -182,7 +191,12 @@ const tabs = computed<ContractTab[]>(() => [
     component: ChecklistTab,
   },
   { id: 'pert', label: 'PERT', component: PertTab },
-  { id: 'context', label: 'Contexto', component: ContextTab },
+  {
+    id: 'context',
+    label: 'Contexto',
+    badge: noteCount.value ? `📝${noteCount.value}` : undefined,
+    component: ContextTab,
+  },
   ...(!props.create && isHabitTask(props.task)
     ? [
         { id: 'timeline', label: 'Linha', component: HabitTimelineTab },

@@ -9,7 +9,7 @@ import { editRead } from '~/composables/offline/readCache';
 import { notify } from '~/composables/ui/useNotice';
 import { isTypingTarget } from '~/composables/ui/useSearchPalette';
 import { offerUndo } from '~/composables/ui/useUndo';
-import { noteSummary, type Note } from '~/composables/utils/notes';
+import { noteSummary, type Note, type NoteLink } from '~/composables/utils/notes';
 
 const PATH = '/notes';
 const pathOf = (id: string) => `${PATH}/${id}`;
@@ -34,6 +34,8 @@ interface NoteChange {
   areaId: string | null;
   tags: string[];
   pinned: boolean;
+  /** Falta no que uma versão antiga do app deixou à espera de envio. */
+  links?: NoteLink[];
   base: number;
   editor: string;
   at: string;
@@ -55,6 +57,7 @@ const all = computed(() => {
       areaId: change.areaId,
       tags: change.tags,
       pinned: change.pinned,
+      links: change.links ?? byId.get(id)?.links,
       version: change.base,
       createdAt: byId.get(id)?.createdAt ?? change.at,
       updatedAt: change.at,
@@ -113,6 +116,7 @@ function save(note: Note, deleted = false): Promise<void> {
     areaId: note.areaId,
     tags: note.tags ?? [],
     pinned: note.pinned ?? false,
+    links: note.links,
     base: note.version,
     editor: CLIENT_ID,
     at: new Date().toISOString(),
@@ -162,7 +166,11 @@ export function openNotes() {
   isOpen.value = true;
 }
 
-export function newNote() {
+export const newNote = () => startNote();
+/** Uma nota nova que já nasce ligada ao projeto ou à tarefa de onde foi pedida. */
+export const newLinkedNote = (link: NoteLink) => startNote([link]);
+
+function startNote(links: NoteLink[] = []) {
   const at = new Date().toISOString();
   opened.value = {
     id: newLocalId(),
@@ -172,6 +180,7 @@ export function newNote() {
     areaId: null,
     tags: [],
     pinned: false,
+    links,
     version: 0,
     createdAt: at,
     updatedAt: at,

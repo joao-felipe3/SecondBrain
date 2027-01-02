@@ -3,6 +3,12 @@
 // A tela monta os elementos a partir daqui e nunca trata o texto como HTML.
 import { normalizeText } from './search';
 
+/** Para onde a nota aponta. A área fica em `areaId`, porque é uma só. */
+export interface NoteLink {
+  kind: 'project' | 'task' | 'note';
+  id: string;
+}
+
 export interface Note {
   id: string;
   title: string;
@@ -12,6 +18,7 @@ export interface Note {
   /** Faltam na lista guardada no aparelho por uma versão antiga do app. */
   tags?: string[];
   pinned?: boolean;
+  links?: NoteLink[];
   /** 0: ainda não chegou ao servidor. */
   version: number;
   createdAt: string;
@@ -19,7 +26,7 @@ export interface Note {
   deletedAt: string | null;
 }
 
-export const NOTE_LIMITS = { title: 200, body: 50_000, tags: 10, tag: 30 } as const;
+export const NOTE_LIMITS = { title: 200, body: 50_000, tags: 10, tag: 30, links: 20 } as const;
 export const NOTE_TRASH_DAYS = 30;
 
 export interface NoteSpan {
@@ -246,6 +253,31 @@ export function addTag(tags: string[], raw: string): string[] {
   if (!tag || tags.length >= NOTE_LIMITS.tags) return tags;
   return tags.some((own) => tagKey(own) === tagKey(tag)) ? tags : [...tags, tag];
 }
+
+const sameLink = (a: NoteLink, b: NoteLink) => a.kind === b.kind && a.id === b.id;
+
+export const hasLink = ({ links = [] }: Pick<Note, 'links'>, link: NoteLink): boolean =>
+  links.some((own) => sameLink(own, link));
+
+/** As notas que apontam para este projeto, tarefa ou nota. */
+export const notesLinkedTo = (notes: readonly Note[], link: NoteLink): Note[] =>
+  notes.filter((note) => hasLink(note, link));
+
+const TASK_NAME_MAX = 140;
+
+/** O trecho como tarefa: a primeira linha dá o nome e, se sobrar texto, ele vai inteiro para a descrição. */
+export function taskFromText(text: string): { name: string; description?: string } | null {
+  const lines = readNote(text).filter((line) => plain(line));
+  const first = lines[0] && plain(lines[0]);
+  if (!first) return null;
+  if (lines.length === 1 && first.length <= TASK_NAME_MAX) return { name: first };
+  const name = first.length > TASK_NAME_MAX ? `${first.slice(0, TASK_NAME_MAX - 1).trimEnd()}…` : first;
+  return { name, description: lines.map(preview).join('\n') };
+}
+
+/** O que está escolhido no campo de escrever; sem nada escolhido, a linha do cursor. */
+export const pickedText = (body: string, start: number, end: number): string =>
+  start === end ? body.slice(lineStart(body, start), lineEnd(body, end)) : body.slice(start, end);
 
 export function toggleCheck(body: string, line: number): string {
   const lines = body.split('\n');

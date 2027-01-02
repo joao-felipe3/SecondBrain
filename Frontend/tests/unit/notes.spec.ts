@@ -76,6 +76,7 @@ beforeEach(() => {
   request.mockImplementation(async (path: string, options: any = {}) => {
     if (!server.up) throw toApiError(new Error('fetch failed'));
     if (path === '/life-areas') return [{ id: 'a1', name: 'Casa' }];
+    if (!path.startsWith('/notes')) return [];
     const all = [...server.notes.values()];
     if (path === '/notes') return all.filter((n) => !n.deletedAt);
     if (path === '/notes/trash') return all.filter((n) => n.deletedAt);

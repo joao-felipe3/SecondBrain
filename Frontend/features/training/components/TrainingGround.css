@@ -301,7 +301,7 @@
   font-size: 0.84rem;
 }
 
-/* ---------- celular: o aviso da tela principal e as ferramentas que ainda usam o visual do computador ---------- */
+/* ---------- celular: o aviso do que foi guardado ou falhou ---------- */
 .training-note {
   position: fixed;
   top: calc(56px + env(safe-area-inset-top, 0px));
@@ -327,12 +327,4 @@
   border-color: #b33a24;
   background: #f6d6c4;
   color: #6d1a0e;
-}
-
-.training-tool .leaf-paper {
-  background:
-    linear-gradient(#2c1a0fee, #1e110aee),
-    url(/imagens/phone/plank.webp) center / 300px;
-  box-shadow: none;
-  color: #f4ead6;
 }

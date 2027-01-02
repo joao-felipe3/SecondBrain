@@ -9,11 +9,12 @@
 import {
   partnerLayers,
   type PartnerCharacter,
+  type PartnerPicture,
 } from '~/features/adventure/composables/usePartnerCharacter';
 
 defineProps<{
   partner: Pick<PartnerCharacter, 'art' | 'wearing'>;
-  part: 'avatar' | 'face' | 'portrait';
+  part: PartnerPicture;
 }>();
 </script>
 

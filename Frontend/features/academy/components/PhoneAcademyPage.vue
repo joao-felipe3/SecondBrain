@@ -29,7 +29,20 @@
 <script lang="ts">
 /** os recortes para o topo (scripts/phone-art.py): os do salão e, com o nome inteiro, os de outra sala */
 export type LeafArt =
-  'book' | 'map' | 'books' | 'sage' | 'scrolls' | 'quill' | 'window' | 'owl' | 'training-arms';
+  | 'book'
+  | 'map'
+  | 'books'
+  | 'sage'
+  | 'scrolls'
+  | 'quill'
+  | 'window'
+  | 'owl'
+  | 'training-week'
+  | 'training-plants'
+  | 'training-fire'
+  | 'training-cycle'
+  | 'training-arms'
+  | 'training-potions';
 </script>
 
 <script setup lang="ts">
