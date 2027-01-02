@@ -7,6 +7,8 @@ export interface PaceForecast {
   doneHours: number;
   remainingHours: number;
   weeklyPlanned: number;
+  /** Horas por semana que as revisões dos cartões da Academia ocupam. */
+  reviewWeekly?: number;
   weeklyActual: number | null;
   deadline: string | null;
   finishAtPlannedPace: string | null;
@@ -75,7 +77,10 @@ export function forecastSentence(f: PaceForecast): string {
   const finish = useActual ? f.finishAtActualPace : f.finishAtPlannedPace;
   const slack = useActual ? f.slackWeeksActual : f.slackWeeksPlanned;
   const which = useActual ? 'No seu ritmo real' : 'No ritmo planejado';
-  return `${which} (${fmtNum(pace)}h/semana) você termina em ${formatDateBr(finish)}: ${slackText(slack)}.`;
+  // o ritmo real já é só o que andou no projeto; no planejado, as revisões saem das horas da semana
+  const review =
+    !useActual && f.reviewWeekly ? `, com ${fmtNum(f.reviewWeekly)}h delas em revisão de cartões` : '';
+  return `${which} (${fmtNum(pace)}h/semana${review}) você termina em ${formatDateBr(finish)}: ${slackText(slack)}.`;
 }
 
 /** Situação da onda atual: atraso dela empurra todas as seguintes. */

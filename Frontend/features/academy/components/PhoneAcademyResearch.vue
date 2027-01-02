@@ -103,6 +103,20 @@
       </div>
     </template>
 
+    <section v-if="trackProject?.materials.length" class="deep">
+      <h3 class="lf-heading">Do projeto</h3>
+      <ul class="lf-list">
+        <li v-for="item in trackProject.materials" :key="item.id">
+          <a v-if="item.url" class="lf-item" :href="item.url" target="_blank" rel="noopener noreferrer">
+            <strong>{{ item.name }} ↗</strong>
+          </a>
+          <span v-else class="lf-item">
+            <strong>{{ item.name }}</strong>
+          </span>
+        </li>
+      </ul>
+    </section>
+
     <section class="deep">
       <h3 class="lf-heading">Pesquisa profunda</h3>
       <div class="lf-box">
@@ -197,6 +211,7 @@ import {
   type StudyResource,
   type StudyResourceKind,
   type StudyTrack,
+  type TrackProject,
 } from '../academy.types';
 import { useLinkDraft, webAllowedIn } from '../composables/useAcademyDrafts';
 import PhoneAcademyBottom from './PhoneAcademyBottom.vue';
@@ -213,6 +228,7 @@ const props = defineProps<{
   curating: boolean;
   researching: boolean;
   saving: boolean;
+  trackProject?: TrackProject | null;
 }>();
 const emit = defineEmits<{
   close: [];

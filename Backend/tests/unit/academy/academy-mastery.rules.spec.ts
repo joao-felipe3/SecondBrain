@@ -82,6 +82,7 @@ function makeTrack(): StudyTrackResponse {
     currentBackground: '',
     weeklyHours: 5,
     projectId: null,
+    projectSkips: [],
     status: 'active',
     tutor: { ...DEFAULT_TUTOR_CONFIG, name: 'Arquimedes' },
     privacy: { ...DEFAULT_STUDY_PRIVACY },

@@ -206,6 +206,13 @@
           {{ projectId ? 'Não foi possível calcular a situação do projeto agora.' : '' }}
         </p>
 
+        <StudyProjectPanel
+          v-if="projectId"
+          :project-id="projectId"
+          :active="active"
+          @changed="studyChanged"
+        />
+
         <ProjectCyclePanel v-if="projectId" :project-id="projectId" @changed="emit('project-changed')" />
       </template>
     </v-sheet>
@@ -280,6 +287,7 @@ import { useLifeAreas } from '~/composables/useLifeAreas';
 import { getUserId } from '~/composables/utils/userId';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
+import StudyProjectPanel from '~/features/academy/components/StudyProjectPanel.vue';
 import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';
 import {
   currentWaveText,
@@ -293,7 +301,7 @@ import type { RiskBoard } from '~/features/projects/composables/useRisks';
 import type { JourneyBalance } from '~/features/projects/composables/useJourneyBalance';
 import { buildAttention, type ChapterId } from '~/features/projects/composables/useProjectToday';
 import type { Project } from '~/models/Project';
-import { projectDataVersion } from '~/features/projects/composables/useStudySession';
+import { projectDataVersion, touchProjectData } from '~/features/projects/composables/useStudySession';
 
 const NEXT_STEPS_SHOWN = 3;
 const STATUS = [
@@ -349,6 +357,12 @@ watch(
 function emitField(field: string, value: unknown) {
   Object.assign(local, { [field]: value });
   emit('update-field', field, value);
+}
+
+/** ligar ou soltar a trilha muda o tipo de trabalho e a previsão */
+function studyChanged() {
+  emit('project-changed');
+  touchProjectData();
 }
 
 const inputValue = (event: Event) => (event.target as HTMLInputElement).value;

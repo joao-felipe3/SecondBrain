@@ -6,6 +6,7 @@ import type {
   TaskPostponedEvent,
   TaskProgressUpdatedEvent,
   TaskRecurringSkippedEvent,
+  TaskReopenedEvent,
   TaskStatusMovedEvent,
   TaskUpdatedEvent,
 } from './task.events';
@@ -39,6 +40,7 @@ import type { NoteChangedEvent } from './note.events';
 import type { InterventionOpenedEvent } from './intervention.events';
 import type { StudyRewardedEvent, StudySessionLoggedEvent } from './study.events';
 import type { HealthMealCompletedEvent, HealthPlanActionEvent } from './health.events';
+import type { ProjectDeletedEvent } from './project.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -47,6 +49,7 @@ import type { HealthMealCompletedEvent, HealthPlanActionEvent } from './health.e
 export const DomainEvents = {
   TaskCreated: 'task.created',
   TaskCompleted: 'task.completed',
+  TaskReopened: 'task.reopened',
   TaskStatusMoved: 'task.status_moved',
   TaskUpdated: 'task.updated',
   TaskDeleted: 'task.deleted',
@@ -80,6 +83,7 @@ export const DomainEvents = {
   StudyRewarded: 'study.rewarded',
   HealthMealCompleted: 'health.meal_completed',
   HealthPlanAction: 'health.plan_action',
+  ProjectDeleted: 'project.deleted',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -88,6 +92,7 @@ export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
 export interface DomainEventMap {
   'task.created': TaskCreatedEvent;
   'task.completed': TaskCompletedEvent;
+  'task.reopened': TaskReopenedEvent;
   'task.status_moved': TaskStatusMovedEvent;
   'task.updated': TaskUpdatedEvent;
   'task.deleted': TaskDeletedEvent;
@@ -121,6 +126,7 @@ export interface DomainEventMap {
   'study.rewarded': StudyRewardedEvent;
   'health.meal_completed': HealthMealCompletedEvent;
   'health.plan_action': HealthPlanActionEvent;
+  'project.deleted': ProjectDeletedEvent;
 }
 
 /**

@@ -69,6 +69,9 @@
               {{ proj.name }}
             </option>
           </select>
+          <small v-if="unlinks">
+            Os módulos deixam de acompanhar as tarefas do projeto de antes. Nada é apagado.
+          </small>
         </label>
       </div>
 
@@ -204,6 +207,12 @@ const form = reactive({
 });
 
 const autoPlan = ref(true);
+/** trocar o projeto solta os módulos das tarefas dele */
+const unlinks = computed(
+  () =>
+    (form.projectId || null) !== (props.track?.projectId ?? null) &&
+    Boolean(props.track?.modules.some((mod) => mod.link)),
+);
 
 const canSubmit = computed(() => form.title.trim().length > 0 && form.topic.trim().length > 0);
 

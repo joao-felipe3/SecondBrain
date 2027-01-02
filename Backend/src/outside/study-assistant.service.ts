@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AcademyFlashcardsService } from '../academy/academy-flashcards.service';
 import type { StudySummaryDepth } from '../academy/academy-study.rules';
+import { MAX_TRACK_MODULES } from '../academy/academy.rules';
 import { AcademyService, type StudyTrackResponse } from '../academy/academy.service';
 import { ProjectRepository } from '../projects/repositories/project.repository';
 import { pick, plain } from './names.util';
@@ -9,7 +10,7 @@ export const STUDY_LIMITS = {
   trackName: 140,
   topic: 180,
   goal: 400,
-  /** O mesmo teto da tela que reordena os módulos. */
+  /** Por vez. */
   modules: 50,
   moduleTitle: 160,
   moduleSummary: 400,
@@ -153,7 +154,7 @@ export class StudyAssistantService {
 
   async addModules(userId: string, trackId: string, modules: NewModule[]) {
     const track = await this.trackById(userId, trackId);
-    const free = STUDY_LIMITS.modules - track.modules.length;
+    const free = MAX_TRACK_MODULES - track.modules.length;
     if (modules.length > free) {
       throw new BadRequestException(`Cabem mais ${Math.max(0, free)} módulos nesta trilha.`);
     }

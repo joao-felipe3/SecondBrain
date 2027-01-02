@@ -30,18 +30,18 @@ export interface PaceTask {
   waveNumber?: number;
 }
 
-/** Horas de estudo registradas à mão num pacote, fora das tarefas */
+/** Horas de estudo registradas num pacote, à mão ou na Academia, fora das tarefas */
 export interface PackageSession {
   packageId: string;
   hours: number;
 }
 
-/** Dos registros de progresso, só as sessões manuais ligadas a um pacote (as outras vêm de tarefas) */
+/** Dos registros de progresso, só as sessões ligadas a um pacote (as outras vêm de tarefas) */
 export function packageSessions(
   entries: Array<{ source?: string; wbsNodeId?: string; completedHours?: number }>,
 ): PackageSession[] {
   return entries
-    .filter((e) => e.source === 'manual' && !!e.wbsNodeId)
+    .filter((e) => (e.source === 'manual' || e.source === 'academy') && !!e.wbsNodeId)
     .map((e) => ({ packageId: String(e.wbsNodeId), hours: Number(e.completedHours) || 0 }));
 }
 
@@ -78,6 +78,8 @@ export interface PaceForecast {
   doneHours: number;
   remainingHours: number;
   weeklyPlanned: number;
+  /** dessas horas, quantas as revisões dos cartões ocupam (projeto de estudo); o resto é trabalho novo */
+  reviewWeekly: number;
   /** horas/semana reais nas últimas 4 semanas (null sem histórico) */
   weeklyActual: number | null;
   deadline: string | null;
@@ -143,15 +145,17 @@ export function buildPaceForecast(input: {
   progress: PaceProgressEntry[];
   waves: PaceWave[];
   sessions?: PackageSession[];
+  reviewWeekly?: number;
 }): PaceForecast {
   const { now, deadline, packages, tasks, progress, waves } = input;
   const weeklyPlanned = Math.max(0, Number(input.weeklyPlanned) || 0);
+  const reviewWeekly = Math.max(0, input.reviewWeekly ?? 0);
   const work = remainingWork(packages, tasks, input.sessions);
   const weeklyActual = actualWeeklyPace(progress, now);
 
   const finishAt = (pace: number | null) =>
     pace && pace > 0 ? new Date(now.getTime() + (work.remainingHours / pace) * MS_PER_WEEK) : null;
-  const finishPlanned = finishAt(weeklyPlanned);
+  const finishPlanned = finishAt(weeklyPlanned - reviewWeekly);
   const finishActual = finishAt(weeklyActual);
   const validDeadline = deadline && !Number.isNaN(deadline.getTime()) ? deadline : null;
   const slack = (finish: Date | null) =>
@@ -165,7 +169,7 @@ export function buildPaceForecast(input: {
   const requiredWeekly =
     weeksLeft !== null && work.remainingHours > 0
       ? weeksLeft > 0
-        ? roundTo(work.remainingHours / weeksLeft)
+        ? roundTo(work.remainingHours / weeksLeft + reviewWeekly)
         : null
       : weeksLeft !== null
         ? 0
@@ -196,6 +200,7 @@ export function buildPaceForecast(input: {
     doneHours: roundTo(work.doneHours),
     remainingHours: roundTo(work.remainingHours),
     weeklyPlanned,
+    reviewWeekly,
     weeklyActual,
     deadline: validDeadline ? iso(validDeadline) : null,
     finishAtPlannedPace: finishPlanned ? iso(finishPlanned) : null,

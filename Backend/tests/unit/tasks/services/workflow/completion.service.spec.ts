@@ -45,6 +45,41 @@ describe('TasksCompletionService', () => {
     service = module.get<TasksCompletionService>(TasksCompletionService);
   });
 
+  describe('reopen', () => {
+    it('devolve a tarefa ao mural com o que ela rendeu, e avisa', async () => {
+      tasks.seed({
+        id: validTaskId,
+        isConcluded: true,
+        status: 'done',
+        pomodorosDid: 4,
+        pomodorosPlanned: 4,
+        project: validProjectId,
+      });
+
+      await service.reopen(validTaskId);
+
+      expect(tasks.get(validTaskId)).toMatchObject({
+        isConcluded: false,
+        status: 'doing',
+        pomodorosDid: 4,
+      });
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'task.reopened',
+        expect.objectContaining({ projectId: validProjectId }),
+      );
+    });
+
+    it('não mexe na aberta e recusa a que se repete', async () => {
+      const [open] = tasks.seed({ id: validTaskId, status: 'todo' });
+      expect(await service.reopen(validTaskId)).toEqual(open);
+
+      const habit = new Types.ObjectId().toString();
+      tasks.seed({ id: habit, isConcluded: true, parentRecurringId: validTaskId });
+      await expect(service.reopen(habit)).rejects.toThrow('não pode ser reaberta');
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+    });
+  });
+
   describe('markAsConcluded', () => {
     it('deve rejeitar ID invalido', async () => {
       await expect(service.markAsConcluded('invalid-id')).rejects.toThrow(BadRequestException);

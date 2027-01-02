@@ -73,6 +73,10 @@
         </button>
       </div>
 
+      <p v-if="trackProject" class="academy-notice">
+        <AcademyProjectLine :info="trackProject" />
+      </p>
+
       <form v-if="showAddForm" class="academy-inline-form" @submit.prevent="submitModule">
         <input
           v-model="newMod.title"
@@ -138,6 +142,9 @@
 
           <div v-show="openId === mod.id" class="academy-module-open">
             <p v-if="mod.summary" class="academy-module-summary">{{ mod.summary }}</p>
+            <p v-if="mod.link" class="academy-module-summary is-linked">
+              {{ linkText(mod, trackProject) }}
+            </p>
 
             <ul v-if="mod.objectives.length" class="academy-objectives">
               <li v-for="obj in mod.objectives" :key="obj">{{ obj }}</li>
@@ -216,12 +223,15 @@ import {
   MODULE_STATUS_LABELS,
   PREREQUISITE_STATUS_LABELS,
   formatStudyDuration,
+  linkText,
   type AddStudyModulePayload,
   type PrerequisiteStatus,
   type StudyModuleStatus,
   type StudyTrack,
+  type TrackProject,
 } from '../academy.types';
 import { movedModuleIds, useModuleDraft } from '../composables/useAcademyDrafts';
+import AcademyProjectLine from './AcademyProjectLine.vue';
 
 const PREREQ_KEYS: readonly PrerequisiteStatus[] = ['needs-warmup', 'known', 'skipped'];
 
@@ -229,6 +239,7 @@ const props = defineProps<{
   track: StudyTrack;
   saving: boolean;
   planNotice: string | null;
+  trackProject?: TrackProject | null;
 }>();
 
 const emit = defineEmits<{

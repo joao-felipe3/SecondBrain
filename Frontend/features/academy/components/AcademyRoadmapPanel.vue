@@ -80,6 +80,7 @@
         :planning="planning"
         :plan-notice="planNotice"
         :first-open-id="fromRoad"
+        :track-project="trackProject"
         @close="closeSheet"
         @plan="$emit('plan')"
         @add-module="$emit('add-module', $event)"
@@ -99,6 +100,7 @@
         :curating="curating"
         :researching="researching"
         :saving="saving"
+        :track-project="trackProject"
         @close="closeSheet"
         @select-module="selectedModuleId = $event"
         @curate="$emit('curate', $event)"
@@ -168,6 +170,7 @@
             :track="track"
             :saving="saving"
             :plan-notice="planNotice"
+            :track-project="trackProject"
             @add-module="$emit('add-module', $event)"
             @update-module="(modId, status) => $emit('update-module', modId, status)"
             @remove-module="$emit('remove-module', $event)"
@@ -186,6 +189,7 @@
             :curating="curating"
             :researching="researching"
             :saving="saving"
+            :track-project="trackProject"
             @select-module="selectedModuleId = $event"
             @curate="$emit('curate', $event)"
             @add-resource="(modId, payload) => $emit('add-resource', modId, payload)"
@@ -259,6 +263,7 @@ import {
   type StudyModuleStatus,
   type StudySummaryDepth,
   type StudyTrack,
+  type TrackProject,
   type TutorMessage,
 } from '../academy.types';
 import type { TutorQuestion } from '../composables/useAcademyDrafts';
@@ -286,6 +291,7 @@ import PhoneAcademyTutor from './PhoneAcademyTutor.vue';
 const props = defineProps<{
   track: StudyTrack;
   linkedProjectName: string | null;
+  trackProject: TrackProject | null;
   saving: boolean;
   planning: boolean;
   curating: boolean;

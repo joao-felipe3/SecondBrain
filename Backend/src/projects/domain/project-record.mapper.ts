@@ -38,6 +38,7 @@ export const PROJECT_FIELDS: readonly string[] = [
   'githubRepo',
   'narrativeMode',
   'workType',
+  'studyDeclined',
   'areaId',
   'smartObjective',
   'shortTermGoal',
@@ -113,6 +114,7 @@ export function toProjectCore(raw: Raw): ProjectCoreContext {
     githubRepo: textOf(raw.githubRepo),
     narrativeMode: raw.narrativeMode === 'training-arc' ? 'training-arc' : 'journey',
     workType: workTypeOf(raw.workType),
+    studyDeclined: raw.studyDeclined === true ? true : undefined,
     areaId: textOf(raw.areaId) || undefined,
   });
 }

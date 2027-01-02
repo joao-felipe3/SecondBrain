@@ -41,6 +41,7 @@
         :key="activeTrack.id"
         :track="activeTrack"
         :linked-project-name="linkedProjectName"
+        :track-project="trackProject"
         :saving="saving"
         :planning="planning"
         :curating="curating"
@@ -119,10 +120,13 @@ import type {
   StudyTrackPayload,
 } from '../academy.types';
 import { useAcademy } from '../composables/useAcademy';
+import { useTrackProject } from '../composables/useStudyProject';
 import AcademyRoadmapPanel from './AcademyRoadmapPanel.vue';
 import AcademyShelf from './AcademyShelf.vue';
 import AcademyTrackForm from './AcademyTrackForm.vue';
 import PhoneAcademyTop from './PhoneAcademyTop.vue';
+
+const props = withDefaults(defineProps<{ firstTrackId?: string }>(), { firstTrackId: '' });
 
 interface ProjectOptionRaw {
   _id?: string;
@@ -171,6 +175,8 @@ const {
   askTutor,
   clearMessages,
 } = useAcademy();
+if (props.firstTrackId) activeTrackId.value = props.firstTrackId;
+const { trackProject, reload: reloadTrackProject } = useTrackProject(activeTrack);
 
 const ART = '/imagens/academy/academia-salao.webp';
 const { get } = useApiFetch();
@@ -223,7 +229,7 @@ async function onGeneratePlan() {
     (await askConfirm({
       title: 'Replanejar o roteiro?',
       message:
-        'Ficam os módulos concluídos, em andamento ou com links, resumos, notas, cartões ou quizzes. Os que ainda não têm nada podem ser trocados, inclusive os criados à mão.',
+        'Ficam os módulos do projeto, os concluídos, os em andamento e os que têm links, resumos, notas, cartões ou quizzes. Os que ainda não têm nada podem ser trocados, inclusive os criados à mão.',
       confirmText: 'Replanejar',
     }));
   if (ok) await generatePlan(track.id, true);
@@ -234,7 +240,9 @@ async function onRemoveTrack() {
   if (!track) return;
   const ok = await askConfirm({
     title: 'Excluir a trilha?',
-    message: `"${track.title}" sai da estante com o roteiro, os links, os resumos e os cartões dela. Não dá para desfazer.`,
+    message: `"${track.title}" sai da estante com o roteiro, os links, os resumos e os cartões dela. Não dá para desfazer.${
+      track.modules.some((mod) => mod.link) ? ' As tarefas do projeto continuam lá.' : ''
+    }`,
     confirmText: 'Excluir',
     danger: true,
   });
@@ -294,6 +302,8 @@ async function onResumeDeepResearch() {
 async function onRefreshTrack() {
   if (!activeTrack.value) return;
   await refreshTrack(activeTrack.value.id);
+  // a sessão de agora há pouco já entrou no tempo do projeto
+  await reloadTrackProject();
 }
 
 async function onGenerateSummary(moduleId: string, depth: StudySummaryDepth) {

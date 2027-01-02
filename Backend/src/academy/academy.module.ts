@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AIModule } from '../ai/ai.module';
 import { GamificationModule } from '../gamification/gamification.module';
+import { PomodoroModule } from '../pomodoro/pomodoro.module';
+import { ProjectsModule } from '../projects/projects.module';
+import { SettingsModule } from '../settings/settings.module';
+import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { TasksModule } from '../tasks/tasks.module';
 import { AcademyController } from './academy.controller';
 import { AcademyFlashcardsService } from './academy-flashcards.service';
 import { AcademyFocusController } from './academy-focus.controller';
@@ -10,6 +15,10 @@ import { AcademyMasteryController } from './academy-mastery.controller';
 import { AcademyMasteryService } from './academy-mastery.service';
 import { AcademyPlannerService } from './academy-planner.service';
 import { AcademyPracticeController } from './academy-practice.controller';
+import { AcademyProjectController } from './academy-project.controller';
+import { AcademyProjectListener } from './academy-project.listener';
+import { AcademyProjectProgressService } from './academy-project-progress.service';
+import { AcademyProjectService } from './academy-project.service';
 import { AcademyQuizService } from './academy-quiz.service';
 import { AcademyResearchService } from './academy-research.service';
 import { AcademyService } from './academy.service';
@@ -24,6 +33,12 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
   imports: [
     AIModule,
     GamificationModule,
+    // o projeto de estudo (Fase 18, itens 26 a 29): a Academia conhece os projetos, e não o contrário
+    PomodoroModule,
+    ProjectsModule,
+    SettingsModule,
+    TaskStoreModule,
+    TasksModule,
     MongooseModule.forFeature([
       { name: StudyTrack.name, schema: StudyTrackSchema },
       { name: StudyTutorMessage.name, schema: StudyTutorMessageSchema },
@@ -37,6 +52,7 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
     AcademyPracticeController,
     AcademyFocusController,
     AcademyMasteryController,
+    AcademyProjectController,
   ],
   providers: [
     AcademyService,
@@ -47,6 +63,9 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
     AcademyQuizService,
     AcademyFocusService,
     AcademyMasteryService,
+    AcademyProjectService,
+    AcademyProjectProgressService,
+    AcademyProjectListener,
   ],
   exports: [AcademyService, AcademyFlashcardsService],
 })

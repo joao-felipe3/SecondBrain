@@ -57,6 +57,8 @@ export interface ProjectCoreContext {
   narrativeMode?: 'journey' | 'training-arc';
   /** Tipo de trabalho que as tarefas do projeto herdam (ADR-026). */
   workType?: WorkType;
+  /** A pessoa disse que não é de estudo: o app não pergunta de novo. */
+  studyDeclined?: boolean;
   /** Área da vida (Fase 17B, item 8). */
   areaId?: string;
 }

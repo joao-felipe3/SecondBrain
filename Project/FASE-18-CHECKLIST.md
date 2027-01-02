@@ -57,17 +57,18 @@ Requisitos, regras e dúvidas em aberto em [REQUISITOS.md](REQUISITOS.md), na Fa
 
 ### Fatia 7: o projeto de estudo
 
-- [ ] Fechar as dúvidas em aberto dos itens 26 a 31 em [REQUISITOS.md](REQUISITOS.md).
-- [ ] Reconhecer o projeto de estudo pelo tipo de trabalho ou pela meta, com confirmação (26).
-- [ ] Criar a trilha a partir do plano, também em projeto que já existe (27).
-- [ ] Concluir e reabrir módulo e tarefa juntos, com recompensa uma vez só (28).
-- [ ] Sessões, horas e ritmo num registro só, sem contar duas vezes (29).
+- [x] Fechar as dúvidas em aberto dos itens 26 a 31 em [REQUISITOS.md](REQUISITOS.md).
+- [x] Reconhecer o projeto de estudo pelo tipo de trabalho ou pela meta, com confirmação (26).
+- [x] Criar a trilha a partir do plano, também em projeto que já existe, com prévia antes de confirmar (27).
+- [x] Concluir e reabrir módulo e tarefa juntos, com recompensa uma vez só; mudança no plano mostrada antes de aplicar (28).
+- [x] Sessões, horas e ritmo num registro só, sem contar duas vezes, com as revisões dos cartões na previsão (29).
+- [ ] QA no computador e no celular: ligar um projeto de verdade, concluir pelos dois lados, estudar com e sem pomodoro, mudar o plano e soltar a trilha (26 a 29).
 
 ### Fatia 8: a nota entra na Academia
 
 - [ ] Ligar nota a trilha e módulo, e a chave "Usar as minhas notas" por trilha (16).
 - [ ] Flashcards a partir de uma nota ou trecho, com prévia e origem (17).
-- [ ] Trilha de livro pelo sumário ou pelas tarefas de um projeto (19).
+- [ ] Trilha de livro pelo sumário; pelas tarefas de um projeto, já feita na Fatia 7 (19).
 - [ ] Estudo dentro da página do projeto, e a tarefa abrindo o modo de estudo (30).
 
 ### Fatia 9: entender e lembrar
