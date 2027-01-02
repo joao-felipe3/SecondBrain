@@ -99,6 +99,26 @@ class PartnerAccessoryDto {
   @ApiProperty()
   @IsWebp()
   gesture!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsWebp()
+  draw?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsWebp()
+  gather?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsWebp()
+  sit?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsWebp()
+  ending?: string;
 }
 
 class PartnerArtDto {
@@ -131,6 +151,29 @@ class PartnerArtDto {
   @ValidateNested()
   @Type(() => PartnerAnchorDto)
   anchor!: PartnerAnchorDto;
+
+  @ApiPropertyOptional({ type: PartnerSheetDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartnerSheetDto)
+  draw?: PartnerSheetDto;
+
+  @ApiPropertyOptional({ type: PartnerSheetDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartnerSheetDto)
+  gather?: PartnerSheetDto;
+
+  @ApiPropertyOptional({ type: PartnerSheetDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartnerSheetDto)
+  sit?: PartnerSheetDto;
+
+  @ApiPropertyOptional({ description: 'A cena do fim da campanha' })
+  @IsOptional()
+  @IsWebp()
+  ending?: string;
 
   @ApiPropertyOptional({ type: PartnerAccessoryDto })
   @IsOptional()

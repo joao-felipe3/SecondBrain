@@ -9,7 +9,7 @@
     <ActionSpritePlayer
       :manifest="manifest"
       :manifest-url="person ? `/sprites/people/${person}/manifest.json` : ''"
-      :action="gesturing && !quiet ? 'gesture' : 'idle'"
+      :action="action"
       :zoom="zoom"
       :flip="gesturing && !quiet && !!who.turns"
       :size="64"
@@ -48,6 +48,11 @@ const props = defineProps<{
 
 const who = computed((): Partial<StoryPerson> => (props.person ? STORY_PEOPLE[props.person] : {}));
 const gesturing = ref(false);
+const action = computed(() => {
+  // quem tem a pose sentada espera a vez sentado
+  if (props.quiet) return props.manifest?.actions.sit ? 'sit' : 'idle';
+  return gesturing.value ? 'gesture' : 'idle';
+});
 let timer: ReturnType<typeof setTimeout> | undefined;
 function next(ms: number) {
   timer = setTimeout(() => {
