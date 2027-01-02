@@ -9,7 +9,13 @@ import { GetHabitsDashboardDto } from '../../dto/monitoring/get-habits-dashboard
 import { GetHabitsDashboardResponseDto } from '../../dto/monitoring/habits-dashboard.dto';
 import { isSeriesTemplate, seriesIdOf } from '../workflow/utils/habit-series.utils';
 import { toDateKey, todayDateKey } from '../workflow/utils/recurring-dates.utils';
-import { habitMetrics, HabitMetrics, occurrencesOf } from './utils/habit-metrics.utils';
+import {
+  habitMetrics,
+  HabitMetrics,
+  occurrencesOf,
+  recentDays,
+  type HabitDay,
+} from './utils/habit-metrics.utils';
 
 /** Um hábito é a série inteira, não cada ocorrência. */
 interface HabitSummary extends HabitMetrics {
@@ -21,6 +27,8 @@ interface HabitSummary extends HabitMetrics {
   status: string;
   state: SeriesStatus;
   deadline: Date | null;
+  /** As últimas quatro semanas, só os dias em que houve algo. */
+  days: HabitDay[];
 }
 
 @Injectable()
@@ -75,6 +83,7 @@ export class TasksHabitsService {
         status: open?.status ?? 'done',
         state: template?.seriesStatus ?? 'active',
         ...habitMetrics(series, todayKey, away),
+        days: recentDays(series, todayKey, away),
         deadline: open?.deadline ?? null,
       };
     });
