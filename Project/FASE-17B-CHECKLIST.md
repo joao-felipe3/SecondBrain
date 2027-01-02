@@ -121,7 +121,7 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Avisa uma vez com a antecedência escolhida e outra no dia, das 9h às 21h, com vários no mesmo aviso. No modo privado, sem os nomes.
   - Avisa também na ausência e no horário de silêncio, porque a conta vence do mesmo jeito.
   - "Paguei", "Renovei" ou "Resolvi" passa para a próxima data, com "Desfazer".
-- **6, 15, 18 e 19, notas** (decisões 1 e 2, [ADR-039](adr/039-notes.md)). Ficam na Biblioteca, no botão "Notas", com título opcional e
+- **6, 15, 16, 18 e 19, notas** (decisões 1 e 2, [ADR-039](adr/039-notes.md)). Ficam na Biblioteca, no botão "Notas", com título opcional e
   texto com título, lista, negrito e lista de marcar.
   - Nota nova em dois toques de qualquer sala: Descarga → "Nova nota" no computador, ou a tecla N; Mais → "Nova nota" no celular.
   - Guarda sozinha, também sem internet. Se a mesma nota mudou em dois aparelhos, as duas versões ficam e o app avisa.
@@ -129,6 +129,12 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
   - Notas não particulares entram na memória da conversa do projeto quando a memória está ligada ([ADR-035](adr/035-memory-of-what-was-done.md)); notas marcadas como particulares ou apagadas saem da memória na hora (mesmo com ela desligada) e nunca vão para a IA. A Descarga que vira nota sai como Descarga e passa a responder como nota.
   - As que nasceram na Descarga saem das Crônicas e vão para as Notas sozinhas, ao abrir a versão nova.
   - Nada conta notas nem pede que se escreva uma: servem para quando bater a necessidade.
+  - **Ligações (16).** No pé da nota, "+ Ligar" procura projeto, tarefa ou outra nota. Tocar no nome abre, e o ✕ tira. A tarefa (aba
+    Contexto) e o projeto (Visão geral; no celular, o índice do tomo) mostram as notas que apontam para eles e abrem uma nova já ligada.
+    A nota citada mostra quem a cita.
+  - **Trecho vira tarefa (18).** Lendo, vale o texto selecionado; escrevendo, a seleção ou a linha do cursor; sem seleção na leitura, a nota
+    toda. A tarefa nasce sem prazo, no projeto da nota se ela tem um só, e fica ligada.
+  - **Limites:** hábito não pode ser ligado, porque cada dia é uma tarefa nova. Criar a tarefa pede internet; ligar, não.
 - **25 e parte do 13, entradas de fora** (decisão 6, [ADR-040](adr/040-outside-keys.md)). Cada entrada tem a sua chave, criada e cancelada em
   Configurações → Vigília e privacidade, sem mexer na do Guardião.
   - **Claude:** consulta o dia, tarefas, projetos e Descarga; cria tarefa, nota e item da Descarga. Não apaga, não conclui e não muda nada.
@@ -216,6 +222,11 @@ Itens da Fase 17B de [REQUISITOS.md](REQUISITOS.md).
 - [ ] Fixar uma nota: ela sobe para o alto da lista, e desafixar a devolve
 - [ ] Pôr duas etiquetas numa nota, filtrar por uma e tirar a outra
 - [ ] Buscar (`/`, Ctrl+K ou "Buscar" no Mais) uma palavra ou etiqueta de uma nota e abrir pelo resultado
+- [ ] Ligar uma nota a um projeto e a uma tarefa: ela aparece nos dois, e tocar nos nomes abre cada um
+- [ ] Pela tarefa e pelo projeto, escrever uma nota nova: ela já nasce ligada
+- [ ] Ligar uma nota a outra: a outra mostra "Citada em"
+- [ ] No celular, segurar o dedo num trecho da nota e tocar em "Trecho vira tarefa": a tarefa tem só o trecho e fica ligada
+- [ ] Ligar uma nota em modo avião, voltar a conexão e ver a ligação no computador
 - [ ] Com a memória ligada em Configurações, perguntar na conversa de um projeto sobre uma nota não particular (aparece como fonte `Nota de ...`) e conferir que uma nota marcada como Particular nunca aparece e sai da memória na hora ao marcar
 - [ ] Criar a chave do Claude, colar o comando no terminal e perguntar "o que tenho para hoje?"
 - [ ] Pedir "anota isso" e achar o item na Descarga
@@ -247,9 +258,9 @@ por isso não aparecem abaixo.
 
 ### Fatia 5: notas ligadas ao resto
 
-- [ ] Ligar a nota a projeto, tarefa e outra nota, e mostrar a volta em cada um (16).
+- [x] Ligar a nota a projeto, tarefa e outra nota, e mostrar a volta em cada um (16). Feito em 01/01/2027.
 - [x] Fixadas, recentes, etiquetas e notas na busca do app (17). Feito em 27/12/2026: "recentes" é a própria ordem da lista.
-- [ ] Um trecho vira tarefa com 1 toque e fica ligado (18).
+- [x] Um trecho vira tarefa com 1 toque e fica ligado (18). Feito em 01/01/2027.
 - [x] Notas na memória da conversa do projeto, menos as particulares. Fecha a pendência da [Fase 16](PENDENCIAS-QA-FASES-13-A-16.md) (19). Feito em 28/12/2026.
 
 ### Fatia 8: entradas de fora

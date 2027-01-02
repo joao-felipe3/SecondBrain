@@ -26,6 +26,20 @@ computador pela Descarga ou pela tecla N, e no celular pelo Mais.
   sai dele; o que o item 19 tira é a IA e a busca por significado.
 - Um app ainda não atualizado grava sem `tags` e `pinned`: o servidor mantém o que já tinha.
 
+### Para onde a nota aponta (itens 16 e 18)
+
+A nota guarda `links`, uma lista de `{ kind, id }` com projeto, tarefa ou outra nota (até 20). A área continua em `areaId`, porque é uma só.
+
+- **Só a nota guarda a ligação.** As notas de uma tarefa ou de um projeto saem da lista que o aparelho já tem. Assim funciona sem internet e
+  não há dois lados para desencontrar.
+- **Apagar o outro lado não muda a nota.** A ligação aparece como "Tarefa apagada", e a pessoa tira se quiser.
+- `projectId` é o primeiro projeto da lista, para a memória da conversa ([ADR-035](035-memory-of-what-was-done.md)). As notas de antes só têm
+  ele, e a leitura o mostra como ligação: não houve migração.
+- Um app antigo não manda `links`, e o que está guardado continua.
+- **Hábito fica de fora:** cada dia é uma tarefa nova, e a ligação ficaria presa em um deles.
+- **O trecho que vira tarefa** é criado pela rota comum de tarefas, sem prazo. Ela não passa pela fila do aparelho, então pede conexão.
+  Vindo de uma nota particular, o aviso diz que a tarefa não é particular: ela segue as regras das tarefas.
+
 ### O texto é puro
 
 O texto é guardado como a pessoa escreveu, com as marcas comuns do Markdown (ampliado em 31/12/2026): títulos (`#` a `######`), listas com
@@ -66,7 +80,8 @@ continuam em "Tudo".
 
 - `Backend/src/notes/`: `notes.service.ts` (gravação e versões), `chronicle-notes.service.ts` (mudança das antigas).
 - `Frontend/composables/useNotes.ts` e `utils/notes.ts` (o texto, sem Vue).
-- `Frontend/features/notes/components/`: `NotesPanel.vue`, `NoteEditor.vue`, `NoteText.vue`.
+- `Frontend/features/notes/components/`: `NotesPanel.vue`, `NoteEditor.vue`, `NoteText.vue`, `NoteLinks.vue` (as
+  ligações da nota) e `LinkedNotes.vue` (as notas de uma tarefa ou projeto).
 - `Frontend/composables/offline/outbox.ts`: `onDelivered`, para quem precisa da resposta do servidor.
 
 ## Consequências
@@ -85,5 +100,5 @@ continuam em "Tudo".
 
 ## Validação
 
-- `Backend/tests/integration/notes.integration.spec.ts` e `Frontend/tests/unit/notes.spec.ts`.
+- `Backend/tests/integration/notes.integration.spec.ts`, `Frontend/tests/unit/notes.spec.ts` e `notes-links.spec.ts`.
 - Telas em 1920×810, 1440×900, 1280×1000 e 360×740, com a conexão cortada no meio da escrita.

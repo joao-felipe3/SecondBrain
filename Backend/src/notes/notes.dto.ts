@@ -1,8 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsISO8601,
   IsNotEmpty,
@@ -10,8 +12,21 @@ import {
   IsString,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
-import { NOTE_LIMITS } from './note.schema';
+import { NOTE_LIMITS, NOTE_LINK_KINDS, type NoteLink } from './note.schema';
+
+export class NoteLinkDto implements NoteLink {
+  @ApiProperty({ enum: NOTE_LINK_KINDS })
+  @IsIn(NOTE_LINK_KINDS)
+  kind!: NoteLink['kind'];
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  id!: string;
+}
 
 /** A nota inteira, como está na tela de quem escreveu. */
 export class SaveNoteDto {
@@ -48,6 +63,14 @@ export class SaveNoteDto {
   @IsOptional()
   @IsBoolean()
   pinned?: boolean;
+
+  @ApiPropertyOptional({ type: [NoteLinkDto], maxItems: NOTE_LIMITS.links })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(NOTE_LIMITS.links)
+  @ValidateNested({ each: true })
+  @Type(() => NoteLinkDto)
+  links?: NoteLinkDto[];
 
   @ApiProperty({ description: 'A versão que esta aba conhecia; 0 para uma nota nova' })
   @IsInt()

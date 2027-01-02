@@ -43,6 +43,8 @@
           </button>
         </div>
       </section>
+
+      <LinkedNotes v-if="projectId" kind="project" :id="projectId" class="index-notes" />
     </div>
   </nav>
 </template>
@@ -62,6 +64,7 @@ import {
   TriangleAlert,
 } from 'lucide-vue-next';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
+import LinkedNotes from '~/features/notes/components/LinkedNotes.vue';
 import { BOOK_GROUPS, useBookIndex } from '~/features/projects/composables/useBookIndex';
 import { GRIMOIRE_CHAPTERS } from '~/features/projects/composables/useGrimoireBook';
 import {
@@ -90,8 +93,9 @@ const ICONS: Record<string, Component> = {
 const titleOf = (id: string) => GRIMOIRE_CHAPTERS.find((chapter) => chapter.id === id)?.title ?? id;
 
 const { forecast, alert, load, statusOf } = useBookIndex();
+const projectId = computed(() => getProjectId(props.project));
 watch(
-  () => getProjectId(props.project),
+  projectId,
   (id) => {
     if (id) load(id);
   },
@@ -243,6 +247,10 @@ const hours = computed(() => {
   background: #f3e0b6;
   box-shadow: 0 2px 4px rgba(70, 40, 10, 0.18);
   text-align: left;
+}
+
+.index-notes {
+  margin-top: 14px;
 }
 
 .index-tile:active,
