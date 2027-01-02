@@ -1,7 +1,9 @@
 <!-- Um número grande entre − e +: a carga e as repetições da série. Tocar no número deixa digitar. -->
 <template>
   <div class="stepper" role="group" :aria-label="label">
-    <button type="button" aria-label="Diminuir" :disabled="modelValue <= 0" @click="step(-1)">−</button>
+    <button type="button" aria-label="Diminuir" :disabled="modelValue <= (min ?? 0)" @click="move(-1)">
+      −
+    </button>
     <label>
       <input
         :value="shown"
@@ -14,7 +16,7 @@
       />
       <small>{{ unit }}</small>
     </label>
-    <button type="button" aria-label="Aumentar" :disabled="modelValue >= max" @click="step(1)">+</button>
+    <button type="button" aria-label="Aumentar" :disabled="modelValue >= max" @click="move(1)">+</button>
   </div>
 </template>
 
@@ -29,22 +31,34 @@ const props = defineProps<{
   max: number;
   /** a carga anda como as anilhas e aceita meio quilo */
   weight?: boolean;
+  /** quanto cada toque anda (5 minutos, meio quilômetro); sem ele, de 1 em 1 */
+  step?: number;
+  min?: number;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>();
 
 const shown = computed(() => props.modelValue.toLocaleString('pt-BR', { useGrouping: false }));
 
-function step(direction: 1 | -1) {
-  const next = props.weight ? stepWeight(props.modelValue, direction) : props.modelValue + direction;
-  emit('update:modelValue', Math.max(0, Math.min(props.max, next)));
+const inRange = (value: number) => Math.max(props.min ?? 0, Math.min(props.max, value));
+
+/** um número fora do passo (32 min) primeiro encosta no vizinho (35 ou 30) */
+function jump(direction: 1 | -1): number {
+  const by = props.step ?? 1;
+  const at = props.modelValue / by;
+  return (direction > 0 ? Math.floor(at + 1e-9) + 1 : Math.ceil(at - 1e-9) - 1) * by;
+}
+
+function move(direction: 1 | -1) {
+  const next = props.weight ? stepWeight(props.modelValue, direction) : jump(direction);
+  emit('update:modelValue', inRange(next));
 }
 
 function typed(event: Event) {
   const field = event.target as HTMLInputElement;
   const number = Number(field.value.trim().replace(',', '.'));
   if (field.value.trim() && Number.isFinite(number)) {
-    const rounded = props.weight ? Math.round(number * 2) / 2 : Math.round(number);
-    emit('update:modelValue', Math.max(0, Math.min(props.max, rounded)));
+    const parts = props.weight ? 2 : (props.step ?? 1) < 1 ? 100 : 1;
+    emit('update:modelValue', inRange(Math.round(number * parts) / parts));
   }
   // o que não virou número volta ao valor de antes
   field.value = shown.value;

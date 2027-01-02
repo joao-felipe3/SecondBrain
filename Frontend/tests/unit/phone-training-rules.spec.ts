@@ -18,7 +18,7 @@ import {
   swapOptions,
 } from '~/features/training/phoneTraining';
 import type { WorkoutExerciseLog } from '~/features/training/training.types';
-import { CATALOG, MONDAY, TODAY, session, suggestion, week } from './training-fixtures';
+import { CATALOG, cycle, MONDAY, TODAY, session, suggestion, week } from './training-fixtures';
 
 describe('regras do treino no celular', () => {
   it('pendura um escudo por dia, e treino pulado vira descanso', () => {
@@ -79,6 +79,7 @@ describe('regras do treino no celular', () => {
     expect(lastMarkText(suggestion({ lastMark: null }))).toContain('primeira vez');
     expect(lastMarkText()).toBe('');
     expect(cycleStatus(null, [])).toBe('Nenhum ainda');
+    expect(cycleStatus(null, [cycle()])).toBe('Sem bloco hoje');
     expect(
       painStatus(
         [{ date: TODAY }, { date: shiftDateKey(TODAY, -40) }] as unknown as Parameters<

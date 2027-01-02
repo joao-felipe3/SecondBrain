@@ -14,8 +14,8 @@ import {
   type WorkoutExerciseLog,
 } from './training.types';
 
-const LETTERS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
-const NAMES = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+export const DAY_LETTERS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+export const DAY_NAMES = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 
 export interface RackDay {
   key: string;
@@ -29,7 +29,7 @@ export interface RackDay {
 
 /** Os sete dias da semana, cada um com os treinos dele. Um treino pulado é descanso, sem cobrança. */
 export function rackDays(week: MicrocycleWeek | null, weekStart: string, today: string): RackDay[] {
-  return LETTERS.map((label, i) => {
+  return DAY_LETTERS.map((label, i) => {
     const key = shiftDateKey(weekStart, i);
     const sessions = (week?.sessions ?? [])
       .filter((s) => s.date === key && s.status !== 'skipped')
@@ -40,7 +40,7 @@ export function rackDays(week: MicrocycleWeek | null, weekStart: string, today: 
     return {
       key,
       label,
-      name: NAMES[i]!,
+      name: DAY_NAMES[i]!,
       today: key === today,
       mark,
       cardio: (open ?? sessions[0])?.kind === 'cardio',
@@ -84,7 +84,7 @@ export function cycleStatus(
   macrocycles: readonly MacrocycleItem[],
 ): string {
   const cycle = week?.cycleContext;
-  if (!cycle) return macrocycles.length ? 'Fora desta semana' : 'Nenhum ainda';
+  if (!cycle) return macrocycles.length ? 'Sem bloco hoje' : 'Nenhum ainda';
   if (cycle.week.isDeload) return 'Semana leve';
   const meso = macrocycles
     .find((m) => m.id === cycle.macrocycleId)
@@ -196,6 +196,14 @@ export function durationText(seconds: number): string {
   if (!min) return `${rest} s`;
   return rest ? `${min}min${String(rest).padStart(2, '0')}` : `${min} min`;
 }
+
+/** sem acento e em minúsculas, para procurar */
+export const plainText = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 
 export interface PickOption {
   name: string;

@@ -96,7 +96,8 @@ describe('Campo de Treino no celular', () => {
     await openGround([]);
     expect(card()).toContain('Nenhum treino marcado');
     await press('Montar a semana');
-    expect(page()).toContain('Nova sessão');
+    expect(page()).toContain('Segunda · descanso');
+    expect(page()).toContain('+ Novo treino');
   });
 
   it('faz o treino: sugestão, carga, descanso, pergunta e fim', async () => {
