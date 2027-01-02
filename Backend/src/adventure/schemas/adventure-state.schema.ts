@@ -118,6 +118,10 @@ export class AdventureState {
   @Prop({ type: Number })
   returns?: number;
 
+  /** quantas conversas com o personagem querido já foram ouvidas; recomeça junto com a campanha */
+  @Prop({ type: Number })
+  partnerTalks?: number;
+
   /** últimas sessões que já renderam: o mesmo foco não conta duas vezes */
   @Prop({ type: [String], default: [] })
   processedSessions!: string[];

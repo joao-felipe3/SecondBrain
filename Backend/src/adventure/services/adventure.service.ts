@@ -63,6 +63,8 @@ export interface AdventureView {
   places: PlaceView[];
   /** a região do lugar que está sendo visitado, para o palco do foco */
   outing: RegionId | null;
+  /** conversas com o personagem querido já ouvidas */
+  partnerTalks: number;
 }
 
 export interface FinishedFocus {
@@ -197,6 +199,13 @@ export class AdventureService {
     return this.save(userId, { outing });
   }
 
+  /** Só guarda até onde a história dele foi contada; repetir ou chegar fora de ordem não volta atrás. */
+  async hearPartner(userId: string, chapter: number): Promise<AdventureView> {
+    await this.load(userId);
+    await this.states.updateOne({ userId: String(userId) }, { $max: { partnerTalks: chapter } });
+    return this.getView(userId);
+  }
+
   async lightLamp(userId: string): Promise<AdventureView> {
     const doc = await this.load(userId);
     return this.save(
@@ -301,6 +310,7 @@ export class AdventureService {
       ending: doc.endingId ? endingOfRegion(state, doc.endingId) : null,
       places: placesOf(state, !!doc.endingId),
       outing: (state.outing && placeOf(state.outing)?.region) || null,
+      partnerTalks: doc.partnerTalks ?? 0,
     };
   }
 }

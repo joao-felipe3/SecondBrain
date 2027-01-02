@@ -109,6 +109,16 @@ describe('Personagem querido na campanha', () => {
     await put({ name: 'Bia', art: broken }).expect(400);
   });
 
+  it('guarda as conversas reescritas e as mantém quando só o nome muda', async () => {
+    const story = ['', ' (Noite.)\nOi! ', '', '', ''];
+    await put({ name: 'Lia', art: art(), story }).expect(200);
+    await put({ name: 'Bia' }).expect(200);
+    expect((await read()).story).toEqual(['', '(Noite.)\nOi!', '', '', '']);
+    await put({ name: 'Bia', story: [...story, 'a mais'] }).expect(400);
+    await put({ name: 'Bia', story: ['a'.repeat(2001)] }).expect(400);
+    await put({ name: 'Bia', story: [{ $ne: 1 }] }).expect(400);
+  });
+
   it('recusa o que não é WebP embutido, arte incompleta e nome vazio', async () => {
     const bad = [
       { name: 'Lia', art: art({ avatar: 'https://exemplo.com/foto.webp' }) },

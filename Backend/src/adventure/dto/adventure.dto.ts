@@ -1,7 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import type { QuestKind, RegionId } from '../adventure.types';
 import type { CampaignMilestoneId } from '../rules/campaign-progress.util';
+import { PARTNER_LIMITS } from '../../partner-character/partner-character.schema';
 
 export class CampaignProgressRegionDto {
   @ApiProperty({ enum: ['forest', 'mines', 'swamp', 'ruins', 'salao'] })
@@ -38,6 +39,14 @@ export class DecideDto {
   @IsString()
   @MaxLength(32)
   optionId?: string | null;
+}
+
+export class PartnerTalkDto {
+  /** a conversa que chegou ao fim, a partir de 1 */
+  @IsInt()
+  @Min(1)
+  @Max(PARTNER_LIMITS.chapters)
+  chapter!: number;
 }
 
 export class PlaceDto {

@@ -1,6 +1,12 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CampaignProgressResponseDto, ChooseQuestDto, DecideDto, PlaceDto } from './dto/adventure.dto';
+import {
+  CampaignProgressResponseDto,
+  ChooseQuestDto,
+  DecideDto,
+  PartnerTalkDto,
+  PlaceDto,
+} from './dto/adventure.dto';
 import { AdventureService, type AdventureView } from './services/adventure.service';
 
 @ApiTags('adventure')
@@ -48,6 +54,12 @@ export class AdventureController {
   @ApiOperation({ summary: 'Visitar um lugar antigo, ou voltar à trilha' })
   goTo(@Param('userId') userId: string, @Body() body: PlaceDto) {
     return this.adventure.goTo(userId, body.placeId ?? null);
+  }
+
+  @Post('partner-talk/:userId')
+  @ApiOperation({ summary: 'Uma conversa com o personagem querido chegou ao fim' })
+  hearPartner(@Param('userId') userId: string, @Body() body: PartnerTalkDto) {
+    return this.adventure.hearPartner(userId, body.chapter);
   }
 
   @Post('lamp/:userId')

@@ -1,6 +1,13 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
-export const PARTNER_LIMITS = { name: 40, lines: 30, line: 160, sheet: 400_000 } as const;
+export const PARTNER_LIMITS = {
+  name: 40,
+  lines: 30,
+  line: 160,
+  chapters: 5,
+  chapter: 2000,
+  sheet: 400_000,
+} as const;
 /** Lado do quadro das folhas: o mesmo dos personagens da história. */
 export const PARTNER_FRAME = 128;
 
@@ -60,6 +67,10 @@ export class PartnerCharacter {
   /** Falas escritas pela pessoa. Vazio: o app usa as dele. */
   @Prop({ type: [String], default: [] })
   lines!: string[];
+
+  /** As conversas da campanha reescritas pela pessoa, na ordem. Em branco: o app usa a dele. */
+  @Prop({ type: [String], default: undefined })
+  story?: string[];
 
   /** O acessório da arte está posto. */
   @Prop({ type: Boolean, default: false })

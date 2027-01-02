@@ -15,6 +15,16 @@
         Falas, uma por linha (em branco, o app usa as dele)
         <textarea v-model="lines" rows="4" />
       </label>
+      <details class="wide story">
+        <summary>Conversas da campanha (contém surpresas)</summary>
+        <p>
+          Uma fala por linha; entre parênteses, vira narração. Apague tudo para voltar ao texto do app.
+        </p>
+        <label v-for="(chapter, n) in PARTNER_CHAPTERS" :key="chapter.title">
+          {{ n + 1 }}. {{ chapter.title }}
+          <textarea v-model="story[n]" rows="6" maxlength="2000" />
+        </label>
+      </details>
       <div class="wide actions">
         <button type="submit" :disabled="busy || !name.trim()">
           {{ busy ? 'Aguarde…' : 'Guardar personagem' }}
@@ -36,6 +46,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { apiErrorMessage } from '~/composables/api/http';
+import { PARTNER_CHAPTERS } from '~/features/adventure/composables/partnerStory';
 import PartnerImage from '~/features/hero/components/PartnerImage.vue';
 import {
   readPartnerFile,
@@ -49,6 +60,8 @@ const { partner } = partnerCharacter;
 
 const name = ref('');
 const lines = ref('');
+/** o texto que vale em cada conversa: o da pessoa ou o do app */
+const story = ref<string[]>([]);
 /** arte do arquivo escolhido, ainda não guardada */
 const picked = ref<PartnerArt | null>(null);
 const busy = ref(false);
@@ -60,6 +73,7 @@ const art = computed(() => picked.value ?? partner.value?.art ?? null);
 function fill() {
   name.value = partner.value?.name ?? '';
   lines.value = partner.value?.lines.join('\n') ?? '';
+  story.value = PARTNER_CHAPTERS.map(({ text }, n) => partner.value?.story?.[n] || text);
   picked.value = null;
   confirming.value = false;
 }
@@ -75,6 +89,15 @@ watch(
   },
   { immediate: true },
 );
+
+/** só o que foi reescrito vai para o servidor: o texto do app pode melhorar depois */
+const ownStory = () =>
+  PARTNER_CHAPTERS.map(({ text }, n) => {
+    const written = (story.value[n] ?? '').trim();
+    return written === text ? '' : written;
+  });
+const storyChanged = () =>
+  ownStory().some((written, n) => written !== (partner.value?.story?.[n] ?? ''));
 
 async function pick(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -116,6 +139,7 @@ const save = () =>
       partnerCharacter.save({
         name: name.value,
         lines: lines.value.split('\n').filter((line) => line.trim()),
+        ...(storyChanged() ? { story: ownStory() } : {}),
         ...(picked.value ? { art: picked.value } : {}),
       }),
     'Guardado.',
@@ -165,6 +189,17 @@ label {
 }
 .wide {
   grid-column: 1 / -1;
+}
+.story {
+  font-size: 0.85rem;
+}
+.story summary {
+  padding: 0.5rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.story label {
+  margin-top: 0.6rem;
 }
 .actions {
   display: flex;

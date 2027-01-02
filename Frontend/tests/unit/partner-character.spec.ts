@@ -10,6 +10,11 @@ import {
   resetPartnerCharacter,
   usePartnerCharacter,
 } from '~/features/adventure/composables/usePartnerCharacter';
+import {
+  chapterLines,
+  openChapters,
+  PARTNER_CHAPTERS,
+} from '~/features/adventure/composables/partnerStory';
 import { REGIONS, regionOf } from '~/features/adventure/composables/regions';
 import PartnerOnTrail from '~/features/adventure/components/PartnerOnTrail.vue';
 import PartnerPortraits from '~/features/hero/components/PartnerPortraits.vue';
@@ -63,6 +68,17 @@ describe('Personagem querido', () => {
       expect(PARTNER_REGION_LINES[id].length, regionOf(id).name).toBeGreaterThan(2);
       expect(PARTNER_MAP_NOTES[id]).toBeTruthy();
     }
+  });
+
+  it('tem uma conversa por região, que cabe no limite do servidor e abre a partir do quarto foco', () => {
+    const regions = Object.keys(REGIONS) as (keyof typeof REGIONS)[];
+    expect(PARTNER_CHAPTERS).toHaveLength(regions.length);
+    for (const { text } of PARTNER_CHAPTERS) expect(text.length).toBeLessThan(2000);
+    regions.forEach((region, n) => {
+      expect(openChapters({ region, focusDone: 3 })).toBe(n);
+      expect(openChapters({ region, focusDone: 4 })).toBe(n + 1);
+    });
+    expect(chapterLines(['', ' '], 1)).toEqual(chapterLines(undefined, 1)); // em branco, vale a do app
   });
 
   it('pergunta uma vez só ao servidor; sem resposta, tenta de novo depois', async () => {
@@ -205,6 +221,25 @@ describe('Personagem querido nas Configurações', () => {
       body: { name: 'Lia', lines: ['Oi!', 'Vamos?'], art },
     });
     expect(wrapper.find('[role="status"]').text()).toBe('Guardado.');
+  });
+
+  it('guarda só as conversas reescritas; apagar tudo volta ao texto do app', async () => {
+    const wrapper = await open(lia);
+    const box = (n: number) => wrapper.findAll<HTMLTextAreaElement>('.story textarea')[n]!;
+    expect(box(0).element.value).toBe(PARTNER_CHAPTERS[0]!.text);
+    const sent = async () => {
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+      return http.request.mock.lastCall![1].body.story;
+    };
+    expect(await sent()).toBeUndefined();
+    await box(1).setValue('Oi!');
+    http.request.mockResolvedValue({ partner: { ...lia, story: ['', 'Oi!', '', '', ''] } });
+    expect(await sent()).toEqual(['', 'Oi!', '', '', '']);
+    await box(1).setValue('');
+    http.request.mockResolvedValue({ partner: { ...lia, story: ['', '', '', '', ''] } });
+    expect(await sent()).toEqual(['', '', '', '', '']);
+    expect(box(1).element.value).toBe(PARTNER_CHAPTERS[1]!.text);
   });
 
   it('tirar do app pede um segundo toque', async () => {
