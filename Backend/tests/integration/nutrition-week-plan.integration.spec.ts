@@ -1,6 +1,12 @@
-/** Integração do Cardápio: a resposta de quem altera um horário traz a refeição inteira, e não o documento do banco. */
+/**
+ * Integração da Cozinha: a resposta de quem altera um horário traz a refeição inteira, e não o documento do banco; e
+ * editar uma receita só muda o que o pedido mandou.
+ */
+import 'reflect-metadata';
+import { plainToInstance } from 'class-transformer';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createConnection, type Connection } from 'mongoose';
+import { UpdateRecipeDto } from '@src/nutrition/nutrition.dto';
 import { NutritionService } from '@src/nutrition/nutrition.service';
 import { HealthProfile, HealthProfileSchema } from '@src/nutrition/schemas/health-profile.schema';
 import { NutritionRecipe, NutritionRecipeSchema } from '@src/nutrition/schemas/nutrition-recipe.schema';
@@ -62,5 +68,24 @@ describe('Cardápio da semana no banco', () => {
 
     const back = await service.toggleSlotPlanB(USER, LUNCH);
     expect(back.slots.find((slot) => slot.id === LUNCH)?.activeChoice).toBe('primary');
+  });
+
+  it('editar uma receita mantém o que o pedido não mandou', async () => {
+    const recipe = await service.createRecipe(USER, {
+      title: 'Ovos mexidos',
+      description: 'Do café',
+      mealTypes: ['breakfast'],
+      tags: ['rápida'],
+      prepMinutes: 10,
+      ingredients: [{ name: 'Ovo', quantity: 2, unit: 'un', aisle: 'dairy' }],
+      instructions: 'Mexa em fogo baixo.',
+    });
+    // como o pedido chega: uma instância do DTO, com `undefined` nos campos que faltaram
+    const edited = await service.updateRecipe(
+      USER,
+      recipe.id,
+      plainToInstance(UpdateRecipeDto, { servings: 1, estimatedCostBrl: null }),
+    );
+    expect(edited).toEqual({ ...recipe, servings: 1 });
   });
 });
