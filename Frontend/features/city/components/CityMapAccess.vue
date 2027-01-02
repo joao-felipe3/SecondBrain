@@ -17,13 +17,19 @@ import { computed, inject } from 'vue';
 import { routeLocationKey } from 'vue-router';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 
 const { isFocusMode } = useFocusMode();
+const { isPhone } = usePhoneLayout();
 const route = inject(routeLocationKey, null);
 const pagePath = computed(() => route?.path?.toLowerCase().replace(/\/+$/, '') || '');
 const onMapPage = computed(() => pagePath.value === '/city');
-// o Portão e a Academia têm a própria volta ao mapa, e o botão flutuante cobria o conteúdo
-const onGatePage = computed(() => ['/city/gate', '/academy'].includes(pagePath.value));
+// o Portão e a Academia têm a própria volta ao mapa, e o botão flutuante cobria o conteúdo; o Campo de Treino, só no celular
+const onGatePage = computed(
+  () =>
+    ['/city/gate', '/academy'].includes(pagePath.value) ||
+    (isPhone.value === true && pagePath.value === '/training'),
+);
 const visible = computed(() => !isFocusMode.value && !onMapPage.value);
 </script>
 

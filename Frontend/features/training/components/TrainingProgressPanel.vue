@@ -117,7 +117,7 @@
         </button>
       </div>
 
-      <form class="recipe-form" @submit.prevent="submitCardio">
+      <form class="recipe-form" data-section="cardio" @submit.prevent="submitCardio">
         <div class="editor-grid">
           <label>
             <span>Modalidade *</span>

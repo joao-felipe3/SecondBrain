@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue';
+import { apiErrorMessage } from '~/composables/api/http';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { shiftDateKey, todayDateKeyLocal, todayMondayKey } from '~/features/home/kitchen.types';
 import type { TrainingDayImpact } from '~/features/home/health-review.types';
@@ -34,7 +35,7 @@ export function useTraining() {
     try {
       return await fn();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : fallback;
+      error.value = apiErrorMessage(err, fallback);
       return null;
     } finally {
       flag.value = false;

@@ -300,3 +300,39 @@
   background: rgba(22, 16, 12, 0.6);
   font-size: 0.84rem;
 }
+
+/* ---------- celular: o aviso da tela principal e as ferramentas que ainda usam o visual do computador ---------- */
+.training-note {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  left: 12px;
+  z-index: 50;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1.25px solid #c99748;
+  border-radius: 10px;
+  background: #fbefd2;
+  box-shadow: 0 6px 16px #000a;
+  color: #3a2412;
+  font: 500 0.84rem/1.35 var(--font-guild-body);
+  text-align: left;
+}
+
+.training-note.is-error {
+  border-color: #b33a24;
+  background: #f6d6c4;
+  color: #6d1a0e;
+}
+
+.training-tool .leaf-paper {
+  background:
+    linear-gradient(#2c1a0fee, #1e110aee),
+    url(/imagens/phone/plank.webp) center / 300px;
+  box-shadow: none;
+  color: #f4ead6;
+}

@@ -2,8 +2,9 @@ import { computed, ref, type Ref } from 'vue';
 import { offline } from '~/composables/offline/connection';
 import { newLocalId, onDelivered, outboxItems, sendOrKeep } from '~/composables/offline/outbox';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { apiErrorMessage } from '~/composables/api/http';
 import { phoneHealth } from '~/composables/utils/phoneHealth';
-import { todayMondayKey } from '~/features/home/kitchen.types';
+import { todayDateKeyLocal, todayMondayKey } from '~/features/home/kitchen.types';
 import type {
   ActiveWorkoutDraft,
   CardioEntry,
@@ -30,7 +31,6 @@ import {
   persistDraft,
   readFit3WindowSamples,
   summarizeFit3Cardio,
-  todayDateKey,
   useTrainingRestTimer,
   type Fit3CardioSummary,
 } from '../trainingSession.utils';
@@ -68,7 +68,7 @@ export function useTrainingSession(onSynced?: () => Promise<unknown> | void) {
     try {
       return await fn();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : fallback;
+      error.value = apiErrorMessage(err, fallback);
       return null;
     } finally {
       flag.value = false;
@@ -121,6 +121,11 @@ export function useTrainingSession(onSynced?: () => Promise<unknown> | void) {
     } catch {
       // Sem internet na academia: segue normalmente com o rascunho local
     }
+  }
+
+  /** Um treino retomado: as últimas marcas e as sugestões não ficam guardadas com ele. */
+  async function refreshProgression() {
+    if (activeDraft.value) await fetchProgressionForDraft(activeDraft.value);
   }
 
   async function startFromPlannedSession(session: MicrocycleSession, weekStart: string) {
@@ -257,7 +262,7 @@ export function useTrainingSession(onSynced?: () => Promise<unknown> | void) {
   async function logQuickCardio(input: { title: string; date: string; cardio: CardioEntry }) {
     const payload = {
       clientId: newLocalId(),
-      date: input.date || todayDateKey(),
+      date: input.date || todayDateKeyLocal(),
       title: input.title.trim() || input.cardio.modality,
       kind: 'cardio' as const,
       durationMinutes: input.cardio.durationMinutes,
@@ -361,6 +366,7 @@ export function useTrainingSession(onSynced?: () => Promise<unknown> | void) {
     notice,
     error,
     loadProgressData,
+    refreshProgression,
     startFromPlannedSession,
     startFreestyleSession,
     addExerciseToDraft,

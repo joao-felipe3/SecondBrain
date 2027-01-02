@@ -1,3 +1,5 @@
+import { model } from 'mongoose';
+import { TrainingMicrocycleSchema } from '../../../src/training/schemas/training-microcycle.schema';
 import { TrainingService } from '../../../src/training/training.service';
 import type { RoutineService } from '../../../src/routine/routine.service';
 import type { CommitmentsService } from '../../../src/routine/commitments/commitments.service';
@@ -181,5 +183,36 @@ describe('TrainingService (Fase 19 — Fatia 3)', () => {
     const reserved = await service.reserveSessionInRoutine('u1', 's1', '2026-12-28');
     expect(commitmentsMock.create).toHaveBeenCalledTimes(1);
     expect(reserved.sessions.find((s) => s.id === 's1')?.routineCommitmentId).toBe('comm-99');
+  });
+
+  it('atualiza uma sessão de uma semana com vários treinos, num documento lido do Mongoose', async () => {
+    const session = (id: string, date: string, dayOfWeek: number) => ({
+      id,
+      date,
+      dayOfWeek,
+      title: id,
+      kind: 'strength',
+      plannedExercises: [{ name: 'Agachamento', muscleGroup: 'quads', targetSets: 4 }],
+    });
+    const micro = model('TrainingMicrocycleSpec', TrainingMicrocycleSchema).hydrate({
+      _id: '6b383b951df719b9b3069e5f',
+      userId: 'u1',
+      weekStart: '2026-12-28',
+      sessions: [session('s1', '2026-12-28', 0), session('s2', '2026-12-30', 2)],
+    });
+    jest.spyOn(micro, 'save').mockResolvedValue(micro);
+    macroModel.findOne.mockReturnValue(makeQuery(null));
+    microModel.findOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(micro) });
+
+    const week = await service.updateMicrocycleSession('u1', 's2', {
+      weekStart: '2026-12-28',
+      status: 'skipped',
+    });
+
+    expect(week.sessions.map((s) => [s.id, s.date, s.status])).toEqual([
+      ['s1', '2026-12-28', 'planned'],
+      ['s2', '2026-12-30', 'skipped'],
+    ]);
+    expect(week.sessions[1]?.plannedExercises[0]).toMatchObject({ name: 'Agachamento', targetSets: 4 });
   });
 });
