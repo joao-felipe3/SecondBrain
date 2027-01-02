@@ -165,10 +165,21 @@ export function useNutritionIntake(onPlanChanged?: () => Promise<unknown> | void
     return created;
   }
 
-  async function logFromPlannedSlot(slotId: string, weekStart: string, portionMultiplier = 1) {
+  /** Com `overrideTitle`, registra outra coisa no lugar do prato planejado. */
+  async function logFromPlannedSlot(
+    slotId: string,
+    weekStart: string,
+    portionMultiplier = 1,
+    overrideTitle?: string,
+  ) {
     notice.value = null;
     const created = await run(busy, 'Não foi possível registrar a refeição planejada.', () =>
-      post<MealLogItem>('/nutrition/logs/from-slot', { slotId, weekStart, portionMultiplier }),
+      post<MealLogItem>('/nutrition/logs/from-slot', {
+        slotId,
+        weekStart,
+        portionMultiplier,
+        ...(overrideTitle ? { overrideTitle } : {}),
+      }),
     );
     if (created) {
       notice.value = `"${created.title}" registrada em 1 toque!`;

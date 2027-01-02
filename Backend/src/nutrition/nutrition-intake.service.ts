@@ -506,9 +506,12 @@ export class NutritionIntakeService {
     const slot = plan.slots.find((s) => s.id === dto.slotId);
     if (!slot) throw new NotFoundException('Horário de refeição não encontrado nesta semana.');
 
-    const activeRecipeId = slot.activeChoice === 'planB' ? slot.planBRecipeId : slot.recipeId;
+    const otherMeal = dto.overrideTitle?.trim();
+    const plannedRecipeId = slot.activeChoice === 'planB' ? slot.planBRecipeId : slot.recipeId;
+    // comeu outra coisa: os nutrientes saem do que a pessoa escreveu, e não da receita planejada
+    const activeRecipeId = otherMeal ? null : plannedRecipeId;
     const baseTitle =
-      dto.overrideTitle?.trim() ||
+      otherMeal ||
       (slot.activeChoice === 'planB' ? slot.planBTitle || slot.mealTitle : slot.mealTitle) ||
       slot.label;
 

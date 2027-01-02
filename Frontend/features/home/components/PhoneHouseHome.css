@@ -1,0 +1,133 @@
+/* Só o que a Casa tem de diferente do Campo de Treino (PhoneTrainingHome.css). */
+.academy-top {
+  --rack: 116px;
+}
+
+.top-art.is-kitchen {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  background: url(/imagens/phone/house-kitchen.webp) 50% 45% / cover;
+}
+
+/* a luz do fogo: a pedra da Cozinha é azulada, e a madeira do resto da tela não */
+.top-art.is-kitchen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#ff9a3a26, #ff8a2a1c);
+}
+
+.top-profile {
+  --medal: 27px;
+  right: 10px;
+  left: auto;
+  gap: 8px;
+  padding: 0 14px 0 6px;
+  font-family: var(--font-guild-body);
+}
+
+.top-profile .medal {
+  box-shadow: 0 0 0 1.3px #c99748;
+}
+
+.top-back:focus-visible {
+  outline: 3px solid #ffd98a;
+}
+
+/* ---------- a refeição da vez ---------- */
+.meal-head {
+  --medal: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 4px 5px 4px 0;
+}
+
+.day-when,
+.trail-title {
+  padding-right: 0;
+}
+
+.meal-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  margin: 7px 0 0;
+  padding: 0;
+  color: #5d3f22;
+  font-size: 0.77rem;
+  list-style: none;
+}
+
+.meal-facts li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meal-facts svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #8a4a20;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trail-go .go-tick {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trail-go .go-bolt {
+  width: 13px;
+  height: 16px;
+  fill: #d08a1e;
+  stroke: #7a4a0c;
+}
+
+.day-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.day-note.is-warning {
+  color: #9a2413;
+  font-weight: 600;
+}
+
+.index-tile {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* com o Quarto pausado sobram cinco */
+.index-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+@media (max-height: 780px) {
+  .academy-top {
+    --rack: 92px;
+  }
+
+  .meal-head {
+    --medal: 50px;
+    padding: 3px 5px 3px 0;
+  }
+
+  .meal-facts {
+    margin-top: 4px;
+  }
+}

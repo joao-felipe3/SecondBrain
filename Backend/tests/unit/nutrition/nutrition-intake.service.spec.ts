@@ -219,6 +219,21 @@ describe('NutritionIntakeService (Fase 19 — Fatia 5)', () => {
     expect(logModel.create).not.toHaveBeenCalled();
   });
 
+  it('com outra comida no lugar do prato, calcula pelo que foi escrito e não pela receita', async () => {
+    const { service, logModel } = createService(false);
+    await service.logFromPlannedSlot('u1', {
+      slotId: '2026-12-28:lunch',
+      weekStart: '2026-12-28',
+      overrideTitle: '2 ovos e 1 pão francês',
+    });
+    const [saved] = logModel.create.mock.calls[0] as unknown as [
+      { title: string; items: Array<{ name: string }> },
+    ];
+    expect(saved.title).toBe('2 ovos e 1 pão francês');
+    expect(saved.items).toHaveLength(2);
+    expect(saved.items[0].name.toLowerCase()).toContain('ovo');
+  });
+
   it('registra em 1 toque a partir do cardápio, ajusta porção e retorna resumo diário e semanal', async () => {
     const { service, nutritionService, storedLog } = createService(false);
 
