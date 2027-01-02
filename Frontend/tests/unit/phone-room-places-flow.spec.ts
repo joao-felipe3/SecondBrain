@@ -123,7 +123,10 @@ describe('os lugares do Quarto no celular', () => {
     if (call.startsWith('DELETE')) return { deleted: true };
     if (call.startsWith('PATCH')) {
       const id = path.split('/')[1];
-      return { ...all().find((item) => item.id === id), ...options.body };
+      const changed = { ...all().find((item) => item.id === id), ...options.body };
+      if (call.startsWith('PATCH notes/')) return { note: changed, safetyNotice: calm };
+      if (call.startsWith('PATCH agreements/')) return { agreement: changed, safetyNotice: calm };
+      return changed;
     }
     if (call.startsWith('POST') && !(path in data)) return made;
     return data[path] ?? [];
