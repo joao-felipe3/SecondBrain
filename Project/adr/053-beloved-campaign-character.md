@@ -15,8 +15,8 @@ O dono do app quer alguém querido por perto na campanha: um retrato ao lado do 
 3. **O servidor confere cada imagem.** Só passa WebP em base64, com limite de tamanho; o texto vai para `src` e para `url(...)`, então SVG, endereços e qualquer outro caractere são recusados.
 4. **Só companhia.** O personagem tem lugar fixo no acampamento, acena e diz uma frase quando a história já terminou e nenhuma escolha espera resposta. Não corre risco, não some, não dá prêmio e não muda a campanha. Nenhuma fala cobra ou apressa, e não há toque a mais.
 5. **Um acessório que se põe e tira.** O arquivo pode trazer uma peça (uma flor no cabelo, por exemplo) em camadas transparentes. Ela vai por cima do retrato, do rosto e do boneco, e o botão fica junto dos dois retratos. Não é item de loja: não custa moeda nem muda atributo.
-6. **A cartógrafa da viagem.** O arquivo pode trazer mais três poses e uma cena. Cada uma é opcional, e um arquivo antigo continua valendo.
-   - Na trilha, só nos focos de colheita: aparece aos 20 segundos, fica 45, some por 3 minutos e volta. Desenha no caderno ou colhe uma erva. Nunca divide a tela com um monstro, e some se o foco for pausado ou interrompido.
+6. **A cartógrafa da viagem.** O arquivo pode trazer mais quatro poses e uma cena. Cada uma é opcional, e um arquivo antigo continua valendo.
+   - Na trilha, só nos focos de colheita: chega aos 20 segundos, fica 45, vai embora e volta 3 minutos depois. Entra e sai andando pela beira da cena (ou aos poucos, se o arquivo não traz a caminhada). Desenha no caderno ou colhe uma erva. Nunca divide a tela com um monstro, e some se o foco for pausado ou interrompido.
    - No acampamento, espera sentada e levanta para falar. As falas alternam entre o lugar e as da pessoa (as do app, se ela não escreveu nenhuma). As do lugar não dependem de nenhuma escolha da história.
    - No mapa, deixa um recado em cada região terminada.
    - No último acampamento do Salão Vazio, depois da última fala, a cena dos dois voltando para casa entra no lugar do acampamento. É a mesma em qualquer final.

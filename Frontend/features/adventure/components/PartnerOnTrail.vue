@@ -1,13 +1,14 @@
 <template>
   <!-- A cartógrafa na trilha (ADR-053): de vez em quando, num trecho de colheita, ela desenha o lugar ou colhe uma
-       erva por perto. Anda com o chão, como as ervas, e não pede nem conta nada. -->
+       erva por perto. Chega e vai embora andando pela beira da cena. Fica presa ao chão, como as ervas, e não pede nem conta nada. -->
   <Transition name="partner-trail">
     <div v-if="manifest && here" class="partner-trail" aria-hidden="true" :style="layerStyle">
-      <div class="pixel-fighter is-partner" :style="spotStyle">
+      <div class="pixel-fighter is-partner" :class="walking && `is-${walking}`" :style="spotStyle">
         <span class="pixel-shadow" />
         <ActionSpritePlayer
           :manifest="manifest"
-          :action="busy ? task : 'idle'"
+          :action="walking ? 'walk' : busy ? task : 'idle'"
+          :flip="walking === 'leaving'"
           :zoom="zoom"
           :size="64"
           fallback-mode="emoji"
@@ -33,6 +34,9 @@ const AWAY_MS = 180_000;
 const REST_MS = 3_500;
 /** a folha de colher toca uma vez e termina de pé; a de desenhar se repete */
 const TASK_MS = { draw: 9_000, gather: 2_200 };
+/** de fora da cena até o lugar, mesmo com o chão todo andado, na velocidade em que o pé apoiado não escorrega */
+const WAY = 216;
+const WALK_MS = (WAY / 28) * 1000;
 
 const props = defineProps<{
   /** px de tela por px da cena */
@@ -49,6 +53,7 @@ const tasks = computed(() =>
 const visit = ref(0);
 const here = ref(false);
 const busy = ref(false);
+const walking = ref<'coming' | 'leaving' | null>(null);
 const task = computed(() => tasks.value[visit.value % tasks.value.length]!);
 
 const layerStyle = computed(() => ({
@@ -58,6 +63,8 @@ const layerStyle = computed(() => ({
 const spotStyle = computed(() => ({
   left: `${SPOT[0] * props.zoom}px`,
   top: `${SPOT[1] * props.zoom}px`,
+  '--way': `${WAY * props.zoom}px`,
+  '--walk-ms': `${WALK_MS}ms`,
 }));
 
 let coming: ReturnType<typeof setTimeout> | undefined;
@@ -74,15 +81,28 @@ function work() {
 function come(ms: number) {
   coming = setTimeout(() => {
     here.value = true;
-    work();
-    coming = setTimeout(() => {
-      here.value = false;
-      busy.value = false;
-      clearTimeout(working);
-      come(AWAY_MS);
-      visit.value++;
-    }, STAY_MS);
+    walk('coming', () => {
+      work();
+      coming = setTimeout(() => {
+        clearTimeout(working);
+        busy.value = false;
+        walk('leaving', () => {
+          here.value = false;
+          come(AWAY_MS);
+          visit.value++;
+        });
+      }, STAY_MS);
+    });
   }, ms);
+}
+/** um arquivo sem a caminhada pula esta parte: aparece e some aos poucos */
+function walk(way: 'coming' | 'leaving', then: () => void) {
+  if (!manifest.value?.actions.walk) return then();
+  walking.value = way;
+  coming = setTimeout(() => {
+    walking.value = null;
+    then();
+  }, WALK_MS);
 }
 let gone = false;
 onMounted(async () => {
@@ -114,6 +134,20 @@ onBeforeUnmount(() => {
 }
 .pixel-fighter.is-partner {
   z-index: 1;
+}
+.is-coming {
+  animation: partner-walk var(--walk-ms) linear backwards;
+}
+.is-leaving {
+  animation: partner-walk var(--walk-ms) linear reverse forwards;
+}
+@keyframes partner-walk {
+  from {
+    translate: var(--way) 0;
+  }
+  to {
+    translate: 0 0;
+  }
 }
 .pixel-fighter.is-partner .pixel-shadow {
   width: calc(var(--z) * 34);
