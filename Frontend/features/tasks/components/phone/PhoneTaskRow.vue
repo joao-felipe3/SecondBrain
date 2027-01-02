@@ -147,6 +147,9 @@
             </svg>
             <span>Cumprida</span>
           </button>
+          <StudyTaskButton :task="task" role="menuitem" class="move-opt" @click.stop
+            >Estudar</StudyTaskButton
+          >
           <button type="button" role="menuitem" class="move-opt" @click.stop="openFromMenu">
             <span>Abrir detalhes</span>
           </button>
@@ -179,6 +182,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import PhoneIcon from '~/components/phone/PhoneIcon.vue';
+import StudyTaskButton from '~/features/academy/components/StudyTaskButton.vue';
 import PhoneFocusBanner from '~/features/hall/components/PhoneFocusBanner.vue';
 import PhoneHallFiligree from '~/features/hall/components/PhoneHallFiligree.vue';
 import PhoneTaskSeal from '~/features/tasks/components/phone/PhoneTaskSeal.vue';

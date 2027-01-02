@@ -2,6 +2,7 @@
   <div key="pergaminhos-content" class="layout-container">
     <!-- Alertas ao lado direito -->
     <div class="alerts-container">
+      <StudyTaskButton :task="props.task" class="zoomed-study" />
       <TaskRpgBadge :task-id="props.task?._id" :kind="props.task?.kind" />
       <TaskThreatBadge
         :due-date="isWaiting(props.task) ? undefined : props.task?.deadline"
@@ -70,6 +71,7 @@ import { onBeforeUnmount, onMounted, computed, watch, ref } from 'vue';
 import { useTabNavigation } from '~/features/tasks/composables/useTabNavigation';
 import type { TabConfig } from '~/features/tasks/composables/useTabNavigation';
 import SvgCloseButton from '~/components/ui/svg/CloseButton.vue';
+import StudyTaskButton from '~/features/academy/components/StudyTaskButton.vue';
 import TaskRpgBadge from '~/features/rpg/components/TaskRpgBadge.vue';
 import TaskThreatBadge from '~/features/rpg/components/TaskThreatBadge.vue';
 import EditarTab from '~/features/tasks/components/tabs/EditarTab.vue';
@@ -267,6 +269,17 @@ onBeforeUnmount(() => {
 .alerts-container > * {
   pointer-events: auto;
   margin: 0 !important;
+}
+
+.zoomed-study {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  border: 1.5px solid #e4b45c;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #2f6db3 0%, #1b4a80 100%);
+  color: #fff;
+  font-size: 0.95rem;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.38);
 }
 
 .alerts-container :deep(.rpg-badge) {

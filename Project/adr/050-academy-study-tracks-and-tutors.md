@@ -123,6 +123,9 @@ Fase 18 em [REQUISITOS.md](../REQUISITOS.md)).
 - **O tempo entra uma vez.** A sessão da Academia vira tempo sem cronômetro na tarefa ligada, pulando o que um pomodoro já contou. Sem
   tarefa aberta no módulo, entra direto nas horas do projeto (`source: 'academy'`). Nesses projetos não há mais sugestão de progresso a
   confirmar; a trilha que só aponta para um projeto continua com ela.
+- **Do projeto e da tarefa se chega ao estudo** (item 30). A Academia abre pelo endereço: `/academy?trilha=` com `modulo=` (Modo de
+  Estudo) ou `abrir=cartoes|quizzes`. As tarefas ligadas vêm de `GET /academy/task-links`, num pedido só para a lista inteira. O
+  "Iniciar foco" da tarefa não leva para lá, porque no Modo de Estudo o tempo só conta quando a sessão é registrada.
 - **Continua:** as coleções separadas, o vínculo opcional e a trilha que existe sem projeto. Apagar o projeto solta a trilha.
 
 No código: `academy-project.rules.ts` (o que vira módulo e o que mudou), `academy-project.service.ts` (reconhecer, criar e manter) e

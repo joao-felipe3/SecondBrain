@@ -8,6 +8,7 @@ import {
   type StudyTrack,
   type TrackProject,
 } from '../academy.types';
+import { refreshStudyLinks } from './useStudyLinks';
 
 /** O projeto de estudo visto da página do projeto (Fase 18, itens 26 a 28). */
 export function useStudyProject(projectId: Ref<string>) {
@@ -41,6 +42,8 @@ export function useStudyProject(projectId: Ref<string>) {
       }
       asked += 1;
       take(data);
+      // as tarefas ganham ou perdem o botão de estudar
+      void refreshStudyLinks();
       return true;
     } finally {
       busy.value = false;
