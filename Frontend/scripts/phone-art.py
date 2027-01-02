@@ -37,6 +37,8 @@ CROPS = {
     'library-strip': ('Projects-expandido', 0.0, 838 / 1440, 1.0, 786 / 160, 786),
     # a arena no mapa de Athenodora: o topo do Campo de Treino, que ainda não tem uma sala pintada
     'training-arena': ('city/athenodora-map', 715 / 2752, 500 / 1536, 750 / 2752, 1500 / 690, 1000),
+    # a bancada da Cozinha, da janela ao livro de receitas: o topo da Casa (`PhoneHouseHome.vue`)
+    'house-kitchen': ('Cozinha-expandido', 30 / 3840, 1080 / 2161, 1560 / 3840, 1560 / 627, 1000),
     'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
 }
 
@@ -107,6 +109,18 @@ TRAINING_MEDALS = (
     ('Evolution-expandido', 376, 1260, 322),  # as poções: Dor
 )
 
+# os medalhões da Casa, na ordem de `PhoneHouseMedal.vue`: arte, canto de cima e lado, em px da arte inteira
+HOUSE_MEDALS = (
+    ('Cozinha-expandido', 859, 725, 330),  # o quadro com as sete etiquetas: Cardápio
+    ('Cozinha-expandido', 1758, 1264, 380),  # o prato na bancada: O que comi
+    ('Cozinha-expandido', 997, 1165, 430),  # o livro no apoio: Receitas
+    ('Cozinha-expandido', 2399, 1132, 400),  # a balança: Revisão
+    ('Mercado-expandido', 326, 1418, 740),  # a cesta de compras: Mercado
+    ('Cozinha-expandido', 2686, 286, 340),  # a lanterna acesa: Quarto
+    ('Cozinha-expandido', 2705, 925, 370),  # o avental: Perfil
+    ('Cozinha-expandido', 3278, 1330, 460),  # o caldeirão no fogo: a refeição escolhida
+)
+
 
 def medal_strip(name, medals) -> Path:
     strip = Image.new('RGB', (MEDAL_SIDE * len(medals), MEDAL_SIDE))
@@ -168,6 +182,7 @@ def main() -> None:
         phone_chronicles.cotton(),
         academy_medals(),
         medal_strip('training-medals', TRAINING_MEDALS),
+        medal_strip('house-medals', HOUSE_MEDALS),
         *map(training_top, TRAINING_TOPS),
     ):
         print(f'{target.stem}: {target.stat().st_size // 1024} KB')
