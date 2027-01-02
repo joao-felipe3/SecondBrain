@@ -1,13 +1,32 @@
-// Busca em tarefas, projetos e notas, no cliente (o store já tem tudo carregado). Ignora acento e caixa, exige que todas as
+// Busca em tarefas, projetos, notas, estudos, compromissos e vencimentos, no cliente (tudo é carregado antes). Ignora acento e caixa, exige que todas as
 // palavras apareçam (no nome ou na descrição) e põe o nome na frente da descrição.
 import { taskStatusOf } from '~/composables/utils/taskFilters';
 import { isPutAway } from '~/composables/utils/taskShelf';
 import { noteSummary, type Note } from '~/composables/utils/notes';
+import { DUE_KINDS, fullDay, type DueItem } from '~/composables/utils/dueItems';
 import type { StudyOutline } from '~/composables/useStudyOutline';
 import type { MaybeTask, TaskLike } from '~/models/Task';
 import type { Project } from '~/models/Project';
 
-export type SearchKind = 'task' | 'project' | 'note' | 'track' | 'module';
+export type SearchKind = 'task' | 'project' | 'note' | 'track' | 'module' | 'commitment' | 'due';
+
+/** Um compromisso no dia mais próximo dele, como `GET /commitments/index` devolve. */
+export interface CommitmentEntry {
+  id: string;
+  name: string;
+  place: string | null;
+  note: string | null;
+  startMinute: number;
+  repeats: boolean;
+  on: string;
+}
+
+/** Os registros com data, que não são tarefas. */
+export interface SearchAgenda {
+  commitments: readonly CommitmentEntry[];
+  dueItems: readonly DueItem[];
+  today: string;
+}
 
 export interface SearchHit {
   kind: SearchKind;
@@ -15,6 +34,8 @@ export interface SearchHit {
   title: string;
   /** Segunda linha do resultado: projeto e status da tarefa, ou "Projeto". */
   subtitle: string;
+  /** No compromisso, o dia que o calendário abre. */
+  day?: string;
   score: number;
 }
 
@@ -24,6 +45,8 @@ export const KIND_ICON: Record<SearchKind, string> = {
   note: '📝',
   track: '🎓',
   module: '📖',
+  commitment: '🗓️',
+  due: '⏰',
 };
 
 export const SEARCH_LIMIT = 12;
@@ -80,6 +103,7 @@ export function searchEntities(
   limit: number = SEARCH_LIMIT,
   notes: readonly Note[] = [],
   tracks: readonly StudyOutline[] = [],
+  agenda?: SearchAgenda,
 ): SearchHit[] {
   const query = normalizeText(rawQuery);
   if (!query) return [];
@@ -166,6 +190,48 @@ export function searchEntities(
       if (found === null || !tokens.some((token) => normalizeText(title).includes(token))) continue;
       hits.push({ kind: 'module', id, title, subtitle: track.title, score: found - 5 });
     }
+  }
+
+  for (const item of agenda?.commitments ?? []) {
+    const score = scoreEntity(
+      normalizeText(item.name),
+      normalizeText(`${item.place ?? ''} ${item.note ?? ''}`),
+      query,
+      tokens,
+    );
+    if (score === null) continue;
+    const time = [Math.floor(item.startMinute / 60), item.startMinute % 60]
+      .map((part) => String(part).padStart(2, '0'))
+      .join(':');
+    hits.push({
+      kind: 'commitment',
+      id: item.id,
+      title: item.name,
+      subtitle: ['Compromisso', `${fullDay(item.on)} às ${time}`, item.place]
+        .filter(Boolean)
+        .join(' · '),
+      day: item.on,
+      // o que já passou vale menos, como a tarefa concluída
+      score: item.on < agenda!.today ? score - 15 : score - 5,
+    });
+  }
+
+  for (const item of agenda?.dueItems ?? []) {
+    const kind = DUE_KINDS[item.kind];
+    const score = scoreEntity(
+      normalizeText(item.name),
+      normalizeText(`${kind.title} ${item.note ?? ''}`),
+      query,
+      tokens,
+    );
+    if (score === null) continue;
+    hits.push({
+      kind: 'due',
+      id: item.id,
+      title: item.name,
+      subtitle: [kind.title, item.closed ? 'resolvido' : `vence ${fullDay(item.dueOn)}`].join(' · '),
+      score: item.closed ? score - 15 : score - 5,
+    });
   }
 
   return hits

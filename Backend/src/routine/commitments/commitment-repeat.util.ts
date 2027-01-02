@@ -51,6 +51,24 @@ export function happensOn({ date, repeat, exceptions }: RepeatingDate, day: stri
   return week === 5 ? dayOfMonth(day) > last - 7 : Math.ceil(dayOfMonth(day) / 7) === week;
 }
 
+/** Até onde se procura a próxima ocorrência: dez anos. */
+const NEAREST_DAYS = 3660;
+
+/** A próxima ocorrência a partir de `today`; numa série que acabou, a última. Sem nenhuma, o primeiro dia. */
+export function nearestDay(item: RepeatingDate, today: string): string {
+  if (!item.repeat) return item.date;
+  const { until } = item.repeat;
+  const first = item.date > today ? item.date : today;
+  const limit = addDays(first, NEAREST_DAYS);
+  const end = until && until < limit ? until : limit;
+  for (let day = first; day <= end; day = addDays(day, 1)) if (happensOn(item, day)) return day;
+  const last = until && until < today ? until : addDays(today, -1);
+  const floor = addDays(last, -NEAREST_DAYS);
+  for (let day = last; day >= item.date && day >= floor; day = addDays(day, -1))
+    if (happensOn(item, day)) return day;
+  return item.date;
+}
+
 /** Os dias em que acontece entre `from` e `to`, incluídos. */
 export function daysOf(item: RepeatingDate, from: string, to: string): string[] {
   if (!item.repeat) return item.date >= from && item.date <= to ? [item.date] : [];

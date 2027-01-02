@@ -43,6 +43,9 @@
           class="due-group"
           :class="`is-${group.id}`"
           :aria-label="group.title"
+          :open="
+            group.id === 'closed' && group.items.some(({ id }) => id === focusId) ? true : undefined
+          "
         >
           <summary v-if="group.id === 'closed'">{{ group.title }} ({{ group.items.length }})</summary>
           <h3 v-else>{{ group.title }}</h3>
