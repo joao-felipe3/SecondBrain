@@ -26,7 +26,7 @@ export const placesFor = (role: PersonRole): RoomPlace[] =>
 
 // ------------------------------------------------------------------------------------------------------- os dias
 
-const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+export const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
 /** "hoje", "ontem", "amanhã", "sábado" (dentro de uma semana) ou "em 18/02" */
 export function nearDay(date: string, today: string): string {

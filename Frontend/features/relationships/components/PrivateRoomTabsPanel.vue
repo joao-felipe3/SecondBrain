@@ -139,6 +139,7 @@ import { provide } from 'vue';
 import { AFTER_SAVE } from '../composables/useAfterSave';
 import type { useRelationshipsVault } from '../composables/useRelationshipsVault';
 import type { RelationshipPersonItem, ResearchOptionItem } from '../relationships.types';
+import { dateFromResearch, giftFromResearch } from '../research.util';
 import DailyCareTab from './DailyCareTab.vue';
 import DateIdeasAndTimeTab from './DateIdeasAndTimeTab.vue';
 import DatesAndGiftsTab from './DatesAndGiftsTab.vue';
@@ -165,24 +166,11 @@ const emit = defineEmits<{
 provide(AFTER_SAVE, (done) => props.vault.afterSave(done));
 
 function saveResearchAsGift(opt: ResearchOptionItem) {
-  void props.vault.createGift(
-    {
-      personId: props.activePerson.id,
-      title: opt.title,
-      origin: 'ai_suggestion',
-      kind: 'item',
-      url: opt.url ?? '',
-      notes: `${opt.summary} (${opt.linkedNoteReason})`.slice(0, 480),
-    },
-    props.activePerson.id,
-  );
+  const personId = props.activePerson.id;
+  void props.vault.createGift(giftFromResearch(opt, personId), personId);
 }
 
 function saveResearchAsDate(opt: ResearchOptionItem) {
-  void props.vault.createDateIdea({
-    personId: props.activePerson.id,
-    title: opt.title,
-    notes: `${opt.summary} (${opt.linkedNoteReason})`.slice(0, 480),
-  });
+  void props.vault.createDateIdea(dateFromResearch(opt, props.activePerson.id));
 }
 </script>
