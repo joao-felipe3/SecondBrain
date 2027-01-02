@@ -118,6 +118,11 @@ class PartnerAccessoryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsWebp()
+  walk?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsWebp()
   ending?: string;
 }
 
@@ -169,6 +174,12 @@ class PartnerArtDto {
   @ValidateNested()
   @Type(() => PartnerSheetDto)
   sit?: PartnerSheetDto;
+
+  @ApiPropertyOptional({ type: PartnerSheetDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartnerSheetDto)
+  walk?: PartnerSheetDto;
 
   @ApiPropertyOptional({ description: 'A cena do fim da campanha' })
   @IsOptional()

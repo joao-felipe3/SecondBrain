@@ -114,6 +114,22 @@ describe('A cartógrafa na trilha', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('com a caminhada, entra andando, faz a tarefa e vai embora andando, virada para fora', async () => {
+    const { wrapper, after } = await trail({ draw: sheet, walk: sheet });
+    const fighter = () => wrapper.find('.is-partner').classes();
+    expect(await after(20_500)).toBe('walk');
+    expect(fighter()).toContain('is-coming');
+    expect(await after(7_500)).toBe('idle');
+    expect(fighter()).not.toContain('is-coming');
+    expect(await after(4_000)).toBe('draw');
+    expect(await after(41_500)).toBe('walk');
+    expect(fighter()).toContain('is-leaving');
+    expect(await after(7_500)).toBeNull();
+    expect(await after(180_000)).toBe('walk');
+    wrapper.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('com um arquivo antigo, sem as poses da trilha, não aparece', async () => {
     const { after } = await trail({});
     expect(await after(60_000)).toBeNull();

@@ -1,0 +1,169 @@
+/* As peças que as folhas da refeição dividem, sobre o papel de PhoneAcademyPaper.css. */
+.meal-sub {
+  margin-top: -6px !important;
+}
+
+.meal-steps {
+  white-space: pre-line;
+}
+
+.lf-box .lf-plain {
+  min-height: 42px;
+  padding: 0 11px;
+  box-shadow: 0 2px 0 #c9a566;
+  font-size: 0.79rem;
+}
+
+.tick {
+  width: 16px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.meal-links {
+  display: flex;
+  justify-content: space-around;
+}
+
+.meal-links button {
+  min-height: 44px;
+  padding: 0 12px;
+  color: #7a2416;
+  font: 600 0.84rem var(--font-guild-body);
+}
+
+/* ---------- quanto comi ---------- */
+.portions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: -4px;
+}
+
+.portions button {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: 2px;
+  min-height: 60px;
+  border: 1.25px solid #a67e48;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #6b3a12;
+  font: 600 0.77rem var(--font-guild-body);
+}
+
+.portions svg {
+  width: 30px;
+  height: 30px;
+}
+
+.dish {
+  fill: #fff8e6;
+  stroke: #8a5f2c;
+  stroke-width: 1.7;
+}
+
+.serving {
+  fill: #d9822b;
+  stroke: #7a4012;
+  stroke-width: 1.3;
+}
+
+.portions button[aria-pressed='true'] {
+  border-color: #e5b65c;
+  background: linear-gradient(#9a3524, #6d2014);
+  color: #fdeec6;
+}
+
+.portions [aria-pressed='true'] .dish {
+  stroke: #e5b65c;
+}
+
+/* ---------- escolher o prato ---------- */
+.finder {
+  position: relative;
+}
+
+.finder svg {
+  position: absolute;
+  top: 15px;
+  left: 13px;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #8a5f2c;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.finder .lf-input {
+  padding-left: 40px;
+}
+
+.go-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lf-go {
+  min-width: 0;
+}
+
+.picks {
+  margin-top: -6px;
+}
+
+.picks li {
+  border-bottom: 1px solid #d3b27a88;
+}
+
+.picks button {
+  --medal: 34px;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 2px 6px 5px;
+  color: inherit;
+  font-family: var(--font-guild-body);
+  text-align: left;
+}
+
+.picks .medal {
+  box-shadow:
+    0 0 0 1.3px #3a1d0b,
+    0 0 0 3px #c99748;
+}
+
+.picks strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.picks small {
+  display: block;
+  color: #6d4c2c;
+  font-size: 0.75rem;
+}
+
+.picks .clash {
+  color: #9a2413;
+  font-weight: 600;
+}
+
+.picks button > i:last-child {
+  color: #8a5f2c;
+  font-size: 1.15rem;
+  font-style: normal;
+}

@@ -457,7 +457,10 @@ export class NutritionService {
     const recipes = await this.listRecipes(uid, { includeArchived: true });
     const byId = new Map(recipes.map((r) => [r.id, r]));
 
-    const slots: MealPlanSlotView[] = raw.slots.map((slot) => {
+    const slots: MealPlanSlotView[] = raw.slots.map((stored) => {
+      // de um plano recém-salvo vêm subdocumentos do Mongoose, e espalhar um deles perde os campos
+      const doc = stored as MealPlanSlotData & { toObject?: () => MealPlanSlotData };
+      const slot = doc.toObject?.() ?? stored;
       const chosenId = slot.activeChoice === 'planB' ? slot.planBRecipeId : slot.recipeId;
       const recipe = chosenId ? byId.get(chosenId) : undefined;
       const warnings = recipe ? evaluateRecipeForSlot(recipe, slot, profile) : [];
