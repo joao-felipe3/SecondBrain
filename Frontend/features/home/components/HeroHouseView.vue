@@ -242,6 +242,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useColumnPages } from '~/composables/ui/useColumnPages';
 import { useApiFetch } from '~/composables/useApiFetch';
 import '~/features/training/components/TrainingGround.css';
@@ -273,8 +274,7 @@ const board = ref<HTMLElement | null>(null);
 const { page, count, turn, follow, roll } = useColumnPages(board);
 
 const activeTab = ref<HouseTool>('plan');
-/** no celular, a página aberta a partir da Casa */
-const tool = ref<HouseTool | null>(null);
+const asked = useRoute()?.query?.tool;
 const PAGES = {
   plan: PhoneHousePlan,
   recipes: PhoneHouseRecipes,
@@ -282,6 +282,9 @@ const PAGES = {
   intake: PhoneHouseIntake,
   review: PhoneHouseReview,
 } as const;
+const isTool = (name: unknown): name is HouseTool => typeof name === 'string' && name in PAGES;
+/** o Mercado abre a Casa já no Cardápio (`/home?tool=plan`) */
+const tool = ref<HouseTool | null>(isTool(asked) ? asked : null);
 const { get: apiGet } = useApiFetch();
 const roomPaused = ref(false);
 const hasRoomReminder = ref(false);

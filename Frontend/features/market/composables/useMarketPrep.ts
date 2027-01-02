@@ -91,7 +91,10 @@ export function useMarketPrep() {
     if (list) {
       shopping.value = list;
       if (sendToPantry) {
-        pantry.value = await get<PantryOverview>('/nutrition/pantry');
+        const fresh = await run(busy, 'Não foi possível atualizar a despensa.', () =>
+          get<PantryOverview>('/nutrition/pantry'),
+        );
+        if (fresh) pantry.value = fresh;
         notice.value = 'Item marcado como comprado e adicionado à Despensa.';
       }
     }

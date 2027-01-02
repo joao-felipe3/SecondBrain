@@ -24,11 +24,11 @@ const { isPhone } = usePhoneLayout();
 const route = inject(routeLocationKey, null);
 const pagePath = computed(() => route?.path?.toLowerCase().replace(/\/+$/, '') || '');
 const onMapPage = computed(() => pagePath.value === '/city');
-// o Portão e a Academia têm a própria volta ao mapa, e o botão flutuante cobria o conteúdo; o Campo de Treino, só no celular
+// o Portão e a Academia têm a própria volta ao mapa, e o botão flutuante cobria o conteúdo; o Campo de Treino, a Casa e o Mercado, só no celular
 const onGatePage = computed(
   () =>
     ['/city/gate', '/academy'].includes(pagePath.value) ||
-    (isPhone.value === true && ['/training', '/home'].includes(pagePath.value)),
+    (isPhone.value === true && ['/training', '/home', '/market'].includes(pagePath.value)),
 );
 const visible = computed(() => !isFocusMode.value && !onMapPage.value);
 </script>
