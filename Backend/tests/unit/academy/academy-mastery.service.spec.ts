@@ -123,6 +123,7 @@ describe('AcademyMasteryService (Fase 18, Fatia 5)', () => {
         shareBackground: true,
         shareStudyHistory: false,
         allowWebResearch: false,
+        useMyNotes: false,
       },
     });
     const academy = {

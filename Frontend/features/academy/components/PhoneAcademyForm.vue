@@ -270,6 +270,11 @@ const SHARES = [
     label: 'Pesquisar na web',
     why: 'Libera buscar links, perguntar com a web e a pesquisa profunda.',
   },
+  {
+    key: 'useMyNotes',
+    label: 'Usar as minhas notas',
+    why: 'Para sugerir cartões quando você pedir. As particulares nunca vão.',
+  },
 ] as const;
 
 const { form, payload, changed, canSubmit, unlinks } = useTrackForm(props.track);
@@ -294,6 +299,7 @@ const goes = computed(() => {
     { label: 'Perguntas e respostas', on: ai },
     ...(form.currentBackground.trim() ? [{ label: 'Sua base', on: ai && form.shareBackground }] : []),
     { label: 'Histórico', on: ai && form.shareStudyHistory },
+    { label: 'Notas', on: ai && form.useMyNotes },
   ];
 });
 

@@ -20,6 +20,8 @@ export interface Flashcard {
   front: string;
   back: string;
   source: FlashcardSource;
+  /** a nota de onde ele saiu */
+  noteId?: string | null;
   dueAt: string;
   srs: FlashcardSrs;
   createdAt?: string;

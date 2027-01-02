@@ -1,8 +1,8 @@
 <template>
-  <!-- As notas que apontam para esta tarefa ou este projeto, e uma nota nova já ligada -->
+  <!-- As notas que apontam para isto, e uma nota nova já ligada -->
   <section v-if="id" class="linked-notes" aria-label="Notas ligadas">
     <template v-if="linked.length">
-      <h4>📝 Notas ligadas</h4>
+      <h4>📝 {{ kind === 'track' ? 'Notas da trilha' : 'Notas ligadas' }}</h4>
       <ul>
         <li v-for="note in shown" :key="note.id">
           <button type="button" class="note" @click="openNote(note.id)">
@@ -26,12 +26,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { newLinkedNote, openNote, useNotes } from '~/composables/useNotes';
-import { noteDay, noteSummary, notesLinkedTo } from '~/composables/utils/notes';
+import { noteDay, noteSummary, notesLinkedTo, type NoteLink } from '~/composables/utils/notes';
 
 const FIRST = 4;
-const ABOUT = { task: 'sobre esta tarefa', project: 'sobre este projeto' } as const;
+const ABOUT: Record<NoteLink['kind'], string> = {
+  task: 'sobre esta tarefa',
+  project: 'sobre este projeto',
+  note: 'sobre esta nota',
+  track: 'sobre esta trilha',
+  module: 'sobre este módulo',
+};
 
-const props = defineProps<{ kind: 'task' | 'project'; id: string }>();
+const props = defineProps<NoteLink>();
 const { notes, ensure } = useNotes();
 void ensure();
 
@@ -78,7 +84,7 @@ button {
   border: 1.5px solid rgba(110, 50, 8, 0.55);
   border-radius: 7px;
   background: rgba(255, 250, 235, 0.8);
-  color: inherit;
+  color: #2e1606;
   font: inherit;
   cursor: pointer;
 }

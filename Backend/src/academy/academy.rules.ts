@@ -33,6 +33,8 @@ export interface StudyPrivacy {
   shareBackground: boolean;
   shareStudyHistory: boolean;
   allowWebResearch: boolean;
+  /** As notas ligadas à trilha, menos as particulares, podem virar material da IA (item 16). */
+  useMyNotes: boolean;
 }
 
 export interface StudyPrerequisiteData {
@@ -112,6 +114,7 @@ export const DEFAULT_STUDY_PRIVACY: StudyPrivacy = {
   shareBackground: true,
   shareStudyHistory: false,
   allowWebResearch: false,
+  useMyNotes: false,
 };
 
 export function makeAcademyId(prefix: 'mod' | 'pre'): string {

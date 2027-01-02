@@ -126,6 +126,7 @@ describe('AcademyFocusService (Fase 18, Fatia 4)', () => {
         shareBackground: false,
         shareStudyHistory: false,
         allowWebResearch: false,
+        useMyNotes: false,
       },
     });
     const academy = { getById: jest.fn().mockResolvedValue(track) } as unknown as AcademyService;

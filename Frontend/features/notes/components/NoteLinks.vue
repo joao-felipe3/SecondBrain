@@ -1,5 +1,5 @@
 <template>
-  <!-- Para onde a nota aponta: tocar no nome abre; "+ Ligar" procura projeto, tarefa ou outra nota -->
+  <!-- Para onde a nota aponta: tocar no nome abre; "+ Ligar" procura projeto, tarefa, outra nota, trilha ou módulo -->
   <div class="note-links">
     <span class="label">Ligada a</span>
     <span v-for="{ link, name, found } in targets" :key="`${link.kind}:${link.id}`" class="chip">
@@ -24,8 +24,8 @@
           ref="field"
           v-model="query"
           type="text"
-          placeholder="Nome do projeto, da tarefa ou da nota"
-          aria-label="Ligar a um projeto, tarefa ou nota"
+          placeholder="Projeto, tarefa, nota, trilha ou módulo"
+          aria-label="Ligar a um projeto, tarefa, nota, trilha ou módulo"
           autocomplete="off"
           @keydown.enter.prevent="hits[0] && pick(hits[0])"
         />
@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { openNote, useNotes } from '~/composables/useNotes';
+import { useStudyOutline } from '~/composables/useStudyOutline';
 import {
   NOTE_LIMITS,
   hasLink,
@@ -79,6 +80,7 @@ const model = defineModel<NoteLink[]>({ required: true });
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 const { notes } = useNotes();
+const { tracks } = useStudyOutline();
 const { ensure, describe, open } = useLinkTargets();
 ensure();
 
@@ -101,7 +103,8 @@ const hits = computed(() => {
   const taken = ({ kind, id }: SearchHit) =>
     id === props.noteId || hasLink({ links: model.value }, { kind, id });
   const { tasks, projects } = { tasks: linkableTasks.value, projects: projectStore.goalProjects };
-  return searchEntities(query.value, tasks, projects, HITS + model.value.length + 1, notes.value)
+  const enough = HITS + model.value.length + 1;
+  return searchEntities(query.value, tasks, projects, enough, notes.value, tracks.value)
     .filter((hit) => !taken(hit))
     .slice(0, HITS);
 });

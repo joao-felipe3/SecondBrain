@@ -91,6 +91,7 @@
             </div>
             <strong>{{ card.front }}</strong>
             <p class="academy-module-summary">{{ card.back }}</p>
+            <AcademyCardOrigin :note-id="card.noteId" />
           </div>
 
           <div class="academy-deck-card-actions">
@@ -125,6 +126,7 @@ import { computed, reactive, ref } from 'vue';
 import type { StudyTrack } from '../academy.types';
 import { FLASHCARD_SOURCE_LABELS, formatNextDueLabel, type Flashcard } from '../academy-practice.types';
 import { CARD_BATCH, withinSize } from '../composables/useAcademyDesks';
+import AcademyCardOrigin from './AcademyCardOrigin.vue';
 
 const props = defineProps<{
   track: StudyTrack;

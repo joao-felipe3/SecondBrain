@@ -52,6 +52,7 @@
               <ul v-if="mod.objectives.length" class="lf-points">
                 <li v-for="objective in mod.objectives" :key="objective">{{ objective }}</li>
               </ul>
+              <LinkedNotes kind="module" :id="mod.id" />
               <PhoneAcademySeg
                 :model-value="mod.status"
                 :label="`Situação de ${mod.title}`"
@@ -109,6 +110,7 @@
         </li>
       </ol>
       <p v-if="track.modules.length" class="lf-small lf-center">{{ origin }}</p>
+      <LinkedNotes kind="track" :id="track.id" />
     </template>
 
     <template v-else>
@@ -198,6 +200,7 @@
 import { Play } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { askConfirm } from '~/composables/ui/useConfirm';
+import LinkedNotes from '~/features/notes/components/LinkedNotes.vue';
 import {
   MODULE_KIND_LABELS,
   MODULE_STATUS_LABELS,

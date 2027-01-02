@@ -55,6 +55,27 @@ export class NotesService {
     return found.map(toView);
   }
 
+  /** Destas, as que a IA pode ler. A apagada não entra: já não há como saber se era particular. */
+  async shareableIds(userId: string, ids: string[]): Promise<Set<string>> {
+    const found = await this.model
+      .find(
+        { _id: { $in: ids }, userId: { $eq: userId }, deletedAt: null, isPrivate: false },
+        { _id: 1 },
+      )
+      .lean<Pick<Note, '_id'>[]>();
+    return new Set(found.map(({ _id }) => _id));
+  }
+
+  /** Os destinos deste tipo que têm alguma nota apontando para eles. */
+  async linkedIds(userId: string, kind: NoteLink['kind']): Promise<Set<string>> {
+    const found = await this.model
+      .find({ userId: { $eq: userId }, deletedAt: null, 'links.kind': kind }, { links: 1 })
+      .lean<Pick<Note, 'links'>[]>();
+    return new Set(
+      found.flatMap(({ links }) => links.filter((link) => link.kind === kind).map(({ id }) => id)),
+    );
+  }
+
   async trash(userId: string): Promise<NoteView[]> {
     const found = await this.model
       .find({ userId: { $eq: userId }, deletedAt: { $ne: null } })

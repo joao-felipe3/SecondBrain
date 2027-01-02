@@ -9,6 +9,7 @@ import {
 import type { AcademyService, StudyTrackResponse } from '@src/academy/academy.service';
 import type { StudyFlashcardDocument } from '@src/academy/study-flashcard.schema';
 import type { GeminiService } from '@src/ai/services/core/gemini.service';
+import type { NotesService } from '@src/notes/notes.service';
 
 const CARD_ID_1 = '507f1f77bcf86cd799439021';
 const CARD_ID_2 = '507f1f77bcf86cd799439022';
@@ -108,6 +109,7 @@ describe('AcademyFlashcardsService (Fase 18, Fatia 3)', () => {
         shareBackground: false,
         shareStudyHistory: false,
         allowWebResearch: false,
+        useMyNotes: false,
       },
     });
     const academy = { getById: jest.fn().mockResolvedValue(track) } as unknown as AcademyService;
@@ -123,7 +125,7 @@ describe('AcademyFlashcardsService (Fase 18, Fatia 3)', () => {
       ),
     } as unknown as GeminiService;
 
-    const service = new AcademyFlashcardsService(model, academy, gemini);
+    const service = new AcademyFlashcardsService(model, academy, gemini, {} as NotesService);
     const res = await service.generateForModule('user-1', track.id, 'mod-1', 6, now);
 
     expect(res.usedAi).toBe(true);
@@ -141,7 +143,7 @@ describe('AcademyFlashcardsService (Fase 18, Fatia 3)', () => {
     const model = makeModelMock();
     const gemini = { generateContent: jest.fn() } as unknown as GeminiService;
 
-    const service = new AcademyFlashcardsService(model, academy, gemini);
+    const service = new AcademyFlashcardsService(model, academy, gemini, {} as NotesService);
     const res = await service.generateForModule('user-1', track.id, 'mod-1', 4, now);
 
     expect(gemini.generateContent).not.toHaveBeenCalled();
@@ -177,7 +179,12 @@ describe('AcademyFlashcardsService (Fase 18, Fatia 3)', () => {
 
     const academy = { getById: jest.fn().mockResolvedValue(track) } as unknown as AcademyService;
     const model = makeModelMock({ dueDocs: [dueCard], newDocs: [newCard], owned: dueCard });
-    const service = new AcademyFlashcardsService(model, academy, {} as GeminiService);
+    const service = new AcademyFlashcardsService(
+      model,
+      academy,
+      {} as GeminiService,
+      {} as NotesService,
+    );
 
     const queue = await service.getQueue('user-1', track.id, 40, now);
     expect(queue.cards).toHaveLength(2);

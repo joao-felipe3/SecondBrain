@@ -168,6 +168,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { enterOwnFocusScreen, exitFocusMode } from '~/composables/ui/useFocusMode';
 import type { StudyTrack } from '../academy.types';
 import { useGameOn } from '~/composables/useGameSwitch';
+import { useNotes } from '~/composables/useNotes';
 import { formatTimerClock, type CopingKind, type CopingUsed } from '../academy-focus.types';
 import { useAcademyFocus } from '../composables/useAcademyFocus';
 import { useStudyTimer } from '../composables/useStudyTimer';
@@ -342,8 +343,10 @@ function closeMode() {
   emit('close');
 }
 
+const { isOpen: notesOpen } = useNotes();
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
+  // com uma nota do módulo aberta por cima, o Esc é dela
+  if (event.key === 'Escape' && !notesOpen.value) {
     event.preventDefault();
     // Esc fecha primeiro o que está por cima
     if (panel.value) panel.value = null;

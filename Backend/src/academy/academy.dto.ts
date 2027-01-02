@@ -66,6 +66,10 @@ export class StudyPrivacyDto {
   @IsOptional()
   @IsBoolean()
   allowWebResearch?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  useMyNotes?: boolean;
 }
 
 export class CreateStudyTrackDto {

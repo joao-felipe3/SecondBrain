@@ -54,6 +54,7 @@
         :summary-notice="summaryNotice"
         :deep-research-status="deepResearchStatus"
         :messages="messages"
+        :asked-module="askedModule"
         @plan="onGeneratePlan"
         @edit="openEdit"
         @remove="onRemoveTrack"
@@ -140,7 +141,8 @@ import AcademyTrackForm from './AcademyTrackForm.vue';
 import PhoneAcademyForm, { type TrackFormSection } from './PhoneAcademyForm.vue';
 import PhoneAcademyTop from './PhoneAcademyTop.vue';
 
-const props = withDefaults(defineProps<{ firstTrackId?: string }>(), { firstTrackId: '' });
+/** A trilha e o módulo pedidos no endereço; um objeto novo a cada pedido. */
+const props = defineProps<{ target?: { trackId: string; moduleId: string } }>();
 
 interface ProjectOptionRaw {
   _id?: string;
@@ -189,7 +191,6 @@ const {
   askTutor,
   clearMessages,
 } = useAcademy();
-if (props.firstTrackId) activeTrackId.value = props.firstTrackId;
 const { trackProject, reload: reloadTrackProject } = useTrackProject(activeTrack);
 
 const ART = '/imagens/academy/academia-salao.webp';
@@ -212,6 +213,17 @@ watch(
     if (nextId) void loadMessages(nextId);
   },
 );
+
+const askedModule = shallowRef<{ id: string } | null>(null);
+async function showTarget() {
+  const { trackId, moduleId } = props.target ?? {};
+  if (!trackId) return;
+  // a arquivada não vem na lista
+  if (!tracks.value.some(({ id }) => id === trackId)) await refreshTrack(trackId);
+  activeTrackId.value = trackId;
+  askedModule.value = moduleId ? { id: moduleId } : null;
+}
+watch(() => props.target, showTarget);
 
 function selectTrack(id: string) {
   activeTrackId.value = id;
@@ -363,7 +375,8 @@ async function loadDueCounts() {
 }
 
 onMounted(() => {
-  void loadTracks();
+  if (props.target) activeTrackId.value = props.target.trackId;
+  void loadTracks().then(showTarget);
   void loadDeepResearchStatus();
   void loadOptionalProjects();
   void loadDueCounts();

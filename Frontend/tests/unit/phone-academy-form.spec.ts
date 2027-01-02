@@ -29,7 +29,13 @@ const TRACK: StudyTrack = {
   projectId: 'p1',
   status: 'active',
   tutor: { name: 'Mentor da Academia', tone: 'socratic', complexity: 'intermediate' },
-  privacy: { allowAi: true, shareBackground: true, shareStudyHistory: false, allowWebResearch: false },
+  privacy: {
+    allowAi: true,
+    shareBackground: true,
+    shareStudyHistory: false,
+    allowWebResearch: false,
+    useMyNotes: false,
+  },
   prerequisites: [],
   modules: [],
   deepResearch: null,
@@ -144,6 +150,7 @@ describe('ajustes da trilha no celular', () => {
         shareBackground: true,
         shareStudyHistory: true,
         allowWebResearch: false,
+        useMyNotes: false,
       },
     });
     expect(isOpen()).toBe(false);
@@ -165,12 +172,12 @@ describe('ajustes da trilha no celular', () => {
     await openEdit();
     await press('Privacidade');
     expect(labels('.goes li:not(.is-kept)')).toContain('Sua base');
-    expect(labels('.goes .is-kept')).toEqual(['Histórico (não vai)']);
+    expect(labels('.goes .is-kept')).toEqual(['Histórico (não vai)', 'Notas (não vai)']);
 
     await hall.get('.ai input').setValue(false);
     expect(hall.get('.goes h3').text()).toBe('A IA não recebe nada');
     expect(hall.findAll('.goes li:not(.is-kept)')).toHaveLength(0);
-    expect(hall.findAll('.shares input:disabled')).toHaveLength(3);
+    expect(hall.findAll('.shares input:disabled')).toHaveLength(4);
   });
 
   it('sem mudança, voltar e salvar só fecham; com mudança, voltar pergunta', async () => {

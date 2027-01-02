@@ -58,6 +58,7 @@ const view = (over: Partial<StudyProject> = {}): StudyProject => ({
     shareBackground: true,
     shareStudyHistory: false,
     allowWebResearch: false,
+    useMyNotes: false,
   },
   ...over,
 });
@@ -142,6 +143,7 @@ describe('o projeto de estudo na Visão Geral', () => {
             shareBackground: false,
             shareStudyHistory: false,
             allowWebResearch: false,
+            useMyNotes: false,
           },
         },
       },

@@ -45,6 +45,9 @@ export class StudyPrivacySubdoc {
 
   @Prop({ type: Boolean, default: DEFAULT_STUDY_PRIVACY.allowWebResearch })
   allowWebResearch!: boolean;
+
+  @Prop({ type: Boolean, default: DEFAULT_STUDY_PRIVACY.useMyNotes })
+  useMyNotes!: boolean;
 }
 
 @Schema({ _id: false })

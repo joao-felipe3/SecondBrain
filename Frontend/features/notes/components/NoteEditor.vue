@@ -1,6 +1,13 @@
 <template>
   <!-- Uma nota aberta: guarda sozinha pouco depois de cada mudança e ao sair -->
-  <div class="editor">
+  <NoteCards
+    v-if="cardsText"
+    :note="draft"
+    :text="cardsText"
+    @close="cardsText = ''"
+    @saved="linkStudy"
+  />
+  <div v-else class="editor">
     <div class="bar">
       <input
         v-model="draft.title"
@@ -26,12 +33,17 @@
     <template v-if="writing">
       <!-- `mousedown.prevent`: o botão não tira o cursor do texto -->
       <div class="tools" role="group" aria-label="Formato" @mousedown.prevent>
-        <button type="button" @click="mark('check')">☑ Lista de marcar</button>
+        <button type="button" aria-label="Lista de marcar" @click="mark('check')">
+          ☑ <span class="wide">Lista de marcar</span><span class="narrow">Marcar</span>
+        </button>
         <button type="button" @click="mark('item')">• Lista</button>
         <button type="button" @click="mark('heading')">Título</button>
         <button type="button" @click="bold"><strong>Negrito</strong></button>
         <button type="button" aria-label="Virar tarefa" :disabled="creating" @click="lineToTask">
           <span class="wide">📜 Virar tarefa</span><span class="narrow">Tarefa</span>
+        </button>
+        <button type="button" aria-label="Virar cartões" @click="writingToCards">
+          <span class="wide">🎓 Virar cartões</span><span class="narrow">Cartões</span>
         </button>
         <button type="button" class="done" @click="read">Pronto</button>
       </div>
@@ -60,7 +72,9 @@
         <button type="submit" class="link" :disabled="!item.trim()">Pôr na lista</button>
       </form>
       <div class="reading-actions">
-        <button type="button" class="link" @click="write">Editar o texto</button>
+        <button type="button" class="link" @click="write">
+          Editar<span class="wide"> o texto</span>
+        </button>
         <!-- o toque pode desfazer a seleção antes do clique: o trecho é lido já no começo dele -->
         <button
           type="button"
@@ -71,6 +85,15 @@
           @click="readingToTask"
         >
           {{ excerpt ? 'Trecho vira tarefa' : 'Virar tarefa' }}
+        </button>
+        <button
+          type="button"
+          class="link"
+          @pointerdown="held = excerpt"
+          @mousedown.prevent
+          @click="readingToCards"
+        >
+          {{ excerpt ? 'Trecho vira cartões' : 'Virar cartões' }}
         </button>
       </div>
     </template>
@@ -111,6 +134,7 @@ import {
   allTags,
   boldText,
   continueList,
+  hasLink,
   isBlankNote,
   markLines,
   pickedText,
@@ -122,6 +146,7 @@ import {
   type NoteEdit,
   type NoteLink,
 } from '~/composables/utils/notes';
+import NoteCards from '~/features/notes/components/NoteCards.vue';
 import NoteLinks from '~/features/notes/components/NoteLinks.vue';
 import NoteTags from '~/features/notes/components/NoteTags.vue';
 import NoteText from '~/features/notes/components/NoteText.vue';
@@ -312,6 +337,31 @@ async function toTask(text: string) {
   notify(`Tarefa criada: “${task.name}”.${warning}`, 'success', {
     action: { label: 'Abrir', run: () => openLink(link) },
   });
+}
+
+// ---- da nota para os cartões
+
+/** O texto de onde os cartões saem; vazio, a nota está na tela. */
+const cardsText = ref('');
+function toCards(text: string) {
+  if (!text.trim()) return void notify('Escreva algo na nota para virar cartões.', 'info');
+  // a IA lê a nota que está no servidor
+  keep();
+  cardsText.value = text;
+}
+function readingToCards() {
+  toCards(held.value || excerpt.value || draft.body);
+  held.value = '';
+}
+function writingToCards() {
+  const el = field.value;
+  if (el) toCards(el.value.slice(el.selectionStart, el.selectionEnd).trim() || el.value);
+}
+/** A nota passa a apontar para onde os cartões foram. */
+function linkStudy(link: NoteLink) {
+  if (hasLink(draft, link) || links.value.length >= NOTE_LIMITS.links) return;
+  links.value = [...links.value, link];
+  keep();
 }
 
 const toggle = (line: number) => {
@@ -587,7 +637,7 @@ function onEnter(event: KeyboardEvent) {
   }
 
   .tools button {
-    padding: 0 0.5rem;
+    padding: 0 0.35rem;
   }
 
   .wide {

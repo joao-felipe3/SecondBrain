@@ -148,6 +148,7 @@ describe('AcademyResearchService (Fase 18, Fatia 2)', () => {
         shareBackground: false,
         shareStudyHistory: false,
         allowWebResearch: true,
+        useMyNotes: false,
       },
     });
     const startedAt = new Date('2026-12-29T18:00:00Z');

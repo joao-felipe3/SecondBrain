@@ -28,7 +28,7 @@ computador pela Descarga ou pela tecla N, e no celular pelo Mais.
 
 ### Para onde a nota aponta (itens 16 e 18)
 
-A nota guarda `links`, uma lista de `{ kind, id }` com projeto, tarefa ou outra nota (até 20). A área continua em `areaId`, porque é uma só.
+A nota guarda `links`, uma lista de `{ kind, id }` com projeto, tarefa, outra nota, trilha ou módulo de estudo (até 20; os dois últimos na [ADR-050](050-academy-study-tracks-and-tutors.md)). A área continua em `areaId`, porque é uma só.
 
 - **Só a nota guarda a ligação.** As notas de uma tarefa ou de um projeto saem da lista que o aparelho já tem. Assim funciona sem internet e
   não há dois lados para desencontrar.

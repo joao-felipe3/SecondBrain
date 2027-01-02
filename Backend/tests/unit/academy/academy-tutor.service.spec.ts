@@ -78,6 +78,7 @@ describe('AcademyTutorService (Fase 18, Fatia 2)', () => {
         shareBackground: false,
         shareStudyHistory: false,
         allowWebResearch: false,
+        useMyNotes: false,
       },
     });
     const upsertModuleSummary = jest.fn().mockImplementation((_u, _id, _modId, input) =>
@@ -173,6 +174,7 @@ describe('AcademyTutorService (Fase 18, Fatia 2)', () => {
         shareBackground: true,
         shareStudyHistory: false,
         allowWebResearch: true,
+        useMyNotes: false,
       },
     });
     const messagesModel = makeMessageModelMock();

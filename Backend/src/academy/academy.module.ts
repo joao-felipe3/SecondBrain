@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AIModule } from '../ai/ai.module';
 import { GamificationModule } from '../gamification/gamification.module';
+import { NotesModule } from '../notes/notes.module';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -13,6 +14,7 @@ import { AcademyFocusController } from './academy-focus.controller';
 import { AcademyFocusService } from './academy-focus.service';
 import { AcademyMasteryController } from './academy-mastery.controller';
 import { AcademyMasteryService } from './academy-mastery.service';
+import { AcademyNotesService } from './academy-notes.service';
 import { AcademyPlannerService } from './academy-planner.service';
 import { AcademyPracticeController } from './academy-practice.controller';
 import { AcademyProjectController } from './academy-project.controller';
@@ -33,6 +35,7 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
   imports: [
     AIModule,
     GamificationModule,
+    NotesModule,
     // o projeto de estudo (Fase 18, itens 26 a 29): a Academia conhece os projetos, e não o contrário
     PomodoroModule,
     ProjectsModule,
@@ -60,6 +63,7 @@ import { StudyTutorMessage, StudyTutorMessageSchema } from './study-tutor-messag
     AcademyResearchService,
     AcademyTutorService,
     AcademyFlashcardsService,
+    AcademyNotesService,
     AcademyQuizService,
     AcademyFocusService,
     AcademyMasteryService,

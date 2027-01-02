@@ -463,6 +463,38 @@ describe('Acesso de fora', () => {
     }
   });
 
+  it('o cartão feito de uma nota só sai com a leitura de notas ligada, e o da particular nunca', async () => {
+    const { token, id: key } = await newKey('claude');
+    const { id: trilha, modulos } = await newTrack(token);
+    const modulo = modulos[0].id;
+    const note = { title: '', editor: 'aba', base: 0, at: new Date().toISOString() };
+    for (const [id, isPrivate] of [
+      ['nota-aberta', false],
+      ['nota-particular', true],
+    ] as const) {
+      await http
+        .put(`/notes/${id}`)
+        .send({ ...note, body: id, isPrivate })
+        .expect(200);
+      await http
+        .post(`/academy/tracks/${trilha}/note-cards`)
+        .send({ noteId: id, moduleId: modulo, cards: [{ front: id, back: 'x', source: 'manual' }] })
+        .expect(201);
+    }
+    const see = () =>
+      data<{ flashcards: { frente: string }[]; flashcardsDeNotasNaoMostrados?: number }>(
+        token,
+        'ver_trilha',
+        { trilha, modulo },
+      );
+    expect(await see()).toMatchObject({ flashcards: [], flashcardsDeNotasNaoMostrados: 2 });
+    await http.patch(`/auth/keys/${key}`).send({ readNotes: true }).expect(200);
+    expect(await see()).toMatchObject({
+      flashcards: [{ frente: 'nota-aberta' }],
+      flashcardsDeNotasNaoMostrados: 1,
+    });
+  });
+
   it('o que não é pedido do protocolo é recusado, e não há canal de avisos', async () => {
     const { token } = await newKey('claude');
     const auth: [string, string] = ['Authorization', `Bearer ${token}`];

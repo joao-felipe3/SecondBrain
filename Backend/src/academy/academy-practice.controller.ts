@@ -2,11 +2,14 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../shared/user/current-user.decorator';
 import { AcademyFlashcardsService } from './academy-flashcards.service';
+import { AcademyNotesService } from './academy-notes.service';
 import {
   CreateFlashcardDto,
+  DraftNoteCardsDto,
   GenerateFlashcardsDto,
   GenerateQuizDto,
   ReviewFlashcardDto,
+  SaveNoteCardsDto,
   SubmitQuizDto,
   UpdateFlashcardDto,
 } from './academy-practice.dto';
@@ -18,6 +21,7 @@ export class AcademyPracticeController {
   constructor(
     private readonly flashcards: AcademyFlashcardsService,
     private readonly quizzes: AcademyQuizService,
+    private readonly notes: AcademyNotesService,
   ) {}
 
   @Get('review/due-counts')
@@ -44,6 +48,22 @@ export class AcademyPracticeController {
     @Body() dto: CreateFlashcardDto,
   ) {
     return this.flashcards.createCard(userId, id, dto);
+  }
+
+  @Post('tracks/:id/note-cards/draft')
+  @ApiOperation({ summary: 'Sugerir flashcards a partir de uma nota ou trecho, sem guardar' })
+  draftNoteCards(
+    @CurrentUser() userId: string,
+    @Param('id') id: string,
+    @Body() dto: DraftNoteCardsDto,
+  ) {
+    return this.notes.draft(userId, id, dto);
+  }
+
+  @Post('tracks/:id/note-cards')
+  @ApiOperation({ summary: 'Guardar os flashcards conferidos, com a nota de origem' })
+  saveNoteCards(@CurrentUser() userId: string, @Param('id') id: string, @Body() dto: SaveNoteCardsDto) {
+    return this.notes.save(userId, id, dto);
   }
 
   @Patch('tracks/:id/flashcards/:cardId')

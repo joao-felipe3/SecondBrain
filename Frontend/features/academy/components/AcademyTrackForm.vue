@@ -147,6 +147,16 @@
               <small>Necessário para curadoria de links e pesquisa profunda sob demanda.</small>
             </span>
           </label>
+
+          <label class="academy-check" :class="{ 'is-disabled': !form.allowAi }">
+            <input v-model="form.useMyNotes" type="checkbox" :disabled="!form.allowAi" />
+            <span>
+              <strong>Usar as minhas notas</strong>
+              <small
+                >A IA lê a nota quando você pede cartões a partir dela. As particulares nunca vão.</small
+              >
+            </span>
+          </label>
         </div>
       </fieldset>
 

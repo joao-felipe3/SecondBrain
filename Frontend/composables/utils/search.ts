@@ -3,10 +3,11 @@
 import { taskStatusOf } from '~/composables/utils/taskFilters';
 import { isPutAway } from '~/composables/utils/taskShelf';
 import { noteSummary, type Note } from '~/composables/utils/notes';
+import type { StudyOutline } from '~/composables/useStudyOutline';
 import type { MaybeTask, TaskLike } from '~/models/Task';
 import type { Project } from '~/models/Project';
 
-export type SearchKind = 'task' | 'project' | 'note';
+export type SearchKind = 'task' | 'project' | 'note' | 'track' | 'module';
 
 export interface SearchHit {
   kind: SearchKind;
@@ -17,7 +18,13 @@ export interface SearchHit {
   score: number;
 }
 
-export const KIND_ICON: Record<SearchKind, string> = { task: '📜', project: '📚', note: '📝' };
+export const KIND_ICON: Record<SearchKind, string> = {
+  task: '📜',
+  project: '📚',
+  note: '📝',
+  track: '🎓',
+  module: '📖',
+};
 
 export const SEARCH_LIMIT = 12;
 
@@ -72,6 +79,7 @@ export function searchEntities(
   projects: Project[],
   limit: number = SEARCH_LIMIT,
   notes: readonly Note[] = [],
+  tracks: readonly StudyOutline[] = [],
 ): SearchHit[] {
   const query = normalizeText(rawQuery);
   if (!query) return [];
@@ -137,6 +145,27 @@ export function searchEntities(
       subtitle: ['Nota', ...tags.map((tag) => `#${tag}`)].join(' · '),
       score: score - 5,
     });
+  }
+
+  for (const track of tracks) {
+    if (track.status === 'archived') continue;
+    const name = normalizeText(track.title);
+    const score = scoreEntity(name, '', query, tokens);
+    if (score !== null)
+      hits.push({
+        kind: 'track',
+        id: track.id,
+        title: track.title,
+        subtitle: 'Trilha de estudo',
+        score: score - 5,
+      });
+    for (const { id, title } of track.modules) {
+      // "capítulo 1 lógica" acha o capítulo certo entre as trilhas
+      const found = scoreEntity(normalizeText(title), name, query, tokens);
+      // só o nome da trilha não basta: viriam todos os módulos dela
+      if (found === null || !tokens.some((token) => normalizeText(title).includes(token))) continue;
+      hits.push({ kind: 'module', id, title, subtitle: track.title, score: found - 5 });
+    }
   }
 
   return hits

@@ -47,6 +47,7 @@
             <span class="card-line" aria-hidden="true" />
             <p class="card-text">{{ revealed ? currentCard.back : currentCard.front }}</p>
             <p class="lf-small">{{ cardFoot }}</p>
+            <AcademyCardOrigin v-if="revealed" :note-id="currentCard.noteId" />
           </div>
         </div>
       </template>
@@ -138,6 +139,7 @@
           Resposta
           <textarea v-model="draft.back" class="lf-input" required maxlength="800" />
         </label>
+        <AcademyCardOrigin v-if="editing" :note-id="editing.noteId" />
         <div v-if="!editing && track.modules.length" class="lf-pick">
           <label>
             <span class="lf-small">Guardar em</span>
@@ -186,6 +188,7 @@ import {
   type Flashcard,
 } from '../academy-practice.types';
 import { CARD_BATCH, useFlashcardDesk, useReviewSession } from '../composables/useAcademyDesks';
+import AcademyCardOrigin from './AcademyCardOrigin.vue';
 import PhoneAcademyBottom from './PhoneAcademyBottom.vue';
 import PhoneAcademyCount from './PhoneAcademyCount.vue';
 import PhoneAcademyDeck from './PhoneAcademyDeck.vue';
