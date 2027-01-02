@@ -176,6 +176,7 @@ describe('Notas', () => {
       expect.objectContaining({
         id: String(old),
         body: 'Ligar para o contador',
+        links: [{ kind: 'project', id: 'p1' }],
         createdAt: createdAt.toISOString(),
       }),
     ]);
@@ -216,6 +217,47 @@ describe('Notas', () => {
     // mudar só a etiqueta já é uma gravação
     const { note: cleared } = await put({ body: 'Mala pronta', tags: [], pinned: false, base: 2 });
     expect(cleared).toMatchObject({ tags: [], pinned: false, version: 3 });
+  });
+
+  it('liga a nota a projeto, tarefa e nota, e um app antigo não tira as ligações', async () => {
+    const project = { kind: 'project', id: 'p1' };
+    const task = { kind: 'task', id: 't1' };
+    const { note } = await put({
+      links: [task, project, task, { kind: 'note', id: 'outra' }, { kind: 'note', id: ID }],
+    });
+    expect(note.links).toEqual([task, project, { kind: 'note', id: 'outra' }]);
+    const stored = () => conn.collection('notes').findOne({});
+    expect(await stored()).toMatchObject({ projectId: 'p1' });
+
+    await put({ body: 'Mala pronta', base: 1 });
+    expect((await list())[0].links).toHaveLength(3);
+
+    // mudar só as ligações já é uma gravação, e repetir não é
+    const body = 'Mala pronta';
+    const { note: changed } = await put({ body, base: 2, links: [task] });
+    expect(changed).toMatchObject({ links: [task], version: 3 });
+    expect(await stored()).toMatchObject({ projectId: null });
+    expect((await put({ body, base: 3, links: [task] })).note.version).toBe(3);
+  });
+
+  it('a nota de antes das ligações mostra o projeto dela, e ele sai quando a pessoa tira', async () => {
+    await put({});
+    await conn.collection('notes').updateOne({}, { $set: { projectId: 'p1' }, $unset: { links: '' } });
+    expect((await list())[0].links).toEqual([{ kind: 'project', id: 'p1' }]);
+    await put({ base: 1, links: [] });
+    expect((await list())[0].links).toEqual([]);
+  });
+
+  it('recusa ligação de tipo desconhecido, sem id ou em excesso', async () => {
+    const full = { title: '', body: 'x', isPrivate: false, base: 0, editor: 'pc' };
+    const at = '2026-12-20T12:00:00.000Z';
+    const many = Array.from({ length: 21 }, (_, i) => ({ kind: 'task', id: `t${i}` }));
+    for (const links of [[{ kind: 'pessoa', id: 'x' }], [{ kind: 'task', id: { $ne: '' } }], many]) {
+      await http
+        .put(`/notes/${ID}`)
+        .send({ ...full, at, links })
+        .expect(400);
+    }
   });
 
   it('recusa etiqueta demais ou comprida demais', async () => {

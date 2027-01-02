@@ -37,6 +37,13 @@
             animationDelay: `${mote.delay}s`,
           }"
         />
+        <!-- só no trecho calmo: nunca numa luta, nem com o herói escondido -->
+        <PartnerOnTrail
+          v-if="newArt && gathering && !paused && !defeated"
+          :zoom="zoom"
+          :shift="gather.cam.value"
+          :shift-ms="gather.walkMs.value"
+        />
         <!-- na coleta, as ervas de mana do chão: o herói anda até cada uma e colhe -->
         <GatherHerbs
           v-if="quest === 'gather'"
@@ -199,6 +206,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import GatherHerbs from '~/features/adventure/components/GatherHerbs.vue';
+import PartnerOnTrail from '~/features/adventure/components/PartnerOnTrail.vue';
 import { useGatherDirector } from '~/features/adventure/composables/useGatherDirector';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';

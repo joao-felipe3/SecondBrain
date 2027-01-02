@@ -30,6 +30,9 @@
         <button type="button" @click="mark('item')">• Lista</button>
         <button type="button" @click="mark('heading')">Título</button>
         <button type="button" @click="bold"><strong>Negrito</strong></button>
+        <button type="button" aria-label="Virar tarefa" :disabled="creating" @click="lineToTask">
+          <span class="wide">📜 Virar tarefa</span><span class="narrow">Tarefa</span>
+        </button>
         <button type="button" class="done" @click="read">Pronto</button>
       </div>
       <textarea
@@ -43,7 +46,9 @@
       ></textarea>
     </template>
     <template v-else>
-      <NoteText class="reading" :body="draft.body" @toggle="toggle" @click="onTextClick" />
+      <div ref="reading" class="reading">
+        <NoteText :body="draft.body" @toggle="toggle" @click="onTextClick" />
+      </div>
       <form v-if="hasChecks" class="add" @submit.prevent="addItem">
         <input
           v-model="item"
@@ -54,10 +59,24 @@
         />
         <button type="submit" class="link" :disabled="!item.trim()">Pôr na lista</button>
       </form>
-      <button type="button" class="link write" @click="write">Editar o texto</button>
+      <div class="reading-actions">
+        <button type="button" class="link" @click="write">Editar o texto</button>
+        <!-- o toque pode desfazer a seleção antes do clique: o trecho é lido já no começo dele -->
+        <button
+          type="button"
+          class="link"
+          :disabled="creating"
+          @pointerdown="held = excerpt"
+          @mousedown.prevent
+          @click="readingToTask"
+        >
+          {{ excerpt ? 'Trecho vira tarefa' : 'Virar tarefa' }}
+        </button>
+      </div>
     </template>
 
     <div class="extras">
+      <NoteLinks v-model="links" :note-id="draft.id" />
       <NoteTags v-model="tags" :known="knownTags" />
       <label v-if="areas.length" class="area">
         Área
@@ -84,6 +103,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { offline } from '~/composables/offline/connection';
 import { useLifeAreas } from '~/composables/useLifeAreas';
+import { notify } from '~/composables/ui/useNotice';
 import { useNotes } from '~/composables/useNotes';
 import {
   NOTE_LIMITS,
@@ -93,14 +113,20 @@ import {
   continueList,
   isBlankNote,
   markLines,
+  pickedText,
   readNote,
+  taskFromText,
   toggleCheck,
   type LineMark,
   type Note,
   type NoteEdit,
+  type NoteLink,
 } from '~/composables/utils/notes';
+import NoteLinks from '~/features/notes/components/NoteLinks.vue';
 import NoteTags from '~/features/notes/components/NoteTags.vue';
 import NoteText from '~/features/notes/components/NoteText.vue';
+import { useLinkTargets } from '~/features/notes/composables/useLinkTargets';
+import { useTaskStore } from '~/stores/task';
 
 const SAVE_AFTER_MS = 700;
 
@@ -113,8 +139,16 @@ void ensureAreas();
 
 // ---- guardar
 
-const contentOf = ({ title, body, isPrivate, areaId, tags = [], pinned = false }: Note) =>
-  JSON.stringify([title, body, isPrivate, areaId, tags, pinned]);
+const contentOf = ({ title, body, isPrivate, areaId, tags = [], pinned = false, links = [] }: Note) =>
+  JSON.stringify([
+    title,
+    body,
+    isPrivate,
+    areaId,
+    tags,
+    pinned,
+    links.map(({ kind, id }) => [kind, id]),
+  ]);
 const draft = reactive<Note>({ ...props.note });
 const content = computed(() => contentOf(draft));
 /** O que já foi entregue para guardar. */
@@ -170,11 +204,13 @@ const onHide = () => {
 };
 onMounted(() => {
   document.addEventListener('visibilitychange', onHide);
+  document.addEventListener('selectionchange', onSelection);
   window.addEventListener('pagehide', keep);
   if (writing.value) void focusEnd();
 });
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onHide);
+  document.removeEventListener('selectionchange', onSelection);
   window.removeEventListener('pagehide', keep);
   leave();
 });
@@ -187,6 +223,10 @@ const area = computed({
 const tags = computed({
   get: () => draft.tags ?? [],
   set: (next) => (draft.tags = next),
+});
+const links = computed({
+  get: () => draft.links ?? [],
+  set: (next: NoteLink[]) => (draft.links = next),
 });
 const knownTags = computed(() => allTags(notes.value));
 
@@ -215,6 +255,63 @@ function read() {
 function onTextClick({ target }: MouseEvent) {
   if ((target as Element).closest('a, label') || window.getSelection()?.toString()) return;
   write();
+}
+
+// ---- da nota para a tarefa
+
+const { open: openLink } = useLinkTargets();
+const reading = ref<HTMLElement | null>(null);
+/** O que está selecionado no texto da nota, enquanto se lê. */
+const excerpt = ref('');
+const held = ref('');
+const creating = ref(false);
+
+function onSelection() {
+  const selection = window.getSelection();
+  const inside = selection?.anchorNode && reading.value?.contains(selection.anchorNode);
+  excerpt.value = inside ? selection.toString().trim() : '';
+}
+function readingToTask() {
+  const text = held.value || excerpt.value;
+  held.value = '';
+  void toTask(text || draft.title.trim() || draft.body);
+}
+function lineToTask() {
+  const el = field.value;
+  if (el) void toTask(pickedText(el.value, el.selectionStart, el.selectionEnd));
+}
+
+/** Um toque: a tarefa nasce sem prazo, no projeto da nota (se ela tem um só), e a nota passa a apontar para ela. */
+async function toTask(text: string) {
+  const task = taskFromText(text);
+  if (!task) return void notify('Escolha um trecho com texto para virar tarefa.', 'info');
+  if (links.value.length >= NOTE_LIMITS.links)
+    return void notify('Esta nota já tem ligações demais. Tire uma para criar a tarefa.', 'info');
+  if (creating.value) return;
+  creating.value = true;
+  const projects = links.value.filter(({ kind }) => kind === 'project');
+  const created = await useTaskStore()
+    .createTask({
+      ...task,
+      deadline: null,
+      ...(projects.length === 1 ? { project: projects[0]!.id } : {}),
+    })
+    .catch(() => null);
+  creating.value = false;
+  const id = created?._id ?? created?.id;
+  if (!id) {
+    const why = offline.value ? 'Sem conexão, não dá' : 'Não deu';
+    return void notify(`${why} para criar a tarefa agora. A nota continua como está.`, 'error');
+  }
+  const link: NoteLink = { kind: 'task', id };
+  links.value = [...links.value, link];
+  // sem esperar o tempo de guardar: a nota pode já ter sido fechada
+  keep();
+  // o texto saiu da nota: a proteção dela não vai junto
+  const warning = draft.isPrivate ? ' Ela não é particular, como a nota é.' : '';
+  notify(`Tarefa criada: “${task.name}”.${warning}`, 'success', {
+    action: { label: 'Abrir', run: () => openLink(link) },
+  });
 }
 
 const toggle = (line: number) => {
@@ -339,8 +436,10 @@ function onEnter(event: KeyboardEvent) {
   cursor: default;
 }
 
-.write {
-  align-self: flex-start;
+.reading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6rem;
 }
 
 .reading {
@@ -363,6 +462,10 @@ function onEnter(event: KeyboardEvent) {
   font: inherit;
   font-size: 0.94rem;
   cursor: pointer;
+}
+
+.narrow {
+  display: none;
 }
 
 .tools button:hover {
@@ -484,7 +587,15 @@ function onEnter(event: KeyboardEvent) {
   }
 
   .tools button {
-    padding: 0 0.65rem;
+    padding: 0 0.5rem;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: inline;
   }
 }
 </style>

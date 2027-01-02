@@ -34,8 +34,10 @@ export class PartnerCharacterService {
     if (!body.art && !(await this.partners.exists({ userId })))
       throw new BadRequestException('Escolha primeiro o arquivo do personagem.');
     const lines = body.lines?.map((line) => line.trim()).filter(Boolean);
-    // sem acessório, o campo nem entra: o banco guardaria `null`
-    const { accessory, ...art } = body.art ?? {};
+    // o que o arquivo não traz nem entra: o banco guardaria `null`
+    const given = <T extends object>(part: T) =>
+      Object.fromEntries(Object.entries(part).filter(([, value]) => value !== undefined)) as T;
+    const { accessory, ...art } = given<Partial<PartnerArt>>(body.art ?? {});
     await this.partners.updateOne(
       { userId },
       {
@@ -43,7 +45,7 @@ export class PartnerCharacterService {
           name,
           ...(lines ? { lines } : {}),
           ...(body.wearing === undefined ? {} : { wearing: body.wearing }),
-          ...(body.art ? { art: accessory ? { ...art, accessory } : art } : {}),
+          ...(body.art ? { art: accessory ? { ...art, accessory: given(accessory) } : art } : {}),
         },
       },
       { upsert: true },

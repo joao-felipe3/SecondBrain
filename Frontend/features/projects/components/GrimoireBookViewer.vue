@@ -530,6 +530,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 function onWindowKeydown(event: KeyboardEvent) {
+  // uma janela aberta por cima (uma nota, por exemplo) trata as teclas dela
+  if (document.querySelector('.v-overlay--active')) return;
   const action = grimoireKeyAction(event.key);
   if (!action) return;
 

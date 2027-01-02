@@ -15,18 +15,24 @@ O dono do app quer alguém querido por perto na campanha: um retrato ao lado do 
 3. **O servidor confere cada imagem.** Só passa WebP em base64, com limite de tamanho; o texto vai para `src` e para `url(...)`, então SVG, endereços e qualquer outro caractere são recusados.
 4. **Só companhia.** O personagem tem lugar fixo no acampamento, acena e diz uma frase quando a história já terminou e nenhuma escolha espera resposta. Não corre risco, não some, não dá prêmio e não muda a campanha. Nenhuma fala cobra ou apressa, e não há toque a mais.
 5. **Um acessório que se põe e tira.** O arquivo pode trazer uma peça (uma flor no cabelo, por exemplo) em camadas transparentes. Ela vai por cima do retrato, do rosto e do boneco, e o botão fica junto dos dois retratos. Não é item de loja: não custa moeda nem muda atributo.
-6. **Fora do Quarto.** Isto é jogo, não registro da relação: não lê nem grava nada do Diário Trancado ([ADR-052](052-private-relationships-vault-and-care.md)).
+6. **A cartógrafa da viagem.** O arquivo pode trazer mais três poses e uma cena. Cada uma é opcional, e um arquivo antigo continua valendo.
+   - Na trilha, só nos focos de colheita: aparece aos 20 segundos, fica 45, some por 3 minutos e volta. Desenha no caderno ou colhe uma erva. Nunca divide a tela com um monstro, e some se o foco for pausado ou interrompido.
+   - No acampamento, espera sentada e levanta para falar. As falas alternam entre o lugar e as da pessoa (as do app, se ela não escreveu nenhuma). As do lugar não dependem de nenhuma escolha da história.
+   - No mapa, deixa um recado em cada região terminada.
+   - No último acampamento do Salão Vazio, depois da última fala, a cena dos dois voltando para casa entra no lugar do acampamento. É a mesma em qualquer final.
+7. **Fora do Quarto.** Isto é jogo, não registro da relação: não lê nem grava nada do Diário Trancado ([ADR-052](052-private-relationships-vault-and-care.md)).
 
 ## 3. Consequências
 
 - Sem personagem guardado, ou com o jogo desligado, o app fica como era.
 - O personagem entra no "Exportar tudo" e sai junto com o grupo Relacionamentos do reset.
-- As imagens (cerca de 220 KB) vêm numa resposta só, uma vez por abertura do app, e não ficam guardadas no navegador. Sem rede, o acampamento aparece sem o personagem.
+- As imagens (cerca de 280 KB) vêm numa resposta só, uma vez por abertura do app, e não ficam guardadas no navegador. Sem rede, o acampamento aparece sem o personagem.
 
 ## 4. Onde no código
 
 - `Backend/src/partner-character/`
 - `Frontend/features/adventure/composables/usePartnerCharacter.ts`
+- `Frontend/features/adventure/components/PartnerOnTrail.vue` e `AdventureCamp.vue`
 - `Frontend/features/settings/components/PartnerCharacterSettings.vue`
 - `Frontend/features/hero/components/PartnerPortraits.vue`
 - `scripts/partner-character/pack.py`

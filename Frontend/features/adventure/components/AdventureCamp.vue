@@ -34,8 +34,15 @@
     </Teleport>
 
     <div class="camp-body">
+      <!-- a volta para casa, no lugar do acampamento: a mesma em qualquer final e sem toque nenhum -->
+      <PartnerImage
+        v-if="partner && goingHome && !showMap"
+        class="camp-home"
+        :partner="partner"
+        part="ending"
+      />
       <CampScene
-        v-if="!showMap"
+        v-else-if="!showMap"
         :cast="cast"
         :speaker="speaker"
         :familiar="familiar"
@@ -48,6 +55,14 @@
         <div v-if="showMap">
           <CampaignMap :region="regionIndex" :max-zoom="2" />
           <AdventureMap :view="view" />
+          <section v-if="mapNotes.length" class="camp-notes" :aria-label="`Recados de ${partner!.name}`">
+            <PartnerImage class="camp-face" :partner="partner!" part="portrait" />
+            <ul>
+              <li v-for="note in mapNotes" :key="note.place">
+                <strong>{{ note.place }}:</strong> {{ note.text }}
+              </li>
+            </ul>
+          </section>
           <AdventurePlaces />
         </div>
 
@@ -200,13 +215,15 @@ import CampScene from '~/features/adventure/components/CampScene.vue';
 import PartnerImage from '~/features/hero/components/PartnerImage.vue';
 import { campCast, CAMP_SEATS, personOf } from '~/features/adventure/composables/campCast';
 import {
+  PARTNER_HOME_LINE,
+  PARTNER_MAP_NOTES,
   partnerLineFor,
   usePartnerCharacter,
 } from '~/features/adventure/composables/usePartnerCharacter';
 import { familiarFor } from '~/features/adventure/composables/useForestStage';
 import AdventurePlaces from '~/features/adventure/components/AdventurePlaces.vue';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
-import { useAdventure } from '~/features/adventure/composables/useAdventure';
+import { useAdventure, type RegionId } from '~/features/adventure/composables/useAdventure';
 import { REGIONS, regionOf } from '~/features/adventure/composables/regions';
 import { SPEAKERS } from '~/features/adventure/composables/speakers';
 import { notify } from '~/composables/ui/useNotice';
@@ -232,6 +249,7 @@ const IVO_MET_AT = 11;
 const BRAM_MET_AT = 7;
 // na Floresta, laços e Mapa de Destinos são da história de doze focos; a de oito não os tem
 const STORY_WITH_BONDS = 12;
+const LAST_REGION: RegionId = 'salao';
 
 const { view, busy, heard, load, decide, lightLamp, brew, drink, travel } = useAdventure();
 const { partner, manifest: partnerManifest, load: loadPartner } = usePartnerCharacter();
@@ -370,7 +388,25 @@ const cast = computed(() =>
 const partnerLine = computed(() => {
   const camp = view.value?.camp;
   if (!partner.value || !camp || talking.value || view.value?.decision) return '';
-  return partnerLineFor(partner.value.lines, camp.focus + regionIndex.value);
+  if (goingHome.value) return PARTNER_HOME_LINE;
+  return partnerLineFor(partner.value.lines, camp.focus, view.value?.region ?? 'forest');
+});
+/** a campanha acabou e a história já falou tudo */
+const goingHome = computed(
+  () =>
+    !!partner.value?.art.ending &&
+    !!ending.value &&
+    view.value?.region === LAST_REGION &&
+    !talking.value &&
+    !view.value.decision,
+);
+/** um recado por região terminada */
+const mapNotes = computed(() => {
+  if (!partner.value) return [];
+  const done = regionIndex.value + (view.value?.ending ? 1 : 0);
+  return (Object.keys(REGIONS) as RegionId[])
+    .slice(0, done)
+    .map((id) => ({ place: REGIONS[id].name, text: PARTNER_MAP_NOTES[id] }));
 });
 const speaker = computed(() => personOf(line.value?.who));
 const familiar = computed(() => familiarFor(view.value?.region ?? 'forest', view.value?.marks));
@@ -477,6 +513,34 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
 .camp-partner .camp-say p {
   font-size: 1rem;
 }
+.camp-home {
+  flex: 1 1 380px;
+  max-width: calc(34vh * 16 / 9);
+  min-width: 240px;
+  margin: 0.4rem auto 0;
+  aspect-ratio: 16 / 9;
+  border: 2px solid #8a6231;
+  border-radius: 10px;
+  image-rendering: pixelated;
+  animation: camp-home 2.5s ease-out;
+}
+.camp-notes {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin: 0.5rem 0;
+}
+.camp-notes .camp-face {
+  width: 48px;
+  image-rendering: pixelated;
+}
+.camp-notes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
 .camp-say {
   min-width: 0;
 }
@@ -581,6 +645,11 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
   opacity: 0.45;
   cursor: not-allowed;
 }
+@keyframes camp-home {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes camp-enter {
   from {
     opacity: 0;
@@ -588,6 +657,7 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .camp-home,
   .camp-face {
     animation: none;
   }
