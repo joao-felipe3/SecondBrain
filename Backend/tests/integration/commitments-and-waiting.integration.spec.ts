@@ -91,6 +91,20 @@ describe('Compromissos e "Aguardando"', () => {
       await http.delete(`/commitments/${id}`).expect(404);
     });
 
+    it('o índice da busca traz cada um uma vez, no dia mais próximo', async () => {
+      await mark({ ...dentist, place: 'Centro' });
+      await mark({ ...dentist, name: 'Aula', repeat: { unit: 'week', every: 1 } });
+      const { body } = await http.get(`/commitments/index?today=${NEXT}`).expect(200);
+      expect(body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'Dentista', place: 'Centro', on: DAY, repeats: false }),
+          expect.objectContaining({ name: 'Aula', on: '2027-01-21', repeats: true }),
+        ]),
+      );
+      expect(body).toHaveLength(2);
+      await http.get('/commitments/index?today=ontem').expect(400);
+    });
+
     it('recusa o que não faz sentido', async () => {
       for (const wrong of [
         { name: '   ' },

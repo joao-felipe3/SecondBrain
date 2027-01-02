@@ -176,3 +176,48 @@ describe('searchEntities e as notas', () => {
     expect(searchEntities('mercado', [], [], SEARCH_LIMIT, [note])).toEqual([]);
   });
 });
+
+describe('searchEntities: compromissos e vencimentos', () => {
+  const commitment = (id: string, name: string, on: string, place: string | null = null) => ({
+    id,
+    name,
+    place,
+    note: null,
+    startMinute: 14 * 60 + 5,
+    repeats: false,
+    on,
+  });
+  const due = (id: string, name: string, closed = false) => ({
+    id,
+    name,
+    kind: 'document' as const,
+    dueOn: '2027-03-10',
+    everyMonths: null,
+    noticeDays: 30,
+    note: null,
+    doneOn: closed ? '2026-12-01' : null,
+    closed,
+  });
+  const find = (query: string) =>
+    searchEntities(query, [], [], SEARCH_LIMIT, [], [], {
+      commitments: [
+        commitment('passou', 'Dentista antigo', '2026-01-05'),
+        commitment('vem', 'Dentista novo', '2027-02-01', 'Centro'),
+      ],
+      dueItems: [due('feito', 'Passaporte velho', true), due('aberto', 'Passaporte')],
+      today: '2027-01-02',
+    });
+
+  it('acha o compromisso pelo nome e pelo local, com o que vem antes do que passou', () => {
+    expect(ids(find('dentista'))).toEqual(['commitment:vem', 'commitment:passou']);
+    const [hit] = find('centro');
+    expect(hit).toMatchObject({ id: 'vem', day: '2027-02-01' });
+    expect(hit!.subtitle).toMatch(/^Compromisso · .+ às 14:05 · Centro$/);
+  });
+
+  it('acha o vencimento pelo nome e pelo tipo, e o resolvido fica por último', () => {
+    expect(ids(find('passaporte'))).toEqual(['due:aberto', 'due:feito']);
+    expect(find('documento')).toHaveLength(2);
+    expect(find('passaporte')[1]!.subtitle).toBe('Documento · resolvido');
+  });
+});
