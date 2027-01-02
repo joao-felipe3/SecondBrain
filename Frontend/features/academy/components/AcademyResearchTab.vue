@@ -127,6 +127,35 @@
       </ul>
     </section>
 
+    <section
+      v-if="trackProject?.materials.length"
+      class="academy-section"
+      aria-labelledby="project-materials"
+    >
+      <div class="academy-section-head">
+        <div>
+          <h3 id="project-materials">Materiais do projeto</h3>
+          <p class="academy-section-sub">
+            Guardados em {{ trackProject.project.name }}. Entram aqui sozinhos e se editam no projeto.
+          </p>
+        </div>
+      </div>
+      <ul class="academy-resource-list">
+        <li v-for="item in trackProject.materials" :key="item.id" class="academy-resource-card">
+          <a
+            v-if="item.url"
+            :href="item.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="academy-resource-link"
+          >
+            {{ item.name }} ↗
+          </a>
+          <span v-else>{{ item.name }}</span>
+        </li>
+      </ul>
+    </section>
+
     <section class="academy-section academy-deep-box" aria-labelledby="deep-research-heading">
       <div class="academy-section-head">
         <div>
@@ -214,6 +243,7 @@ import {
   type DeepResearchStatus,
   type StudyModule,
   type StudyTrack,
+  type TrackProject,
 } from '../academy.types';
 import { useLinkDraft, webAllowedIn } from '../composables/useAcademyDrafts';
 
@@ -225,6 +255,7 @@ const props = defineProps<{
   curating: boolean;
   researching: boolean;
   saving: boolean;
+  trackProject?: TrackProject | null;
 }>();
 
 const emit = defineEmits<{

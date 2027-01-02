@@ -12,6 +12,7 @@ import {
   TaskPostponedEvent,
   TaskProgressUpdatedEvent,
   TaskRecurringSkippedEvent,
+  TaskReopenedEvent,
   TaskStatusMovedEvent,
 } from '../../../shared/events';
 import { TasksMetricsService } from '../analysis/metrics.service';
@@ -71,6 +72,32 @@ export class TasksCompletionService {
       new TaskCompletedEvent(updatedTask, projectId, remainingHours),
     );
 
+    return updatedTask;
+  }
+
+  /**
+   * Devolve uma tarefa concluída ao mural. O que ela rendeu fica, e concluir de novo não rende outra vez. Hábito e
+   * tarefa que se repete não reabrem: a próxima já existe.
+   */
+  async reopen(id: string): Promise<TaskRecord> {
+    this.validateTaskId(id);
+    const task = await this.getTaskOrThrow(id);
+    if (!task.isConcluded) return task;
+    if (task.parentRecurringId || task.recurringRule || task.repeat) {
+      throw new BadRequestException(
+        'Tarefa que se repete não pode ser reaberta: a próxima já está no mural.',
+      );
+    }
+    const updatedTask = await this.tasks.update(id, {
+      isConcluded: false,
+      status: 'doing',
+      statusUpdatedAt: new Date(),
+    });
+    if (!updatedTask) throw new NotFoundException(`Task with id ${id} not found`);
+    this.events.publish(
+      DomainEvents.TaskReopened,
+      new TaskReopenedEvent(updatedTask, updatedTask.project),
+    );
     return updatedTask;
   }
 

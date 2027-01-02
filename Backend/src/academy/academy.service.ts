@@ -11,6 +11,7 @@ import type {
 import {
   DEFAULT_STUDY_PRIVACY,
   DEFAULT_TUTOR_CONFIG,
+  clampLinkedMinutes,
   clampMinutes,
   cleanObjectives,
   hasStudyWork,
@@ -18,6 +19,7 @@ import {
   materializeStudyPlan,
   reindexModules,
   summarizeStudyTrack,
+  type ModuleLink,
   type RoadmapSource,
   type StudyModuleData,
   type StudyPlanDraft,
@@ -30,6 +32,7 @@ import {
   type StudyResourceData,
   type StudySummaryData,
 } from './academy-study.rules';
+import { unitKey } from './academy-project.rules';
 import { StudyFlashcard, type StudyFlashcardDocument } from './study-flashcard.schema';
 import { StudyQuiz, type StudyQuizDocument } from './study-quiz.schema';
 import { StudySession, type StudySessionDocument } from './study-session.schema';
@@ -43,6 +46,7 @@ export interface StudyTrackResponse {
   currentBackground: string;
   weeklyHours: number;
   projectId: string | null;
+  projectSkips: string[];
   status: StudyTrack['status'];
   tutor: StudyTrack['tutor'];
   privacy: StudyTrack['privacy'];
@@ -66,7 +70,7 @@ export class AcademyService {
   ) {}
 
   /** Módulos que têm cartão, quiz ou sessão, guardados fora da trilha. */
-  private async linkedModuleIds(userId: string, trackId: string): Promise<Set<string>> {
+  async studiedModuleIds(userId: string, trackId: string): Promise<Set<string>> {
     const scope = { userId: { $eq: userId }, trackId: { $eq: trackId } };
     const found = await Promise.all([
       this.cards.distinct('moduleId', scope),
@@ -106,6 +110,7 @@ export class AcademyService {
       currentBackground: plain.currentBackground ?? '',
       weeklyHours: plain.weeklyHours ?? 4,
       projectId: plain.projectId ?? null,
+      projectSkips: plain.projectSkips ?? [],
       status: plain.status ?? 'active',
       tutor: { ...DEFAULT_TUTOR_CONFIG, ...plain.tutor },
       privacy: { ...DEFAULT_STUDY_PRIVACY, ...plain.privacy },
@@ -140,6 +145,58 @@ export class AcademyService {
   async getById(userId: string, trackId: string): Promise<StudyTrackResponse> {
     const doc = await this.findOwned(userId, trackId);
     return this.toResponse(doc);
+  }
+
+  /** As trilhas que apontam para este projeto, da mexida por último para a mais antiga. */
+  async listByProject(userId: string, projectId: string): Promise<StudyTrackResponse[]> {
+    const docs = await this.tracks
+      .find({ userId: { $eq: userId }, projectId: { $eq: projectId }, status: { $ne: 'archived' } })
+      .sort({ updatedAt: -1 });
+    return docs.map((doc) => this.toResponse(doc));
+  }
+
+  /** Troca o roteiro inteiro, com as ligações ao projeto. `skips`: o que a pessoa deixou fora da trilha. */
+  async saveModules(
+    userId: string,
+    trackId: string,
+    modules: StudyModuleData[],
+    skips?: string[],
+  ): Promise<StudyTrackResponse> {
+    const doc = await this.findOwned(userId, trackId);
+    doc.modules = this.toModuleSubdocs(modules);
+    if (skips) doc.projectSkips = skips;
+    await doc.save();
+    return this.toResponse(doc);
+  }
+
+  /**
+   * A tarefa (ou o pacote) do projeto foi concluída ou reaberta, e o módulo acompanha. Muda só estes campos, num passo no
+   * banco: a pessoa pode estar com a trilha aberta.
+   */
+  async followProject(link: Pick<ModuleLink, 'taskId' | 'packageId'>, done: boolean): Promise<void> {
+    const field = link.taskId ? 'taskId' : 'packageId';
+    const match = {
+      [`link.${field}`]: link[field],
+      status: done ? { $ne: 'completed' } : 'completed',
+    };
+    await this.tracks.updateMany(
+      { modules: { $elemMatch: match } },
+      {
+        $set: {
+          'modules.$[mod].status': done ? 'completed' : 'in_progress',
+          'modules.$[mod].completedAt': done ? new Date() : null,
+        },
+      },
+      { arrayFilters: [{ [`mod.link.${field}`]: link[field], 'mod.status': match.status }] },
+    );
+  }
+
+  /** O projeto foi apagado: a trilha fica, solta. */
+  async releaseProject(projectId: string): Promise<void> {
+    await this.tracks.updateMany(
+      { projectId: { $eq: projectId } },
+      { $set: { projectId: null, projectSkips: [], 'modules.$[].link': null } },
+    );
   }
 
   private mergeTutor(
@@ -197,7 +254,17 @@ export class AcademyService {
     if (dto.goal !== undefined) doc.goal = dto.goal.trim();
     if (dto.currentBackground !== undefined) doc.currentBackground = dto.currentBackground.trim();
     if (dto.weeklyHours !== undefined) doc.weeklyHours = dto.weeklyHours;
-    if (dto.projectId !== undefined) doc.projectId = dto.projectId?.trim() || null;
+    if (dto.projectId !== undefined) {
+      const next = dto.projectId?.trim() || null;
+      if (next !== doc.projectId) {
+        // as tarefas ligadas são do projeto de antes
+        doc.modules = this.toModuleSubdocs(
+          this.plainModules(doc).map((mod) => ({ ...mod, link: null })),
+        );
+        doc.projectSkips = [];
+      }
+      doc.projectId = next;
+    }
     if (dto.status !== undefined) doc.status = dto.status;
     if (dto.tutor) doc.tutor = this.mergeTutor(doc.tutor, dto.tutor);
     if (dto.privacy) doc.privacy = this.mergePrivacy(doc.privacy, dto.privacy);
@@ -212,11 +279,20 @@ export class AcademyService {
     return { deleted: true, id: trackId };
   }
 
-  async addModule(userId: string, trackId: string, dto: AddStudyModuleDto): Promise<StudyTrackResponse> {
+  addModule(userId: string, trackId: string, dto: AddStudyModuleDto): Promise<StudyTrackResponse> {
+    return this.addModules(userId, trackId, [dto]);
+  }
+
+  /** Os capítulos de um livro entram juntos, na ordem dada, depois dos que já existem. */
+  async addModules(
+    userId: string,
+    trackId: string,
+    dtos: AddStudyModuleDto[],
+  ): Promise<StudyTrackResponse> {
     const doc = await this.findOwned(userId, trackId);
-    const nextModule: StudyModuleData = {
+    const added = dtos.map((dto, index): StudyModuleData => ({
       id: makeAcademyId('mod'),
-      order: doc.modules.length,
+      order: doc.modules.length + index,
       title: dto.title.trim(),
       summary: dto.summary?.trim() ?? '',
       kind: dto.kind ?? 'core',
@@ -226,8 +302,8 @@ export class AcademyService {
       resources: [],
       summaries: [],
       completedAt: null,
-    };
-    doc.modules = this.toModuleSubdocs([...doc.modules, nextModule]);
+    }));
+    doc.modules = this.toModuleSubdocs([...doc.modules, ...added]);
     await doc.save();
     return this.toResponse(doc);
   }
@@ -246,7 +322,8 @@ export class AcademyService {
     if (dto.summary !== undefined) target.summary = dto.summary.trim();
     if (dto.kind !== undefined) target.kind = dto.kind;
     if (dto.estimatedMinutes !== undefined) {
-      target.estimatedMinutes = clampMinutes(dto.estimatedMinutes);
+      // o ligado traz a estimativa do projeto, que pode passar do que se digita aqui
+      target.estimatedMinutes = (target.link ? clampLinkedMinutes : clampMinutes)(dto.estimatedMinutes);
     }
     if (dto.objectives !== undefined) target.objectives = cleanObjectives(dto.objectives);
     if (dto.status !== undefined) {
@@ -261,6 +338,8 @@ export class AcademyService {
 
   async removeModule(userId: string, trackId: string, moduleId: string): Promise<StudyTrackResponse> {
     const doc = await this.findOwned(userId, trackId);
+    const link = doc.modules.find((mod) => mod.id === moduleId)?.link;
+    if (link) doc.projectSkips = [...new Set([...(doc.projectSkips ?? []), unitKey(link)])];
     const remaining = doc.modules.filter((mod) => mod.id !== moduleId);
     if (remaining.length === doc.modules.length) {
       throw new NotFoundException('Módulo não encontrado na trilha.');
@@ -314,7 +393,7 @@ export class AcademyService {
 
     // quem marca "já domino" ou "pular" dispensa o aquecimento, se ainda não mexeu nele
     if (dto.status !== 'needs-warmup' && target.warmupModuleId) {
-      const linked = await this.linkedModuleIds(userId, trackId);
+      const linked = await this.studiedModuleIds(userId, trackId);
       const modules = this.plainModules(doc);
       const warmup = modules.find((mod) => mod.id === target.warmupModuleId);
       if (!warmup || !hasStudyWork(warmup, linked)) {
@@ -358,8 +437,9 @@ export class AcademyService {
     // replanejar não joga fora o que a pessoa já fez ou guardou
     let kept: StudyModuleData[] = [];
     if (preserveCompleted) {
-      const linked = await this.linkedModuleIds(userId, trackId);
-      kept = this.plainModules(doc).filter((mod) => hasStudyWork(mod, linked));
+      const linked = await this.studiedModuleIds(userId, trackId);
+      // o que veio do projeto só sai pelo projeto
+      kept = this.plainModules(doc).filter((mod) => mod.link || hasStudyWork(mod, linked));
     }
     const { prerequisites, modules } = materializeStudyPlan(draft, kept);
 

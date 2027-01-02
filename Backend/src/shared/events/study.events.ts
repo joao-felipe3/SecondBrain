@@ -5,6 +5,8 @@ export interface StudySessionSummary {
   trackId: string;
   trackTitle: string;
   projectId: string | null;
+  /** A trilha é de um projeto de estudo: o tempo entra sozinho no projeto, sem virar sugestão. */
+  inProject: boolean;
   moduleId: string;
   moduleTitle: string;
   startedAt: Date;

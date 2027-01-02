@@ -10,6 +10,7 @@ describe('StudyProgressService e fonte study (Fase 18, Fatia 4, ADR-024)', () =>
     trackId: 'track-1',
     trackTitle: 'Estudar Rust',
     projectId: 'proj-1',
+    inProject: false,
     moduleId: 'mod-1',
     moduleTitle: 'Ownership e Borrow Checker',
     startedAt: new Date('2026-12-29T18:00:00Z'),
@@ -37,6 +38,16 @@ describe('StudyProgressService e fonte study (Fase 18, Fatia 4, ADR-024)', () =>
     await service.handle('user-1', baseSession);
     await service.handle('user-1', { ...baseSession, projectId: null });
 
+    expect(suggestions.propose).not.toHaveBeenCalled();
+  });
+
+  it('não sugere o tempo que a Academia já pôs no projeto de estudo', async () => {
+    const suggestions = { sourceOn: jest.fn(), propose: jest.fn() };
+    const service = new StudyProgressService(
+      suggestions as unknown as SuggestionsService,
+      { find: jest.fn() } as unknown as TaskRepository,
+    );
+    await service.handle('user-1', { ...baseSession, inProject: true });
     expect(suggestions.propose).not.toHaveBeenCalled();
   });
 

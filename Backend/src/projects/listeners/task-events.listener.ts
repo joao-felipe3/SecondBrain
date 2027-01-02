@@ -8,6 +8,7 @@ import {
   type TaskCreatedEvent,
   type TaskDeletedEvent,
   type TaskProgressUpdatedEvent,
+  type TaskReopenedEvent,
   type TaskStatusMovedEvent,
   type TaskUpdatedEvent,
 } from '../../shared/events';
@@ -54,6 +55,12 @@ export class TaskEventsListener {
         taskId: idText(event.task?._id) || undefined,
       });
     }
+  }
+
+  /** As horas que a conclusão deu como feitas ficam: a tarefa guarda os pomodoros, e concluir de novo não soma outra vez. */
+  @OnDomainEvent(DomainEvents.TaskReopened)
+  async handleTaskReopened(event: TaskReopenedEvent): Promise<void> {
+    if (event.projectId) await this.projectStatsService.recalculateProjectStats(event.projectId);
   }
 
   @OnDomainEvent(DomainEvents.TaskDeleted)

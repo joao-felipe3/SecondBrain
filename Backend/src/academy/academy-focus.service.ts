@@ -221,6 +221,7 @@ export class AcademyFocusService {
         trackId: track.id,
         trackTitle: track.title,
         projectId: track.projectId,
+        inProject: Boolean(track.projectId) && track.modules.some((item) => item.link),
         moduleId: mod.id,
         moduleTitle: mod.title,
         startedAt: session.startedAt,

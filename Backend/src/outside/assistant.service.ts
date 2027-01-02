@@ -19,6 +19,7 @@ import { TRASH_DAYS } from '../tasks/schemas/task-trash.schema';
 import { isSeriesTemplate } from '../tasks/services/workflow/utils/habit-series.utils';
 import { TasksWriteService } from '../tasks/services/workflow/write.service';
 import { TasksService } from '../tasks/tasks.service';
+import { pick, plain } from './names.util';
 
 export const ASSISTANT_LIMITS = {
   taskName: 140,
@@ -96,8 +97,6 @@ export interface NewNote {
   isPrivate: boolean;
 }
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-
 /** Todas as palavras, sem ligar para acento nem maiúscula. */
 function matcher(query = '') {
   const words = plain(query).split(/\s+/).filter(Boolean);
@@ -151,22 +150,6 @@ function checklistOf(
       ...(completed ? { completedAt: same?.completedAt ?? new Date() } : {}),
     };
   });
-}
-
-/** Pelo nome igual ou, sem ele, pelo único que o contém. Na dúvida, diz quais existem em vez de escolher. */
-function pick<T extends { name: string }>(items: T[], name: string, what: string): T {
-  const wanted = plain(name);
-  const exact = items.filter((item) => plain(item.name) === wanted);
-  const found = exact.length
-    ? exact
-    : items.filter((item) => wanted && plain(item.name).includes(wanted));
-  if (found.length === 1) return found[0];
-  const names = (found.length ? found : items).map((item) => item.name).join(', ');
-  throw new BadRequestException(
-    found.length
-      ? `"${name}" serve para mais de um nome de ${what}: ${names}.`
-      : `Nenhum nome de ${what} parecido com "${name}". Existem: ${names}.`,
-  );
 }
 
 /** O que o Claude consulta, cria, edita e apaga (ADR-040). Apagar manda para a lixeira; concluir é só no app. */

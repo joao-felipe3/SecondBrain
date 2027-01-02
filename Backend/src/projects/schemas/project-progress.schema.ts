@@ -1,6 +1,10 @@
 import { SchemaFactory, Prop, Schema } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
 
+/** `academy`: estudo na Academia que não tem uma tarefa aberta para receber o tempo (Fase 18, item 29). */
+export const PROGRESS_SOURCES = ['manual', 'pomodoro', 'completion', 'academy'] as const;
+export type ProgressSource = (typeof PROGRESS_SOURCES)[number];
+
 export type ProjectProgressDocument = ProjectProgress & Document;
 
 @Schema({ timestamps: true })
@@ -19,15 +23,15 @@ export class ProjectProgress {
 
   @Prop({
     required: false,
-    enum: ['manual', 'pomodoro', 'completion'],
+    enum: PROGRESS_SOURCES,
     default: 'manual',
   })
-  source?: 'manual' | 'pomodoro' | 'completion';
+  source?: ProgressSource;
 
   @Prop({ required: false, type: Types.ObjectId, ref: 'Task' })
   taskId?: Types.ObjectId;
 
-  /** Pacote da WBS de uma sessão registrada à mão (conta como trabalho feito do pacote) */
+  /** Pacote da WBS de uma sessão registrada à mão ou na Academia (conta como trabalho feito do pacote) */
   @Prop({ required: false, type: String })
   wbsNodeId?: string;
 

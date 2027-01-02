@@ -51,6 +51,8 @@ export interface ProjectDocument extends Document {
   narrativeMode?: 'journey' | 'training-arc';
   /** Tipo de trabalho das tarefas do projeto (ADR-026). */
   workType?: WorkType;
+  /** A pessoa disse que este não é um projeto de estudo: o app não pergunta de novo (Fase 18, item 26). */
+  studyDeclined?: boolean;
   /** Área da vida (`life_areas`). */
   areaId?: string;
 }
@@ -129,6 +131,7 @@ export const ProjectSchema = new Schema<ProjectDocument>({
   githubRepo: { type: String, required: false, default: undefined },
   narrativeMode: { type: String, enum: ['journey', 'training-arc'], default: 'journey' },
   workType: { type: String, enum: WORK_TYPES },
+  studyDeclined: { type: Boolean },
   areaId: { type: String },
 });
 

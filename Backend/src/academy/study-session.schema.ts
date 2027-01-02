@@ -40,6 +40,10 @@ export class StudySession {
   @Prop({ type: String, enum: COPING_USED_VALUES, default: 'none' })
   copingUsed!: CopingUsed;
 
+  /** Minutos que entraram no projeto de estudo. `null`: ainda não entraram, ou a trilha não é de projeto. */
+  @Prop({ type: Number, default: null })
+  countedMinutes!: number | null;
+
   createdAt?: Date;
 }
 

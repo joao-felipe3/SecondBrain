@@ -1,3 +1,5 @@
+import type { PaceForecast } from '~/features/projects/composables/usePace';
+
 export type TutorTone = 'socratic' | 'direct' | 'practical' | 'gentle';
 export type StudyComplexity = 'beginner' | 'intermediate' | 'advanced';
 export type TrackStatus = 'active' | 'paused' | 'completed' | 'archived';
@@ -77,6 +79,14 @@ export interface DeepResearchStatus {
   reason?: string;
 }
 
+/** O que o módulo acompanha no projeto de estudo: uma tarefa ou, com WBS, um pacote. */
+export interface StudyModuleLink {
+  taskId: string | null;
+  packageId: string | null;
+  title: string;
+  minutes: number;
+}
+
 export interface StudyModule {
   id: string;
   order: number;
@@ -90,6 +100,7 @@ export interface StudyModule {
   summaries: StudySummary[];
   quickNotes?: string;
   completedAt: string | null;
+  link?: StudyModuleLink | null;
 }
 
 export interface StudyTrackSummary {
@@ -123,6 +134,63 @@ export interface StudyTrack {
   summary: StudyTrackSummary;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ProjectUnit {
+  key: string;
+  taskId: string | null;
+  packageId: string | null;
+  title: string;
+  minutes: number;
+  done: boolean | null;
+}
+
+interface ModuleChange {
+  moduleId: string;
+  title: string;
+}
+
+/** O projeto de estudo, como a página do projeto o vê. */
+export interface StudyProject {
+  state: 'none' | 'suggested' | 'study' | 'linked';
+  declined: boolean;
+  project: { id: string; name: string; weeklyHours: number | null };
+  track: {
+    id: string;
+    title: string;
+    connected: boolean;
+    completedModules: number;
+    totalModules: number;
+    next: { id: string; title: string } | null;
+  } | null;
+  sync: {
+    add: ProjectUnit[];
+    link: (ModuleChange & { reopens: boolean })[];
+    change: (ModuleChange & { newTitle?: string; minutes?: number; done?: boolean })[];
+    drop: (ModuleChange & { keeps: boolean })[];
+    left: number;
+    skipped: number;
+    count: number;
+    fingerprint: string;
+  };
+  privacy: StudyPrivacy;
+}
+
+export interface StartStudyProjectPayload {
+  currentBackground?: string;
+  weeklyHours?: number;
+  privacy?: StudyPrivacy;
+}
+
+/** O projeto ligado à trilha, como a Academia o vê. */
+export interface TrackProject {
+  project: { id: string; name: string };
+  connected: boolean;
+  forecast: PaceForecast | null;
+  minutes: Record<string, number>;
+  looseMinutes: number;
+  pending: number;
+  materials: { id: string; name: string; url: string | null }[];
 }
 
 export interface TutorMessage {
@@ -252,6 +320,22 @@ export const CHAT_BASIS_LABELS: Record<string, string> = {
   web: 'Busca Web',
   geral: 'Conhecimento geral',
 };
+
+export const PRIVACY_LABELS: Record<keyof StudyPrivacy, string> = {
+  allowAi: 'Usar IA nesta trilha',
+  shareBackground: 'Mostrar à IA a minha base atual',
+  shareStudyHistory: 'Mostrar à IA os módulos concluídos',
+  allowWebResearch: 'Pesquisar na web',
+};
+
+/** O que o módulo ligado diz de si: concluir vale nos dois lados, e o tempo é um só. */
+export function linkText(mod: StudyModule, info?: TrackProject | null): string {
+  const what = mod.link?.packageId
+    ? 'Ligado a um pacote do projeto: concluir aqui conclui as tarefas dele.'
+    : 'Ligado a uma tarefa do projeto: concluir aqui conclui a tarefa.';
+  const minutes = info?.minutes[mod.id];
+  return minutes ? `${what} ${formatStudyDuration(minutes)} de estudo até agora.` : what;
+}
 
 /** Onde a pessoa está no roteiro: o módulo em andamento ou o primeiro por concluir (-1 com tudo concluído). */
 export function currentModuleIndex(modules: ReadonlyArray<Pick<StudyModule, 'status'>>): number {
